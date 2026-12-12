@@ -24,7 +24,7 @@ Every other `@aeronautic` package depends on it, so it is installed with them.
 pnpm add @aeronautic/core
 ```
 
-Its peer dependencies are `three` 0.186.x, plus `react` 19 and
+Its peer dependencies are `three` 0.187.x, plus `react` 19 and
 `@react-three/fiber` 9 (or 10) for `@aeronautic/core/react`.
 
 ## One flight for every effect

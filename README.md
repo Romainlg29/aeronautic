@@ -20,7 +20,7 @@ the day: the look comes out of them.
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
 
 Each installs on its own, with the same peers: `@aeronautic/core`, `three`
-0.186, plus `react` 19 and `@react-three/fiber` 9 (or 10) for the components
+0.187, plus `react` 19 and `@react-three/fiber` 9 (or 10) for the components
 in each package's `/react` entry. The package roots are plain three.js, with no
 React. Each release supports one three minor, because TSL changes between
 them. The effects need three's `WebGPURenderer`, which falls back to WebGL 2 by
@@ -36,7 +36,7 @@ shock diamonds (Mach diamonds), heat haze, soot and eddies. Every plume in a
 batch is one instanced draw.
 
 ```bash
-pnpm add @aeronautic/afterburner @aeronautic/core three@~0.186 @react-three/fiber
+pnpm add @aeronautic/afterburner @aeronautic/core three@~0.187 @react-three/fiber
 ```
 
 `<Afterburner>` is a group where a nozzle sits. The plume streams out along the
@@ -74,7 +74,7 @@ works out the pressure round the aircraft from its planform, its airspeed and
 its angle of attack, and expands the day's moist air through it.
 
 ```bash
-pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.186 @react-three/fiber
+pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187 @react-three/fiber
 ```
 
 Put `<WingVapor>` at the aircraft's reference point. It can measure the
@@ -115,7 +115,7 @@ it forms is the **Schmidt–Appleman criterion** for the day and the engines;
 whether it lasts is the air's **humidity over ice**.
 
 ```bash
-pnpm add @aeronautic/contrails @aeronautic/core three@~0.186 @react-three/fiber
+pnpm add @aeronautic/contrails @aeronautic/core three@~0.187 @react-three/fiber
 ```
 
 Put `<Contrails>` at the aircraft's reference point, with its engines:
@@ -158,7 +158,7 @@ the ground and showing in the air, and the **glare** the eye spreads round
 each, dimmed and reddened by the day's haze.
 
 ```bash
-pnpm add @aeronautic/lights @aeronautic/core three@~0.186 @react-three/fiber
+pnpm add @aeronautic/lights @aeronautic/core three@~0.187 @react-three/fiber
 ```
 
 Put `<Lights>` at the aircraft's reference point, with its lights:
@@ -205,7 +205,7 @@ second, sinking at a fifth of a metre a second where it was let go, glittering i
 the sun and flashing at its reflection.
 
 ```bash
-pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.186 @react-three/fiber
+pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.187 @react-three/fiber
 ```
 
 Put `<Countermeasures>` at the aircraft's reference point, and fire it:

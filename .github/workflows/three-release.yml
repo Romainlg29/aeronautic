@@ -116,6 +116,7 @@ jobs:
 
           - [ ] Bump \`three\` and \`@types/three\` in every package under \`packages/\` and in \`apps/docs\`
           - [ ] Widen \`peerDependencies.three\` in every \`packages/*/package.json\`
+          - [ ] Bump \`THREE_REVISION\` in \`packages/core/src/dev.ts\`, or core warns on every page
           - [ ] \`pnpm test\`, \`pnpm typecheck\`, \`pnpm build:docs\`
           - [ ] Open every docs example with \`pnpm dev\` and check the console for shader errors
           - [ ] Look through the release notes for TSL, node and WebGPURenderer changes

@@ -6,7 +6,7 @@ import { REVISION } from "three";
 // `process.env.NODE_ENV`, and where nothing does, the check is skipped
 
 /** The three.js release the libraries are built against */
-export const THREE_REVISION = "186";
+export const THREE_REVISION = "187";
 
 const said = new Set<string>();
 

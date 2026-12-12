@@ -25,11 +25,11 @@ frame allocates.
 ## Install
 
 ```bash
-pnpm add @aeronautic/controls @aeronautic/core three@~0.186
+pnpm add @aeronautic/controls @aeronautic/core three@~0.187
 ```
 
 The peer dependencies are `@aeronautic/core`, `three`
-0.186.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
+0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/controls/react`.
 
 ## Quick start
