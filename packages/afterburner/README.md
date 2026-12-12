@@ -30,10 +30,10 @@ in humid air, see
 ## Install
 
 ```bash
-pnpm add @aeronautic/afterburner @aeronautic/core three@~0.186
+pnpm add @aeronautic/afterburner @aeronautic/core three@~0.187
 ```
 
-Peer dependencies: `@aeronautic/core`, `three` 0.186.x, plus `react` 19 and
+Peer dependencies: `@aeronautic/core`, `three` 0.187.x, plus `react` 19 and
 `@react-three/fiber` 9 (or 10) for the components in `@aeronautic/afterburner/react`.
 The root, `/physics` and `/tsl` entries need no React.
 Each release supports one three minor, because TSL changes between them.

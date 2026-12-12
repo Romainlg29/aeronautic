@@ -17,12 +17,12 @@ pnpm add @aeronautic/core
 Install the peer dependencies too, if you don't have them yet:
 
 ```bash
-pnpm add three@~0.186 @react-three/fiber react react-dom
+pnpm add three@~0.187 @react-three/fiber react react-dom
 ```
 
 | peer                 | version | needed for               |
 | -------------------- | ------- | ------------------------ |
-| `three`              | 0.186.x | everything               |
+| `three`              | 0.187.x | everything               |
 | `react`              | 19      | `@aeronautic/core/react` |
 | `@react-three/fiber` | 9 or 10 | `@aeronautic/core/react` |
 

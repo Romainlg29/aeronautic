@@ -6,7 +6,7 @@ description: "Install the package and its peer dependencies."
 ## From npm
 
 ```bash
-pnpm add @aeronautic/lights @aeronautic/core three@~0.186
+pnpm add @aeronautic/lights @aeronautic/core three@~0.187
 ```
 
 For the React component, add React Three Fiber too, if you don't have it yet:
@@ -18,7 +18,7 @@ pnpm add @react-three/fiber react react-dom
 | peer                 | version | needed for                     |
 | -------------------- | ------- | ------------------------------ |
 | `@aeronautic/core`   | 0.1     | everything: the flight and air |
-| `three`              | 0.186.x | everything                     |
+| `three`              | 0.187.x | everything                     |
 | `react`              | 19      | `@aeronautic/lights/react`     |
 | `@react-three/fiber` | 9 or 10 | `@aeronautic/lights/react`     |
 

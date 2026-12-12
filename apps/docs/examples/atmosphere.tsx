@@ -46,7 +46,13 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { type Node, RenderPipeline, WebGPURenderer } from "three/webgpu";
+import {
+  type AnalyticLightNode,
+  type Node,
+  RenderPipeline,
+  type UniformNode,
+  WebGPURenderer,
+} from "three/webgpu";
 import { NO_SHADOWS } from "@/lib/no-shadows";
 import { CAMERA_FAR_M } from "@/lib/camera";
 import { useOnScreen } from "./stage";
@@ -288,7 +294,12 @@ export const Atmosphere: FC<AtmosphereProps> = ({
     // temporal antialiasing to smooth it; without, the tables are steadier
     made.raymarchScattering = false;
 
-    return made;
+    // Takram types these uniforms against the older UniformNode<TValue>;
+    // three's own types now take the node type first
+    return made as AtmosphereContext & {
+      matrixWorldToECEF: UniformNode<"mat4">;
+      sunDirectionECEF: UniformNode<"vec3">;
+    };
   }, []);
 
   atmosphere.camera = camera;
@@ -301,12 +312,12 @@ export const Atmosphere: FC<AtmosphereProps> = ({
       ...(renderer.contextNode.value as object),
       getAtmosphere: () => atmosphere,
     });
-    // Takram's types are written against a three of their own
-    renderer.library.addLight(
-      AtmosphereLightNode as unknown as Parameters<
-        typeof renderer.library.addLight
-      >[0],
-      AtmosphereLight,
+    // The renderer shades an AtmosphereLight with takram's node. Takram's
+    // types are written against a three of their own
+    AtmosphereLight.registerNode(
+      AtmosphereLightNode as unknown as new (
+        light: AtmosphereLight,
+      ) => AnalyticLightNode<AtmosphereLight>,
     );
 
     return () => {

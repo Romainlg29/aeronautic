@@ -39,11 +39,11 @@ forms. This README is the short version. For the jet and rocket plumes, see
 ## Install
 
 ```bash
-pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.186
+pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187
 ```
 
 The same peer dependencies as `@aeronautic/afterburner`: `@aeronautic/core`,
-`three` 0.186.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
+`three` 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/wing-vapor/react`. It needs a `WebGPURenderer`, which falls back to
 WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F, `gl={webgpu_gl()}`
 from `@aeronautic/core/react` makes one.

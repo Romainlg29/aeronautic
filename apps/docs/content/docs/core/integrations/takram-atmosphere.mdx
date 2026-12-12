@@ -24,10 +24,10 @@ pnpm add @takram/three-atmosphere @takram/three-geospatial
 Import from `@takram/three-atmosphere/webgpu` only. The package's main entry
 is the WebGL one and needs `postprocessing` installed.
 
-### On three r186
+### On three r186 and later
 
-Takram 0.19 is built against three r184. Under r186 it needs two fixes, which
-these docs carry as pnpm patches in the repository's `patches/`:
+Takram 0.19 is built against three r184. From r186 on it needs two fixes,
+which these docs carry as pnpm patches in the repository's `patches/`:
 
 - `struct()` hands back the struct type behind a proxy, not a function
   holding it as `layout`, so takram reads `.layout.name` off `undefined`.
@@ -36,6 +36,13 @@ these docs carry as pnpm patches in the repository's `patches/`:
   the first branch that reads it, so the rays that meet the ground read a
   radius of 0, and the ground drew black. Takram's patch declares it once,
   before the branches.
+
+Under r187 a light's node is registered on the light's class,
+`AtmosphereLight.registerNode()`, in place of `renderer.library.addLight()`.
+Takram's types are still written against the older three: they declare its
+uniforms as `UniformNode<Matrix4>` where three's own now take the node type
+first, `UniformNode<"mat4">`, and its light node's `update()` returns nothing
+where three's returns a boolean. The examples cast both where they meet.
 
 ## The volumes go over the aerial perspective
 
@@ -160,7 +167,7 @@ let `skyEnvironment()` light everything else. It leaves the sun out, so the
 light's own sky term is turned off:
 
 ```ts
-renderer.library.addLight(AtmosphereLightNode, AtmosphereLight);
+AtmosphereLight.registerNode(AtmosphereLightNode);
 
 const sun = new AtmosphereLight();
 sun.indirect.value = false;

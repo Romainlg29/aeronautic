@@ -40,7 +40,7 @@ quantity in SI units:
 
 ## Requirements
 
-- React 19, React Three Fiber 9 (or 10), three 0.186. Each release supports one
+- React 19, React Three Fiber 9 (or 10), three 0.187. Each release supports one
   three minor, because TSL changes between them.
 - A `WebGPURenderer`. It falls back to WebGL 2 by itself where WebGPU is
   missing. The classic `WebGLRenderer` is **not** supported.
