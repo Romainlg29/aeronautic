@@ -4,6 +4,7 @@ import {
   LATENT_HEAT,
   mixing_ratio,
   saturation_pressure,
+  VAPOUR_RATIO,
   type MoistAir,
 } from "@aeronautic/core";
 
@@ -50,6 +51,31 @@ export type Condensate = {
   waterKgPerM3: number;
 };
 
+// Close enough to the parcel's temperature to stop, in kelvin
+const NEWTON_SETTLED_K = 1e-9;
+
+/**
+ * How fast the saturated mixing ratio climbs with temperature: the Magnus
+ * fit's own slope, through the mixing ratio's.
+ * @param temperature_k The temperature
+ * @param vapour_pa Its saturation pressure
+ * @param pressure_pa The parcel's pressure
+ * @returns Per kelvin
+ */
+const mixing_ratio_slope = (
+  temperature_k: number,
+  vapour_pa: number,
+  pressure_pa: number,
+): number => {
+  const over = temperature_k - 273.15 + 243.04;
+  const dry_pa = Math.max(pressure_pa - vapour_pa, 1);
+
+  return (
+    (VAPOUR_RATIO * pressure_pa * vapour_pa * 17.625 * 243.04) /
+    (dry_pa * dry_pa * over * over)
+  );
+};
+
 /**
  * Expand a parcel of the free air to a lower pressure, and see what condenses.
  * @param pressure_ratio The local pressure over the free stream's, at most one
@@ -83,23 +109,31 @@ export const condensate = (
 
   // The heat balance cp (T - T_dry) = L (w - w_s(T)) rises monotonically with
   // T, negative at the dry adiabat and positive at the free stream's own
-  // temperature, so a bisection always finds it
-  let low = dry_k;
-  let high = Math.max(air.temperatureK, dry_k + 1e-3);
+  // temperature, so the root is between them. It is convex too, w_s curving
+  // up, so Newton's steps from the warm end only fall towards it: a handful,
+  // where halving takes forty, and the table has hundreds of parcels
+  const warmest_k = Math.max(air.temperatureK, dry_k + 1e-3);
+  let temperature_k = warmest_k;
 
   for (let iteration = 0; iteration < 40; iteration++) {
-    const middle = (low + high) / 2;
+    const vapour_pa = saturation_pressure(temperature_k);
     const balance =
-      AIR_CP * (middle - dry_k) - LATENT_HEAT * (water - saturated(middle));
+      AIR_CP * (temperature_k - dry_k) -
+      LATENT_HEAT * (water - mixing_ratio(vapour_pa, pressure_pa));
+    const slope =
+      AIR_CP +
+      LATENT_HEAT * mixing_ratio_slope(temperature_k, vapour_pa, pressure_pa);
+    const next = Math.min(
+      Math.max(temperature_k - balance / slope, dry_k),
+      warmest_k,
+    );
+    const moved = Math.abs(next - temperature_k);
 
-    if (balance > 0) {
-      high = middle;
-    } else {
-      low = middle;
-    }
+    temperature_k = next;
+
+    if (moved < NEWTON_SETTLED_K) break;
   }
 
-  const temperature_k = (low + high) / 2;
   const liquid = Math.max(water - saturated(temperature_k), 0);
 
   return {

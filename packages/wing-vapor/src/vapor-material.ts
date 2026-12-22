@@ -8,6 +8,7 @@ import {
   NearestFilter,
   RGBAFormat,
   Vector3,
+  Vector4,
 } from "three";
 import {
   BackSide,
@@ -49,6 +50,7 @@ import {
   select,
   texture,
   uniform,
+  uniformArray,
   varying,
   vec2,
   vec3,
@@ -59,9 +61,12 @@ import { CONDENSATION_MIN_RATIO, CONDENSATION_TEXELS } from "./condensation";
 import {
   SHAPE_ROWS,
   vapor_field_parts,
+  vapor_spans,
+  type VaporBoundNodes,
   type VaporFieldNodes,
 } from "./tsl/field";
 import { patchiness } from "./tsl/noise";
+import { MAX_TUBES, TUBE_VECTORS, type VaporTubes, write_tube } from "./tubes";
 import type { VaporEffects } from "./types";
 import type { EdgePath, VaporConstants, VaporField } from "./vapor-field";
 import { TRAIL_POINTS, type TrailPaths } from "./trails";
@@ -100,6 +105,10 @@ const SHADOW_SAMPLES: [number, number][] = [
   [4, 4],
 ];
 
+// The least a sample may add to the pixel's coverage and still have its shade
+// looked up: a hundred such make less than one step of an 8 bit frame
+const LEAST_SHADED = 3e-5;
+
 // How much less the multiply scattered light is dimmed than the direct beam
 // by the same cloud: it goes round as much as through
 const MULTIPLE_SHADE = 0.25;
@@ -130,6 +139,7 @@ const FIELD_KEYS: (keyof (VaporField & VaporConstants))[] = [
   "reachChordM",
   "separation",
   "cos2Sweep",
+  "edgeCos",
   "normalMach",
   "tipCirculation",
   "tipCore2M2",
@@ -199,6 +209,16 @@ export type VaporUniforms = {
   boxMin: Vec3Uniform;
   boxMax: Vec3Uniform;
 
+  /** Inside it: what each ray is tested against, by `write_vapor_bounds` */
+  bounds: {
+    tubes: { array: unknown[] };
+    positiveEnd: UniformNode<"int", number>;
+    negativeEnd: UniformNode<"int", number>;
+    end: UniformNode<"int", number>;
+    wingMin: Vec3Uniform;
+    wingMax: Vec3Uniform;
+  };
+
   /** The camera, in the canonical frame */
   camera: Vec3Uniform;
 
@@ -255,6 +275,9 @@ export const create_vapor_uniforms = (): VaporUniforms => {
     field[key] = uniform(0).setName(`wing_vapor_${key}`) as FloatUniform;
   }
 
+  const count = (value: number) =>
+    uniform(value, "int") as UniformNode<"int", number>;
+
   const vector = (name: string) =>
     uniform(new Vector3()).setName(
       `wing_vapor_${name}`,
@@ -264,6 +287,18 @@ export const create_vapor_uniforms = (): VaporUniforms => {
     field,
     boxMin: vector("boxMin"),
     boxMax: vector("boxMax"),
+    // Not written yet, so no ray is dropped
+    bounds: {
+      tubes: uniformArray(
+        Array.from({ length: MAX_TUBES * TUBE_VECTORS }, () => new Vector4()),
+        "vec4",
+      ).setName("wing_vapor_tubes") as unknown as { array: unknown[] },
+      positiveEnd: count(0),
+      negativeEnd: count(0),
+      end: count(-1),
+      wingMin: vector("wingMin"),
+      wingMax: vector("wingMax"),
+    },
     camera: vector("camera"),
     sunDirection: vector("sunDirection"),
     sun: vector("sun"),
@@ -298,6 +333,29 @@ export const write_vapor_field = (
   for (const key of FIELD_KEYS) {
     uniforms.field[key].value = all[key];
   }
+};
+
+/**
+ * Write what each ray is tested against, for the camera about to draw it.
+ * @param uniforms The uniforms, their camera written
+ * @param tubes The tubes round the vapour, from `vapor_tubes`
+ */
+export const write_vapor_bounds = (
+  uniforms: VaporUniforms,
+  tubes: VaporTubes,
+) => {
+  const { bounds, camera } = uniforms;
+  const target = bounds.tubes.array as Vector4[];
+  let count = 0;
+
+  for (const tube of [...tubes.positive, ...tubes.negative, ...tubes.rest]) {
+    write_tube(tube, camera.value, target, count * TUBE_VECTORS);
+    count++;
+  }
+
+  bounds.positiveEnd.value = tubes.positive.length;
+  bounds.negativeEnd.value = tubes.positive.length + tubes.negative.length;
+  bounds.end.value = count;
 };
 
 /**
@@ -606,7 +664,19 @@ export const create_vapor_material = (
     // the scene behind: what each sample stops, times the fog at its depth
     const fogged = float(0).toVar();
 
-    const t = enter.toVar();
+    // Where along the ray each part can fog at all: what the march skips to,
+    // and most of the box's pixels cross none
+    const spans = vapor_spans(
+      u.bounds as unknown as VaporBoundNodes,
+      camera,
+      direction,
+    );
+    const last = min(leave, spans.leave).toVar();
+    const t = max(enter, spans.enter).toVar();
+
+    If(last.lessThanEqual(t), () => {
+      Discard();
+    });
 
     // Whether the march is inside something that can fog. Every time it comes
     // in from clear air it is offset by a share of the step it will take,
@@ -615,13 +685,15 @@ export const create_vapor_material = (
 
     Loop(
       { start: int(0), end: u.maxSteps, type: "int", condition: "<" },
-      () => {
-        If(t.greaterThan(leave), () => {
+      ({ i }: { i: Node<"int"> }) => {
+        If(t.greaterThan(last), () => {
           Break();
         });
 
         const point = camera.add(direction.mul(t)).toVar();
-        const sample = vapor_field_parts(f, shape, trails, point, effects);
+        const sample = vapor_field_parts(f, shape, trails, point, effects, {
+          spans,
+        });
 
         // How far the nearest part is: in clear air that is all the march
         // needs, and the deficits are only worked out past here
@@ -634,9 +706,24 @@ export const create_vapor_material = (
 
         const footprint = t.mul(PIXEL_STEP).toVar();
 
-        // Clear air: skip to the nearest part that could fog
+        // Clear air: skip to the nearest part that could fog. Beside the wing
+        // the least skip is each pixel's own: were it the same for all,
+        // neighbours would come in at the same depth, and where the fog is
+        // thinner than a step they would all find it or all miss it, in
+        // bands. It grows as the march goes on, so a ray that grazes a part
+        // does not run out of steps beside it
+        //
+        // The cone is far thicker than a step and needs none of that. It fills
+        // the view, and a GPU runs neighbours together: they march it fastest
+        // in step
         If(outside.greaterThan(0), () => {
-          t.addAssign(max(outside, max(footprint, 0.05)));
+          const share = select(
+            sample.cone.greaterThan(outside),
+            jitter.mul(0.8).add(0.2).add(float(i).mul(0.02)),
+            float(1),
+          );
+
+          t.addAssign(max(outside, max(footprint, 0.05).mul(share)));
           inside.assign(0);
           Continue();
         });
@@ -692,11 +779,18 @@ export const create_vapor_material = (
           const extinction = max(grams, 0).mul(u.extinction as unknown as F);
           const through = exp(extinction.mul(here).negate());
 
+          // What the droplets here stop of the light behind them, and all
+          // they scatter of the sun's
+          const stopped = transmittance.mul(through.oneMinus()).toVar();
+
           // How much cloud the sunlight crossed to get here
           const shade = float(0).toVar();
 
           if (effects.selfShadow) {
-            If((u.detail as unknown as F).greaterThan(0.5), () => {
+            // A dry patch, or what is behind a thick one, shows none of it
+            const seen = stopped.greaterThan(LEAST_SHADED);
+
+            If((u.detail as unknown as F).greaterThan(0.5).and(seen), () => {
               for (const [distance, length] of SHADOW_SAMPLES) {
                 // Only a sample that may land in something is looked up: in
                 // a trail behind the aircraft, none are
@@ -733,7 +827,6 @@ export const create_vapor_material = (
           // Every droplet scatters what it stops: an albedo of one. Fog
           // between it and the camera takes its share of that, and puts its
           // own colour in for the share of the backdrop it hides
-          const stopped = transmittance.mul(through.oneMinus()).toVar();
           const fog = scene_fog_factor(u.fog, t.mul(depth_per_metre)).toVar();
 
           light.addAssign(source.mul(stopped).mul(fog.oneMinus()));

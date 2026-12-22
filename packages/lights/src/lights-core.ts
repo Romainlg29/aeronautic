@@ -307,6 +307,9 @@ export class Lights {
   private _flash_lights: PlacedFlash[] = [];
   private _beam_lights: PlacedBeam[] = [];
 
+  // All of them, in the order their glare is laid in
+  private _all_lights: readonly Placed[] = [];
+
   private _extinction: Extinction = extinction(23_000);
 
   /** The camera's exposure the beams' reach was last worked out for */
@@ -571,6 +574,7 @@ export class Lights {
     this._navigation_lights = [];
     this._flash_lights = [];
     this._beam_lights = [];
+    this._all_lights = [];
   }
 
   /**
@@ -723,13 +727,15 @@ export class Lights {
         this.drawBeam(beam, renderer as unknown as Renderer, scene, camera);
     }
 
-    const count =
-      this._navigation_lights.length +
-      this._flash_lights.length +
-      this._beam_lights.length;
+    this._all_lights = [
+      ...this._navigation_lights,
+      ...this._flash_lights,
+      ...this._beam_lights,
+    ];
+
     const previous = this.glare.geometry;
 
-    this.glare.geometry = create_glare_geometry(count);
+    this.glare.geometry = create_glare_geometry(this._all_lights.length);
     previous.dispose();
 
     this.writeColors();
@@ -1134,11 +1140,7 @@ export class Lights {
     }
 
     const geometry = this.glare.geometry;
-    const lights = [
-      ...this._navigation_lights,
-      ...this._flash_lights,
-      ...this._beam_lights,
-    ];
+    const lights = this._all_lights;
 
     if (!camera.isPerspectiveCamera || lights.length === 0) {
       geometry.setDrawRange(0, 0);

@@ -1,6 +1,5 @@
 import {
   type Camera,
-  DynamicDrawUsage,
   Euler,
   Frustum,
   InstancedBufferGeometry,
@@ -190,6 +189,13 @@ export class AfterburnerNozzle {
 
   /** @internal How far its plume is from the camera, for the draw order */
   _depth = 0;
+
+  /** @internal How far its plume is drawn, and what that was worked out for */
+  _reach = 0;
+  _reach_params: AfterburnerParams | null = null;
+  _reach_drawn = Number.NaN;
+  _reach_scale = Number.NaN;
+  _reach_profile = -1;
 
   /** @internal The world matrix turned into the plume's own frame, +X down it */
   readonly _drawn_frame = new Float64Array(16);
@@ -488,6 +494,10 @@ export class AfterburnerBatch {
   readonly preset: AfterburnerPresetName | AfterburnerPreset | undefined;
 
   private _profile: AfterburnerProfile;
+
+  // Counts the profile's changes, for what is worked out from it
+  private _profile_version = 0;
+
   private _quality: AfterburnerQuality;
   private _haze: boolean;
   private _hooks: AfterburnerHooks | undefined;
@@ -592,6 +602,7 @@ export class AfterburnerBatch {
    */
   setProfile(profile?: Partial<AfterburnerProfile>) {
     this._profile = resolve_afterburner_profile(profile, this.preset);
+    this._profile_version++;
 
     write_afterburner_profile(this.uniforms, this._profile);
   }
@@ -747,12 +758,7 @@ export class AfterburnerBatch {
     for (const nozzle of this._nozzles) {
       const elements = nozzle._written;
 
-      const reach = jet_state(
-        nozzle._params,
-        nozzle._drawn,
-        this._profile,
-        nozzle._scale,
-      ).reachM;
+      const reach = this.reach(nozzle);
 
       const x = elements[12];
       const y = elements[13];
@@ -890,6 +896,34 @@ export class AfterburnerBatch {
   }
 
   /**
+   * How far a nozzle's plume is drawn. The whole jet is worked out for it, so
+   * it is kept until what it depends on changes.
+   * @param nozzle The nozzle
+   * @returns Metres from its exit
+   */
+  private reach(nozzle: AfterburnerNozzle): number {
+    if (
+      nozzle._reach_profile !== this._profile_version ||
+      nozzle._reach_drawn !== nozzle._drawn ||
+      nozzle._reach_scale !== nozzle._scale ||
+      nozzle._reach_params !== nozzle._params
+    ) {
+      nozzle._reach_profile = this._profile_version;
+      nozzle._reach_drawn = nozzle._drawn;
+      nozzle._reach_scale = nozzle._scale;
+      nozzle._reach_params = nozzle._params;
+      nozzle._reach = jet_state(
+        nozzle._params,
+        nozzle._drawn,
+        this._profile,
+        nozzle._scale,
+      ).reachM;
+    }
+
+    return nozzle._reach;
+  }
+
+  /**
    * Put the instances in draw order, furthest plume first.
    *
    * The plumes blend over one another in instance order with no depth test, so
@@ -910,14 +944,11 @@ export class AfterburnerBatch {
     camera.getWorldPosition(scratch_position);
 
     for (const nozzle of nozzles) {
-      const reach = jet_state(
-        nozzle._params,
-        nozzle._drawn,
-        this._profile,
-        nozzle._scale,
-      ).reachM;
-
-      nozzle._depth = axis_distance(nozzle._written, reach, scratch_position);
+      nozzle._depth = axis_distance(
+        nozzle._written,
+        this.reach(nozzle),
+        scratch_position,
+      );
     }
 
     let ordered = true;
@@ -1004,6 +1035,7 @@ export class AfterburnerBatch {
       profile.altitudeM = values.altitudeM;
       profile.airspeedMPerS = values.airspeedMPerS;
       profile.temperatureOffsetK = values.temperatureOffsetK;
+      this._profile_version++;
 
       write_afterburner_profile(this.uniforms, profile);
     }
@@ -1223,7 +1255,8 @@ export class AfterburnerBatch {
       DYNAMIC_STRIDE,
     );
 
-    dynamic_buffer.setUsage(DynamicDrawUsage);
+    // Not marked dynamic: three sends a dynamic buffer whole at every draw,
+    // whether it changed or not. `upload` sends the slots that did
 
     if (this._capacity > 0) {
       static_buffer.array.set(this._static.array);

@@ -20,15 +20,16 @@ Everything the flares and chaff are worked out from, for a tool, a test or a HUD
 
 ## The flame
 
-| export                                     | what it is                                                            |
-| ------------------------------------------ | --------------------------------------------------------------------- |
-| `band_intensity(flare, grain)`             | Its intensity in its band, W/sr.                                      |
-| `luminous_per_band(flare)`                 | The candela each W/sr of the band brings, at the flame's temperature. |
-| `flare_light(flare, grain, …, v, ρ)`       | Its luminous intensity, cd, its trail's, and its flame's radius.      |
-| `airstream_share(flare, v, ρ)`             | The share of its light the airstream leaves at the grain.             |
-| `trail_colors(flare, rgb, f, n)`           | Its trail's colours as it cools, over f e-folds of its light.         |
-| `planck(λ, T)`, `band_radiance(a, b, T)`   | A blackbody's spectral radiance, and its radiance over a band.        |
-| `blackbody_luminance(T)`, `PHOTOPIC`, `KM` | Its luminance, cd/m², from the CIE photopic curve and 683 lm/W.       |
+| export                                     | what it is                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| `band_intensity(flare, grain)`             | Its intensity in its band, W/sr.                                          |
+| `luminous_per_band(flare)`                 | The candela each W/sr of the band brings, at the flame's temperature.     |
+| `flare_light(flare, grain, …, v, ρ)`       | Its luminous intensity, cd, its trail's, and its flame's radius.          |
+| `flame_radiance(flare)`                    | Its flame's radiance in its band, W/(m² sr), which sets the flame's size. |
+| `airstream_share(flare, v, ρ)`             | The share of its light the airstream leaves at the grain.                 |
+| `trail_colors(flare, rgb, f, n)`           | Its trail's colours as it cools, over f e-folds of its light.             |
+| `planck(λ, T)`, `band_radiance(a, b, T)`   | A blackbody's spectral radiance, and its radiance over a band.            |
+| `blackbody_luminance(T)`, `PHOTOPIC`, `KM` | Its luminance, cd/m², from the CIE photopic curve and 683 lm/W.           |
 
 ## The flight
 

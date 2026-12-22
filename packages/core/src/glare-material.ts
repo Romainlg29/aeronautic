@@ -1,6 +1,5 @@
 import {
   BufferGeometry,
-  DynamicDrawUsage,
   Float32BufferAttribute,
   Vector2,
   Vector3,
@@ -78,13 +77,12 @@ export const create_glare_geometry = (count: number): BufferGeometry => {
   const vertices = Math.max(count, 1) * 6;
 
   for (const [name, size] of Object.entries(GLARE_ATTRIBUTES)) {
-    const attribute = new Float32BufferAttribute(
-      new Float32Array(vertices * size),
-      size,
+    // Not marked dynamic: three sends a dynamic attribute whole at every
+    // draw, whether it changed or not. `glare_laid` sends what was laid
+    geometry.setAttribute(
+      name,
+      new Float32BufferAttribute(new Float32Array(vertices * size), size),
     );
-
-    attribute.setUsage(DynamicDrawUsage);
-    geometry.setAttribute(name, attribute);
   }
 
   geometry.setDrawRange(0, count * 6);
@@ -391,8 +389,12 @@ export const hide_glare = (geometry: BufferGeometry, index: number) => {
  * @param count How many quads
  */
 export const glare_laid = (geometry: BufferGeometry, count: number) => {
-  for (const name of Object.keys(GLARE_ATTRIBUTES)) {
-    geometry.getAttribute(name).needsUpdate = true;
+  for (const [name, size] of Object.entries(GLARE_ATTRIBUTES)) {
+    const attribute = geometry.getAttribute(name) as Float32BufferAttribute;
+
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, count * 6 * size);
+    attribute.needsUpdate = true;
   }
 
   geometry.setDrawRange(0, count * 6);

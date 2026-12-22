@@ -4,10 +4,11 @@ import {
   TRAIL_MIN_AGE_S,
   TRAIL_POINTS_PER_EFOLD,
   TrailHistory,
+  create_laid_trails,
   trail_ages,
   type TrailFlight,
 } from "./history";
-import { wake } from "./wake";
+import { exhaust_offset, wake } from "./wake";
 
 const flight = (fuel = 1e-3): TrailFlight => ({
   speedMPerS: 200,
@@ -169,5 +170,64 @@ describe("the trail history", () => {
     history.advance(5, attitude, flight(), 10);
 
     expect(history.spanS).toBe(0);
+  });
+});
+
+describe("laying every engine at once", () => {
+  it("puts each where the wake carries it, through a hard roll", () => {
+    const history = new TrailHistory();
+    const attitude = new Quaternion();
+    const axis = new Vector3(0.6, 0, 0.8);
+    const sinking: TrailFlight = {
+      ...flight(),
+      wake: wake(12_000, 3, 10, 0.4, 200, 0.01),
+    };
+
+    // Turned far enough a frame for the slerp's sines, not its even mix
+    for (let frame = 0; frame < 60; frame++) {
+      attitude.setFromAxisAngle(axis, frame * 0.1);
+      history.advance(1 / 30, attitude, sinking, 30);
+    }
+
+    const engines = [
+      [1, 0.5, -2],
+      [1, 0, 0],
+      [1, 0.5, 2],
+    ] as const;
+
+    // On the samples, where the attitude flown is known, and past the first
+    const ages = Float64Array.from([0, 10, 25, 59], (back) => back / 30);
+    const laid = create_laid_trails(engines.length, ages.length);
+
+    history.layAll(engines, ages, sinking, laid);
+
+    const into_now = attitude.clone().invert();
+
+    ages.forEach((age, index) => {
+      const back = Math.round(age * 30);
+      const then = new Quaternion().setFromAxisAngle(axis, (59 - back) * 0.1);
+      const flown = new Vector3();
+
+      for (let step = 0; step < back; step++) {
+        flown.add(
+          new Vector3(200 / 30, 0, 0).applyQuaternion(
+            new Quaternion().setFromAxisAngle(axis, (59 - step) * 0.1),
+          ),
+        );
+      }
+
+      engines.forEach((engine, which) => {
+        const expected = new Vector3(
+          ...exhaust_offset(sinking.wake, engine, age),
+        )
+          .applyQuaternion(then)
+          .add(flown)
+          .applyQuaternion(into_now);
+
+        expected.toArray().forEach((value, part) => {
+          expect(laid.centres[which][index * 3 + part]).toBeCloseTo(value, 6);
+        });
+      });
+    });
   });
 });

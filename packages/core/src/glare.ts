@@ -44,11 +44,30 @@ export type Observer = {
  */
 export const glare_psf = (theta_deg: number, observer: Observer): number => {
   const theta = Math.min(Math.max(theta_deg, GLARE_MIN_DEG), GLARE_MAX_DEG);
-  const age = 1 + (observer.ageYears / 62.5) ** 4;
-  const p = observer.pigmentation;
+
+  return veil(theta, age_factor(observer), observer.pigmentation);
+};
+
+/**
+ * How much more an eye scatters for its age.
+ * @param observer The eye
+ * @returns 1 + (A/62.5)⁴
+ */
+const age_factor = (observer: Observer): number =>
+  1 + (observer.ageYears / 62.5) ** 4;
+
+/**
+ * The equation itself, for an eye already worked out.
+ * @param theta The angle, degrees, within its range
+ * @param age The eye's `age_factor`
+ * @param p Its pigmentation
+ * @returns The veil's luminance per lux at the eye
+ */
+const veil = (theta: number, age: number, p: number): number => {
+  const theta2 = theta * theta;
 
   return (
-    10 / theta ** 3 + (5 / theta ** 2 + (0.1 * p) / theta) * age + 0.0025 * p
+    10 / (theta2 * theta) + (5 / theta2 + (0.1 * p) / theta) * age + 0.0025 * p
   );
 };
 
@@ -117,13 +136,15 @@ export const glare_radius = (
   if (glare_psf(GLARE_MIN_DEG, observer) <= target) return GLARE_MIN_DEG;
 
   // The equation only falls with θ: bisect in ln θ
+  const age = age_factor(observer);
+  const p = observer.pigmentation;
   let low = Math.log(GLARE_MIN_DEG);
   let high = Math.log(GLARE_MAX_DEG);
 
   for (let step = 0; step < 40; step++) {
     const middle = (low + high) / 2;
 
-    if (glare_psf(Math.exp(middle), observer) > target) low = middle;
+    if (veil(Math.exp(middle), age, p) > target) low = middle;
     else high = middle;
   }
 

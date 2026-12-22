@@ -59,8 +59,8 @@ Each puff is laid on the CPU, exactly where the exhaust of its age is in the
 history, along with the plume's width and ice there and which way the trail
 runs. Nothing is read off a curve through other points, so where a straight
 stretch meets a turn a puff doesn't shift as the points around it move. All of
-it goes in one float texture, a block of rows for what every puff carries and
-one more per engine, so a frame's update is one upload.
+it goes in one float texture, a layer for every 1,024 puffs, and a frame's
+update sends only the layers with puffs in them.
 
 ## The light through it
 

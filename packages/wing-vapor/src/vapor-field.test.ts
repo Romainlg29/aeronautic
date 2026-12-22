@@ -4,6 +4,7 @@ import { moist_air } from "@aeronautic/core";
 import { shape_station, trapezoid_shape, type WingShape } from "./wing-shape";
 import {
   cone_pocket,
+  edge_deficit,
   vapor_deficit,
   vapor_state,
   wing_deficit,
@@ -149,6 +150,72 @@ describe("vapor_state", () => {
 
     expect(outside).toBeLessThan(state.field.saturationDeficit);
     expect(min[0]).toBeLessThan(max[0]);
+  });
+
+  it("bounds each part closely enough for a ray to be tested against", () => {
+    /** How far a point is from the straight line between two others */
+    const off_line = (p: number[], from: number[], to: number[]) => {
+      const run = to.map((value, axis) => value - from[axis]);
+      const start = p.map((value, axis) => value - from[axis]);
+      const dot = (a: number[], b: number[]) =>
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const t = Math.min(Math.max(dot(start, run) / dot(run, run), 0), 1);
+
+      return Math.hypot(...start.map((value, axis) => value - run[axis] * t));
+    };
+
+    const state = vapor_state(airframe, pulling(250, 7), humid, look);
+    const { field, edgeLine: edge, wingBox: box } = state;
+    const needed = field.saturationDeficit;
+    const run_on = field.edgeLengthM * 0.6;
+    const edge_last = [
+      edge.end[0] + run_on,
+      edge.end[1] + (run_on * field.sinAlpha) / field.cosAlpha,
+      edge.end[2],
+    ];
+    const found = { edge: 0, wing: 0 };
+    let furthest = 0;
+    let outside_box = -Infinity;
+
+    for (let i = 0; i <= 60; i++) {
+      for (let j = 0; j <= 40; j++) {
+        for (let k = 0; k <= 40; k++) {
+          // Round the wing and a little behind it
+          const p = [-7 + i * 0.4, -1 + j * 0.1, -8 + k * 0.4];
+          const [x, y, z] = p;
+
+          if (x < edge_last[0] && edge_deficit(state, x, y, z) > needed) {
+            const right = [x, y, Math.abs(z)];
+
+            found.edge++;
+            furthest = Math.max(
+              furthest,
+              Math.min(
+                off_line(right, edge.start, edge.end) - edge.bendM,
+                off_line(right, edge.end, edge_last),
+              ),
+            );
+          }
+
+          if (wing_deficit(state, x, y, z) > needed) {
+            found.wing++;
+
+            for (let axis = 0; axis < 3; axis++) {
+              outside_box = Math.max(
+                outside_box,
+                box.min[axis] - p[axis],
+                p[axis] - box.max[axis],
+              );
+            }
+          }
+        }
+      }
+    }
+
+    expect(found.edge).toBeGreaterThan(20);
+    expect(found.wing).toBeGreaterThan(20);
+    expect(furthest).toBeLessThanOrEqual(field.edgeBoundM);
+    expect(outside_box).toBeLessThanOrEqual(0);
   });
 
   it("is the same on both wings", () => {

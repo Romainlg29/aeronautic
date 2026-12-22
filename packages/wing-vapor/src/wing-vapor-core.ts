@@ -41,7 +41,13 @@ import {
   type VaporQuality,
   type VaporQualityName,
 } from "./types";
-import { vapor_constants, vapor_state, type VaporState } from "./vapor-field";
+import { vapor_tubes, type VaporTubes } from "./tubes";
+import {
+  vapor_constants,
+  vapor_state,
+  type VaporBox,
+  type VaporState,
+} from "./vapor-field";
 import {
   create_shape_texture,
   create_trail_texture,
@@ -50,6 +56,7 @@ import {
   create_vapor_uniforms,
   write_shape_texture,
   write_trail_texture,
+  write_vapor_bounds,
   write_vapor_field,
   write_vapor_table,
   type VaporUniforms,
@@ -64,6 +71,9 @@ import { trapezoid_shape, type WingShape } from "./wing-shape";
 // calls just before it draws it. The physics is worked out whenever a dial
 // changes, on the CPU, into a few dozen uniforms; nothing is worked out per
 // frame but where the aircraft and the camera are
+
+/** A box nothing is in */
+const NO_BOX: VaporBox = { min: [0, 0, 0], max: [0, 0, 0] };
 
 /**
  * Where the airframe's frame sits on the object it follows.
@@ -206,6 +216,9 @@ export class WingVapor {
   private _air: VaporAir;
   private _look: VaporLook;
   private _effects: VaporEffects;
+
+  /** What each ray is tested against before it is marched */
+  private _tubes: VaporTubes = { positive: [], negative: [], rest: [] };
 
   private readonly _frame = new Matrix4();
   private _frame_options: WingVaporFrame = {};
@@ -537,6 +550,12 @@ export class WingVapor {
     if (state.visible) {
       this.uniforms.boxMin.value.set(...state.bounds.min);
       this.uniforms.boxMax.value.set(...state.bounds.max);
+
+      const wing = this._effects.wing ? state.wingBox : NO_BOX;
+
+      this.uniforms.bounds.wingMin.value.set(...wing.min);
+      this.uniforms.bounds.wingMax.value.set(...wing.max);
+      this._tubes = vapor_tubes(state, this._effects);
     } else {
       this.uniforms.boxMin.value.set(0, 0, 0);
       this.uniforms.boxMax.value.set(0, 0, 0);
@@ -777,6 +796,8 @@ export class WingVapor {
 
     // The clock, once a frame however many cameras draw it
     if (renderer.info.frame === this._frame_number) {
+      write_vapor_bounds(this.uniforms, this._tubes);
+
       return;
     }
 
@@ -814,6 +835,7 @@ export class WingVapor {
     );
 
     this._state = this.refresh();
+    write_vapor_bounds(this.uniforms, this._tubes);
   }
 }
 

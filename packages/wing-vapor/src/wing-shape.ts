@@ -396,3 +396,34 @@ const interpolate = (at: number[], values: Float64Array, x: number): number => {
 
   return values[index - 1] + (values[index] - values[index - 1]) * t;
 };
+
+// Stations a sweep is measured across: a captured edge is stepped by its
+// views' pixels, and one station to the next would read the steps
+const SWEEP_STATIONS = 4;
+
+// The least the cosine is taken as, for an edge that jumps
+const LEAST_EDGE_COS = 0.2;
+
+/**
+ * The cosine of the sweep of a wing's edges where they are swept the most.
+ * @param shape The wing
+ * @returns The least cosine, along the leading and the trailing edge
+ */
+export const least_edge_cos = ({
+  semispanM: semispan_m,
+  leadingM: leading_m,
+  chordM: chord_m,
+}: WingShape): number => {
+  const run_m = (semispan_m * SWEEP_STATIONS) / (SHAPE_STATIONS - 1);
+  let steepest = 0;
+
+  for (let k = SWEEP_STATIONS; k < SHAPE_STATIONS; k++) {
+    const from = k - SWEEP_STATIONS;
+    const leading = leading_m[k] - leading_m[from];
+    const trailing = leading + chord_m[k] - chord_m[from];
+
+    steepest = Math.max(steepest, Math.abs(leading), Math.abs(trailing));
+  }
+
+  return Math.max(run_m / Math.hypot(run_m, steepest), LEAST_EDGE_COS);
+};

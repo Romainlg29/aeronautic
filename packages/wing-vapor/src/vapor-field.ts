@@ -4,6 +4,7 @@ import {
   flight_state,
   karman_tsien,
   LEADING_EDGE_VORTEX_SPAN,
+  once_per_mach,
   planform,
   sweep_at,
   VORTEX_SPACING,
@@ -14,6 +15,7 @@ import { AIR_GAMMA, moist_air, type MoistAir } from "@aeronautic/core";
 import { CONDENSATION_MIN_RATIO, condensate, moistest } from "./condensation";
 import {
   nearest_along,
+  path_bend,
   straight_trails,
   trail_point,
   type TrailHistory,
@@ -22,6 +24,7 @@ import {
 } from "./trails";
 import type { VaporAir, VaporAirframe, VaporFlight, VaporLook } from "./types";
 import {
+  least_edge_cos,
   SHAPE_STATIONS,
   shape_station,
   station_span,
@@ -251,6 +254,12 @@ export type VaporField = {
 
   /** cos² of the mid-chord sweep, and the Mach number normal to it */
   cos2Sweep: number;
+
+  /**
+   * What a distance along the stream to the wing's edges is worth across
+   * them, where they are swept the most: how far a ray can safely skip
+   */
+  edgeCos: number;
   normalMach: number;
 
   /**
@@ -369,6 +378,14 @@ export type VaporGeometry = {
 };
 
 /**
+ * A box in the canonical frame, by its least and its greatest corner.
+ */
+export type VaporBox = {
+  min: [number, number, number];
+  max: [number, number, number];
+};
+
+/**
  * Everything the vapour is drawn from, at one moment.
  */
 export type VaporState = VaporGeometry & {
@@ -376,7 +393,23 @@ export type VaporState = VaporGeometry & {
   flight: FlightState;
 
   /** The box the field fits in, in the canonical frame */
-  bounds: { min: [number, number, number]; max: [number, number, number] };
+  bounds: VaporBox;
+
+  /**
+   * Where the edge vortex runs over the +z wing: the straight line from its
+   * start to the edge's end, and how far it bends off it
+   */
+  edgeLine: {
+    start: [number, number, number];
+    end: [number, number, number];
+    bendM: number;
+  };
+
+  /**
+   * The box the wing's surface can fog in, both wings in one: of no size when
+   * its bound is zero
+   */
+  wingBox: VaporBox;
 
   /** Whether any of it can show at all */
   visible: boolean;
@@ -986,7 +1019,7 @@ export const capped_deficit = (deficit: number, mach: number): number => {
  * @param mach The Mach number it expands from
  * @returns The deficit
  */
-export const most_deficit = (mach: number): number => {
+export const most_deficit = once_per_mach((mach: number): number => {
   const g = AIR_GAMMA;
   const half = (g - 1) / 2;
 
@@ -997,7 +1030,7 @@ export const most_deficit = (mach: number): number => {
       g / (g - 1),
     )
   );
-};
+});
 
 /**
  * How a section's lift is spread along its upper surface, over c_l / π.
@@ -1381,6 +1414,7 @@ export const vapor_state = (
       Math.max(state.potentialLiftCoefficient, 0) * (area_m2 / span),
     reachChordM: Math.max(area_m2 / span, 0.05),
     cos2Sweep: Math.max(effective_cos, 0.05),
+    edgeCos: least_edge_cos(shape),
     normalMach: state.mach * Math.sqrt(effective_cos),
 
     tipCirculation: tip_circulation,
@@ -1485,6 +1519,12 @@ export const vapor_state = (
 
   const mins: [number, number, number][] = [];
   const maxs: [number, number, number][] = [];
+  let edge_line: VaporState["edgeLine"] = {
+    start: [0, 0, 0],
+    end: [0, 0, 0],
+    bendM: 0,
+  };
+  let wing_box: VaporBox = { min: [0, 0, 0], max: [0, 0, 0] };
 
   // Tip vortices: the wing's, and a canard's or a tailplane's
   for (const which of ["wing", "second"] as const) {
@@ -1599,6 +1639,22 @@ export const vapor_state = (
         top + b,
         semispan + b,
       ]);
+
+      const points: number[] = [];
+
+      for (let index = 0; index < SHAPE_STATIONS; index++) {
+        points.push(
+          edge_apex_m + (index / tip) * edge_length_m,
+          path.surfaceM[index] + field.edgeHeight * path.reachM[index],
+          path.spanM[index],
+        );
+      }
+
+      edge_line = {
+        start: [points[0], points[1], points[2]],
+        end: [points[tip * 3], points[tip * 3 + 1], points[tip * 3 + 2]],
+        bendM: path_bend(points, 0, tip),
+      };
     }
   }
 
@@ -1640,12 +1696,17 @@ export const vapor_state = (
 
       field.wingBoundM = reach * Math.log(strongest / needed) * 1.1 + 0.05;
 
-      mins.push([wing_front - 0.05 * deepest, wing_low - 0.05, -semispan]);
-      maxs.push([
-        wing_back + 0.1 * field.tipChordM,
-        wing_high + field.wingBoundM,
-        semispan,
-      ]);
+      wing_box = {
+        min: [wing_front - 0.05 * deepest, wing_low - 0.05, -semispan],
+        max: [
+          wing_back + 0.1 * field.tipChordM,
+          wing_high + field.wingBoundM,
+          semispan,
+        ],
+      };
+
+      mins.push(wing_box.min);
+      maxs.push(wing_box.max);
     }
   }
 
@@ -1756,6 +1817,8 @@ export const vapor_state = (
     trails: geometry.trails,
     secondTrails: geometry.secondTrails,
     bounds,
+    edgeLine: edge_line,
+    wingBox: wing_box,
     visible,
   };
 };

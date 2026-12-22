@@ -5,6 +5,7 @@ import {
   Object3D,
   PointLight,
   Vector3,
+  type BufferAttribute,
   type BufferGeometry,
   type PerspectiveCamera,
   type Vector2,
@@ -38,6 +39,7 @@ import {
 import {
   burn_time,
   drag_per_speed2,
+  flame_radiance,
   FLARE,
   flare_at_pressure,
   flare_light,
@@ -363,6 +365,25 @@ const lay_section = (
 };
 
 /**
+ * Draw the first vertices of a mesh, and send only those to the GPU. Its
+ * attributes hold room for the most there may be: far more than is usually
+ * in the air.
+ * @param geometry The mesh's geometry, just written
+ * @param vertices How many
+ */
+const draw_laid = (geometry: BufferGeometry, vertices: number) => {
+  for (const name in geometry.attributes) {
+    const attribute = geometry.getAttribute(name) as BufferAttribute;
+
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, vertices * attribute.itemSize);
+    attribute.needsUpdate = true;
+  }
+
+  geometry.setDrawRange(0, vertices);
+};
+
+/**
  * Draw a mesh as nothing, but draw it: one triangle of no area. A mesh
  * never drawn has no pipeline yet, and building its pipeline as the first
  * flare leaves stalls that frame for a second; built with the rest of the
@@ -370,11 +391,11 @@ const lay_section = (
  * @param geometry The mesh's geometry
  */
 const draw_nothing = (geometry: BufferGeometry) => {
-  const position = geometry.getAttribute("position");
+  // Already: anything laid is two triangles at least
+  if (geometry.drawRange.count === 3) return;
 
-  (position.array as Float32Array).fill(0, 0, 9);
-  position.needsUpdate = true;
-  geometry.setDrawRange(0, 3);
+  (geometry.getAttribute("position").array as Float32Array).fill(0, 0, 9);
+  draw_laid(geometry, 3);
 };
 
 /**
@@ -450,6 +471,7 @@ export class Countermeasures {
   private _end_s = 0;
   private _smoke_every_s = 0.1;
   private _per_band = 0;
+  private _radiance = 1;
   private _color: readonly [number, number, number] = [1, 1, 1];
   private _trail_colors: Float32Array = new Float32Array(
     (TRAIL_COLOR_STEPS + 1) * 3,
@@ -917,6 +939,7 @@ export class Countermeasures {
   /** The make's light per band, its colour, and its trail's as it cools */
   private writeFlare() {
     this._per_band = luminous_per_band(this._flare);
+    this._radiance = flame_radiance(this._flare);
     this._color = chromaticity_rgb(planckian(this._flare.temperatureK));
     this._trail_colors = trail_colors(
       this._flare,
@@ -1053,11 +1076,17 @@ export class Countermeasures {
       sideslipRad: values.sideslipRad,
     };
 
-    if (values.altitudeM !== this._air.altitudeM) {
+    // The burn and the fall are worked out again only for new air: most
+    // writes are the stick's
+    if (
+      values.altitudeM !== this._air.altitudeM ||
+      values.pressurePa !== this._pressure_pa ||
+      values.temperatureK !== this._temperature_k ||
+      values.densityKgPerM3 !== this._density_kg_m3
+    ) {
       this._air = { ...this._air, altitudeM: values.altitudeM };
+      this.writeAir();
     }
-
-    this.writeAir();
   }
 
   /**
@@ -1307,6 +1336,7 @@ export class Countermeasures {
         flare.light,
         flare.velocity.length(),
         this._density_kg_m3,
+        this._radiance,
       );
 
       if (lit_s >= flare.smoke.nextS) {
@@ -1648,9 +1678,7 @@ export class Countermeasures {
       laid++;
     }
 
-    geometry.getAttribute("position").needsUpdate = true;
-    geometry.getAttribute("color").needsUpdate = true;
-    if (laid > 0) geometry.setDrawRange(0, laid * TRAIL_VERTICES);
+    if (laid > 0) draw_laid(geometry, laid * TRAIL_VERTICES);
     else draw_nothing(geometry);
   }
 
@@ -1877,10 +1905,7 @@ export class Countermeasures {
       laid++;
     }
 
-    geometry.getAttribute("position").needsUpdate = true;
-    geometry.getAttribute("color").needsUpdate = true;
-    geometry.getAttribute("smoke").needsUpdate = true;
-    if (laid > 0) geometry.setDrawRange(0, laid * SMOKE_VERTICES);
+    if (laid > 0) draw_laid(geometry, laid * SMOKE_VERTICES);
     else draw_nothing(geometry);
   }
 
@@ -2137,11 +2162,7 @@ export class Countermeasures {
       laid++;
     }
 
-    geometry.getAttribute("position").needsUpdate = true;
-    geometry.getAttribute("color").needsUpdate = true;
-    geometry.getAttribute("glint").needsUpdate = true;
-    geometry.getAttribute("chaff").needsUpdate = true;
-    geometry.setDrawRange(0, laid * CHAFF_VERTICES);
+    draw_laid(geometry, laid * CHAFF_VERTICES);
   }
 
   /**

@@ -1,8 +1,4 @@
-import {
-  BufferGeometry,
-  DynamicDrawUsage,
-  Float32BufferAttribute,
-} from "three";
+import { BufferGeometry, Float32BufferAttribute } from "three";
 import {
   CustomBlending,
   MeshBasicNodeMaterial,
@@ -58,13 +54,10 @@ export const create_smoke_geometry = (count: number): BufferGeometry => {
     ["color", 3],
     ["smoke", 2],
   ] as const) {
-    const attribute = new Float32BufferAttribute(
-      new Float32Array(vertices * size),
-      size,
+    geometry.setAttribute(
+      name,
+      new Float32BufferAttribute(new Float32Array(vertices * size), size),
     );
-
-    attribute.setUsage(DynamicDrawUsage);
-    geometry.setAttribute(name, attribute);
   }
 
   geometry.setDrawRange(0, 0);
@@ -116,10 +109,10 @@ export const create_smoke_material = (
  */
 export const henyey_greenstein = (cosine: number, g: number): number => {
   const g2 = g * g;
+  const turned = Math.max(1 + g2 - 2 * g * cosine, 1e-6);
 
-  return (
-    (1 - g2) / (4 * Math.PI * Math.max(1 + g2 - 2 * g * cosine, 1e-6) ** 1.5)
-  );
+  // To the 3/2, by the root: thousands a frame, and a power is far slower
+  return (1 - g2) / (4 * Math.PI * turned * Math.sqrt(turned));
 };
 
 /**
@@ -133,8 +126,10 @@ export const smoke_sigma = (
   sigma0_m: number,
   turbulence_m2_s3: number,
   age_s: number,
-): number =>
-  Math.sqrt(
-    sigma0_m * sigma0_m +
-      0.5 * Math.max(turbulence_m2_s3, 0) * Math.max(age_s, 0) ** 3,
+): number => {
+  const age = Math.max(age_s, 0);
+
+  return Math.sqrt(
+    sigma0_m * sigma0_m + 0.5 * Math.max(turbulence_m2_s3, 0) * age * age * age,
   );
+};

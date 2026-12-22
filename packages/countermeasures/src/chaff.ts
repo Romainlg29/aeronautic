@@ -1,8 +1,4 @@
-import {
-  BufferGeometry,
-  DynamicDrawUsage,
-  Float32BufferAttribute,
-} from "three";
+import { BufferGeometry, Float32BufferAttribute } from "three";
 import {
   CustomBlending,
   MeshBasicNodeMaterial,
@@ -399,13 +395,10 @@ export const create_chaff_geometry = (count: number): BufferGeometry => {
     ["glint", 4],
     ["chaff", 4],
   ] as const) {
-    const attribute = new Float32BufferAttribute(
-      new Float32Array(vertices * size),
-      size,
+    geometry.setAttribute(
+      name,
+      new Float32BufferAttribute(new Float32Array(vertices * size), size),
     );
-
-    attribute.setUsage(DynamicDrawUsage);
-    geometry.setAttribute(name, attribute);
   }
 
   geometry.setDrawRange(0, 0);
