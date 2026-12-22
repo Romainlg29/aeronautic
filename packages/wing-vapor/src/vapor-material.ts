@@ -96,14 +96,13 @@ const MULTIPLE_SCATTERING = 4;
 // smears the droplets' forward peak
 const ISOTROPIC_SHARE = 0.5;
 
-// Where the sunlight's path through the vapour is sampled, metres towards
-// the sun, and how much of the path each stands for: close, where the
-// shading varies fastest, and out to a thick cloud's depth
-const SHADOW_SAMPLES: [number, number][] = [
-  [0.4, 0.8],
-  [1.4, 1.6],
-  [4, 4],
-];
+// Where the sunlight's path through the vapour is looked up, metres towards
+// the sun, and how much of the path that stands for. One look, where the
+// shading varies: every look is the whole field again, at every sample that
+// fogs, and two more, nearer and deeper, cost a quarter of the frame to move
+// the picture by a few levels
+const SHADOW_AT_M = 1.5;
+const SHADOW_PATH_M = 5;
 
 // The least a sample may add to the pixel's coverage and still have its shade
 // looked up: a hundred such make less than one step of an 8 bit frame
@@ -791,31 +790,29 @@ export const create_vapor_material = (
             const seen = stopped.greaterThan(LEAST_SHADED);
 
             If((u.detail as unknown as F).greaterThan(0.5).and(seen), () => {
-              for (const [distance, length] of SHADOW_SAMPLES) {
-                // Only a sample that may land in something is looked up: in
-                // a trail behind the aircraft, none are
-                If(untipped.lessThan(distance), () => {
-                  // Without the tips: a tube a metre across shades almost
-                  // nothing, and its trail is the dearest part to look up
-                  const toward = vapor_field_parts(
-                    f,
-                    shape,
-                    trails,
-                    point.add(sun_ray.mul(distance)),
-                    { ...effects, tipVortices: false },
-                  );
+              // Only a sample that may land in something is looked up: in
+              // a trail behind the aircraft, none are
+              If(untipped.lessThan(SHADOW_AT_M), () => {
+                // Without the tips: a tube a metre across shades almost
+                // nothing, and its trail is the dearest part to look up
+                const toward = vapor_field_parts(
+                  f,
+                  shape,
+                  trails,
+                  point.add(sun_ray.mul(SHADOW_AT_M)),
+                  { ...effects, tipVortices: false },
+                );
 
-                  // Outside every part nothing condenses: the distance says
-                  // so, and the deficit need not be worked out
-                  If(toward.outside.lessThanEqual(0), () => {
-                    shade.addAssign(
-                      water_at(toward.deficit)
-                        .y.mul(u.extinction as unknown as F)
-                        .mul(length),
-                    );
-                  });
+                // Outside every part nothing condenses: the distance says
+                // so, and the deficit need not be worked out
+                If(toward.outside.lessThanEqual(0), () => {
+                  shade.assign(
+                    water_at(toward.deficit)
+                      .y.mul(u.extinction as unknown as F)
+                      .mul(SHADOW_PATH_M),
+                  );
                 });
-              }
+              });
             });
           }
 

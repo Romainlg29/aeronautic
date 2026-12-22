@@ -195,7 +195,10 @@ export const volume_pass = (
       textureSize(volumes, int(0)) as unknown as Node<"ivec2">,
     ) as unknown as V2;
 
-    // The four texels round the pixel, and how far it sits between them
+    // The sixteen texels round the pixel, and how far it sits between the
+    // middle four. The volumes' marches are dithered so that any three by
+    // three texels hold about every offset once: a box three texels wide
+    // evens the dither out, sliding with the pixel so that it never steps
     const at = screenUV.mul(size).sub(0.5);
     const base = floor(at);
     const between = fract(at);
@@ -205,20 +208,22 @@ export const volume_pass = (
     const sum = vec4(0).toVar();
     const total = float(0).toVar();
 
-    for (const [i, j] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ] as const) {
+    // How much a column or a row lends
+    const share = (index: number, offset: F): F =>
+      index === 0 ? offset.oneMinus() : index === 3 ? offset : float(1);
+
+    for (let texel = 0; texel < 16; texel++) {
+      const i = texel % 4;
+      const j = Math.floor(texel / 4);
+
       const uv = base
-        .add(vec2(i, j))
+        .add(vec2(i - 1, j - 1))
         .add(0.5)
         .div(size)
         .clamp(0, 1) as unknown as V2;
 
-      const bilinear = (i === 1 ? between.x : between.x.oneMinus()).mul(
-        j === 1 ? between.y : between.y.oneMinus(),
+      const box = share(i, between.x as unknown as F).mul(
+        share(j, between.y as unknown as F),
       );
 
       const apart = abs(scene_z(uv).sub(own)).div(
@@ -226,7 +231,7 @@ export const volume_pass = (
       );
 
       // A little of every texel, so a pixel none of them matches still has one
-      const weight = bilinear.mul(exp2(apart.mul(apart).negate()).add(1e-4));
+      const weight = box.mul(exp2(apart.mul(apart).negate()).add(1e-4));
 
       sum.addAssign(volumes.sample(uv).mul(weight));
       total.addAssign(weight);
