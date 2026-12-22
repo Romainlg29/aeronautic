@@ -31,6 +31,7 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/countermeasures/physics` | The grain, the flame, the flight and the programs.                          |
 
 The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
-`@aeronautic/core/react` makes one for `<Canvas gl>`.
+`@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
+on React Three Fiber 10.
 
 Next, [let some flares go](../quick-start/).

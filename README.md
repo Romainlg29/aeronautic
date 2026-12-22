@@ -24,7 +24,8 @@ Each installs on its own, with the same peers: `@aeronautic/core`, `three`
 in each package's `/react` entry. The package roots are plain three.js, with no
 React. Each release supports one three minor, because TSL changes between
 them. The effects need three's `WebGPURenderer`, which falls back to WebGL 2 by
-itself; in R3F, `gl={webgpu_gl()}` from `@aeronautic/core/react` makes one.
+itself; in R3F, `gl={webgpu_gl()}` from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
 ## Afterburner
@@ -81,11 +82,12 @@ Put `<WingVapor>` at the aircraft's reference point. It can measure the
 planform off the model itself:
 
 ```tsx
-import { useGLTF } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { WingVapor } from "@aeronautic/wing-vapor/react";
 
 export const Jet = () => {
-  const { scene } = useGLTF("/jet.glb");
+  const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
   return (
     <group>
@@ -272,7 +274,7 @@ The fighter in the docs' "On a model" example is
 `apps/docs/public/fighter.glb`. It is the Blender export with its meshes
 compressed with meshopt and its textures capped at 2048² WebP (2.4 MB, from 6.8),
 every node name kept: the plumes sit on its `FX_Exhaust_L` and `FX_Exhaust_R`
-empties. drei's `useGLTF` decodes meshopt by itself.
+empties. The examples' `useModel` gives three's `GLTFLoader` its meshopt decoder.
 
 The docs build reads `BASE_PATH` (default `/`) and `REPOSITORY_URL`, which the
 Pages workflow sets.

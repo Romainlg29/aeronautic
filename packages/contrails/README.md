@@ -49,7 +49,8 @@ The same peer dependencies as the other packages: `@aeronautic/core`, `three`
 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/contrails/react`. It needs a `WebGPURenderer`, which falls back to
 WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F,
-`gl={webgpu_gl()}` from `@aeronautic/core/react` makes one.
+`gl={webgpu_gl()}` from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+React Three Fiber 10).
 
 ## Quick start
 
@@ -57,12 +58,13 @@ WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F,
 inside the model, and give it the engines, the flight and the day:
 
 ```tsx
-import { useGLTF } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Contrails } from "@aeronautic/contrails/react";
 import { useMemo } from "react";
 
 export const Jet = () => {
-  const { scene, nodes } = useGLTF("/jet.glb");
+  const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
 
   // Nodes of the model, read every frame, or positions in metres
   const airframe = useMemo(

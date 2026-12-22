@@ -134,11 +134,15 @@ export const AfterburnerBatch: FC<AfterburnerBatchProps> = ({
   const scene = useThree((state) => state.scene);
   const provided_pass = useVolumePass();
   const pass = pass_prop === undefined ? provided_pass : pass_prop;
-  const gl = useThree((state) => state.gl);
+  // v10 calls it `renderer`; v9 has only `gl`
+  const renderer = useThree((state) => state.renderer ?? state.gl);
   const provided = useFlightStore();
   const flight = source === undefined ? provided : source;
 
-  useLayoutEffect(() => check_renderer(gl, "<AfterburnerBatch>"), [gl]);
+  useLayoutEffect(
+    () => check_renderer(renderer, "<AfterburnerBatch>"),
+    [renderer],
+  );
 
   const [batch, set_batch] = useState<Batch | null>(null);
 
@@ -394,11 +398,12 @@ export const Afterburner: FC<AfterburnerProps> = ({
   ...group_props
 }) => {
   const scene = useThree((state) => state.scene);
-  const gl = useThree((state) => state.gl);
+  // v10 calls it `renderer`; v9 has only `gl`
+  const renderer = useThree((state) => state.renderer ?? state.gl);
   const above = useContext(BatchContext);
   const volume_pass = useVolumePass();
 
-  useLayoutEffect(() => check_renderer(gl, "<Afterburner>"), [gl]);
+  useLayoutEffect(() => check_renderer(renderer, "<Afterburner>"), [renderer]);
   const provided = useFlightStore();
   const flight = source === undefined ? provided : source;
 

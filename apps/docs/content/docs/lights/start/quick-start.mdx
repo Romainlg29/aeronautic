@@ -50,7 +50,7 @@ read every frame, so a lamp on the landing gear moves with it. A lamp points
 along its node's -Z, unless `direction` says otherwise:
 
 ```tsx
-const { scene, nodes } = useGLTF("/jet.glb");
+const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
 const airframe = useMemo(
   () => ({
     navigation: [

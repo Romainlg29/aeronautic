@@ -1,9 +1,9 @@
-import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Afterburner } from "@aeronautic/afterburner/react";
 import { type FC, useEffect, useRef } from "react";
 import { type Group, LoopOnce } from "three";
 import { base_path } from "@/lib/shared";
+import { useClips, useModel } from "./model";
 import { Stage } from "./stage";
 
 // A glTF exported from Blender. Each nozzle has an empty node on its exit,
@@ -16,9 +16,9 @@ const MODEL = `${base_path}/fighter.glb`;
  * @returns The model and its two plumes
  */
 const Fighter: FC = () => {
-  const { scene, nodes, animations } = useGLTF(MODEL);
+  const { scene, nodes, animations } = useModel(MODEL);
   const body = useRef<Group>(null);
-  const { actions } = useAnimations(animations, body);
+  const actions = useClips(animations, scene);
 
   useEffect(() => {
     // The afterburner cones and the pylons are meant hidden, flagged so in
@@ -37,8 +37,8 @@ const Fighter: FC = () => {
     retract.play();
   }, [scene, actions]);
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * 0.5;
+  useFrame(({ elapsed }) => {
+    const t = elapsed * 0.5;
 
     if (!body.current) return;
 

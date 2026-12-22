@@ -59,7 +59,8 @@ The same peer dependencies as the other packages: `@aeronautic/core`, `three`
 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/countermeasures/react`. It needs a `WebGPURenderer`, which falls
 back to WebGL 2 by itself. In R3F, `gl={webgpu_gl()}` from
-`@aeronautic/core/react` makes one.
+`@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+React Three Fiber 10).
 
 ## Quick start
 

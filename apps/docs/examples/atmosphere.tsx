@@ -1,4 +1,3 @@
-import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { volume_pass } from "@aeronautic/core";
 import { useFlightStore, VolumePassContext } from "@aeronautic/core/react";
@@ -51,11 +50,10 @@ import {
   type Node,
   RenderPipeline,
   type UniformNode,
-  WebGPURenderer,
+  type WebGPURenderer,
 } from "three/webgpu";
-import { NO_SHADOWS } from "@/lib/no-shadows";
 import { CAMERA_FAR_M } from "@/lib/camera";
-import { useOnScreen } from "./stage";
+import { Orbit, useOnScreen } from "./stage";
 
 // Takram's atmosphere under the aeronautic effects: its sky, its aerial
 // perspective and its sunlight, with the plumes and the vapour in the same
@@ -283,8 +281,7 @@ export const Atmosphere: FC<AtmosphereProps> = ({
   altitudeM: altitude_prop = 0,
   children,
 }) => {
-  const { gl, scene, camera } = useThree();
-  const renderer = gl as unknown as WebGPURenderer;
+  const { renderer, scene, camera } = useThree();
   const flight = useFlightStore();
 
   const atmosphere = useMemo(() => {
@@ -565,7 +562,7 @@ export const Atmosphere: FC<AtmosphereProps> = ({
       });
   });
 
-  useFrame(() => pipeline.render(), 1);
+  useFrame(() => pipeline.render(), { phase: "render" });
 
   return (
     <>
@@ -607,23 +604,13 @@ export const AtmosphereStage: FC<AtmosphereStageProps> = ({
       <Canvas
         frameloop={visible ? "always" : "never"}
         dpr={[1, 1.5]}
-        shadows={NO_SHADOWS}
         camera={{ position: camera, fov, near: 0.1, far: CAMERA_FAR_M }}
-        gl={async (props) => {
-          const renderer = new WebGPURenderer({
-            ...(props as object),
-            antialias: false,
-          });
-
-          await renderer.init();
-
-          return renderer;
-        }}
+        renderer={{ antialias: false }}
       >
         <Atmosphere {...atmosphere}>
           <Suspense fallback={null}>{children}</Suspense>
         </Atmosphere>
-        <OrbitControls target={target} makeDefault />
+        <Orbit target={target} />
       </Canvas>
       {overlay}
     </div>

@@ -1,4 +1,3 @@
-import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { moist_air } from "@aeronautic/core";
 import type { ContrailLook } from "@aeronautic/contrails";
@@ -18,6 +17,7 @@ import {
 } from "react";
 import { type Group, LoopOnce, type Object3D } from "three";
 import { base_path } from "@/lib/shared";
+import { useClips, useModel } from "./model";
 import { Stage } from "./stage";
 
 const MODEL = `${base_path}/fighter.glb`;
@@ -86,11 +86,11 @@ export const ContrailsFighter: FC<{
   readout: RefObject<HTMLSpanElement | null>;
   look?: Partial<ContrailLook>;
 }> = ({ settings, readout, look = SUN_LOOK }) => {
-  const { scene, nodes, animations } = useGLTF(MODEL);
+  const { scene, nodes, animations } = useModel(MODEL);
   const heading = useRef<Group>(null);
   const body = useRef<Group>(null);
   const trails = useRef<ContrailsHandle>(null);
-  const { actions } = useAnimations(animations, body);
+  const actions = useClips(animations, scene);
 
   useEffect(() => {
     // The afterburner cones and the pylons are meant hidden, flagged so in

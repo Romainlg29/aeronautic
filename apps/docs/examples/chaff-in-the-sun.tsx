@@ -1,4 +1,3 @@
-import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { CountermeasuresLook } from "@aeronautic/countermeasures";
 import {
@@ -16,6 +15,7 @@ import {
 } from "react";
 import { type Group, LoopOnce, type Vector3Tuple } from "three";
 import { base_path } from "@/lib/shared";
+import { useClips, useModel } from "./model";
 import { Aim, LIGHTS_DAY_EXPOSURE, Stage } from "./stage";
 
 const MODEL = `${base_path}/fighter.glb`;
@@ -137,10 +137,10 @@ export const ChaffingFighter: FC<{
   flares?: number;
   daylight?: Daylight;
 }> = ({ settings, held, readout, flares, daylight }) => {
-  const { scene, animations } = useGLTF(MODEL);
+  const { scene, animations } = useModel(MODEL);
   const body = useRef<Group>(null);
   const chaff = useRef<CountermeasuresHandle>(null);
-  const { actions } = useAnimations(animations, body);
+  const actions = useClips(animations, scene);
 
   useEffect(() => {
     scene.traverse((node) => {
