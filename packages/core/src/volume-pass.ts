@@ -2,11 +2,13 @@ import { Color, type Camera, type Object3D, Scene } from "three";
 import {
   abs,
   convertToTexture,
+  dot,
   exp2,
   float,
   floor,
   fract,
   Fn,
+  If,
   int,
   logarithmicDepthToViewZ,
   max,
@@ -203,39 +205,56 @@ export const volume_pass = (
     const base = floor(at);
     const between = fract(at);
 
-    const own = scene_z(screenUV as unknown as V2);
-
     const sum = vec4(0).toVar();
     const total = float(0).toVar();
 
-    // How much a column or a row lends
-    const share = (index: number, offset: F): F =>
-      index === 0 ? offset.oneMinus() : index === 3 ? offset : float(1);
+    // Most of a frame has no volume near it: four looks, each halfway between
+    // four texels, take in all sixteen, and tell
+    const near_by = vec4(0).toVar();
 
-    for (let texel = 0; texel < 16; texel++) {
-      const i = texel % 4;
-      const j = Math.floor(texel / 4);
+    for (const [i, j] of [
+      [0, 0],
+      [2, 0],
+      [0, 2],
+      [2, 2],
+    ] as const) {
+      const uv = base.add(vec2(i, j)).div(size).clamp(0, 1) as unknown as V2;
 
-      const uv = base
-        .add(vec2(i - 1, j - 1))
-        .add(0.5)
-        .div(size)
-        .clamp(0, 1) as unknown as V2;
-
-      const box = share(i, between.x as unknown as F).mul(
-        share(j, between.y as unknown as F),
-      );
-
-      const apart = abs(scene_z(uv).sub(own)).div(
-        max(abs(own), 1e-3).mul(DEPTH_TOLERANCE),
-      );
-
-      // A little of every texel, so a pixel none of them matches still has one
-      const weight = box.mul(exp2(apart.mul(apart).negate()).add(1e-4));
-
-      sum.addAssign(volumes.sample(uv).mul(weight));
-      total.addAssign(weight);
+      near_by.addAssign(volumes.sample(uv).level(float(0)));
     }
+
+    If(dot(near_by, vec4(1)).greaterThan(0), () => {
+      const own = scene_z(screenUV as unknown as V2);
+
+      // How much a column or a row lends
+      const share = (index: number, offset: F): F =>
+        index === 0 ? offset.oneMinus() : index === 3 ? offset : float(1);
+
+      for (let texel = 0; texel < 16; texel++) {
+        const i = texel % 4;
+        const j = Math.floor(texel / 4);
+
+        const uv = base
+          .add(vec2(i - 1, j - 1))
+          .add(0.5)
+          .div(size)
+          .clamp(0, 1) as unknown as V2;
+
+        const box = share(i, between.x as unknown as F).mul(
+          share(j, between.y as unknown as F),
+        );
+
+        const apart = abs(scene_z(uv).sub(own)).div(
+          max(abs(own), 1e-3).mul(DEPTH_TOLERANCE),
+        );
+
+        // A little of every texel, so a pixel none of them matches still has one
+        const weight = box.mul(exp2(apart.mul(apart).negate()).add(1e-4));
+
+        sum.addAssign(volumes.sample(uv).level(float(0)).mul(weight));
+        total.addAssign(weight);
+      }
+    });
 
     const volume = sum.div(max(total, 1e-6));
 
