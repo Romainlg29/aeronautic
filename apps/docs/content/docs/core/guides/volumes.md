@@ -150,5 +150,6 @@ See [takram's atmosphere](/docs/core/integrations/takram-atmosphere).
 - Volumes that only cover a few pixels gain little.
 - If you already render the whole frame at a reduced resolution, there is
   nothing to win.
-- Detail finer than about six pixels of the frame is softened. Raise
-  `resolutionScale` for a volume seen very close.
+- Detail finer than about six pixels of the frame is softened. An aircraft's
+  lights are that small from afar: give `<Lights>` `pass={null}`, unless a
+  `backdropNode` draws the sky behind them.

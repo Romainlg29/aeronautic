@@ -469,7 +469,13 @@ const Fighter: FC<{ dusk: Dusk } & Pilot> = ({
           {/* Its flight and its air are the shared flight's */}
           <Contrails ref={trails} airframe={airframe} look={SKIES.day.look} />
           {/* Its gear and its altitude are the shared flight's too */}
-          <Lights ref={lights} airframe={lamps} look={DAY_LIGHTS_LOOK} />
+          {/* At full resolution: a lamp far off is a pixel or two */}
+          <Lights
+            ref={lights}
+            airframe={lamps}
+            look={DAY_LIGHTS_LOOK}
+            pass={null}
+          />
           {/* Its dispensers are the defaults, measured off this model */}
           <Countermeasures
             ref={countermeasures}
