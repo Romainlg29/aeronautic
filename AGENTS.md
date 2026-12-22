@@ -80,10 +80,10 @@ with `oxlint-disable-next-line` and the reason beside it. A new or changed rule 
 
 ```sh
 pnpm fmt                              # oxfmt, the one formatter: 80 columns, double quotes
+pnpm build                            # before the typecheck: packages resolve core's types from its dist
+pnpm typecheck                        # before the lint: it writes the docs' route types
 pnpm lint
 pnpm duplication && pnpm dead-code    # jscpd and knip, against baselines that only shrink. Both are empty: keep them so
-pnpm build                            # before the typecheck: packages resolve core's types from its dist
-pnpm typecheck
 pnpm test
 pnpm validate:skills                  # every sample in the skills, against the source
 pnpm check:examples                   # every @example, against the source

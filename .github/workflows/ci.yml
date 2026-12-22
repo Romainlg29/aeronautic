@@ -29,6 +29,8 @@ jobs:
       # Built first: packages that depend on @aeronautic/core resolve its
       # types and code from its dist, as they would once installed
       - run: pnpm build
+      # Before the lint, which reads the route types Next writes here
+      - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm fmt:check
       # The lint plugin's own tests
@@ -37,7 +39,6 @@ jobs:
       # dependencies), against baselines that only shrink
       - run: pnpm duplication
       - run: pnpm dead-code
-      - run: pnpm typecheck
       - run: pnpm test
       # Every code sample in the skills and the doc comments, typechecked
       # against the source
