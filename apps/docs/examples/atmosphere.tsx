@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { volume_pass } from "@aeronautic/core";
-import { useFlightStore, VolumePassContext } from "@aeronautic/core/react";
+import type { SceneBackdrop, VolumePass } from "@aeronautic/core";
+import { useFlightStore, Volumes } from "@aeronautic/core/react";
 import {
   aerialPerspective,
   AtmosphereContext,
@@ -48,7 +48,6 @@ import {
 import {
   type AnalyticLightNode,
   type Node,
-  RenderPipeline,
   type UniformNode,
   type WebGPURenderer,
 } from "three/webgpu";
@@ -264,6 +263,46 @@ type AtmosphereProps = {
 };
 
 /**
+ * The opaque scene under the atmosphere, for the plumes and the vapour to go
+ * over: the sky is drawn where nothing was, so it goes behind them, and they
+ * see through the air as it is in front of what is behind. Taken in from
+ * where the air first shows, over as far again.
+ * @param scene The scene as it was drawn
+ * @returns It through the air, and the sky
+ */
+const under_atmosphere = ({ color, depth }: SceneBackdrop): Node<"vec4"> => {
+  const distance = perspectiveDepthToViewZ(
+    depth.r,
+    cameraNear,
+    cameraFar,
+  ).negate();
+  const graded = aerialPerspective(color, depth) as unknown as Node<"vec4">;
+
+  // The far plane's depth gives no distance in a float: it is sky
+  return mix(
+    color,
+    graded,
+    select(
+      depth.r.greaterThanEqual(1),
+      1,
+      smoothstep(AIR_VISIBLE_M, 2 * AIR_VISIBLE_M, distance),
+    ),
+  );
+};
+
+/**
+ * The frame through the lens's glare: what it scatters leaves the image and
+ * lands round it, from every pixel, the light conserved.
+ * @param pass The scene with the volumes on it
+ * @returns The frame
+ */
+const with_glare = ({ output }: VolumePass): Node<"vec4"> => {
+  const glare = bloom(output, VEILING_GLARE / BLOOM_WEIGHTS, BLOOM_RADIUS, 0);
+
+  return vec4(output.rgb.mul(1 - VEILING_GLARE).add(glare.rgb), 1);
+};
+
+/**
  * Takram's atmosphere round the scene, with the aeronautic effects drawn into
  * it: the sky and the aerial perspective drawn under the plumes and the
  * vapour, the sun lighting the scene, and the camera metering the sky.
@@ -408,65 +447,10 @@ export const Atmosphere: FC<AtmosphereProps> = ({
     };
   }, [scene, atmosphere]);
 
-  // The opaque scene under the atmosphere first, then the plumes and the
-  // vapour over it: the sky is drawn where nothing was, so it goes behind
-  // them, and they see through the air as it is in front of what is behind.
-  // Taken in from where the air first shows, over as far again
-  const split = useMemo(
-    () =>
-      volume_pass(scene, camera, {
-        backdropNode: ({ color, depth }) => {
-          const distance = perspectiveDepthToViewZ(
-            depth.r,
-            cameraNear,
-            cameraFar,
-          ).negate();
-          const graded = aerialPerspective(
-            color,
-            depth,
-          ) as unknown as Node<"vec4">;
-
-          // The far plane's depth gives no distance in a float: it is sky
-          return mix(
-            color,
-            graded,
-            select(
-              depth.r.greaterThanEqual(1),
-              1,
-              smoothstep(AIR_VISIBLE_M, 2 * AIR_VISIBLE_M, distance),
-            ),
-          );
-        },
-      }),
-    [scene, camera],
-  );
-
-  const pipeline = useMemo(() => {
-    const render_pipeline = new RenderPipeline(renderer);
-
-    // The lens's glare: what it scatters leaves the image and lands round it,
-    // from every pixel, the light conserved
-    const glare = bloom(
-      split.output,
-      VEILING_GLARE / BLOOM_WEIGHTS,
-      BLOOM_RADIUS,
-      0,
-    );
-
-    render_pipeline.outputNode = vec4(
-      split.output.rgb.mul(1 - VEILING_GLARE).add(glare.rgb),
-      1,
-    );
-
-    return render_pipeline;
-  }, [renderer, split]);
-
   useEffect(() => {
     renderer.toneMapping = AgXToneMapping;
     renderer.toneMappingExposure = exposure_at(START_EV100);
-
-    return () => pipeline.dispose();
-  }, [renderer, pipeline]);
+  }, [renderer]);
 
   const probe = useMemo(() => make_light_probe(renderer), [renderer]);
 
@@ -562,14 +546,12 @@ export const Atmosphere: FC<AtmosphereProps> = ({
       });
   });
 
-  useFrame(() => pipeline.render(), { phase: "render" });
-
   return (
     <>
       <primitive object={sun} />
-      <VolumePassContext value={split}>
+      <Volumes backdropNode={under_atmosphere} outputNode={with_glare}>
         <LightingContext value={lighting}>{children}</LightingContext>
-      </VolumePassContext>
+      </Volumes>
     </>
   );
 };

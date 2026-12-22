@@ -1,13 +1,11 @@
 import { useFrame } from "@react-three/fiber";
 import {
-  createContext,
   useCallback,
   useContext,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
-  type Context,
   type FC,
   type ReactNode,
   type RefObject,
@@ -20,8 +18,8 @@ import {
   type FlightTrackOptions,
   type FlightValues,
 } from "../flight";
-import type { VolumePass } from "../volume-pass";
 import { useFrameOrder } from "./frame-order";
+import { shared_context } from "./shared-context";
 
 // The flight, for React
 //
@@ -30,24 +28,6 @@ import { useFrameOrder } from "./frame-order";
 // for nothing; `useFlightFrame` reads it in a frame callback, for nothing;
 // `useFlight` is for the UI, and renders only when what it selects changes,
 // at most `hz` times a second
-
-/**
- * A context shared by every copy of the libraries on the page: two bundled
- * copies of one package, or of `@aeronautic/core`, still find each other's
- * providers. Keyed on the global symbol registry.
- * @param name What it holds, unique across the libraries
- * @param fallback What it reads outside a provider
- * @returns The one context of that name
- */
-export const shared_context = <T,>(name: string, fallback: T): Context<T> => {
-  const key = Symbol.for(`@aeronautic/context/${name}`);
-  const registry = globalThis as unknown as Record<
-    symbol,
-    Context<T> | undefined
-  >;
-
-  return (registry[key] ??= createContext(fallback));
-};
 
 const FlightContext = shared_context<Flight | null>("flight", null);
 
@@ -75,24 +55,6 @@ export const ThrustContext = shared_context<Thrust | null>("thrust", null);
  * @returns It, or null outside an engine
  */
 export const useThrust = (): Thrust | null => useContext(ThrustContext);
-
-/**
- * The pass the effects inside draw their volumes in, from `volume_pass`:
- * every plume and wing's vapour that is not given a `pass` of its own goes
- * into it. Provide one with `<VolumePassContext value={…}>` round the scene,
- * and render `pass.output`
- */
-export const VolumePassContext = shared_context<VolumePass | null>(
-  "volume-pass",
-  null,
-);
-
-/**
- * The pass the nearest `<VolumePassContext>` gives.
- * @returns It, or null outside one: the effects draw in the scene itself
- */
-export const useVolumePass = (): VolumePass | null =>
-  useContext(VolumePassContext);
 
 /**
  * The flight the nearest `<FlightProvider>` holds.
@@ -412,3 +374,10 @@ export const webgpu_gl =
 
 export { Flight, type FlightInput, type FlightValues };
 export { useFrameOrder, type FrameOrder } from "./frame-order";
+export { shared_context } from "./shared-context";
+export {
+  useVolumePass,
+  VolumePassContext,
+  Volumes,
+  type VolumesProps,
+} from "./volumes";
