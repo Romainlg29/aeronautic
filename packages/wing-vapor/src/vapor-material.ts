@@ -685,7 +685,7 @@ export const create_vapor_material = (
 
     Loop(
       { start: int(0), end: u.maxSteps, type: "int", condition: "<" },
-      () => {
+      ({ i }: { i: Node<"int"> }) => {
         If(t.greaterThan(last), () => {
           Break();
         });
@@ -706,15 +706,19 @@ export const create_vapor_material = (
 
         const footprint = t.mul(PIXEL_STEP).toVar();
 
-        // Clear air: skip to the nearest part that could fog, each pixel by
-        // its own share of the way. Skipping all of it, neighbours would come
-        // in at the same depth, and where the fog is thinner than a step they
-        // would all find it or all miss it: a band
+        // Clear air: skip to the nearest part that could fog. The least skip is
+        // each pixel's own: were it the same for all, neighbours would come in
+        // at the same depth, and where the fog is thinner than a step they
+        // would all find it or all miss it, in bands. It grows as the march
+        // goes on, so a ray that grazes a part does not run out of steps
+        // beside it
         If(outside.greaterThan(0), () => {
           t.addAssign(
             max(
-              outside.mul(jitter.mul(0.3).add(0.7)),
-              max(footprint, 0.05).mul(jitter.mul(0.8).add(0.2)),
+              outside,
+              max(footprint, 0.05).mul(
+                jitter.mul(0.8).add(0.2).add(float(i).mul(0.02)),
+              ),
             ),
           );
           inside.assign(0);
