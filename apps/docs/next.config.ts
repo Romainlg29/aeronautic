@@ -27,6 +27,11 @@ const config: NextConfig = {
     resolveAlias: {
       "@aeronautic/core/react": "../../packages/core/src/react/index.tsx",
       "@aeronautic/core": "../../packages/core/src/index.ts",
+      "@aeronautic/flight-model/react":
+        "../../packages/flight-model/src/react/index.tsx",
+      "@aeronautic/flight-model/worker":
+        "../../packages/flight-model/src/worker.ts",
+      "@aeronautic/flight-model": "../../packages/flight-model/src/index.ts",
       "@aeronautic/controls/react":
         "../../packages/controls/src/react/index.tsx",
       "@aeronautic/controls": "../../packages/controls/src/index.ts",

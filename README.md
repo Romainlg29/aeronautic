@@ -17,6 +17,7 @@ the day: the look comes out of them.
 | [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
+| [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
 
 Each installs on its own, with the same peers: `@aeronautic/core`, `three`
@@ -231,6 +232,19 @@ export const Jet = ({ fired }: { fired: number }) => (
 · [README](packages/countermeasures/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/countermeasures/how-it-works/the-grain/)
 
+## Flight model
+
+The aircraft, **flown by its own shape and engines**. The wing, the tail, the
+fins and the control surfaces are measured off the model; the thrust is the
+momentum of the exhaust the afterburner draws, its mixture included; and the
+nozzles turn the aircraft as they turn the plume. Lift, drag and moments at
+subsonic, transonic and supersonic speeds, on six axes, on the page's thread or
+in a worker.
+
+[Flight model docs](https://romainlg29.github.io/aeronautic/docs/flight-model/start/introduction/)
+· [README](packages/flight-model/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/the-forces/)
+
 ## The repository
 
 - [`packages/afterburner`](packages/afterburner): `@aeronautic/afterburner`.
@@ -239,6 +253,7 @@ export const Jet = ({ fired }: { fired: number }) => (
 - [`packages/lights`](packages/lights): `@aeronautic/lights`.
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
+- [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
 - [`packages/core`](packages/core): `@aeronautic/core`, which the others
   depend on.
 - [`apps/docs`](apps/docs): a [Fumadocs](https://fumadocs.dev) site (Next.js,
@@ -309,7 +324,7 @@ as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
 the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*` or `controls-v*` (see [RELEASING.md](RELEASING.md)).
+`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 

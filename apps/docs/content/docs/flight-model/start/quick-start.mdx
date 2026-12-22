@@ -1,0 +1,55 @@
+---
+title: Quick start
+description: "A model, flown, in a few lines."
+---
+
+Make the aircraft once, from the model, its mass and its engines. Then put the
+model in a `<FlightModel>`:
+
+```tsx
+import { resolve_afterburner_params } from "@aeronautic/afterburner";
+import { FlightProvider } from "@aeronautic/core/react";
+import { create_aircraft } from "@aeronautic/flight-model";
+import { FlightModel } from "@aeronautic/flight-model/react";
+import { useLoader } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const engine = resolve_afterburner_params({ nozzleRadiusM: 0.4 });
+
+export const Jet = () => {
+  const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
+  const pilot = useRef({ throttle: 1, pitch: 0, roll: 0, yaw: 0 });
+
+  const aircraft = useMemo(
+    () =>
+      create_aircraft(scene, {
+        massKg: 12_000,
+        engines: [{ settings: engine, at: nodes.Exhaust }],
+      }),
+    [scene, nodes],
+  );
+
+  return (
+    <FlightProvider>
+      <FlightModel
+        aircraft={aircraft}
+        initial={{ position: [0, 2000, 0], airspeedMPerS: 200 }}
+        input={() => pilot.current}
+      >
+        <primitive object={scene} />
+      </FlightModel>
+    </FlightProvider>
+  );
+};
+```
+
+Write `pilot.current` from your keys or gamepad. Anything inside the provider
+that reads the flight, `<Afterburner>`, `<WingVapor>`, `<Contrails>` or
+`<ControlSurfaces>`, follows by itself.
+
+The model must be in metres. Its own origin is taken as its centre of mass:
+give `centreOfMass` if it isn't. A few centimetres matter less than half a
+metre does, but a mass too far aft makes an aircraft that wants to swap ends.
+
+Next, [describe the aircraft](../../guides/the-aircraft/).
