@@ -42,7 +42,7 @@ grey underside.
 
 The march costs per pixel, and the vapor is soft enough to lose little at half
 the resolution: **draw it this way unless something stops you**. On an Apple M4
-at 1080p, a hard pull seen up close went from 11.9 ms to 3.6 ms of GPU a frame. Inside a `VolumePassContext` from `@aeronautic/core`, the vapor
+at 1080p, a hard pull seen up close goes from 9.6 ms to 3.1 ms of GPU a frame. Inside a `VolumePassContext` from `@aeronautic/core`, the vapor
 is drawn in the context's `volume_pass`, with any plumes, at a share of the
 frame, and composited over the scene depth-aware so the wing's edge stays
 sharp. See [Volumes at half resolution](../../../core/guides/volumes/).
