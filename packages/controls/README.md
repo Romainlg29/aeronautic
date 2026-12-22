@@ -35,8 +35,8 @@ The peer dependencies are `@aeronautic/core`, `three`
 ## Quick start
 
 ```tsx
-import { FlightProvider, useFlightStore } from "@aeronautic/core/react";
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import { FlightProvider, useFlight } from "@aeronautic/core/react";
+import { Airframe } from "@aeronautic/controls/react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -44,9 +44,9 @@ const Jet = () => {
   const gltf = useLoader(GLTFLoader, "/fighter.glb");
 
   return (
-    <FlightProvider initial={{ gear: 1 }}>
+    <FlightProvider initialValues={{ gear: 1 }}>
       <primitive object={gltf.scene} />
-      <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
+      <Airframe object={gltf.scene} animations={gltf.animations} />
       <Pilot />
     </FlightProvider>
   );
@@ -54,10 +54,10 @@ const Jet = () => {
 
 // Anything that writes the flight moves the model
 const Pilot = () => {
-  const flight = useFlightStore();
+  const flight = useFlight();
 
   useFrame(() => {
-    flight?.set({ roll: stick.x, pitch: stick.y, yaw: pedals, throttle });
+    flight.set({ roll: stick.x, pitch: stick.y, yaw: pedals, throttle });
   });
 
   return null;
@@ -71,45 +71,46 @@ reheat. See `@aeronautic/core` for the whole flight.
 
 ## One component per part
 
-`<ControlSurfaces>` is a shortcut for an `<Airframe>` holding
-`<FighterControls>`. To choose what moves, and how, put the parts in an
-`<Airframe>` yourself. The `<Airframe>` finds the model's parts and moves them
-each frame, but drives nothing on its own. Each part component drives the
-parts of its kind:
+Left without children, an `<Airframe>` drives every part its model has, as a
+fighter's are: `<AirframeDefaults>`. To choose what moves, and how, put the
+parts inside it yourself. The `<Airframe>` finds the model's parts and moves
+them each frame; each part component drives the parts of its kind:
 
 ```tsx
 import {
   Airframe,
-  Airbrakes,
-  Cockpit,
-  Elevons,
-  Engine,
-  Gear,
-  LeadingEdgeFlaps,
-  Rudders,
+  AirframeAirbrakes,
+  AirframeCockpit,
+  AirframeElevons,
+  AirframeEngine,
+  AirframeGear,
+  AirframeLeadingEdgeFlaps,
+  AirframeRudders,
 } from "@aeronautic/controls/react";
 import { Afterburner } from "@aeronautic/afterburner/react";
 
 <Airframe object={gltf.scene} animations={gltf.animations}>
-  <Elevons pitchShare={0.7} />
-  <Rudders />
-  <LeadingEdgeFlaps startDegrees={4} />
-  <Airbrakes rate={20} />
-  <Gear />
-  <Cockpit />
-  <Engine side="left">
+  <AirframeElevons pitchShare={0.7} />
+  <AirframeRudders />
+  <AirframeLeadingEdgeFlaps startDegrees={4} />
+  <AirframeAirbrakes rate={20} />
+  <AirframeGear />
+  <AirframeCockpit />
+  <AirframeEngine side="left">
     <Afterburner />
-  </Engine>
-  <Engine side="right">
+  </AirframeEngine>
+  <AirframeEngine side="right">
     <Afterburner />
-  </Engine>
+  </AirframeEngine>
 </Airframe>;
 ```
 
-The parts are `Ailerons`, `Elevators`, `Elevons`, `Stabilators`, `Canards`,
-`Rudders`, `Flaps`, `LeadingEdgeFlaps`, `Airbrakes`, `Spoilers`,
-`DragRudders`, `Gear`, `Cockpit` and `Engine`. Leave one out and its parts
-stay at rest.
+Every part's name starts with its parent's: `AirframeAilerons`,
+`AirframeElevators`, `AirframeElevons`, `AirframeStabilators`,
+`AirframeCanards`, `AirframeRudders`, `AirframeFlaps`,
+`AirframeLeadingEdgeFlaps`, `AirframeAirbrakes`, `AirframeSpoilers`,
+`AirframeDragRudders`, `AirframeGear`, `AirframeCockpit` and `AirframeEngine`.
+Leave one out and its parts stay at rest.
 
 Each part takes the same props:
 
@@ -133,7 +134,7 @@ A `from` answers in the part's own terms:
 
 ```tsx
 // Rudders that also toe in with the air brake
-<Rudders
+<AirframeRudders
   from={(f, part) => f.yaw + (part.side === "left" ? -0.3 : 0.3) * f.airbrake}
 />
 ```
@@ -149,17 +150,17 @@ specific claims, the later one wins. So one rudder can be taken over without
 touching the other:
 
 ```tsx
-<Rudders />
-<Drive parts={["CTRL_Rudder_L"]} from={() => -10} />
+<AirframeRudders />
+<AirframeDrive parts={["CTRL_Rudder_L"]} from={() => -10} />
 ```
 
-`<Drive>` drives any parts, with a `from` in the part's unit. `<Clip>` scrubs
+`<AirframeDrive>` drives any parts, with a `from` in the part's unit. `<AirframeClip>` scrubs
 one of the model's clips from the flight, such as
-`<Clip clip="ANIM_Canopy_Open" from={(f) => (f.airspeedMetersPerSecond < 5 ? 1 : 0)} />`.
+`<AirframeClip clip="ANIM_Canopy_Open" from={(f) => (f.airspeedMetersPerSecond < 5 ? 1 : 0)} />`.
 
 ## Engines and thrust vectoring
 
-An `<Engine>` opens its nozzle with the throttle: open at idle, closed down at
+An `<AirframeEngine>` opens its nozzle with the throttle: open at idle, closed down at
 military power, wide in reheat. It also turns the nozzle with the stick and the
 pedals. What the nozzle can do is read from the model:
 
@@ -170,8 +171,8 @@ pedals. What the nozzle can do is read from the model:
 - `vectoring={{ pitch: 5 }}` caps an axis, within the model's limits.
   `vectoring={false}` holds the nozzle straight.
 
-Whatever sits inside an `<Engine>` sits on its exhaust and turns with the
-nozzle. An `<Afterburner>` inside an `<Engine>` also runs at that engine's
+Whatever sits inside an `<AirframeEngine>` sits on its exhaust and turns with the
+nozzle. An `<Afterburner>` inside an `<AirframeEngine>` also runs at that engine's
 throttle, so its plume follows the gimbal with no `target` or `throttle`
 needed.
 
@@ -180,7 +181,7 @@ limits) and pivots are put in at the exhaust. The engine's `anchor` then turns
 with them.
 
 ```tsx
-<Engine
+<AirframeEngine
   side="left"
   throttle={(f) => f.throttle * 0.95}
   onVector={(pitchDegrees, yawDegrees) =>
@@ -188,10 +189,10 @@ with them.
   }
 >
   <Afterburner />
-</Engine>
+</AirframeEngine>
 ```
 
-The engine is available from a ref, or from `useEngine()` inside it:
+The engine is available from a ref, or from `useAirframeEngine()` inside it:
 
 - `vectoring`: the limits per axis, their `shape`, and whether the `gimbal` is
   the model's or `virtual`.
@@ -208,15 +209,15 @@ for an effect is found as well. An anchor is a node with an `fx_kind`, or one
 named `FX_`, such as an exhaust, a gun's muzzle or a wingtip.
 
 ```tsx
-const rudder = usePart("CTRL_Rudder_L"); // min, max, rest, positive, extras, node
-const muzzle = useAnchor("FX_Gun_Muzzle_R"); // kind, side, extras.rate_rpm_hint, node
+const rudder = useAirframePart("CTRL_Rudder_L"); // min, max, rest, positive, extras, node
+const muzzle = useAirframeAnchor("FX_Gun_Muzzle_R"); // kind, side, extras.rate_rpm_hint, node
 
-<Attach anchor="FX_Gun_Muzzle_R">
+<AirframeAttach anchor="FX_Gun_Muzzle_R">
   <MuzzleFlash />
-</Attach>;
+</AirframeAttach>;
 ```
 
-`<Attach>` puts its children on a part or an anchor, in its frame, so they move
+`<AirframeAttach>` puts its children on a part or an anchor, in its frame, so they move
 with it.
 
 ## How parts are found
@@ -250,7 +251,8 @@ with +Y up. Pass `forward` and `up` for any other model.
 
 ## Driving it by hand
 
-The rig is available from the `<Airframe>`'s ref, or from `useAirframe()`.
+The rig is available from the `<Airframe>`'s ref, or from `useAirframe()` in a
+child, which also selects an action, as `useAirframe((rig) => rig.setClip)`.
 Values set by hand win over every part component:
 
 ```tsx
@@ -261,10 +263,9 @@ rig.setClip("ANIM_Bay_Open", 1); // scrub a clip
 rig.value("CTRL_Elevon_Outer_L"); // where it is now
 ```
 
-Pass `source={null}` to the `<Airframe>` to ignore the flight and drive
-everything by hand, or `source={flight}` to follow a flight other than the
-provider's. `rates` sets how fast each kind of part moves, over
-`defaultControlRates()`. `settle` jumps to the flight's pose on the first
+Pass `flight={null}` to the `<Airframe>` to ignore the flight and drive
+everything by hand, or `flight={flight}` to follow a flight other than the
+provider's. `settle` jumps to the flight's pose on the first
 read rather than moving there, and is on by default.
 
 ## Without React
@@ -274,14 +275,14 @@ Each part is a function that adds its drive to a rig and returns it, ready to
 
 ```ts
 import {
-  ControlRig,
+  Airframe,
   addEngine,
   elevons,
   fighterControls,
   rudders,
 } from "@aeronautic/controls";
 
-const rig = new ControlRig(scene, { animations, source: flight });
+const rig = new Airframe(scene, { animations, flight });
 
 fighterControls(rig); // or one by one:
 elevons(rig, { pitchShare: 0.7 });

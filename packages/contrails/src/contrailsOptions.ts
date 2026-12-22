@@ -1,15 +1,20 @@
 import type { Flight, MoistAir, SceneBackdrop } from "@aeronautic/core";
 import type { Object3D } from "three";
 import type { ContrailFormation, PlumeFormation } from "./plume";
-import type {
-  ContrailAir,
-  ContrailAirframe,
-  ContrailFlight,
-  ContrailFuel,
-  ContrailFuelName,
-  ContrailLook,
-  ContrailQuality,
-  ContrailQualityName,
+import {
+  defaultContrailAir,
+  defaultContrailAirframe,
+  defaultContrailFlight,
+  defaultContrailLook,
+  type ContrailAir,
+  type ContrailAirframe,
+  type ContrailEngine,
+  type ContrailFlight,
+  type ContrailFuel,
+  type ContrailFuelName,
+  type ContrailLook,
+  type ContrailQuality,
+  type ContrailQualityName,
 } from "./types";
 import type { Wake } from "./wake";
 
@@ -28,24 +33,36 @@ export type ContrailsFrame = {
 };
 
 /**
- * How one aircraft's contrails are set up. Every group over its defaults.
+ * What can change as the aircraft flies: its numbers, its speed, its day, the
+ * light on the trails. Each one left out is at its default.
  */
-export type ContrailsOptions = {
-  airframe?: Partial<ContrailAirframe>;
-  flight?: Partial<ContrailFlight>;
-  air?: Partial<ContrailAir>;
-  look?: Partial<ContrailLook>;
-
+export type ContrailsSettings = Partial<
+  Omit<ContrailAirframe, "engines"> &
+    ContrailFlight &
+    ContrailAir &
+    ContrailLook
+> & {
   /** What it burns: a name, or the fuel's numbers. Kerosene by default */
   fuel?: ContrailFuelName | ContrailFuel;
+
+  /** How many seconds of trail to draw. A minute by default */
+  lengthSeconds?: number;
+
+  /** How fast its clock runs. 1 by default, real time */
+  timeScale?: number;
+};
+
+/**
+ * How one aircraft's contrails are set up: its settings, and what they hang on.
+ */
+export type ContrailsOptions = ContrailsSettings & {
+  /** Where its engines' exhausts leave. By default a twin fighter's two */
+  engines?: readonly ContrailEngine[];
 
   /** What it follows: the aircraft's model, or any node of it */
   object?: Object3D | null;
 
   frame?: ContrailsFrame;
-
-  /** How many seconds of trail to draw. A minute by default */
-  lengthSeconds?: number;
 
   /** How finely: a preset's name, or the fields. `high` by default */
   quality?: ContrailQualityName | Partial<ContrailQuality>;
@@ -57,11 +74,38 @@ export type ContrailsOptions = {
   backdrop?: SceneBackdrop;
 
   /**
-   * A shared flight to read the airspeed, the angles, the load factor, the
-   * throttle, the altitude and the day from, every frame. What it gives wins over `flight`
-   * and `air`
+   * The flight to read the airspeed, the angles, the load factor, the
+   * throttle, the altitude and the day from, every frame. What it gives wins
+   * over the settings
    */
-  source?: Flight | null;
+  flight?: Flight | null;
+};
+
+/**
+ * Every setting at its default.
+ * @returns A new object
+ * @example
+ * ```tsx
+ * import { defaultContrailsSettings } from "@aeronautic/contrails";
+ *
+ * console.log(defaultContrailsSettings().lengthSeconds); // 60
+ * ```
+ */
+export const defaultContrailsSettings = (): Required<ContrailsSettings> => {
+  const { engines: _engines, ...airframe } = defaultContrailAirframe();
+
+  return {
+    ...airframe,
+    ...defaultContrailFlight(),
+    ...defaultContrailAir(),
+    ...defaultContrailLook(),
+    fuel: "kerosene",
+
+    // A persistent contrail lasts hours; past a minute it is a cirrus, and
+    // wider than a scene's far plane cares for
+    lengthSeconds: 60,
+    timeScale: 1,
+  };
 };
 
 /**

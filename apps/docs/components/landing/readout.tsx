@@ -2,7 +2,7 @@ import type { FlightValues } from "@aeronautic/core";
 import { useFlight } from "@aeronautic/core/react";
 import type { FC } from "react";
 
-const TEN_TIMES_A_SECOND = { hz: 10 };
+const TEN_TIMES_A_SECOND = { maximumHertz: 10 };
 
 /** What is hanging out of the aircraft, in words. */
 const hanging = ({ gear, flaps, airbrake }: FlightValues) => {

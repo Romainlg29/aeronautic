@@ -10,19 +10,20 @@ const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
 <group>
   <primitive object={scene} />
-  <WingVapor
-    capture={scene}
-    // Not the shape the air flies round
-    captureFilter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
-    flight={flight}
-    air={air}
-  />
+  <WingVapor airspeedMetersPerSecond={170} relativeHumidity={0.9}>
+    <WingVaporCapture
+      object={scene}
+      // Not the shape the air flies round
+      filter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
+    />
+    <WingVaporDefaults />
+  </WingVapor>
 </group>;
 ```
 
 ## What it measures
 
-`capture` takes six orthographic depth views of the model, from above and
+`<WingVaporCapture>` takes six orthographic depth views of the model, from above and
 below, ahead and astern, and either side, at 128 pixels along its longest
 side. They're rasterised on the CPU, so they need no renderer and come out the
 same everywhere: tens of milliseconds for a few hundred thousand triangles,
@@ -46,9 +47,8 @@ once. From them it measures:
 
 The field reads the wing as that table, station by station, so the sheet
 follows the real planform and the tip vortices leave from the real tips. The
-measured planform is also fitted with straight edges into `airframe`, for the
-lift and breakdown correlations. `airframe` still wins for whatever you give
-it.
+measured planform is also fitted with straight edges, for the
+lift and breakdown correlations. A prop still wins for whatever you give it.
 
 The aircraft's mass and how sharp its leading edge is can't be seen in depth
 views, so they stay as given.
@@ -56,7 +56,7 @@ views, so they stay as given.
 ## What to leave out
 
 Hide the landing gear and the stores, or leave them out with
-`captureFilter`: they are not the shape the air flies round. Engine nacelles
+its `filter`: they are not the shape the air flies round. Engine nacelles
 and pods jutting from an edge are cut off by themselves: anything narrower than
 about a seventh of the semispan that juts from an edge is not the wing the air
 lifts on.
@@ -66,8 +66,8 @@ duct changes nothing a cloud forms in.
 
 ## In the page, without a stall
 
-`<WingVapor capture>` measures a few milliseconds a frame, so a big model
-doesn't drop frames. Until it is done the vapor flies `airframe` as given.
+`<WingVaporCapture>` measures a few milliseconds a frame, so a big model
+doesn't drop frames. Until it is done the vapor flies the props as given. `onCapture` hands you the measurement.
 
 Without React:
 
@@ -96,7 +96,10 @@ writeFileSync("jet.vapor.json", JSON.stringify(baked));
 // At run time
 import baked from "./jet.vapor.json";
 
-<WingVapor measured={deserializeCapture(baked)} />;
+<WingVapor>
+  <WingVaporCapture measured={deserializeCapture(baked)} />
+  <WingVaporDefaults />
+</WingVapor>;
 ```
 
 A bake is versioned: one from a package whose table has changed is refused,

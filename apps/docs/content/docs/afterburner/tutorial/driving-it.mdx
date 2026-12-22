@@ -38,31 +38,33 @@ useFrame(() => {
 The handle is stable for the component's life. You can write to it before the
 nozzle is in a batch: the value is kept and applied once it is.
 
-## The air, per batch
+## The air, from the flight
 
-Altitude, airspeed and the day's temperature belong to the **profile**, which
-all of a batch's nozzles share. Take a ref to an `<AfterburnerBatch>` and call
-`updateProfile`. It merges the fields you give and only writes uniforms:
+Altitude, airspeed and the day's temperature belong to a **flight**, which every
+effect on the aircraft reads. Wrap it in a `<FlightProvider>` and write to it:
+nothing re-renders.
 
 ```tsx
-import {
-  Afterburner,
-  AfterburnerBatch,
-  type AfterburnerBatchHandle,
-} from "@aeronautic/afterburner/react";
+import { Afterburner } from "@aeronautic/afterburner/react";
+import { FlightProvider, useFlight } from "@aeronautic/core/react";
 
-const batch = useRef<AfterburnerBatchHandle>(null);
+const Climb = () => {
+  const flight = useFlight();
 
-useFrame(() => {
-  batch.current?.updateProfile({
-    altitudeMeters: aircraft.position.y,
-    airspeedMetersPerSecond: aircraft.speed,
+  useFrame(() => {
+    flight.set({
+      altitudeMeters: aircraft.position.y,
+      airspeedMetersPerSecond: aircraft.speed,
+    });
   });
-});
 
-<AfterburnerBatch ref={batch} preset="afterburner">
-  <Afterburner />
-</AfterburnerBatch>;
+  return null;
+};
+
+<FlightProvider>
+  <Climb />
+  <Afterburner preset="afterburner" />
+</FlightProvider>;
 ```
 
 Watch the colour as it climbs: orange at the ground, blue-violet near 11 km.
@@ -74,20 +76,19 @@ changes.
 
 ## Changing the engine
 
-`updateParams` on the handle merges new params into the nozzle's and keeps the
-rest. It rewrites that one instance: cheap, but not free. Call it when
+`setSettings` on the handle replaces the nozzle's settings: spread the last ones
+to change one. It rewrites that one instance: cheap, but not free. Call it when
 something changes, not every frame:
 
 ```ts
-engine.current?.updateParams({ exitMach: 1.6, sootPerMeter: 1.2 });
+const nozzle = engine.current;
+
+nozzle?.setSettings({ ...nozzle.settings, exitMach: 1.6, sootPerMeter: 1.2 });
 ```
 
-`setParams` replaces them all.
-
 <Callout type="warn">
-  A prop wins again whenever it changes. If you pass `params` and also call
-  `updateParams`, the next change to the `params` prop overwrites what you
-  wrote. Give each field one owner.
+  A prop wins again whenever it changes, and the props then replace all that
+  `setSettings` wrote. Give each nozzle one owner.
 </Callout>
 
 That's the whole API. The [guides](../../guides/placement/) go deeper on each

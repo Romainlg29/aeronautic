@@ -6,13 +6,25 @@ description: "Move a part, a group or a clip yourself: the canopy, the bay doors
 Not everything that moves is in a flight. The canopy, the weapon bays, the
 boarding ladder are moved by hand, through the rig.
 
-Get the rig from `<Airframe ref>` or `<ControlSurfaces ref>`, or with
-`useAirframe()` inside one:
+Get the rig from `<Airframe ref>`, or with `useAirframe()` inside one:
 
 ```tsx
-const rig = useRef<ControlRig>(null);
+import type { Airframe as AirframeRig } from "@aeronautic/controls";
+import { Airframe } from "@aeronautic/controls/react";
 
-<ControlSurfaces ref={rig} object={gltf.scene} animations={gltf.animations} />;
+const rig = useRef<AirframeRig>(null);
+
+<Airframe ref={rig} object={gltf.scene} animations={gltf.animations} />;
+```
+
+In a child, `useAirframe` selects an action, `set`, `setGroup` or `setClip`:
+
+```tsx
+const setClip = useAirframe((airframe) => airframe.setClip);
+
+<Html>
+  <button onClick={() => setClip("ANIM_Canopy_Open", 1)}>Canopy</button>
+</Html>;
 ```
 
 ## A clip
@@ -63,7 +75,7 @@ it.
 
 ## No flight at all
 
-An `<Airframe source={null}>` reads no flight. Its parts move only by hand,
+An `<Airframe flight={null}>` reads no flight. Its parts move only by hand,
 and its drives do nothing: a showroom model whose canopy opens on a click.
 
 Next, [rigging a model](../rigging-a-model/).

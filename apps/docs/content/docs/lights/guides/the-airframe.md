@@ -3,45 +3,45 @@ title: The airframe
 description: "Where the lights go, which way the lamps point, and the gear."
 ---
 
-`airframe` has three lists. Each light's `at` is a position in the group's
-frame, in metres, or a node of the model, read every frame.
+Each light is a component inside `<Lights>`, placed as any other group: by its
+`position`, in metres, or on a node of the model with `target`. Inside a part
+that moves, it moves with it.
 
 ## Position lights
 
-```ts
-navigation: [
-  { side: "left", at: nodes.Nav_L }, // red
-  { side: "right", at: nodes.Nav_R }, // green
-  { side: "aft", at: nodes.Nav_Tail }, // white
-];
+```tsx
+<NavigationLight side="left" target={nodes.Nav_L} /> // red
+<NavigationLight side="right" target={nodes.Nav_R} /> // green
+<NavigationLight side="aft" target={nodes.Nav_Tail} /> // white
 ```
 
 The side decides the arc and the colour, as the rule has them: the left light
 covers dead ahead to 110° left, the right one the same to the right, the aft
 one the 140° astern. A light's intensity is worked out in the aircraft's
 axes, from `forward` and `up`, not its node's, so the node can be turned any
-way.
+way. `intensityScale` is how many times the rule's minimum it gives, and
+`spill` how much of it goes past its arc.
 
 ## Anti-collision lights
 
-```ts
-anticollision: [
-  { at: nodes.Strobe_Top, color: "white" },
-  { at: nodes.Beacon_Belly, color: "red", phaseSeconds: 0.5 },
-];
+```tsx
+<AntiCollisionLight color="white" target={nodes.Strobe_Top} />
+<AntiCollisionLight color="red" phaseSeconds={0.5} target={nodes.Beacon_Belly} />
 ```
 
 `phaseSeconds` staggers a light's flashes: the seconds into the cycle its flash
-begins. The rate, the effective intensity and the flash's shape are the
-[`anticollision` dials](../../reference/core/), shared by every light.
+begins. `flashesPerMinute`, `effectiveCandelas` and the flash's `pulse` are
+each light's own too, at the rule's numbers by default.
 
 ## Landing and taxi lights
 
-```ts
-beams: [
-  { at: nodes.Landing, lamp: "landing", onGear: true },
-  { at: [0, -1.3, -6.2], lamp: "taxi", direction: [0, -0.05, -1] },
-];
+```tsx
+<LandingLight onGear target={nodes.Landing} />
+<LandingLight
+  lamp="taxi"
+  position={[0, -1.3, -6.2]}
+  direction={[0, -0.05, -1]}
+/>
 ```
 
 | lamp      | peak       | spread (h × v) | what it is                     |
@@ -53,37 +53,16 @@ Or give the numbers: `{ peakCandelas, spreadDegrees: [h, v], temperatureKelvin }
 spread is taken as the full angle to a tenth of the peak, the way lamp
 catalogues give it.
 
-A lamp on a node points along the node's -Z, unless `direction` gives
-another, in the node's frame. A lamp at a position points forward, unless
-`direction` gives another, in the group's frame. Its pattern is laid level
-with the wings.
+A lamp points along its own -Z, or its node's, unless `direction` gives
+another in the same frame. Its pattern is laid level with the wings.
 
-`switch` puts a lamp on the `landing` or the `taxi` switch: by default the one
-its lamp is named for. `onGear` holds it off until the gear is fully down.
+`onGear` holds it off until the gear is fully down.
 
-## As children
+## Switches, and the light they throw
 
-Each light can be a component instead, placed as any other group: inside a
-part that moves, it moves with it.
-
-```tsx
-import {
-  AntiCollisionLight,
-  LandingLight,
-  Lights,
-  NavigationLight,
-} from "@aeronautic/lights/react";
-
-<Lights>
-  <NavigationLight side="left" position={[-7, 0, 1]} />
-  <NavigationLight side="right" position={[7, 0, 1]} />
-  <NavigationLight side="aft" position={[0, 1, 8]} />
-  <AntiCollisionLight color="white" position={[0, 2, 3]} />
-  <LandingLight position={[0, -1, -4]} rotation={[-0.05, 0, 0]} onGear />
-</Lights>;
-```
-
-They take what the lists take, and the children of a list replace that list.
+`on` switches a light. `illuminates` says whether it lights the scene as well
+as being seen, as one of three's lights: the landing and taxi lights do by
+default.
 
 ## The model's lenses
 

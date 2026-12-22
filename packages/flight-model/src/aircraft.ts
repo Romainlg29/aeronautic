@@ -129,7 +129,7 @@ const bodyDrag = (
  * @returns The aircraft, ready to fly
  * @example
  * ```tsx
- * import { type EngineSettings, buildAircraft, measureShape, Simulation } from "@aeronautic/flight-model";
+ * import { type EngineSettings, buildAircraft, measureShape, FlightModel } from "@aeronautic/flight-model";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
@@ -140,7 +140,7 @@ const bodyDrag = (
  *   engines: [{ settings, at: [0, 0, 6] }],
  * });
  *
- * new Simulation({ aircraft });
+ * new FlightModel({ aircraft });
  * ```
  */
 export const buildAircraft = (
@@ -201,7 +201,7 @@ export const buildAircraft = (
  * @returns The aircraft, ready to fly
  * @example
  * ```tsx
- * import { type EngineSettings, createAircraft, Simulation } from "@aeronautic/flight-model";
+ * import { type EngineSettings, createAircraft, FlightModel } from "@aeronautic/flight-model";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
@@ -212,7 +212,7 @@ export const buildAircraft = (
  *   engines: [{ settings, at: [0, 0, 6] }],
  * });
  *
- * new Simulation({ aircraft });
+ * new FlightModel({ aircraft });
  * ```
  */
 export const createAircraft = (

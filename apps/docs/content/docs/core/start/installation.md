@@ -37,9 +37,9 @@ side by side.
 
 ## Two entry points
 
-| import                   | what's in it                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `@aeronautic/core`       | `Flight`, the atmosphere and the depth capture. Plain three.js, no React.            |
-| `@aeronautic/core/react` | `<FlightProvider>`, `useFlight`, `useFlightFrame`, `useFlightStore` and `useThrust`. |
+| import                   | what's in it                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `@aeronautic/core`       | `Flight`, the atmosphere and the depth capture. Plain three.js, no React.       |
+| `@aeronautic/core/react` | `<FlightProvider>`, `useFlight`, `useFlightFrame`, `useFlight` and `useThrust`. |
 
 Next, [share a flight](../quick-start/).

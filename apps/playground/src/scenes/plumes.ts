@@ -10,7 +10,7 @@ export const jets: BuildScene = ({ scene, camera }) => {
   for (const [index, throttle] of [0.6, 1, 1.05, 1.1].entries()) {
     const nozzle = batch.add({
       offset: { position: [0, 4.5 - index * 3, 0], direction: [1, 0, 0] },
-      params: { nozzleRadiusMeters: 0.5 },
+      nozzleRadiusMeters: 0.5,
     });
 
     nozzle.throttle = throttle;
@@ -28,7 +28,7 @@ export const rockets: BuildScene = ({ scene, camera }) => {
   const low = new AfterburnerBatch({ preset: "rocket-kerolox" });
   const high = new AfterburnerBatch({
     preset: "rocket-hydrolox",
-    profile: { altitudeMeters: 30_000 },
+    altitudeMeters: 30_000,
   });
 
   low.add({ offset: { position: [-12, 14, 0], direction: [0, -1, 0] } });
@@ -51,7 +51,7 @@ export const halfResolution: BuildScene = ({ scene, camera }) => {
   batch.add({
     object: jet,
     offset: { position: [0, 0, 5] },
-    params: { nozzleRadiusMeters: 0.7 },
+    nozzleRadiusMeters: 0.7,
   }).throttle = 1.1;
   scene.add(jet);
   pass.scene.add(batch.mesh);

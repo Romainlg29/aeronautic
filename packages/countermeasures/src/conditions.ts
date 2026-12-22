@@ -77,7 +77,7 @@ const writeBurn = (countermeasures: Countermeasures) => {
  * @param countermeasures Whose it is
  * @internal
  */
-export const writeChaff = (countermeasures: Countermeasures) => {
+const writeChaff = (countermeasures: Countermeasures) => {
   const chaff = countermeasures._chaff;
   const air = {
     temperatureKelvin: countermeasures._temperatureKelvin,
@@ -109,7 +109,7 @@ export const writeChaff = (countermeasures: Countermeasures) => {
  */
 export const writeAir = (countermeasures: Countermeasures) => {
   const { visibilityMeters, altitudeMeters } = countermeasures._air;
-  const values = countermeasures.source?.values;
+  const values = countermeasures.flight?.values;
   const air = values ?? standardAtmosphere(altitudeMeters);
 
   countermeasures._pressurePascals = air.pressurePascals;
@@ -144,21 +144,21 @@ export const writeLook = (countermeasures: Countermeasures) => {
  * @param countermeasures Whose it is
  * @internal
  */
-export const readSource = (countermeasures: Countermeasures) => {
-  const { source, _air: air } = countermeasures;
+export const readFlight = (countermeasures: Countermeasures) => {
+  const { flight, _air: air } = countermeasures;
 
   if (
-    !source ||
-    (source === countermeasures._readFrom &&
-      source.version === countermeasures._readVersion)
+    !flight ||
+    (flight === countermeasures._readFrom &&
+      flight.version === countermeasures._readVersion)
   ) {
     return;
   }
 
-  countermeasures._readFrom = source;
-  countermeasures._readVersion = source.version;
+  countermeasures._readFrom = flight;
+  countermeasures._readVersion = flight.version;
 
-  const values = source.values;
+  const values = flight.values;
 
   countermeasures._flight = {
     airspeedMetersPerSecond: values.airspeedMetersPerSecond,

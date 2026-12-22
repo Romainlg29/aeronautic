@@ -151,12 +151,12 @@ describe("Flight.track, straight and level", () => {
     const flight = new Flight();
     const object = new Object3D();
 
-    flight.track(object, 1 / 60, { wind: [0, 0, -50] });
+    flight.track(object, 1 / 60, { windMetersPerSecond: [0, 0, -50] });
 
     for (let frame = 0; frame < 120; frame++) {
       object.position.z -= 200 / 60;
       object.updateMatrixWorld();
-      flight.track(object, 1 / 60, { wind: [0, 0, -50] });
+      flight.track(object, 1 / 60, { windMetersPerSecond: [0, 0, -50] });
     }
 
     expect(flight.values.airspeedMetersPerSecond).toBeCloseTo(150, 0);

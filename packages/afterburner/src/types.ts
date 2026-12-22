@@ -433,7 +433,7 @@ export const defaultAfterburnerParams = (): AfterburnerParams => ({
  *
  * const high = { ...defaultAfterburnerProfile(), altitudeMeters: 12_000 };
  *
- * new AfterburnerBatch({ profile: high });
+ * new AfterburnerBatch(high);
  * ```
  */
 export const defaultAfterburnerProfile = (): AfterburnerProfile => ({

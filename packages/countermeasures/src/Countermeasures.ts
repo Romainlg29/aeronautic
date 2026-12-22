@@ -1,7 +1,10 @@
-import { writeChaff, writeLook, writeAir, writeFlare } from "./conditions";
-import type {
-  CountermeasuresOptions,
-  CountermeasuresFrame,
+import { writeLook, writeAir, writeFlare } from "./conditions";
+import {
+  defaultCountermeasuresSettings,
+  type CountermeasuresFrame,
+  type CountermeasuresOptions,
+  type CountermeasuresSettings,
+  type CountermeasuresState,
 } from "./countermeasuresOptions";
 import {
   createGeometries,
@@ -10,6 +13,9 @@ import {
 } from "./countermeasuresMeshes";
 import {
   isUnchanged,
+  pickSettings,
+  StatefulEffect,
+  takeSettings,
   type Flight,
   type GlareUniforms,
   type Extinction,
@@ -18,9 +24,9 @@ import {
   canonicalFrame,
 } from "@aeronautic/core";
 import { type PointLight, Group, Matrix4, Vector3 } from "three";
-import { type ChaffName, type Chaff, CHAFF } from "./chaff";
+import { type Chaff, CHAFF } from "./chaff";
 import type { Burning, Smoke, Cloud } from "./countermeasuresState";
-import { type FlareMake, type FlareName, type Flare, FLARE } from "./flare";
+import { type FlareMake, type Flare, FLARE } from "./flare";
 import {
   type Program,
   type Payload,
@@ -30,13 +36,13 @@ import {
 import { buildLights } from "./sceneLights";
 import { TRAIL_COLOR_STEPS } from "./trail";
 import {
-  type CountermeasuresAirframe,
   type CountermeasuresFlight,
   type CountermeasuresAir,
   type CountermeasuresLook,
   type CountermeasuresQualityName,
   type CountermeasuresQuality,
-  defaultCountermeasuresAirframe,
+  defaultDispensers,
+  type Dispenser,
   resolveFlare,
   resolveChaff,
   defaultCountermeasuresFlight,
@@ -65,7 +71,7 @@ import {
  * countermeasures.fire();
  * ```
  */
-export class Countermeasures {
+export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   /** Goes in the aircraft: the glare, and the lights lighting the scene */
   readonly group: Group;
 
@@ -84,22 +90,30 @@ export class Countermeasures {
   /** How fast its clock runs, one being real time */
   timeScale = 1;
 
-  /** A shared flight, read every frame. null flies only what is written */
-  source: Flight | null;
+  /** The flight read every frame. null flies only the settings */
+  flight: Flight | null;
+
+  protected _settings!: CountermeasuresSettings;
+  protected _state: CountermeasuresState = {
+    burning: 0,
+    pending: 0,
+    smoking: 0,
+    chaffClouds: 0,
+  };
 
   /** @internal */
-  _airframe: CountermeasuresAirframe;
+  _dispensers: readonly Dispenser[];
   /** @internal */
-  _flare: Flare;
+  _flare!: Flare;
   /** @internal */
-  _chaff: Chaff;
-  protected _program: Program;
+  _chaff!: Chaff;
+  protected _program!: Program;
   /** @internal */
-  _flight: CountermeasuresFlight;
+  _flight!: CountermeasuresFlight;
   /** @internal */
-  _air: CountermeasuresAir;
+  _air!: CountermeasuresAir;
   /** @internal */
-  _look: CountermeasuresLook;
+  _look!: CountermeasuresLook;
   /** @internal */
   _quality: CountermeasuresQuality;
 
@@ -191,21 +205,11 @@ export class Countermeasures {
   _readVersion = -1;
 
   constructor(options: CountermeasuresOptions = {}) {
-    this._airframe = {
-      ...defaultCountermeasuresAirframe(),
-      ...options.airframe,
-    };
-    this._flare = resolveFlare(options.flare, FLARE);
-    this._chaff = resolveChaff(options.chaff, CHAFF);
-    this._program = { ...defaultProgram(), ...options.program };
-    this._flight = {
-      ...defaultCountermeasuresFlight(),
-      ...options.flight,
-    };
-    this._air = { ...defaultCountermeasuresAir(), ...options.air };
-    this._look = { ...defaultCountermeasuresLook(), ...options.look };
+    super();
+    this.readSettings(options);
+    this._dispensers = options.dispensers ?? defaultDispensers();
     this._quality = resolveCountermeasuresQuality(options.quality);
-    this.source = options.source ?? null;
+    this.flight = options.flight ?? null;
 
     this.group = new Group();
     this.group.name = "Countermeasures";
@@ -232,56 +236,32 @@ export class Countermeasures {
     buildLights(this);
   }
 
-  get airframe(): Readonly<CountermeasuresAirframe> {
-    return this._airframe;
+  /** The settings as given, to the constructor or `setSettings` */
+  get settings(): Readonly<CountermeasuresSettings> {
+    return this._settings;
   }
 
+  get state(): Readonly<CountermeasuresState> {
+    return this._state;
+  }
+
+  /** Where they leave from */
+  get dispensers(): readonly Dispenser[] {
+    return this._dispensers;
+  }
+
+  /** The flare's numbers */
   get flare(): Readonly<Flare> {
     return this._flare;
   }
 
+  /** The chaff's numbers */
   get chaff(): Readonly<Chaff> {
     return this._chaff;
   }
 
-  get program(): Readonly<Program> {
-    return this._program;
-  }
-
-  get flight(): Readonly<CountermeasuresFlight> {
-    return this._flight;
-  }
-
-  get air(): Readonly<CountermeasuresAir> {
-    return this._air;
-  }
-
-  get look(): Readonly<CountermeasuresLook> {
-    return this._look;
-  }
-
   get quality(): Readonly<CountermeasuresQuality> {
     return this._quality;
-  }
-
-  /** How many flares are burning now */
-  get burning(): number {
-    return this._burning.length;
-  }
-
-  /** How many are still to leave, of the programs fired */
-  get pending(): number {
-    return this._queue.length;
-  }
-
-  /** How many smoke trails are in the air */
-  get smoking(): number {
-    return this._smoke.length;
-  }
-
-  /** How many chaff clouds are in the air */
-  get chaffClouds(): number {
-    return this._clouds.length;
   }
 
   /** How fast the chaff sinks once bloomed, m/s, in this air */
@@ -300,87 +280,35 @@ export class Countermeasures {
   }
 
   /**
-   * Change where the dispensers are, and keep the rest.
-   * @param airframe What to change
+   * Change the settings. It replaces them all: one left out goes back to its
+   * default. To change one, spread the others:
+   * `setSettings({ ...countermeasures.settings, salvo: 2 })`.
+   * @param settings The settings
    */
-  updateAirframe(airframe: Partial<CountermeasuresAirframe>) {
-    if (isUnchanged(this._airframe, airframe)) return;
+  setSettings(settings: CountermeasuresSettings) {
+    this.readSettings(settings);
 
-    this._airframe = { ...this._airframe, ...airframe };
-  }
+    // What the flight gives wins again, from the next frame
+    this._readVersion = -1;
 
-  /**
-   * Change the flare: a make by name, or some of its fields.
-   * @param flare What to change
-   */
-  updateFlare(flare: FlareName | Partial<Flare>) {
-    const next =
-      typeof flare === "string"
-        ? resolveFlare(flare, FLARE)
-        : { ...this._flare, ...flare };
-
-    if (isUnchanged(this._flare, next)) return;
-
-    this._flare = next;
     writeFlare(this);
-  }
-
-  /**
-   * Change the chaff: a payload by name, or some of its fields.
-   * @param chaff What to change
-   */
-  updateChaff(chaff: ChaffName | Partial<Chaff>) {
-    const next =
-      typeof chaff === "string"
-        ? resolveChaff(chaff, CHAFF)
-        : { ...this._chaff, ...chaff };
-
-    if (isUnchanged(this._chaff, next)) return;
-
-    this._chaff = next;
-    writeChaff(this);
-  }
-
-  /**
-   * Change what `fire()` lets go.
-   * @param program What to change
-   */
-  updateProgram(program: Partial<Program>) {
-    if (isUnchanged(this._program, program)) return;
-
-    this._program = { ...this._program, ...program };
-  }
-
-  /**
-   * Change how the aircraft moves through the air.
-   * @param flight What to change
-   */
-  updateFlight(flight: Partial<CountermeasuresFlight>) {
-    if (isUnchanged(this._flight, flight)) return;
-
-    this._flight = { ...this._flight, ...flight };
-  }
-
-  /**
-   * Change some of the day and keep the rest.
-   * @param air What to change
-   */
-  updateAir(air: Partial<CountermeasuresAir>) {
-    if (isUnchanged(this._air, air)) return;
-
-    this._air = { ...this._air, ...air };
     writeAir(this);
+    writeLook(this);
   }
 
   /**
-   * Change some of the look and keep the rest.
-   * @param look What to change
+   * Add a dispenser.
+   * @param dispenser Where it is, and which way it throws
+   * @returns How to take it off
    */
-  updateLook(look: Partial<CountermeasuresLook>) {
-    if (isUnchanged(this._look, look)) return;
+  addDispenser(dispenser: Dispenser): () => void {
+    this._dispensers = [...this._dispensers, dispenser];
 
-    this._look = { ...this._look, ...look };
-    writeLook(this);
+    return () => {
+      this._dispensers = this._dispensers.filter(
+        (other) => other !== dispenser,
+      );
+    };
   }
 
   /**
@@ -436,7 +364,7 @@ export class Countermeasures {
    * @returns How many cartridges it lets go
    */
   fire(program?: Partial<Program>): number {
-    const dispensers = this._airframe.dispensers.length;
+    const dispensers = this._dispensers.length;
 
     if (dispensers === 0) return 0;
 
@@ -457,6 +385,7 @@ export class Countermeasures {
 
     this._queue.sort((first, second) => first.timeSeconds - second.timeSeconds);
     this._nextDispenser = (this._nextDispenser + releases.length) % dispensers;
+    this._count();
 
     return releases.length;
   }
@@ -467,7 +396,7 @@ export class Countermeasures {
    * @param payload A flare, or chaff
    */
   release(dispenser?: number, payload: Payload = "flare") {
-    const count = this._airframe.dispensers.length;
+    const count = this._dispensers.length;
 
     if (count === 0) return;
 
@@ -479,6 +408,7 @@ export class Countermeasures {
       payload,
     });
     this._nextDispenser = (index + 1) % count;
+    this._count();
   }
 
   /**
@@ -496,6 +426,7 @@ export class Countermeasures {
   /** Cancel what the programs have still to let go */
   stop() {
     this._queue = [];
+    this._count();
   }
 
   /** Put every flare out, clear the smoke and chaff, and what is to leave */
@@ -505,6 +436,7 @@ export class Countermeasures {
     this._smoke = [];
     this._clouds = [];
     this._drift.set(0, 0, 0);
+    this._count();
   }
 
   /** Free the GPU resources and three's lights. It cannot be used afterwards */
@@ -525,5 +457,38 @@ export class Countermeasures {
     }
 
     this._lights = [];
+  }
+
+  /** Say what is in the air, when it is not what was last said. @internal */
+  _count() {
+    const { burning, pending, smoking, chaffClouds } = this._state;
+
+    if (
+      burning === this._burning.length &&
+      pending === this._queue.length &&
+      smoking === this._smoke.length &&
+      chaffClouds === this._clouds.length
+    ) {
+      return;
+    }
+
+    this._state = {
+      burning: this._burning.length,
+      pending: this._queue.length,
+      smoking: this._smoke.length,
+      chaffClouds: this._clouds.length,
+    };
+    this._notify();
+  }
+
+  protected readSettings(settings: CountermeasuresSettings) {
+    this._settings = pickSettings(defaultCountermeasuresSettings(), settings);
+    this._flare = resolveFlare(settings.flare, FLARE);
+    this._chaff = resolveChaff(settings.chaff, CHAFF);
+    this._program = takeSettings(defaultProgram(), settings);
+    this._flight = takeSettings(defaultCountermeasuresFlight(), settings);
+    this._air = takeSettings(defaultCountermeasuresAir(), settings);
+    this._look = takeSettings(defaultCountermeasuresLook(), settings);
+    this.timeScale = settings.timeScale ?? 1;
   }
 }

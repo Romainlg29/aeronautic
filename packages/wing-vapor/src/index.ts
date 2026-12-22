@@ -2,11 +2,13 @@
 // The component is in `@aeronautic/wing-vapor/react`, the aerodynamics and the
 // condensation behind it in `@aeronautic/wing-vapor/physics`
 
+export { WingVapor } from "./WingVapor";
 export {
-  WingVapor,
+  defaultWingVaporSettings,
   type WingVaporFrame,
   type WingVaporOptions,
-} from "./WingVapor";
+  type WingVaporSettings,
+} from "./wingVaporOptions";
 export {
   captureAirframe,
   captureAirframeAsync,

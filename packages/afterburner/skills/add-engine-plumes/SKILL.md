@@ -5,7 +5,7 @@ description: >
   diamonds and heat haze, a kerosene, hydrogen or methane rocket plume, a solid booster, a sci-fi plasma drive; many
   engines at once; the plume following a throttle, an altitude or a gimballed nozzle; or changing its shader in TSL.
 metadata:
-  purpose: "Documents @aeronautic/afterburner: <Afterburner> and <AfterburnerBatch>, the presets, the physical params and profile, throttles, placing plumes on a model, the vanilla batch class and the TSL hooks."
+  purpose: "Documents @aeronautic/afterburner: <Afterburner> and <AfterburnerBatch>, the presets, the physical settings, throttles, placing plumes on a model, the vanilla batch class and the TSL hooks."
   type: framework
   framework: "react"
   library: "@aeronautic/afterburner"
@@ -43,7 +43,7 @@ export const Exhaust = () => (
   <Afterburner
     preset="afterburner"
     position={[0, 0, 14]}
-    params={{ nozzleRadiusMeters: 0.55 }}
+    nozzleRadiusMeters={0.55}
   />
 );
 ```
@@ -55,8 +55,8 @@ The plume streams along the group's local **+Z**.
 ### Pick a look
 
 `afterburner`, `afterburner-turbulent`, `rocket-kerolox`, `rocket-hydrolox`, `rocket-methalox`, `solid-booster`,
-`plasma`. Then change `params`, all in SI units: `nozzleRadiusMeters` scales the whole jet, `exitMach` and
-`exitPressureRatio` move the diamonds, `exitTemperatureKelvin` the colour. Length and width are not dials: they follow.
+`plasma`. Then change its settings, a prop each and all in SI units: `nozzleRadiusMeters` scales the whole jet, `exitMach` and
+`pressureRatio` move the diamonds, `exitTemperatureKelvin` the colour. Length and width are not dials: they follow.
 
 ### Put it on a loaded model
 
@@ -70,7 +70,7 @@ export const OnNozzle = ({ engine }: { engine: Object3D }) => (
 );
 ```
 
-Inside `<Engine>` from `@aeronautic/controls/react` it needs neither: it sits on that engine's exhaust, turns with its
+Inside `<AirframeEngine>` from `@aeronautic/controls/react` it needs neither: it sits on that engine's exhaust, turns with its
 gimbal and runs at its throttle.
 
 ### Drive it
@@ -97,10 +97,10 @@ export const Pulsing = () => {
 };
 ```
 
-### Many engines, one profile
+### Many engines, one batch
 
 Nozzles with no batch above them share one made for their scene and preset. Use `<AfterburnerBatch>` to set the
-`profile` (altitude, airspeed, the day), the `quality` or the shader for all of its children.
+air (`altitudeMeters`, `airspeedMetersPerSecond`), the `exposure`, the `quality` or the shader for all of its children.
 
 ### Without React
 
@@ -112,11 +112,12 @@ export const addBooster = (scene: Scene, bell: Object3D) => {
   const batch = new AfterburnerBatch({ preset: "rocket-kerolox" });
   const nozzle = batch.add({
     object: bell,
-    params: { nozzleRadiusMeters: 1.2 },
+    nozzleRadiusMeters: 1.2,
   });
 
   scene.add(batch.mesh);
-  batch.updateProfile({ altitudeMeters: 9000 });
+  // It replaces every setting: spread the last ones
+  batch.setSettings({ ...batch.settings, altitudeMeters: 9000 });
 
   return nozzle;
 };
@@ -146,7 +147,7 @@ export const Brighter = () => (
 - **A plume streaming forwards or down.** It leaves along +Z: turn the group, or give `direction`.
 - **Reheat at throttle 1.** That is military power, dry. The burner lights past it, up to 1.1.
 - **Stretching the plume with `scale`.** Scale moves the look too: change `nozzleRadiusMeters`.
-- **An altitude per nozzle.** The profile is the batch's: use one batch per aircraft at another altitude.
+- **An altitude per nozzle.** The air is the batch's: use one batch per aircraft at another altitude.
 - **`WebGLRenderer`.** It never draws. `WebGPURenderer` falls back to WebGL 2 by itself.
 - **Slow when it fills the screen.** Wrap it in `<Volumes>` from `@aeronautic/core/react`.
 

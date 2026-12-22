@@ -15,9 +15,8 @@ import {
   exposureEv100,
   standardAtmosphere,
 } from "@aeronautic/core";
-import { type FC, type RefObject, useMemo, useRef } from "react";
+import type { FC, RefObject } from "react";
 import { useFlyingFighter } from "../shared/fighter";
-import { useFiredChaff } from "../shared/fired-chaff";
 import { useReadout } from "../shared/readout";
 import { AIRSPEEDS } from "./chaff-controls";
 import type { FlareSettings } from "./flare-controls";
@@ -27,6 +26,8 @@ import type { FlareSettings } from "./flare-controls";
  * overhead with it. The flares light the rest.
  */
 const MOON_LUX = 0.25;
+const OVERHEAD = [0, 1, 0] as const;
+const WHITE = [1, 1, 1] as const;
 
 const mju7 = FLARE.mju7;
 const freshGrain = grainAt(mju7, 0);
@@ -64,56 +65,42 @@ const describe = (
   flare: ReturnType<typeof flareAt>,
 ) =>
   [
-    `${flares.burning} burning, ${flares.pending} to come`,
+    `${flares.state.burning} burning, ${flares.state.pending} to come`,
     `each ${kilocandelas(still.intensityCandelas)} still, ` +
       `${kilocandelas(flare.thrownCandelas)} at the grain as thrown, ` +
       `lit after ${mju7.ignitionDelaySeconds} s ` +
       `for ${flare.burnSeconds.toFixed(1)} s`,
-    `${flares.smoking} smoke trails`,
+    `${flares.state.smoking} smoke trails`,
     `falling at ${flare.fallMetersPerSecond.toFixed(0)} m/s once slowed`,
-    `${flares.chaffClouds} chaff clouds, sinking at ` +
+    `${flares.state.chaffClouds} chaff clouds, sinking at ` +
       `${flares.chaffFallMetersPerSecond.toFixed(2)} m/s`,
   ].join(" · ");
 
 type FlaringFighterProps = {
+  /** What it lets go, to fire it */
+  countermeasures: RefObject<CountermeasuresHandle | null>;
   settings: FlareSettings;
 
-  /** How many times each was fired */
-  fired: number;
-  chaffed: number;
   line: RefObject<HTMLSpanElement | null>;
 };
 
 /** The fighter at night, its two dispensers under its tail. */
 export const FlaringFighter: FC<FlaringFighterProps> = ({
+  countermeasures,
   settings,
-  fired,
-  chaffed,
   line,
 }) => {
   const { scene } = useFlyingFighter();
-  const flares = useRef<CountermeasuresHandle>(null);
   const { altitudeMeters, visibilityMeters, salvo, burst } = settings;
-  const { flight } = AIRSPEEDS[settings.airspeed];
+  const { metersPerSecond } = AIRSPEEDS[settings.airspeed];
   const exposure = exposureEv100(settings.ev100);
-  const program = useMemo(() => ({ salvo, burst }), [salvo, burst]);
-  const look = useMemo(
-    () => ({
-      exposure,
-      sunDirection: [0, 1, 0] as const,
-      sunColor: [1, 1, 1] as const,
-      sunIntensity: MOON_LUX * exposure,
-    }),
-    [exposure],
-  );
 
-  useFiredChaff(flares, chaffed, program);
   useReadout(line, () => {
-    if (!flares.current) return;
+    if (!countermeasures.current) return;
 
     return describe(
-      flares.current,
-      flareAt(altitudeMeters, flight.airspeedMetersPerSecond),
+      countermeasures.current,
+      flareAt(altitudeMeters, metersPerSecond),
     );
   });
 
@@ -121,12 +108,16 @@ export const FlaringFighter: FC<FlaringFighterProps> = ({
     <>
       <primitive object={scene} />
       <Countermeasures
-        ref={flares}
-        program={program}
-        flight={flight}
-        air={{ altitudeMeters, visibilityMeters }}
-        look={look}
-        fire={fired}
+        ref={countermeasures}
+        salvo={salvo}
+        burst={burst}
+        airspeedMetersPerSecond={metersPerSecond}
+        altitudeMeters={altitudeMeters}
+        visibilityMeters={visibilityMeters}
+        exposure={exposure}
+        sunDirection={OVERHEAD}
+        sunColor={WHITE}
+        sunIntensity={MOON_LUX * exposure}
       />
       {/* A hemisphere light gives an upward face its intensity in lux */}
       <hemisphereLight args={["#ffffff", "#000000", MOON_LUX * exposure]} />

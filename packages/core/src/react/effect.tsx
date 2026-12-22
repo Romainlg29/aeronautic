@@ -3,11 +3,12 @@ import { useLayoutEffect, type FC, type Ref } from "react";
 import type { Group, Object3D } from "three";
 import type { Flight } from "../Flight";
 import { checkRenderer } from "../dev";
+import { pickSettings } from "../settings";
 
 import type { SceneBackdrop, VolumePass } from "../volumePass";
-import { useFlightStore } from "./FlightProvider";
+import { useProvidedFlight } from "./FlightProvider";
 import { rendererOf } from "./rendererOf";
-import { useShallowStable } from "./stable";
+import { useStableValue } from "./stable";
 import { useVolumePass } from "./volumes";
 
 // What the effects' components share: the group they are, the flight they
@@ -28,10 +29,11 @@ export type EffectProps = Omit<ThreeElements["group"], "ref"> & {
   up?: readonly [number, number, number];
 
   /**
-   * A shared flight to read, every frame without rendering. By default the
-   * nearest `<FlightProvider>`'s; null reads only the props
+   * The flight to read, every frame without rendering: it wins over the props
+   * it covers. By default the nearest `<FlightProvider>`'s; null reads only
+   * the props
    */
-  source?: Flight | null;
+  flight?: Flight | null;
 
   /**
    * Draw in passes of its own, from `createVolumePass`. By default the nearest
@@ -79,39 +81,52 @@ export const useEffectScene = (
 
 /**
  * The flight an effect reads.
- * @param given Its `source` prop: undefined takes the nearest provider's
+ * @param given Its `flight` prop: undefined takes the nearest provider's
  * @returns The flight, or null
  * @internal
  */
-export const useFlightSource = (
+export const useEffectFlight = (
   given: Flight | null | undefined,
 ): Flight | null => {
-  const provided = useFlightStore();
+  const provided = useProvidedFlight();
 
   return given === undefined ? provided : given;
 };
 
 /**
- * Hand a prop to the instance when what is in it changes, field by field.
+ * Give an instance its settings, whenever what is in them changes.
  * @param instance The effect's class
- * @param value The prop. Left out, the instance keeps what it has
- * @param apply Hands it over. Declare it outside the component
+ * @param settings All of them: one left out goes back to its default
  * @internal
  */
-export const useAppliedProp = <Instance, Value extends object | string>(
-  instance: Instance,
-  value: Value | undefined,
-  apply: (instance: Instance, value: Value) => void,
+export const useSettings = <Settings extends object>(
+  instance: { setSettings: (settings: Settings) => void },
+  settings: Settings,
 ) => {
-  const stable = useShallowStable(value);
+  const stable = useStableValue(settings);
 
-  useLayoutEffect(() => {
-    if (stable !== undefined) apply(instance, stable);
-  }, [instance, stable, apply]);
+  useLayoutEffect(() => instance.setSettings(stable), [instance, stable]);
 };
 
+/**
+ * Part a component's settings from its group's props.
+ * @param defaults Every setting, as the class's defaults
+ * @param props The component's props
+ * @returns The settings, then the rest
+ * @internal
+ */
+export const splitSettings = <Settings extends object, Props extends object>(
+  defaults: Settings,
+  props: Props,
+): [Partial<Settings>, Omit<Props, keyof Settings>] => [
+  pickSettings(defaults, props),
+  Object.fromEntries(
+    Object.entries(props).filter(([key]) => !(key in defaults)),
+  ) as Omit<Props, keyof Settings>,
+];
+
 type FlownInstance = {
-  source: Flight | null;
+  flight: Flight | null;
   setFrame: (frame: {
     forward: [number, number, number];
     up: [number, number, number];
@@ -122,7 +137,7 @@ type FlownInstance = {
  * Fly an instance: which way is forward, and the flight it reads.
  * @param instance The effect's class
  * @param props The component's `forward` and `up`
- * @param flight The flight, from `useFlightSource`
+ * @param flight The flight, from `useEffectFlight`
  * @internal
  */
 export const useFlownInstance = (
@@ -141,8 +156,20 @@ export const useFlownInstance = (
   }, [instance, forwardX, forwardY, forwardZ, upX, upY, upZ]);
 
   useLayoutEffect(() => {
-    instance.source = flight;
+    instance.flight = flight;
   }, [instance, flight]);
+};
+
+/**
+ * Props for a part of an effect: a `<group>`'s, and the node of a loaded model
+ * it sits on.
+ */
+export type EffectPartProps = Omit<ThreeElements["group"], "ref"> & {
+  /**
+   * The object it sits on, in its frame, as an empty node of a glTF. Left out,
+   * it sits where it is in the tree
+   */
+  target?: Object3D | null;
 };
 
 /** Props for `<EffectGroup>`: a `<group>`'s, and the object it sits on. */

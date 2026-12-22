@@ -11,7 +11,7 @@ the trails and the control surfaces already read.
 - **Lift, drag and moments** come from the shape. The wing station by station,
   the tail, the fins, the body and the control surfaces are measured off the
   model.
-- **Thrust** comes from the exhaust. The engine is described by the same params
+- **Thrust** comes from the exhaust. The engine is described by the same settings
   the afterburner draws, so the plume you see is the thrust that pushes, its
   mixture included.
 - **Thrust vectoring** turns the aircraft. The push acts at each nozzle, along

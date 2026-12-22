@@ -9,10 +9,10 @@ model marks for an effect.
 
 ## A part
 
-`usePart(name)` inside an `<Airframe>` gives one part, once the rig is there:
+`useAirframePart(name)` inside an `<Airframe>` gives one part, once the rig is there:
 
 ```tsx
-const rudder = usePart("CTRL_Rudder_L");
+const rudder = useAirframePart("CTRL_Rudder_L");
 
 rudder?.min; // -30
 rudder?.max; // 30
@@ -43,10 +43,10 @@ The fields of a `ControlSurface`:
 ## Anchors
 
 A model marks points for effects with nodes that carry an `fx_kind` extra, or
-are named `FX_`. `useAnchor(name)` gives one:
+are named `FX_`. `useAirframeAnchor(name)` gives one:
 
 ```tsx
-const muzzle = useAnchor("FX_Gun_Muzzle_R");
+const muzzle = useAirframeAnchor("FX_Gun_Muzzle_R");
 
 muzzle?.kind; // "gun_muzzle"
 muzzle?.extras.rate_rpm_hint; // 2500
@@ -67,17 +67,17 @@ an exhaust, on its side.
 
 ## Putting things on them
 
-`<Attach>` puts its children in a part's or an anchor's frame, so they move
+`<AirframeAttach>` puts its children in a part's or an anchor's frame, so they move
 with it:
 
 ```tsx
-<Attach anchor="FX_Gun_Muzzle_R">
+<AirframeAttach anchor="FX_Gun_Muzzle_R">
   <MuzzleFlash />
-</Attach>
+</AirframeAttach>
 
-<Attach part="CTRL_Canopy_C">
+<AirframeAttach part="CTRL_Canopy_C">
   <Pilot />
-</Attach>
+</AirframeAttach>
 ```
 
 ## Clips
@@ -86,6 +86,6 @@ with it:
 rather than played. The docs' fighter has `ANIM_Gear_Retract`,
 `ANIM_Nozzle_L_Open`, `ANIM_Nozzle_R_Open`, `ANIM_Canopy_Open`,
 `ANIM_Bay_Open` and `ANIM_Gun_Deploy`. The gear and the engines find theirs by
-name; drive the rest with `<Clip>` or by hand.
+name; drive the rest with `<AirframeClip>` or by hand.
 
 Next, [by hand](../by-hand/).

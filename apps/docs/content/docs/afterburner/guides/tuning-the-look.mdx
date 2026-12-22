@@ -1,25 +1,28 @@
 ---
 title: Tuning the look
-description: "Which param to reach for, for each thing you want to change."
+description: "Which setting to reach for, for each thing you want to change."
 ---
 
-Every param is a physical quantity. That makes them a little indirect, but
+Every setting is a physical quantity. That makes them a little indirect, but
 nothing about a plume's shape is an independent art dial. Change the engine
 and the plume follows. This page maps what you see to what to change. The
-[params reference](../../reference/core/) has every field and its default.
+[reference](../../reference/core/) has every field and its default.
+
+Most are props of `<Afterburner>`. The ones marked _batch_ are shared by every
+plume of an `<AfterburnerBatch>`, and are its props.
 
 ## Size and shape
 
-| you want                    | change                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| a bigger or smaller plume   | `nozzleRadiusMeters`. Every length scales with it.                                         |
-| an oval, flat or square jet | `nozzleAspect`, `nozzleSquareness`: see [Shaped nozzles](../nozzle-shapes/)                |
-| a longer, faster jet        | `exitMach` up, or `molarMassGramsPerMole` down (lighter gas is faster)                     |
-| a jet that balloons         | `pressureRatio` above 1 (underexpanded)                                                    |
-| a jet that pinches          | `pressureRatio` below 1 (overexpanded)                                                     |
-| a longer core, longer train | profile `coreScale`, `shockPersistence` (both 1 as measured); or `airspeedMetersPerSecond` |
-| a wider spread              | profile `spreadScale`                                                                      |
-| a hard length cap           | profile `maxLengthD`, in exit diameters                                                    |
+| you want                    | change                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| a bigger or smaller plume   | `nozzleRadiusMeters`. Every length scales with it.                                       |
+| an oval, flat or square jet | `nozzleAspect`, `nozzleSquareness`: see [Shaped nozzles](../nozzle-shapes/)              |
+| a longer, faster jet        | `exitMach` up, or `molarMassGramsPerMole` down (lighter gas is faster)                   |
+| a jet that balloons         | `pressureRatio` above 1 (underexpanded)                                                  |
+| a jet that pinches          | `pressureRatio` below 1 (overexpanded)                                                   |
+| a longer core, longer train | batch `coreScale`, `shockPersistence` (both 1 as measured); or `airspeedMetersPerSecond` |
+| a wider spread              | batch `spreadScale`                                                                      |
+| a hard length cap           | batch `maxLengthD`, in exit diameters                                                    |
 
 ## Shock diamonds
 
@@ -27,13 +30,13 @@ The **pressure ratio** decides how strong the diamonds are. At exactly 1 the
 jet leaves clean and they all but vanish. Above or below, a train of shocks
 forms.
 
-| you want                   | change                                                      |
-| -------------------------- | ----------------------------------------------------------- |
-| stronger diamonds          | `pressureRatio` further from 1                              |
-| some diamonds even at 1    | profile `shockFloor`                                        |
-| sharp disks with dark gaps | profile `shockRelaxation` up                                |
-| smeared, glowing cells     | profile `shockRelaxation` down                              |
-| brighter Mach disks        | `exitTemperatureKelvin` up; profile `activationKelvin` down |
+| you want                   | change                                                    |
+| -------------------------- | --------------------------------------------------------- |
+| stronger diamonds          | `pressureRatio` further from 1                            |
+| some diamonds even at 1    | batch `shockFloor`                                        |
+| sharp disks with dark gaps | batch `shockRelaxation` up                                |
+| smeared, glowing cells     | batch `shockRelaxation` down                              |
+| brighter Mach disks        | `exitTemperatureKelvin` up; batch `activationKelvin` down |
 
 Diamonds read best from the side. From behind they read as rings. See
 [shock diamonds](../../how-it-works/shock-diamonds/) for why.
@@ -51,28 +54,28 @@ spectrum you choose.
 | a blue / violet / cyan glow     | `bandColor`, `bandStrength`                     |
 | a bright sheath round the jet   | `afterburningKelvin` up                         |
 | white, scattering smoke         | `particlesPerMeter` up, `particleAlbedo` near 1 |
-| brighter or dimmer overall      | profile `exposure`                              |
-| a dry engine that glows more    | profile `dryGlow` up                            |
+| brighter or dimmer overall      | batch `exposure`                                |
+| a dry engine that glows more    | batch `dryGlow` up                              |
 
-The profile's `exposure` is the plumes' own: it sets which part of their
+The batch's `exposure` is the plumes' own: it sets which part of their
 physical radiance the tone curve sees, before the renderer's
 `toneMappingExposure`, which brightens the whole frame, scene and plumes alike.
 Tune the scene with the renderer's, then the plumes against it with the
-profile's.
+batch's.
 
 Altitude changes colour too: see
 [Flight and altitude](../flight-and-altitude/).
 
 ## Motion
 
-| you want            | change                                                    |
-| ------------------- | --------------------------------------------------------- |
-| a laminar jet       | `turbulence` 0                                            |
-| a churning one      | `turbulence` 1 or more                                    |
-| a tail that wanders | `meander`; profile `meanderScale`                         |
-| longer streaks      | profile `shutterSeconds` (the motion blur), `eddyStretch` |
-| slow motion         | batch `timeScale`                                         |
-| a snappier throttle | batch `responseSeconds` down, 0 to follow at once         |
+| you want            | change                                                  |
+| ------------------- | ------------------------------------------------------- |
+| a laminar jet       | `turbulence` 0                                          |
+| a churning one      | `turbulence` 1 or more                                  |
+| a tail that wanders | `meander`; batch `meanderScale`                         |
+| longer streaks      | batch `shutterSeconds` (the motion blur), `eddyStretch` |
+| slow motion         | batch `timeScale`                                       |
+| a snappier throttle | batch `responseSeconds` down, 0 to follow at once       |
 
 ## Heat haze
 
@@ -80,11 +83,11 @@ Altitude changes colour too: see
 `0.05` is subtle. Zero on every nozzle compiles the haze out entirely, and so
 does `haze={false}` on the batch.
 
-## Colours in params
+## Colours
 
 `bandColor` takes any three.js `ColorRepresentation`: a hex string, a number,
 or a `Color`.
 
 ```tsx
-<Afterburner params={{ bandColor: "#4dd8ff", bandStrength: 0.4 }} />
+<Afterburner bandColor="#4dd8ff" bandStrength={0.4} />
 ```

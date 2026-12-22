@@ -1,11 +1,13 @@
-import { useAddedPart } from "@aeronautic/core/react";
-import type { ThreeElements } from "@react-three/fiber";
-import { useRef, type FC } from "react";
+import { EffectGroup, type EffectPartProps } from "@aeronautic/core/react";
+import { useLayoutEffect, useRef, type FC } from "react";
 import type { Group } from "three";
-import { ContrailsContext } from "./Contrails";
+import { useParentContrails } from "./contrailsStore";
 
-/** Props for `<ContrailEngine>`: a `<group>`'s, its `position` first. */
-export type ContrailEngineProps = Omit<ThreeElements["group"], "ref">;
+const LEFT = [-0.75, 0.05, 7] as const;
+const RIGHT = [0.75, 0.05, 7] as const;
+
+/** Props for `<ContrailEngine>`: a `<group>`'s, and the `target` it is on. */
+export type ContrailEngineProps = EffectPartProps;
 
 /**
  * One engine of the `<Contrails>` it sits in: its exhaust leaves where the
@@ -23,15 +25,40 @@ export type ContrailEngineProps = Omit<ThreeElements["group"], "ref">;
  * );
  * ```
  */
-export const ContrailEngine: FC<ContrailEngineProps> = (props) => {
+export const ContrailEngine: FC<ContrailEngineProps> = ({
+  target,
+  ...groupProps
+}) => {
   const group = useRef<Group>(null);
 
-  useAddedPart(
-    ContrailsContext,
-    ["ContrailEngine", "Contrails"],
-    () => group.current!,
-    "",
+  const contrails = useParentContrails("ContrailEngine");
+
+  useLayoutEffect(
+    () => contrails.addEngine(group.current!),
+    [contrails, target],
   );
 
-  return <group ref={group} {...props} />;
+  return <EffectGroup ref={group} target={target} {...groupProps} />;
 };
+
+/**
+ * The engines a `<Contrails>` has when it is given no children: a twin
+ * fighter's two, side by side.
+ * @returns Two `<ContrailEngine>`s
+ * @example
+ * ```tsx
+ * import { Contrails, ContrailsDefaults } from "@aeronautic/contrails/react";
+ *
+ * export const Fighter = () => (
+ *   <Contrails>
+ *     <ContrailsDefaults />
+ *   </Contrails>
+ * );
+ * ```
+ */
+export const ContrailsDefaults: FC = () => (
+  <>
+    <ContrailEngine position={LEFT} />
+    <ContrailEngine position={RIGHT} />
+  </>
+);

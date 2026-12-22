@@ -5,11 +5,11 @@ description: "Every moving part of a model, moving with its flight."
 
 ## Move it
 
-Put `<ControlSurfaces>` next to the model, inside a `<FlightProvider>`:
+Put `<Airframe>` next to the model, inside a `<FlightProvider>`:
 
 ```tsx
 import { FlightProvider } from "@aeronautic/core/react";
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import { Airframe } from "@aeronautic/controls/react";
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -17,9 +17,9 @@ const Jet = () => {
   const gltf = useLoader(GLTFLoader, "/fighter.glb");
 
   return (
-    <FlightProvider initial={{ gear: 1 }}>
+    <FlightProvider initialValues={{ gear: 1 }}>
       <primitive object={gltf.scene} />
-      <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
+      <Airframe object={gltf.scene} animations={gltf.animations} />
     </FlightProvider>
   );
 };
@@ -35,10 +35,10 @@ retracting, is moved through that clip.
 Write the pilot's controls to the flight:
 
 ```tsx
-const flight = useFlightStore();
+const flight = useFlight();
 
 useFrame(() => {
-  flight?.set({
+  flight.set({
     roll: input.stickX,
     pitch: input.stickY,
     yaw: input.pedals,
@@ -55,15 +55,16 @@ at full reheat. The flaps, the air brake and the gear run from 0 to 1. See
 
 ## Light it
 
-Give each engine an afterburner with `exhaust`. It sits on the engine's
+`<AirframeDefaults>` is what an `<Airframe>` moves when it has no children.
+What is put inside it goes on each engine's exhaust. An afterburner sits on the engine's
 exhaust, turns with the nozzle and runs at the engine's throttle:
 
 ```tsx
-<ControlSurfaces
-  object={gltf.scene}
-  animations={gltf.animations}
-  exhaust={<Afterburner preset="afterburner" direction={[0, 0, -1]} />}
-/>
+<Airframe object={gltf.scene} animations={gltf.animations}>
+  <AirframeDefaults>
+    <Afterburner preset="afterburner" direction={[0, 0, -1]} />
+  </AirframeDefaults>
+</Airframe>
 ```
 
 ## See it

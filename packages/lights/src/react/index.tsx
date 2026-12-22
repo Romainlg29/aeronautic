@@ -8,3 +8,4 @@ export {
 } from "./LightParts";
 export { Lights } from "./Lights";
 export type { LightsHandle, LightsProps } from "./lightsProps";
+export { useLights, type LightsStoreState } from "./lightsStore";

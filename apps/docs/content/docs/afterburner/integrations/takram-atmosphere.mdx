@@ -26,7 +26,7 @@ import { AtmosphereParameters } from "@takram/three-atmosphere/webgpu";
 
 const exposure = 4.8e5 * new AtmosphereParameters().luminanceScale; // ≈ 6.3
 
-<AfterburnerBatch preset="afterburner" profile={{ exposure }}>
+<AfterburnerBatch preset="afterburner" exposure={exposure}>
   <Afterburner />
 </AfterburnerBatch>
 ```

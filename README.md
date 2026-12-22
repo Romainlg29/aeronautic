@@ -51,13 +51,13 @@ import { webgpuGl } from "@aeronautic/core/react";
 
 export const App = () => (
   <Canvas gl={webgpuGl()}>
-    <Afterburner preset="afterburner" params={{ nozzleRadiusMeters: 0.5 }} />
+    <Afterburner preset="afterburner" nozzleRadiusMeters={0.5} />
   </Canvas>
 );
 ```
 
 Seven presets, from a fighter's reheat to a methalox booster, and physical
-params in SI units: the plume's length and its shock spacing come out of them.
+settings in SI units: the plume's length and its shock spacing come out of them.
 Sit it on any node of a loaded model with `target`, shape the exit, and drive
 the throttle every frame through a ref.
 
@@ -85,7 +85,11 @@ planform off the model itself:
 ```tsx
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { WingVapor } from "@aeronautic/wing-vapor/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
 
 export const Jet = () => {
   const { scene } = useLoader(GLTFLoader, "/jet.glb");
@@ -94,10 +98,14 @@ export const Jet = () => {
     <group>
       <primitive object={scene} />
       <WingVapor
-        capture={scene}
-        flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
-        air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
-      />
+        airspeedMetersPerSecond={170}
+        angleOfAttackRadians={0.35}
+        altitudeMeters={300}
+        relativeHumidity={0.9}
+      >
+        <WingVaporCapture object={scene} />
+        <WingVaporDefaults />
+      </WingVapor>
     </group>
   );
 };
@@ -121,26 +129,25 @@ whether it lasts is the air's **humidity over ice**.
 pnpm add @aeronautic/contrails @aeronautic/core three@~0.187 @react-three/fiber
 ```
 
-Put `<Contrails>` at the aircraft's reference point, with its engines:
+Put `<Contrails>` at the aircraft's reference point, with an engine for each
+trail:
 
 ```tsx
-import { Contrails } from "@aeronautic/contrails/react";
+import { ContrailEngine, Contrails } from "@aeronautic/contrails/react";
 
 export const Jet = () => (
   <group>
     <JetModel />
     <Contrails
-      airframe={{
-        massKilograms: 20_000,
-        spanMeters: 14,
-        engines: [
-          [-0.75, 0.05, 7],
-          [0.75, 0.05, 7],
-        ],
-      }}
-      flight={{ airspeedMetersPerSecond: 250 }}
-      air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
-    />
+      massKilograms={20_000}
+      spanMeters={14}
+      airspeedMetersPerSecond={250}
+      altitudeMeters={11_000}
+      relativeHumidity={0.66}
+    >
+      <ContrailEngine position={[-0.75, 0.05, 7]} />
+      <ContrailEngine position={[0.75, 0.05, 7]} />
+    </Contrails>
   </group>
 );
 ```
@@ -167,23 +174,23 @@ pnpm add @aeronautic/lights @aeronautic/core three@~0.187 @react-three/fiber
 Put `<Lights>` at the aircraft's reference point, with its lights:
 
 ```tsx
-import { Lights } from "@aeronautic/lights/react";
+import {
+  AntiCollisionLight,
+  LandingLight,
+  Lights,
+  NavigationLight,
+} from "@aeronautic/lights/react";
 
 export const Jet = () => (
   <group>
     <JetModel />
-    <Lights
-      airframe={{
-        navigation: [
-          { side: "left", at: [-6.8, -0.27, 4.46] },
-          { side: "right", at: [6.8, -0.27, 4.46] },
-          { side: "aft", at: [0, 0.03, 6.71] },
-        ],
-        anticollision: [{ at: [0, 0.47, 3.7], color: "white" }],
-        beams: [{ at: [0, -1.3, -6.2], lamp: "taxi" }],
-      }}
-      air={{ visibilityMeters: 4000 }}
-    />
+    <Lights visibilityMeters={4000}>
+      <NavigationLight side="left" position={[-6.8, -0.27, 4.46]} />
+      <NavigationLight side="right" position={[6.8, -0.27, 4.46]} />
+      <NavigationLight side="aft" position={[0, 0.03, 6.71]} />
+      <AntiCollisionLight color="white" position={[0, 0.47, 3.7]} />
+      <LandingLight lamp="taxi" position={[0, -1.3, -6.2]} />
+    </Lights>
   </group>
 );
 ```
@@ -214,16 +221,21 @@ pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.187 @react-three/
 Put `<Countermeasures>` at the aircraft's reference point, and fire it:
 
 ```tsx
-import { Countermeasures } from "@aeronautic/countermeasures/react";
+import {
+  Countermeasures,
+  CountermeasuresDispenser,
+  type CountermeasuresHandle,
+} from "@aeronautic/countermeasures/react";
+import type { Ref } from "react";
 
-export const Jet = ({ fired }: { fired: number }) => (
+// `flares.current?.fire()` lets the program go
+export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
   <group>
     <JetModel />
-    <Countermeasures
-      airframe={{ dispensers: [{ at: [-1, -0.57, 5] }, { at: [1, -0.57, 5] }] }}
-      flight={{ airspeedMetersPerSecond: 250 }}
-      fire={fired}
-    />
+    <Countermeasures ref={flares} airspeedMetersPerSecond={250}>
+      <CountermeasuresDispenser position={[-1, -0.57, 5]} />
+      <CountermeasuresDispenser position={[1, -0.57, 5]} />
+    </Countermeasures>
   </group>
 );
 ```
@@ -270,7 +282,7 @@ Without it, point your agent at
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
 
-Coming from a version with `snake_case` names? See
+Coming from an earlier version? See
 [Upgrading](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/).
 
 ## The repository

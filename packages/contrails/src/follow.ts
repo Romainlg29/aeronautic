@@ -14,7 +14,7 @@ import { layTrails } from "./trailLaying";
  * A shared flight's altitude is read to the nearest this many metres, so a
  * climb does not work the plume out again every frame
  */
-const SOURCE_ALTITUDE_STEP_METERS = 10;
+const FLIGHT_ALTITUDE_STEP_METERS = 10;
 
 const FLIGHT_FIELDS = [
   "airspeedMetersPerSecond",
@@ -40,8 +40,8 @@ const readValues = (
 ): boolean => {
   const { _flight: flight, _air: air } = contrails;
   const altitudeMeters =
-    Math.round(values.altitudeMeters / SOURCE_ALTITUDE_STEP_METERS) *
-    SOURCE_ALTITUDE_STEP_METERS;
+    Math.round(values.altitudeMeters / FLIGHT_ALTITUDE_STEP_METERS) *
+    FLIGHT_ALTITUDE_STEP_METERS;
   let hasChanged = air.altitudeMeters !== altitudeMeters;
 
   air.altitudeMeters = altitudeMeters;
@@ -60,21 +60,21 @@ const readValues = (
 };
 
 /** @hot */
-const readSource = (contrails: Contrails) => {
-  const { source } = contrails;
+const readFlight = (contrails: Contrails) => {
+  const { flight } = contrails;
 
   if (
-    !source ||
-    (source === contrails._readFrom &&
-      source.version === contrails._readVersion)
+    !flight ||
+    (flight === contrails._readFrom &&
+      flight.version === contrails._readVersion)
   ) {
     return;
   }
 
-  contrails._readFrom = source;
-  contrails._readVersion = source.version;
+  contrails._readFrom = flight;
+  contrails._readVersion = flight.version;
 
-  if (readValues(contrails, source.values)) work(contrails);
+  if (readValues(contrails, flight.values)) work(contrails);
 };
 
 /**
@@ -132,6 +132,6 @@ export const follow = (
   if (renderer.info.frame === contrails._frameNumber) return;
 
   contrails._frameNumber = renderer.info.frame;
-  readSource(contrails);
+  readFlight(contrails);
   stepClock(contrails);
 };

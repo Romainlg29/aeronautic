@@ -107,7 +107,7 @@ export type FlightTrackOptions = CaptureFrame & {
    * The wind, in world space, metres per second: the airspeed is the
    * object's speed through the air, not over the ground
    */
-  wind?: readonly [number, number, number];
+  windMetersPerSecond?: readonly [number, number, number];
 
   /**
    * Which way is up in the world, for the gravity in the load factor. +Y by

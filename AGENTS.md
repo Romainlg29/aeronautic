@@ -36,7 +36,15 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   radians, except where a rule or a rig's metadata speaks in degrees, and the name then says so.
 - `protected`, not `#private`, so classes stay extensible. A field another file of the package reads starts with `_`.
 - Vanilla is first-class: each component wraps the class it is named after, and holds no physics of its own.
-- Composable JSX: the parts of an effect are children (`<Lights><NavigationLight side="left" /></Lights>`), each a flat export.
+- Composable JSX: the parts of an effect are children, each a flat export named after its parent
+  (`<Contrails><ContrailEngine /></Contrails>`). A part takes a `<group>`'s props and `target`. With no children the parent
+  draws its `<…Defaults>`; any child replaces them.
+- Settings are flat: the same names as props, as the class's options and in `setSettings`, which replaces them all. No
+  `air={{ … }}` groups.
+- Every component with children has a hook made with core's `createEffectStore`: `useX()` is the class, `useX(selector)` a
+  piece of its state or an action. A command is an action, never a counter prop.
+- `flight` is always the shared `Flight`, and `flight={null}` ignores it. A prop read once is named `initial…` and warns when
+  it changes. Why: [docs/design/core.md](docs/design/core.md).
 - A dial is a physical quantity, not an artistic knob, wherever it can be one.
 - Every export of an entry point has a JSDoc description and, for a function, class, component or hook, an `@example` that
   compiles on its own. `@internal` marks what our packages share and an app should not use.

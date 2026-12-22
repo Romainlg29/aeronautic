@@ -2,11 +2,12 @@
 // the presets and defaults. The components are in `@aeronautic/afterburner/react`,
 // the physics behind the look in `@aeronautic/afterburner/physics`
 
+export { AfterburnerBatch, type AfterburnerStats } from "./AfterburnerBatch";
 export {
-  AfterburnerBatch,
+  defaultAfterburnerBatchSettings,
   type AfterburnerBatchOptions,
-  type AfterburnerStats,
-} from "./AfterburnerBatch";
+  type AfterburnerBatchSettings,
+} from "./afterburnerBatchOptions";
 export {
   AfterburnerNozzle,
   type AfterburnerNozzleOptions,
@@ -29,7 +30,7 @@ export {
   resolveAfterburnerParams,
   resolveAfterburnerProfile,
   resolveAfterburnerQuality,
-  type AfterburnerParamsInput,
+  type AfterburnerSettings,
   type AfterburnerPreset,
   type AfterburnerPresetName,
   type AfterburnerQualityInput,

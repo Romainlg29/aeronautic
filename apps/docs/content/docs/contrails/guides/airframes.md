@@ -3,8 +3,8 @@ title: Airframes
 description: "A fighter, an airliner, or yours: the numbers that set its trails, and the burner."
 ---
 
-`airframe` is what the aircraft is, and everything about its trails that is
-not the day follows from it:
+A few props say what the aircraft is, and everything about its trails that is
+not the day follows from them:
 
 - **`massKilograms`** and **`liftToDrag`** set the thrust: in level flight the
   engines push against the drag, the weight over the lift-to-drag ratio.
@@ -20,7 +20,7 @@ not the day follows from it:
 - **`maxThrustNewtons`** is the same with full reheat, what the burner adds to it.
   For an engine with no reheat, give both the same.
 - **`spanMeters`** spaces the wake's vortex pair, which carries the trails down.
-- **`engines`** are where the trails start, one each.
+- **`<ContrailEngine>`**s are where the trails start, one each.
 
 ## The defaults: a heavy fighter
 
@@ -33,22 +33,19 @@ the vortices on either side.
 
 ```tsx
 <Contrails
-  airframe={{
-    massKilograms: 70_000,
-    spanMeters: 34,
-    liftToDrag: 17,
-    // A high-bypass fan at cruise
-    fuelPerThrust: 16e-6,
-    // A CFM56-7B's 27 300 lbf, in newtons, and no reheat
-    maxThrustNewtons: 121_400,
-    dryThrustNewtons: 121_400,
-    engines: [
-      [-5.75, -1.5, 2],
-      [5.75, -1.5, 2],
-    ],
-  }}
-  flight={{ airspeedMetersPerSecond: 230 }}
-/>
+  massKilograms={70_000}
+  spanMeters={34}
+  liftToDrag={17}
+  // A high-bypass fan at cruise
+  fuelPerThrust={16e-6}
+  // A CFM56-7B's 27 300 lbf, in newtons, and no reheat
+  maxThrustNewtons={121_400}
+  dryThrustNewtons={121_400}
+  airspeedMetersPerSecond={230}
+>
+  <ContrailEngine position={[-5.75, -1.5, 2]} />
+  <ContrailEngine position={[5.75, -1.5, 2]} />
+</Contrails>
 ```
 
 A third of its fuel's heat pushes it, so its threshold is about a degree warmer
@@ -67,7 +64,7 @@ sink with the wake about a hundred metres.
 
 ## Reheat
 
-`flight.throttle` runs as a `Flight`'s does and the afterburner reads it: 0 at
+`throttle` runs as a `Flight`'s does and the afterburner reads it: 0 at
 idle, 1 at military power, on to 1.1 at full reheat. Dry, the engines hold the
 flight, their thrust the drag, whatever the throttle. Past the detent the
 burner lights as the afterburner's does, its first zone with a thump and the
@@ -76,7 +73,7 @@ then what the burner makes, and its fuel what the burner burns, at reheat's
 dearer consumption.
 
 ```tsx
-<Contrails flight={{ airspeedMetersPerSecond: 250, throttle: 1.1 }} />
+<Contrails airspeedMetersPerSecond={250} throttle={1.1} />
 ```
 
 Read from a shared `Flight`, the trail lights with the plume: the throttle
@@ -100,21 +97,18 @@ as thick once it goes out, behind the aircraft where it was flown.
 
 ## Engines that move
 
-An engine can be an `Object3D`, a node of the model, whose position is read
-every frame: a thrust-vectoring nozzle, or a model whose engines are placed
-by its own animation.
-
-Or put a `<ContrailEngine>` where each one is. It is a group, so inside a
-part that moves it moves with it:
+A `<ContrailEngine>` is a group, so inside a part that moves it moves with it.
+Its `target` sits it on a node of the model instead: a thrust-vectoring
+nozzle, or a model whose engines are placed by its own animation.
 
 ```tsx
-import { ContrailEngine, Contrails } from "@aeronautic/contrails/react";
-
 <Contrails>
-  <ContrailEngine position={[-5.75, -1.5, 2]} />
-  <ContrailEngine position={[5.75, -1.5, 2]} />
-</Contrails>;
+  <ContrailEngine target={nodes.Nozzle_L} />
+  <ContrailEngine target={nodes.Nozzle_R} />
+</Contrails>
 ```
+
+Left without children, `<Contrails>` has the default fighter's two engines.
 
 ## What it burns
 

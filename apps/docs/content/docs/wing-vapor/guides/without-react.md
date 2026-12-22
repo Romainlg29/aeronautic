@@ -7,26 +7,37 @@ description: "WingVapor, the plain three.js class underneath."
 add its mesh to the scene and point it at the object it follows:
 
 ```ts
+import { Flight } from "@aeronautic/core";
 import { WingVapor } from "@aeronautic/wing-vapor";
 
 const vapor = new WingVapor({
   object: jet, // the model, or any node of it
   frame: { forward: [0, 0, -1], up: [0, 1, 0] },
-  airframe: { spanMeters: 14, massKilograms: 20_000 },
-  air: { altitudeMeters: 300, relativeHumidity: 0.9 },
-  look: { sunDirection: [5, 10, 5] },
+  spanMeters: 14,
+  massKilograms: 20_000,
+  altitudeMeters: 300,
+  relativeHumidity: 0.9,
+  sunDirection: [5, 10, 5],
 });
 
 scene.add(vapor.mesh);
 
-// Every frame
-vapor.updateFlight({ airspeedMetersPerSecond: 240, angleOfAttackRadians: 0.2 });
+// Every frame, a flight it reads as it is drawn
+const flight = new Flight({ altitudeMeters: 300, relativeHumidity: 0.9 });
+
+vapor.flight = flight;
+flight.set({ airspeedMetersPerSecond: 240, angleOfAttackRadians: 0.2 });
 ```
 
 The mesh is placed in world space by hand, wherever it is parented, and
 updates itself in its `onBeforeRender`: where the aircraft and the camera are
 is all it works out per frame. Everything else is worked out when a dial
 changes.
+
+`setSettings` replaces every setting: one left out goes back to its default, or
+to what was measured. Spread the others to change one,
+`vapor.setSettings({ ...vapor.settings, sunIntensity: 2 })`. `setPhenomenon`
+switches a phenomenon on or off.
 
 Measure the model from its geometry rather than typing the planform in:
 

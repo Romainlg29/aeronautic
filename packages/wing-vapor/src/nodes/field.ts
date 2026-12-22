@@ -24,7 +24,7 @@ export type VaporFieldSources = {
 /** The parts of the field that can be left out. */
 export type VaporParts = Pick<
   VaporEffects,
-  "tipVortices" | "leadingEdgeVortices" | "wing" | "cone"
+  "tipVortices" | "leadingEdgeVortices" | "wingSheet" | "cone"
 >;
 
 /**
@@ -67,7 +67,7 @@ const untippedParts = (
     parts.push(edgePart(field, shape, folded, side));
   }
 
-  if (effects.wing) parts.push(wingPart(field, shape, folded, side));
+  if (effects.wingSheet) parts.push(wingPart(field, shape, folded, side));
 
   if (!effects.cone) return { parts, cone: float(FAR) };
 
@@ -168,7 +168,7 @@ export const vaporFieldParts = (
  *   vaporField(sources, point, {
  *     tipVortices: true,
  *     leadingEdgeVortices: true,
- *     wing: true,
+ *     wingSheet: true,
  *     cone: true,
  *   }),
  * );

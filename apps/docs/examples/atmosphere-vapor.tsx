@@ -1,7 +1,11 @@
 import { AfterburnerBatch } from "@aeronautic/afterburner/react";
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import { useFlightFrame } from "@aeronautic/core/react";
-import { WingVapor } from "@aeronautic/wing-vapor/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
 import { type FC, useRef, useState } from "react";
 import type { Group, Vector3Tuple } from "three";
 import { useAtmosphereLook } from "./shared/atmosphere";
@@ -16,9 +20,6 @@ const MACH = 0.85;
 const ALPHA_DEGREES = 12;
 const FORWARD: Vector3Tuple = [0, 0, -1];
 
-/** The plumes in the atmosphere's units of light. */
-const PROFILE = { exposure: PLUME_EXPOSURE };
-
 /**
  * The fighter, nose up by its angle of attack so it flies level, its vapour
  * in the atmosphere's light: it reddens and dims with the sun as the sky does.
@@ -26,7 +27,7 @@ const PROFILE = { exposure: PLUME_EXPOSURE };
 const Fighter: FC = () => {
   const { scene, animations } = useFighter();
   const body = useRef<Group>(null);
-  const look = useAtmosphereLook();
+  const light = useAtmosphereLook();
 
   useFlightFrame((flight) => {
     if (body.current) body.current.rotation.x = flight.angleOfAttackRadians;
@@ -35,21 +36,20 @@ const Fighter: FC = () => {
   return (
     <group ref={body}>
       <primitive object={scene} />
-      <AfterburnerBatch preset="afterburner" profile={PROFILE}>
-        <ControlSurfaces
-          object={scene}
-          animations={animations}
-          exhaust={<Exhaust />}
-        />
+      {/* The plumes in the atmosphere's units of light */}
+      <AfterburnerBatch preset="afterburner" exposure={PLUME_EXPOSURE}>
+        <Airframe object={scene} animations={animations}>
+          <AirframeDefaults>
+            <Exhaust />
+          </AirframeDefaults>
+        </Airframe>
       </AfterburnerBatch>
       {/* Not drawn until there is light to draw it in */}
-      {look && (
-        <WingVapor
-          capture={scene}
-          captureFilter={airframeOnly}
-          look={look}
-          forward={FORWARD}
-        />
+      {light && (
+        <WingVapor {...light} forward={FORWARD}>
+          <WingVaporCapture object={scene} filter={airframeOnly} />
+          <WingVaporDefaults />
+        </WingVapor>
       )}
     </group>
   );

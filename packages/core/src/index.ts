@@ -116,4 +116,6 @@ export { placeRigid } from "./placeRigid";
 export { attitudeBetween, flightSteps, velocityThroughAir } from "./flightPath";
 export { SightLine } from "./SightLine";
 export { isUnchanged } from "./isUnchanged";
+export { pickSettings, takeSettings } from "./settings";
+export { StatefulEffect } from "./StatefulEffect";
 export { STANDARD_GRAVITY } from "./gravity";

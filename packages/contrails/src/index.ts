@@ -3,18 +3,16 @@
 // `@aeronautic/contrails/physics`
 
 export { Contrails } from "./Contrails";
-export type {
-  ContrailsFrame,
-  ContrailsOptions,
-  ContrailsState,
+export {
+  defaultContrailsSettings,
+  type ContrailsFrame,
+  type ContrailsOptions,
+  type ContrailsSettings,
+  type ContrailsState,
 } from "./contrailsOptions";
 export {
   CONTRAIL_FUEL,
   CONTRAIL_QUALITY,
-  defaultContrailAir,
-  defaultContrailAirframe,
-  defaultContrailFlight,
-  defaultContrailLook,
   resolveContrailQuality,
   type ContrailAir,
   type ContrailAirframe,

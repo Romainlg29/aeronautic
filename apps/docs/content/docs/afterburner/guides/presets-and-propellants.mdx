@@ -24,8 +24,8 @@ much bigger plume than a jet's 0.5 m.
 
 A preset is two things:
 
-- **params**, per nozzle: the engine;
-- **a profile**, per batch: the air and the camera's exposure. Each preset is
+- **`params`**, per nozzle: the engine;
+- **`profile`**, per batch: the air and the camera's exposure. Each preset is
   exposed like a photograph of that engine, so a dim hydrogen plume and a
   blinding booster both read.
 
@@ -43,14 +43,14 @@ gets a batch made for its preset, so this just works. Inside an
 ```
 
 If you mix very different engines in one scene, give each look its own batch,
-or set `exposure` in the batch's `profile` to suit them all.
+or set the batch's `exposure` to suit them all.
 
 ## Changing a preset
 
-`params` are applied over the preset, field by field:
+Each prop is applied over the preset:
 
 ```tsx
-<Afterburner preset="rocket-methalox" params={{ turbulence: 0.4 }} />
+<Afterburner preset="rocket-methalox" turbulence={0.4} />
 ```
 
 A `nozzleRadiusMeters` different from the preset's **scales every length the
@@ -58,7 +58,7 @@ preset set with it**: a bigger engine of the same design, not a stubby one.
 
 ```tsx
 // A bigger booster, same look
-<Afterburner preset="solid-booster" params={{ nozzleRadiusMeters: 3.7 }} />
+<Afterburner preset="solid-booster" nozzleRadiusMeters={3.7} />
 ```
 
 ## A preset of your own
@@ -95,7 +95,7 @@ fuel, by mass) instead of raw soot and afterburning numbers:
 ```tsx
 <Afterburner
   preset="rocket-kerolox"
-  params={{ propellant: { fuel: "kerosene", mixtureRatio: 2.0 } }}
+  propellant={{ fuel: "kerosene", mixtureRatio: 2.0 }}
 />
 ```
 
@@ -108,7 +108,7 @@ stoichiometric ratio the engine runs **rich**:
 
 Given against a preset of the same fuel, the change is relative to that
 preset's own mix, temperatures included. So each preset comes back exactly at
-its own ratio: kerolox at 2.36, methalox at 3.6, hydrolox at 6. Any param you
+its own ratio: kerolox at 2.36, methalox at 3.6, hydrolox at 6. Any setting you
 give outright still wins over what the mix works out.
 
 <Example name="rocket-mix" />

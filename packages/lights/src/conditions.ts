@@ -1,11 +1,9 @@
 import {
   AEROSOL_ALBEDO,
   AEROSOL_ASYMMETRY,
-  chromaticityRgb,
   densityRatio,
   extinction,
   glareScattered,
-  planckian,
 } from "@aeronautic/core";
 import type { SpotLight } from "three";
 import type { Lights } from "./Lights";
@@ -24,41 +22,6 @@ export const FLOOR = 1 / 1024;
 
 /** The longest a beam's hull is drawn, metres */
 const MAX_BEAM_METERS = 20_000;
-
-/**
- * Each light's colour, from its chromaticity or its temperature.
- * @param lights Whose they are
- * @internal
- */
-export const writeColors = (lights: Lights) => {
-  const navigation = lights._navigation;
-  const anticollision = lights._anticollision;
-  const sides = {
-    left: chromaticityRgb(navigation.red),
-    right: chromaticityRgb(navigation.green),
-    aft: chromaticityRgb(planckian(navigation.whiteTemperatureKelvin)),
-  };
-  const flashRed = chromaticityRgb(anticollision.red);
-  const flashWhite = chromaticityRgb(
-    planckian(anticollision.whiteTemperatureKelvin),
-  );
-
-  for (const light of lights._navigationLights) {
-    light.color = sides[light.side];
-  }
-
-  for (const light of lights._flashLights) {
-    light.color = light.red ? flashRed : flashWhite;
-  }
-
-  for (const beam of lights._beamLights) {
-    beam.color = chromaticityRgb(planckian(beam.lamp.temperatureKelvin));
-  }
-
-  for (const { color, point } of lights._allLights) {
-    point?.color.setRGB(...color);
-  }
-};
 
 /**
  * The eye's glare, for the observer.
@@ -120,7 +83,7 @@ const writeBeam = (lights: Lights, beam: PlacedBeam, floor: number) => {
  */
 export const writeAir = (lights: Lights) => {
   const { altitudeMeters, visibilityMeters } = lights._air;
-  const density = lights.source
+  const density = lights.flight
     ? lights._density
     : densityRatio(altitudeMeters);
   const floor =
@@ -137,20 +100,20 @@ export const writeAir = (lights: Lights) => {
  * @param lights Whose they are
  * @internal
  */
-export const readSource = (lights: Lights) => {
-  const { source } = lights;
+export const readFlight = (lights: Lights) => {
+  const { flight } = lights;
 
   if (
-    !source ||
-    (source === lights._readFrom && source.version === lights._readVersion)
+    !flight ||
+    (flight === lights._readFrom && flight.version === lights._readVersion)
   ) {
     return;
   }
 
-  lights._readFrom = source;
-  lights._readVersion = source.version;
+  lights._readFrom = flight;
+  lights._readVersion = flight.version;
 
-  const { gear, densityRatio: density, altitudeMeters } = source.values;
+  const { gear, densityRatio: density, altitudeMeters } = flight.values;
 
   lights._gear = gear;
 

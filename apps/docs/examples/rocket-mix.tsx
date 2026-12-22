@@ -50,7 +50,7 @@ const RocketMix: FC = () => {
       <Rocket />
       <Afterburner
         preset="rocket-kerolox"
-        params={{ propellant: { fuel: "kerosene", mixtureRatio } }}
+        propellant={{ fuel: "kerosene", mixtureRatio }}
       />
     </Stage>
   );

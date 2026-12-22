@@ -22,11 +22,11 @@ export {
   type NozzleSchedule,
 } from "./mix";
 export {
-  ControlRig,
+  Airframe,
   defaultControlRates,
   type ControlRates,
-  type ControlRigOptions,
-} from "./ControlRig";
+  type AirframeOptions,
+} from "./Airframe";
 export {
   selects,
   type ClipDriveOptions,
@@ -59,12 +59,12 @@ export {
 } from "./parts";
 export {
   addEngine,
-  Engine,
+  AirframeEngine,
   engineSides,
-  type EngineOptions,
+  type AirframeEngineOptions,
   type Vectoring,
   type VectoringLimit,
-} from "./Engine";
+} from "./AirframeEngine";
 export {
   fighterControls,
   type FighterControls,

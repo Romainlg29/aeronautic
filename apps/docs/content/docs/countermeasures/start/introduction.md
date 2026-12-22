@@ -42,15 +42,16 @@ distance squared, times the exposure. How long it burns is its grain's
 thinnest side over its burn rate. Where it goes is its drag and its weight.
 
 The dials split the way the physics does. Each is a physical quantity in SI
-units:
+units, and a prop of its own:
 
-- **`airframe`**: where the dispensers are, and which way they throw.
+- **`<CountermeasuresDispenser>`**: where each dispenser is, and which way it
+  throws.
 - **`flare`**: the cartridge, its grain and its composition.
 - **`chaff`**: the cartridge's dipoles, and how it blooms.
-- **`program`**: what one press of the button lets go, flares or chaff.
-- **`flight`**: how the aircraft moves through the air.
-- **`air`**: the altitude, the day's visibility and its turbulence.
-- **`look`**: the exposure, the eye, and the sun and sky on the smoke.
+- **The program**: what one press of the button lets go, flares or chaff.
+- **The flight**: how the aircraft moves through the air.
+- **The air**: the altitude, the day's visibility and its turbulence.
+- **The light**: the exposure, the eye, and the sun and sky on the smoke.
 
 ## Requirements
 

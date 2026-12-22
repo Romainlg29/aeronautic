@@ -53,8 +53,8 @@ scaled back onto the ellipse when it falls outside.
 
 ## Which drive moves a part
 
-Several drives can take one part: `<FighterControls>` takes every rudder, and
-a `<Rudders side="left">` beside it the left one. The more specific drive
+Several drives can take one part: `<AirframeDefaults>` takes every rudder, and
+a `<AirframeRudders side="left">` beside it the left one. The more specific drive
 wins:
 
 | selects by | specificity |

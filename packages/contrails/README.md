@@ -55,36 +55,32 @@ React Three Fiber 10).
 ## Quick start
 
 `<Contrails>` is a group where the aircraft's reference point sits. Put it
-inside the model, and give it the engines, the flight and the day:
+inside the model, and give it the airframe, the flight and the day, with a component for each
+engine:
 
 ```tsx
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { Contrails } from "@aeronautic/contrails/react";
-import { useMemo } from "react";
+import { ContrailEngine, Contrails } from "@aeronautic/contrails/react";
 
 export const Jet = () => {
   const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
-
-  // Nodes of the model, read every frame, or positions in metres
-  const airframe = useMemo(
-    () => ({
-      massKilograms: 20_000,
-      spanMeters: 14,
-      engines: [nodes.Exhaust_L, nodes.Exhaust_R],
-    }),
-    [nodes],
-  );
 
   return (
     <group>
       <primitive object={scene} />
       <Contrails
-        airframe={airframe}
-        flight={{ airspeedMetersPerSecond: 250 }}
+        massKilograms={20_000}
+        spanMeters={14}
+        airspeedMetersPerSecond={250}
         // The tropopause, 112 % over ice: the trails persist
-        air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
-      />
+        altitudeMeters={11_000}
+        relativeHumidity={0.66}
+      >
+        {/* On a node of the model, or at a `position` in metres */}
+        <ContrailEngine target={nodes.Exhaust_L} />
+        <ContrailEngine target={nodes.Exhaust_R} />
+      </Contrails>
     </group>
   );
 };
@@ -94,25 +90,27 @@ A trail is kilometres long: give the camera a far plane to match, or draw
 less with `lengthSeconds` (a minute by default). Drive the flight every frame through
 the ref, or put the aircraft in a `<FlightProvider>` from `@aeronautic/core`.
 
-`air.relativeHumidity` is over water, as core takes it. What decides whether a
+`relativeHumidity` is over water, as core takes it. What decides whether a
 trail lasts is the humidity over ice: `humidityOverWater` and `iceHumidity`
 from `@aeronautic/contrails/physics` turn one into the other.
 
 ## The dials
 
-Each is a physical quantity in SI units:
+Each is a physical quantity in SI units, and a prop of its own:
 
-- **`airframe`**: `massKilograms`, `spanMeters`, `liftToDrag`, `fuelPerThrust`,
-  `maxThrustNewtons`, `dryThrustNewtons` and `engines`. Dry, thrust is the drag, so the
-  mass and the lift-to-drag set the fuel burnt; the consumption sets the
-  engines' efficiency; the span sets the wake.
+- **The airframe**: `massKilograms`, `spanMeters`, `liftToDrag`,
+  `fuelPerThrust`, `maxThrustNewtons`, `dryThrustNewtons`. Dry, thrust is the
+  drag, so the mass and the lift-to-drag set the fuel burnt; the consumption
+  sets the engines' efficiency; the span sets the wake.
 - **`fuel`**: `"kerosene"`, `"hydrogen"`, or `{ waterIndex, heatJoulesPerKilogram, iceIndex }`.
-- **`flight`**: `airspeedMetersPerSecond`, `angleOfAttackRadians`, `sideslipRadians`,
-  `loadFactor`, `throttle`: 0 idle, 1 military power, 1.1 full reheat.
-- **`air`**: `altitudeMeters`, `temperatureOffsetKelvin`, `relativeHumidity`.
-- **`look`**: the sun and the sky, and the crystals' anisotropy.
+- **The flight**: `airspeedMetersPerSecond`, `angleOfAttackRadians`,
+  `sideslipRadians`, `loadFactor`, `throttle`: 0 idle, 1 military power, 1.1
+  full reheat.
+- **The day**: `altitudeMeters`, `temperatureOffsetKelvin`, `relativeHumidity`.
+- **The light**: the sun and the sky, and the crystals' anisotropy.
 
-`ref.current.state` says what the physics made of them: the threshold, the
+`useContrails((contrails) => contrails.persistent)` inside it, or
+`ref.current.state`, says what the physics made of them: the threshold, the
 humidity over ice, where the plume forms, the wake, and whether the trail
 forms and persists.
 

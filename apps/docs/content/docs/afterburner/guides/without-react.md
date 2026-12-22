@@ -20,7 +20,7 @@ scene.add(batch.mesh);
 
 const nozzle = batch.add({
   object: engineBell, // any Object3D: it follows its world matrix
-  params: { nozzleRadiusMeters: 1.2 },
+  nozzleRadiusMeters: 1.2,
 });
 
 nozzle.throttle = 1.05; // the burner part-way in
@@ -58,17 +58,22 @@ free.matrix.makeTranslation(0, 12, 0);
 ## Changing the look and the air
 
 ```ts
-tail.updateParams({ exitMach: 1.6 }); // merge
-tail.setParams({ sootPerMeter: 2 }, "rocket-kerolox"); // replace, over a preset
+// setSettings replaces them all: spread the last ones to change one
+tail.setSettings({ ...tail.settings, exitMach: 1.6 });
+tail.setSettings({ sootPerMeter: 2 }, "rocket-kerolox"); // over another preset
 
-batch.updateProfile({ altitudeMeters: 9000 }); // merge
-batch.setProfile({ altitudeMeters: 0 }); // replace, over the batch's preset
+batch.setSettings({ ...batch.settings, haze: false, hooks: myHooks });
 batch.setQuality("medium");
-batch.setHaze(false);
-batch.setHooks(myHooks);
+```
 
-batch.timeScale = 0.5;
-batch.detailDistanceMeters = 600;
+The air is best written on a [`Flight`](../../../core/guides/without-react/),
+which the batch reads each frame:
+
+```ts
+const flight = new Flight({ altitudeMeters: 9000 });
+const batch = new AfterburnerBatch({ preset: "afterburner", flight });
+
+flight.set({ airspeedMetersPerSecond: 250 });
 ```
 
 ## Removing and cleaning up
@@ -83,9 +88,11 @@ batch.dispose(); // geometry and materials; take batch.mesh out of the scene too
 ```ts
 batch.stats(); // { nozzles, near, mid, far, culled }
 batch.nozzles; // every nozzle
-batch.profile; // the resolved profile
+batch.settings; // as last given
+batch.profile; // the air and the look it shares, resolved
 batch.quality; // the resolved quality
-tail.params; // the resolved params
+tail.settings; // as last given
+tail.state; // every setting, resolved
 ```
 
 The full list is in the [core reference](../../reference/core/).

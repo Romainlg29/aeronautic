@@ -1,6 +1,6 @@
 import type { SpotLight } from "three";
 import type { Lights } from "./Lights";
-import { readSource } from "./conditions";
+import { readFlight } from "./conditions";
 import { flashFilmed, flashSeen } from "./flash";
 import { navigationIntensity } from "./navigation";
 import type { PlacedBeam, Renderer } from "./placed";
@@ -26,14 +26,14 @@ const stepClock = (lights: Lights) => {
  * @hot
  */
 const stepFlashes = (lights: Lights) => {
-  const { pulse, flashesPerMinute, effectiveCandelas } = lights._anticollision;
   const { perception, exposure } = lights._look;
-  const period = 60 / Math.max(flashesPerMinute, 1e-3);
 
   for (const light of lights._flashLights) {
+    const { pulse } = light;
+    const period = 60 / Math.max(light.flashesPerMinute, 1e-3);
     const time = lights._timeSeconds - light.phaseSeconds;
 
-    if (!lights._switches.anticollision) light.level = 0;
+    if (!light.on) light.level = 0;
     else if (perception === "eye") light.level = flashSeen(pulse, period, time);
     else {
       light.level = flashFilmed(
@@ -45,7 +45,7 @@ const stepFlashes = (lights: Lights) => {
     }
 
     if (light.point) {
-      light.point.intensity = effectiveCandelas * light.level * exposure;
+      light.point.intensity = light.effectiveCandelas * light.level * exposure;
     }
   }
 };
@@ -57,13 +57,13 @@ const stepFlashes = (lights: Lights) => {
  * @hot
  */
 const stepNavigation = (lights: Lights) => {
-  const on = lights._switches.navigation;
+  for (const light of lights._navigationLights) {
+    const { point, side } = light;
 
-  for (const { point, side } of lights._navigationLights) {
     if (!point) continue;
 
-    point.intensity = on
-      ? navigationIntensity(side, MIDDLE_DEGREES[side], 0, lights._navigation) *
+    point.intensity = light.on
+      ? navigationIntensity(side, MIDDLE_DEGREES[side], 0, light) *
         lights._look.exposure
       : 0;
   }
@@ -73,12 +73,10 @@ const stepNavigation = (lights: Lights) => {
 const stepBeam = (lights: Lights, beam: PlacedBeam) => {
   const spot = beam.point as SpotLight | null;
 
-  beam.on =
-    lights._switches[beam.switch] &&
-    (!beam.onGear || lights._gear >= GEAR_DOWN);
-  beam.mesh.visible = beam.on;
+  beam.isLit = beam.on && (!beam.onGear || lights._gear >= GEAR_DOWN);
+  beam.mesh.visible = beam.isLit;
 
-  const peak = beam.on ? beam.lamp.peakCandelas * lights._look.exposure : 0;
+  const peak = beam.isLit ? beam.lamp.peakCandelas * lights._look.exposure : 0;
 
   beam.uniforms.intensity.value.fromArray(beam.color).multiplyScalar(peak);
 
@@ -89,6 +87,26 @@ const stepBeam = (lights: Lights, beam: PlacedBeam) => {
   // Its pattern laid level with the wings
   placeBeam(lights, beam);
   spot.shadow.camera.up.copy(beam.up);
+};
+
+/**
+ * What a hook may read, said again only when it changes.
+ * @param lights Whose it is
+ * @hot
+ */
+const stepState = (lights: Lights) => {
+  const isGearDown = lights._gear >= GEAR_DOWN;
+  let lit = 0;
+
+  for (const light of lights._navigationLights) if (light.on) lit++;
+  for (const light of lights._flashLights) if (light.on) lit++;
+  for (const beam of lights._beamLights) if (beam.isLit) lit++;
+
+  if (lit === lights.state.lit && isGearDown === lights.state.isGearDown) {
+    return;
+  }
+
+  lights._setState(lit, isGearDown);
 };
 
 /**
@@ -103,11 +121,13 @@ export const tick = (lights: Lights, renderer: Renderer) => {
   if (renderer.info.frame === lights._frameNumber) return;
 
   lights._frameNumber = renderer.info.frame;
-  readSource(lights);
+  readFlight(lights);
   stepClock(lights);
   placeAxes(lights);
   stepFlashes(lights);
   stepNavigation(lights);
 
   for (const beam of lights._beamLights) stepBeam(lights, beam);
+
+  stepState(lights);
 };

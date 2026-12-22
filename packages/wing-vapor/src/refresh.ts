@@ -40,7 +40,7 @@ export const writeLook = ({ _look: look, uniforms }: WingVapor) => {
 const writeBoxes = (vapor: WingVapor, state: VaporState) => {
   const { uniforms, _effects: effects } = vapor;
   const box = state.visible ? state.bounds : NO_BOX;
-  const wing = state.visible && effects.wing ? state.wingBox : NO_BOX;
+  const wing = state.visible && effects.wingSheet ? state.wingBox : NO_BOX;
 
   uniforms.boxMin.value.fromArray(box.min);
   uniforms.boxMax.value.fromArray(box.max);
@@ -82,7 +82,7 @@ export const refresh = (vapor: WingVapor): VaporState => {
   // lattice is the one thing here that is not free
   const isRebuilt = vapor._shape === null;
 
-  vapor._shape ??= vapor._captured ?? trapezoidShape(airframe);
+  vapor._shape ??= vapor._capture?.shape ?? trapezoidShape(airframe);
 
   const state = vaporState({
     airframe,

@@ -49,7 +49,7 @@ describe("Contrails in the day's air", () => {
     const level = new Contrails().state.fuelPerMeterKilograms;
 
     for (const loadFactor of [0, -1, -3]) {
-      const trails = new Contrails({ flight: { loadFactor } });
+      const trails = new Contrails({ loadFactor });
 
       expect(trails.state.visible).toBe(true);
       expect(trails.state.fuelPerMeterKilograms).toBeGreaterThan(0.7 * level);
@@ -57,12 +57,12 @@ describe("Contrails in the day's air", () => {
 
     // The drag polar: a quarter less unloaded, the same pushed as pulled
     expect(
-      new Contrails({ flight: { loadFactor: 0 } }).state.fuelPerMeterKilograms,
+      new Contrails({ loadFactor: 0 }).state.fuelPerMeterKilograms,
     ).toBeCloseTo(0.75 * level, 12);
     expect(
-      new Contrails({ flight: { loadFactor: -2 } }).state.fuelPerMeterKilograms,
+      new Contrails({ loadFactor: -2 }).state.fuelPerMeterKilograms,
     ).toBeCloseTo(
-      new Contrails({ flight: { loadFactor: 2 } }).state.fuelPerMeterKilograms,
+      new Contrails({ loadFactor: 2 }).state.fuelPerMeterKilograms,
       12,
     );
   });
@@ -71,7 +71,7 @@ describe("Contrails in the day's air", () => {
 describe("Contrails and what the engines burn", () => {
   it("burns no more in a hard pull than its engines make dry up there", () => {
     const level = new Contrails().state.fuelPerMeterKilograms;
-    const pulled = new Contrails({ flight: { loadFactor: 9 } }).state;
+    const pulled = new Contrails({ loadFactor: 9 }).state;
 
     // Both engines' 70.6 kN dry, 0.36 of it at 11 km and Mach 0.85, over the
     // 21.8 kN it takes level: about 2.3 times
@@ -80,8 +80,9 @@ describe("Contrails and what the engines burn", () => {
 
     // Without the cap the drag polar would ask for (3 + 81) / 4 = 21 times
     const unbounded = new Contrails({
-      airframe: { maxThrustNewtons: Infinity, dryThrustNewtons: Infinity },
-      flight: { loadFactor: 9 },
+      maxThrustNewtons: Infinity,
+      dryThrustNewtons: Infinity,
+      loadFactor: 9,
     }).state;
 
     expect(unbounded.fuelPerMeterKilograms / level).toBeCloseTo(21, 6);
@@ -89,7 +90,7 @@ describe("Contrails and what the engines burn", () => {
 
   it("burns the reheat's fuel, and lays that fuel's water", () => {
     const dry = new Contrails().state;
-    const lit = new Contrails({ flight: { throttle: 1.1 } }).state;
+    const lit = new Contrails({ throttle: 1.1 }).state;
 
     expect(dry.reheat).toBe(0);
     expect(lit.reheat).toBeCloseTo(1, 9);
@@ -114,9 +115,9 @@ describe("Contrails and what the engines burn", () => {
   });
 
   it("lights the burner on a core already at military power", () => {
-    const dry = new Contrails({ flight: { throttle: 1 } }).state;
-    const just = new Contrails({ flight: { throttle: 1.001 } }).state;
-    const lit = new Contrails({ flight: { throttle: 1.03 } }).state;
+    const dry = new Contrails({ throttle: 1 }).state;
+    const just = new Contrails({ throttle: 1.001 }).state;
+    const lit = new Contrails({ throttle: 1.03 }).state;
 
     // Past the detent it is lit before it is staged
     expect(just.thrustNewtons).toBeGreaterThan(dry.thrustNewtons);
@@ -125,7 +126,7 @@ describe("Contrails and what the engines burn", () => {
     let last = 0;
 
     for (let throttle = 1; throttle <= 1.1; throttle += 0.005) {
-      const state = new Contrails({ flight: { throttle } }).state;
+      const state = new Contrails({ throttle }).state;
 
       expect(state.fuelPerMeterKilograms).toBeGreaterThanOrEqual(last);
       last = state.fuelPerMeterKilograms;
@@ -137,8 +138,8 @@ describe("Contrails without the means", () => {
   it("has no burner to light on an engine without reheat", () => {
     const dry = new Contrails().state;
     const pushed = new Contrails({
-      airframe: { dryThrustNewtons: 117_680 },
-      flight: { throttle: 1.1 },
+      dryThrustNewtons: 117_680,
+      throttle: 1.1,
     }).state;
 
     expect(pushed.reheat).toBe(0);
@@ -150,7 +151,8 @@ describe("Contrails without the means", () => {
 
   it("forms nothing low down on a mild day", () => {
     const trails = new Contrails({
-      air: { altitudeMeters: 3000, relativeHumidity: 0.5 },
+      altitudeMeters: 3000,
+      relativeHumidity: 0.5,
     });
 
     expect(trails.state.visible).toBe(false);
@@ -167,32 +169,33 @@ describe("Contrails that follow a flight", () => {
       relativeHumidity: 0.4,
     });
 
-    const trails = new Contrails({ source: flight });
+    const trails = new Contrails({ flight });
 
     render(trails, 1);
 
-    expect(trails.flight.airspeedMetersPerSecond).toBe(220);
-    expect(trails.flight.loadFactor).toBe(2);
-    expect(trails.flight.throttle).toBe(1.1);
-    expect(trails.state.reheat).toBeCloseTo(1, 9);
-    expect(trails.air.altitudeMeters).toBe(9500);
-    expect(trails.air.relativeHumidity).toBe(0.4);
+    expect(trails.state).toEqual(
+      new Contrails({
+        airspeedMetersPerSecond: 220,
+        loadFactor: 2,
+        throttle: 1.1,
+        altitudeMeters: 9500,
+        relativeHumidity: 0.4,
+      }).state,
+    );
   });
 
   it("rebuilds for a different number of engines", () => {
     const trails = new Contrails();
     const before = trails.mesh.geometry.index!.count;
 
-    trails.updateAirframe({
-      engines: [
-        [-10, 0, 2],
-        [-5, 0, 1],
-        [5, 0, 1],
-        [10, 0, 2],
-      ],
-    });
+    trails.addEngine([-10, 0, 2]);
+
+    const remove = trails.addEngine([10, 0, 2]);
 
     expect(trails.mesh.geometry.index!.count).toBe(before * 2);
+
+    remove();
+    expect(trails.mesh.geometry.index!.count).toBe(before * 1.5);
   });
 });
 
@@ -250,7 +253,8 @@ describe("Contrails sent to the GPU", () => {
   it("sends nothing to the GPU while no trail forms", () => {
     // A warm day low down: the exhaust never reaches saturation
     const trails = new Contrails({
-      air: { altitudeMeters: 0, temperatureOffsetKelvin: 15 },
+      altitudeMeters: 0,
+      temperatureOffsetKelvin: 15,
     });
     const { _puffs: puffs } = trails as unknown as { _puffs: DataArrayTexture };
 
@@ -265,7 +269,7 @@ describe("Contrails sent to the GPU", () => {
     expect(puffs.version).toBe(sent);
 
     // Up where it does, they are laid and sent again
-    trails.updateAir({ altitudeMeters: 11_000, temperatureOffsetKelvin: 0 });
+    trails.setSettings({ altitudeMeters: 11_000 });
     render(trails, 3);
 
     expect(trails.mesh.geometry.drawRange.count).toBeGreaterThan(0);
@@ -277,7 +281,7 @@ describe("Contrails sent to the GPU", () => {
       altitudeMeters: 11_000,
       airspeedMetersPerSecond: 250,
     });
-    const trails = new Contrails({ source: flight });
+    const trails = new Contrails({ flight });
 
     render(trails, 1);
 

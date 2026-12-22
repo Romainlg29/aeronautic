@@ -1,5 +1,8 @@
 import {
   isUnchanged,
+  pickSettings,
+  StatefulEffect,
+  takeSettings,
   type SceneBackdrop,
   type Flight,
   type MoistAir,
@@ -27,15 +30,18 @@ import { work, workOut } from "./plumeState";
 import { WidthTable } from "./WidthTable";
 import { follow } from "./follow";
 import { writeLook } from "./look";
-import type {
-  ContrailsFrame,
-  ContrailsOptions,
-  ContrailsState,
+import {
+  defaultContrailsSettings,
+  type ContrailsFrame,
+  type ContrailsOptions,
+  type ContrailsSettings,
+  type ContrailsState,
 } from "./contrailsOptions";
 import type { PuffLevel } from "./puffs";
 import { layTrails } from "./trailLaying";
 import {
   type ContrailAirframe,
+  type ContrailEngine,
   type ContrailFlight,
   type ContrailAir,
   type ContrailLook,
@@ -54,11 +60,6 @@ import {
 // One aircraft's contrails, drawn as one mesh in the scene
 // See docs/design/contrails.md
 
-// Seconds of trail drawn by default: a minute, fifteen kilometres at cruise.
-// A persistent contrail lasts hours; past a minute it is a cirrus, and wider
-// than a scene's far plane cares for
-const DEFAULT_LENGTH_SECONDS = 60;
-
 /**
  * A fuel by name, or as given.
  * @param fuel The name or the numbers
@@ -68,6 +69,12 @@ const resolveFuel = (fuel?: ContrailFuelName | ContrailFuel): ContrailFuel =>
   typeof fuel === "string"
     ? CONTRAIL_FUEL[fuel]
     : (fuel ?? CONTRAIL_FUEL.kerosene);
+
+const lengthOf = (settings: ContrailsSettings): number =>
+  Math.max(
+    settings.lengthSeconds ?? defaultContrailsSettings().lengthSeconds,
+    0.1,
+  );
 
 /**
  * One aircraft's contrails: a trail from each engine, formed where its
@@ -84,13 +91,13 @@ const resolveFuel = (fuel?: ContrailFuelName | ContrailFuel): ContrailFuel =>
  *
  * const scene = new Scene();
  * const jet = new Group();
- * const contrails = new Contrails({ air: { altitudeMeters: 11_000 } });
+ * const contrails = new Contrails({ altitudeMeters: 11_000 });
  *
  * contrails.object = jet;
  * scene.add(jet, contrails.mesh);
  * ```
  */
-export class Contrails {
+export class Contrails extends StatefulEffect<ContrailsState> {
   /** The mesh to put in the scene. Its `userData.contrails` is this */
   readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
 
@@ -103,21 +110,22 @@ export class Contrails {
   /** How fast its clock runs, one being real time */
   timeScale = 1;
 
-  /** A shared flight, read every frame. null flies only what is written */
-  source: Flight | null;
+  /** The flight read every frame. null flies only the settings */
+  flight: Flight | null;
 
+  protected _settings!: ContrailsSettings;
   /** @internal */
-  _airframe: ContrailAirframe;
+  _airframe!: ContrailAirframe;
   /** @internal */
-  _flight: ContrailFlight;
+  _flight!: ContrailFlight;
   /** @internal */
-  _air: ContrailAir;
+  _air!: ContrailAir;
   /** @internal */
-  _look: ContrailLook;
+  _look!: ContrailLook;
   /** @internal */
-  _fuel: ContrailFuel;
+  _fuel!: ContrailFuel;
   /** @internal */
-  _lengthSeconds: number;
+  _lengthSeconds!: number;
   /** @internal */
   _quality: ContrailQuality;
 
@@ -187,19 +195,15 @@ export class Contrails {
   _readVersion = -1;
 
   constructor(options: ContrailsOptions = {}) {
-    this._airframe = { ...defaultContrailAirframe(), ...options.airframe };
-    this._flight = { ...defaultContrailFlight(), ...options.flight };
-    this._air = { ...defaultContrailAir(), ...options.air };
-    this._look = { ...defaultContrailLook(), ...options.look };
-    this._fuel = resolveFuel(options.fuel);
-    this._lengthSeconds = Math.max(
-      options.lengthSeconds ?? DEFAULT_LENGTH_SECONDS,
-      0.1,
-    );
+    super();
+
+    this.readSettings(options, [
+      ...(options.engines ?? defaultContrailAirframe().engines),
+    ]);
     this._quality = resolveContrailQuality(options.quality);
 
     this.object = options.object ?? null;
-    this.source = options.source ?? null;
+    this.flight = options.flight ?? null;
     this._backdrop = options.backdrop;
 
     this.uniforms = createContrailUniforms();
@@ -250,104 +254,49 @@ export class Contrails {
     return this._state;
   }
 
-  get airframe(): Readonly<ContrailAirframe> {
-    return this._airframe;
+  /** The settings as given, to the constructor or `setSettings` */
+  get settings(): Readonly<ContrailsSettings> {
+    return this._settings;
   }
 
-  get flight(): Readonly<ContrailFlight> {
-    return this._flight;
-  }
-
-  get air(): Readonly<ContrailAir> {
-    return this._air;
-  }
-
-  get look(): Readonly<ContrailLook> {
-    return this._look;
-  }
-
-  get fuel(): Readonly<ContrailFuel> {
-    return this._fuel;
-  }
-
-  /** How many seconds of trail are drawn */
-  get lengthSeconds(): number {
-    return this._lengthSeconds;
+  /** Where its engines' exhausts leave */
+  get engines(): readonly ContrailEngine[] {
+    return this._airframe.engines;
   }
 
   /**
-   * Change some of the flight and keep the rest. Cheap enough for every frame.
-   * @param flight What to change
+   * Change the settings. It replaces them all: one left out goes back to its
+   * default. To change one, spread the others:
+   * `setSettings({ ...contrails.settings, exposure: 2 })`.
+   * @param settings The settings
    */
-  updateFlight(flight: Partial<ContrailFlight>) {
-    if (isUnchanged(this._flight, flight)) return;
+  setSettings(settings: ContrailsSettings) {
+    const lastLengthSeconds = this._lengthSeconds;
 
-    this._flight = { ...this._flight, ...flight };
-    work(this);
-  }
+    this.readSettings(settings, this._airframe.engines);
 
-  /**
-   * Change some of the day and keep the rest.
-   * @param air What to change
-   */
-  updateAir(air: Partial<ContrailAir>) {
-    if (isUnchanged(this._air, air)) return;
+    // What the flight gives wins again, from the next frame
+    this._readVersion = -1;
 
-    this._air = { ...this._air, ...air };
-    work(this);
-  }
-
-  /**
-   * Change some of the airframe and keep the rest. A different number of
-   * engines rebuilds the mesh.
-   * @param airframe What to change
-   */
-  updateAirframe(airframe: Partial<ContrailAirframe>) {
-    if (isUnchanged(this._airframe, airframe)) return;
-
-    this._airframe = { ...this._airframe, ...airframe };
-    work(this);
-
-    if (this._airframe.engines.length !== this._enginesBuilt) {
-      this.rebuild();
-    }
-  }
-
-  /**
-   * Change the fuel.
-   * @param fuel A name, or the numbers
-   */
-  setFuel(fuel: ContrailFuelName | ContrailFuel) {
-    const next = resolveFuel(fuel);
-
-    if (isUnchanged(this._fuel, next)) return;
-
-    this._fuel = { ...next };
-    work(this);
-  }
-
-  /**
-   * Change some of the look and keep the rest.
-   * @param look What to change
-   */
-  updateLook(look: Partial<ContrailLook>) {
-    if (isUnchanged(this._look, look)) return;
-
-    this._look = { ...this._look, ...look };
     writeLook(this);
+
+    if (this._lengthSeconds !== lastLengthSeconds) this.rebuild();
+    else work(this);
   }
 
   /**
-   * Change how many seconds of trail are drawn.
-   * @param lengthSeconds Seconds
+   * Add an engine. It makes the trails' textures again, so not every frame.
+   * @param engine Where its exhaust leaves: a position in the aircraft's
+   *   frame, or an object to follow
+   * @returns How to take it off
    */
-  setLength(lengthSeconds: number) {
-    const next = Math.max(lengthSeconds, 0.1);
+  addEngine(engine: ContrailEngine): () => void {
+    this.setEngines([...this._airframe.engines, engine]);
 
-    if (next === this._lengthSeconds) return;
-
-    this._lengthSeconds = next;
-    this.rebuild();
+    return () =>
+      this.setEngines(
+        this._airframe.engines.filter((other) => other !== engine),
+      );
   }
 
   /**
@@ -388,6 +337,28 @@ export class Contrails {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this._puffs.dispose();
+  }
+
+  protected readSettings(
+    settings: ContrailsSettings,
+    engines: readonly ContrailEngine[],
+  ) {
+    this._settings = pickSettings(defaultContrailsSettings(), settings);
+    this._airframe = {
+      ...takeSettings(defaultContrailAirframe(), settings),
+      engines,
+    };
+    this._flight = takeSettings(defaultContrailFlight(), settings);
+    this._air = takeSettings(defaultContrailAir(), settings);
+    this._look = takeSettings(defaultContrailLook(), settings);
+    this._fuel = resolveFuel(settings.fuel);
+    this._lengthSeconds = lengthOf(settings);
+    this.timeScale = settings.timeScale ?? 1;
+  }
+
+  protected setEngines(engines: readonly ContrailEngine[]) {
+    this._airframe = { ...this._airframe, engines };
+    this.rebuild();
   }
 
   /** Make the mesh and the texture again, for the engines and the quality */

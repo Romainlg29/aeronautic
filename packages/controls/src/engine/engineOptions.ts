@@ -26,7 +26,7 @@ export type Vectoring = {
 /**
  * How an engine is driven.
  */
-export type EngineOptions = {
+export type AirframeEngineOptions = Partial<NozzleSchedule> & {
   /** The engine on this side. Left out, it takes every nozzle part there is */
   side?: SurfaceSide;
 
@@ -46,9 +46,6 @@ export type EngineOptions = {
 
   /** The yaw it vectors for, -1 to 1, nose right positive. The pedals' by default */
   yaw?: (values: Readonly<FlightValues>) => number;
-
-  /** How open the petals are at idle, military and reheat, 0 to 1 */
-  nozzle?: Partial<NozzleSchedule>;
 
   /**
    * Where the exhaust leaves: a node, or an anchor's name. By default the

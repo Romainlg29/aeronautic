@@ -4,7 +4,7 @@ description: "How bright one cd/m² is drawn, and matching it to a scene."
 ---
 
 Every light is worked out in photometric units: candela from the light, lux
-at the eye, cd/m² on the screen. `look.exposure` is the number one cd/m² is
+at the eye, cd/m² on the screen. `exposure` is the number one cd/m² is
 drawn as, before the tone map.
 
 `exposureEv100` gives it for a camera's exposure value at ISO 100, metered
@@ -13,7 +13,7 @@ as a camera's saturation-based speed has it:
 ```ts
 import { exposureEv100 } from "@aeronautic/lights/physics";
 
-<Lights look={{ exposure: exposureEv100(3) }} />;
+<Lights exposure={exposureEv100(3)} />;
 ```
 
 | EV100 | scene                         |

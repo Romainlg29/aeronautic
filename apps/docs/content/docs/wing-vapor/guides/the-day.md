@@ -7,11 +7,9 @@ description: "Humidity, altitude and temperature, and how the vapor is lit and p
 
 ```tsx
 <WingVapor
-  air={{
-    altitudeMeters: 300,
-    temperatureOffsetKelvin: 10, // a warm day
-    relativeHumidity: 0.9,
-  }}
+  altitudeMeters={300}
+  temperatureOffsetKelvin={10} // a warm day
+  relativeHumidity={0.9}
 />
 ```
 
@@ -38,13 +36,11 @@ size:
 
 ```tsx
 <WingVapor
-  look={{
-    sunDirection: [5, 10, 5], // towards the sun, in world space
-    sunIntensity: 3,
-    skyColor: [0.55, 0.68, 0.9],
-    dropletRadiusMeters: 1e-6,
-    shutterSeconds: 1 / 60,
-  }}
+  sunDirection={[5, 10, 5]} // towards the sun, in world space
+  sunIntensity={3}
+  skyColor={[0.55, 0.68, 0.9]}
+  dropletRadiusMeters={1e-6}
+  shutterSeconds={1 / 60}
 />
 ```
 
@@ -64,28 +60,23 @@ Every field is in the [reference](../../reference/core/).
 
 ## Which phenomena
 
-`effects` switches each one on or off:
-
-```tsx
-<WingVapor effects={{ cone: false, selfShadow: false }} />
-```
-
-It is compiled into the shader, so changing it rebuilds the material.
-
-Or name the ones you want as children, and only those are drawn:
+Each is a child. Name the ones you want, and only those are drawn:
 
 ```tsx
 import {
-  TipVortices,
-  VaporCone,
   WingVapor,
+  WingVaporCone,
+  WingVaporTipVortices,
 } from "@aeronautic/wing-vapor/react";
 
 <WingVapor>
-  <TipVortices />
-  <VaporCone />
+  <WingVaporTipVortices />
+  <WingVaporCone />
 </WingVapor>;
 ```
 
-The four are `<TipVortices>`, `<LeadingEdgeVortices>`, `<WingSheet>` and
-`<VaporCone>`.
+They are `<WingVaporTipVortices>`, `<WingVaporLeadingEdgeVortices>`,
+`<WingVaporSheet>`, `<WingVaporCone>` and `<WingVaporSelfShadow>`, the vapor's
+shadow on itself. `<WingVaporDefaults>` is all of them, and what is drawn when
+there are no children. They are compiled into the shader, so adding or removing
+one rebuilds the material.

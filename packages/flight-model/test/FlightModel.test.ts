@@ -3,14 +3,14 @@ import { Object3D, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { fighter, fighterShape } from "./fixtures/fighterSetup";
 import type { FromWorker, ToWorker } from "../src/protocol";
-import { Simulation, type PilotInput, type Placed } from "../src/Simulation";
+import { FlightModel, type PilotInput, type Placed } from "../src/FlightModel";
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
 const HIGH = [0, 3000, 0] as const;
 
 /** Fly for a while at sixty frames a second */
 const fly = (
-  simulation: Simulation,
+  simulation: FlightModel,
   seconds: number,
   input: Partial<PilotInput> = {},
 ) => {
@@ -20,14 +20,14 @@ const fly = (
 };
 
 const start = (placed: Placed, options = {}) => {
-  const simulation = new Simulation({ aircraft: fighter(options) });
+  const simulation = new FlightModel({ aircraft: fighter(options) });
 
   simulation.place({ position: HIGH, ...placed });
 
   return simulation;
 };
 
-const pose = (simulation: Simulation) => {
+const pose = (simulation: FlightModel) => {
   const object = new Object3D();
 
   simulation.pose(object);
@@ -35,7 +35,7 @@ const pose = (simulation: Simulation) => {
   return object;
 };
 
-const nose = (simulation: Simulation) =>
+const nose = (simulation: FlightModel) =>
   new Vector3(0, 0, -1).applyQuaternion(pose(simulation).quaternion);
 
 describe("measureShape", () => {
@@ -62,7 +62,7 @@ describe("measureShape", () => {
   });
 });
 
-describe("Simulation at the controls", () => {
+describe("FlightModel at the controls", () => {
   it("holds one g and its height, let go of", () => {
     const simulation = start({ airspeedMetersPerSecond: 200 });
 
@@ -119,7 +119,7 @@ describe("Simulation at the controls", () => {
   });
 });
 
-describe("Simulation at the edges of flight", () => {
+describe("FlightModel at the edges of flight", () => {
   it("pulls its nose up slow by its nozzles, and hardly without them", () => {
     const pull = (vectoring: boolean) => {
       const aircraft = fighter();
@@ -131,7 +131,7 @@ describe("Simulation at the edges of flight", () => {
         }
       }
 
-      const simulation = new Simulation({ aircraft });
+      const simulation = new FlightModel({ aircraft });
 
       simulation.place({
         position: HIGH,
@@ -185,7 +185,7 @@ describe("Simulation at the edges of flight", () => {
   });
 });
 
-describe("Simulation in the scene", () => {
+describe("FlightModel in the scene", () => {
   it("flies the same at any frame rate", () => {
     const at = (hz: number) => {
       const simulation = start({ airspeedMetersPerSecond: 220 });
@@ -206,7 +206,7 @@ describe("Simulation in the scene", () => {
       forward: [1, 0, 0],
       engines: [],
     });
-    const simulation = new Simulation({ aircraft });
+    const simulation = new FlightModel({ aircraft });
 
     simulation.place({ position: HIGH, airspeedMetersPerSecond: 200 });
 
@@ -286,11 +286,11 @@ const pair = async () => {
   };
 };
 
-describe("Simulation in a worker", () => {
+describe("FlightModel in a worker", () => {
   it("flies as it does on the page, a frame behind", async () => {
     const { worker, answer, transfers } = await pair();
-    const away = new Simulation({ aircraft: fighter(), worker });
-    const here = new Simulation({ aircraft: fighter() });
+    const away = new FlightModel({ aircraft: fighter(), worker });
+    const here = new FlightModel({ aircraft: fighter() });
 
     for (const simulation of [away, here]) {
       simulation.place({ position: HIGH, airspeedMetersPerSecond: 220 });
@@ -317,7 +317,7 @@ describe("Simulation in a worker", () => {
 
   it("makes up the time a slow worker missed", async () => {
     const { worker, answer } = await pair();
-    const away = new Simulation({ aircraft: fighter(), worker });
+    const away = new FlightModel({ aircraft: fighter(), worker });
 
     away.place({ position: HIGH, airspeedMetersPerSecond: 220 });
     away.update(1 / 60);
@@ -335,5 +335,20 @@ describe("Simulation in a worker", () => {
     expect(gone).toBeGreaterThan(4 / 60 - 1 / 200);
     expect(gone).toBeLessThan(4 / 60 + 1 / 200);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("FlightModel settings", () => {
+  it("replaces them all: one left out is back at its default", () => {
+    const flightModel = new FlightModel({
+      aircraft: fighter(),
+      temperatureOffsetKelvin: 20,
+    });
+
+    flightModel.setSettings({ windMetersPerSecond: [10, 0, 0] });
+
+    expect(flightModel.settings).toEqual({ windMetersPerSecond: [10, 0, 0] });
+    expect(flightModel.air.temperatureOffsetKelvin).toBe(0);
+    expect(flightModel.air.windMetersPerSecond).toEqual([10, 0, 0]);
   });
 });

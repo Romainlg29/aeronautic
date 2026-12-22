@@ -1,11 +1,9 @@
-import {
-  Afterburner,
-  AfterburnerBatch,
-  type AfterburnerBatchHandle,
-} from "@aeronautic/afterburner/react";
+import type { Flight } from "@aeronautic/core";
+import { Afterburner, AfterburnerBatch } from "@aeronautic/afterburner/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef, useState } from "react";
 import { Controls, Note, Toggle } from "./shared/controls";
+import { useNewFlight } from "./shared/flights";
 import { Nozzle } from "./shared/nozzle";
 import { useReadout } from "./shared/readout";
 import { Stage } from "./shared/stage";
@@ -15,13 +13,13 @@ const CRUISE_METERS_PER_SECOND = 250;
 const PERIOD_SECONDS = 30;
 
 type ClimbProps = {
-  batch: RefObject<AfterburnerBatchHandle | null>;
+  flight: Flight;
   line: RefObject<HTMLSpanElement | null>;
   paused: boolean;
 };
 
-/** Climbs and descends, writing the batch's profile every frame. */
-const Climb: FC<ClimbProps> = ({ batch, line, paused }) => {
+/** Climbs and descends, writing the flight every frame. */
+const Climb: FC<ClimbProps> = ({ flight, line, paused }) => {
   const phase = useRef(0);
 
   // One object, written in place, so a frame allocates nothing
@@ -36,7 +34,7 @@ const Climb: FC<ClimbProps> = ({ batch, line, paused }) => {
     air.current.altitudeMeters = height * CEILING_METERS;
     air.current.airspeedMetersPerSecond =
       Math.sqrt(height) * CRUISE_METERS_PER_SECOND;
-    batch.current?.updateProfile(air.current);
+    flight.set(air.current);
   });
 
   useReadout(line, () => {
@@ -50,7 +48,7 @@ const Climb: FC<ClimbProps> = ({ batch, line, paused }) => {
 
 /** One engine at full reheat, flown from the ground to the tropopause. */
 const AltitudeSweep: FC = () => {
-  const batch = useRef<AfterburnerBatchHandle>(null);
+  const flight = useNewFlight({});
   const line = useRef<HTMLSpanElement>(null);
   const [paused, setPaused] = useState(false);
 
@@ -65,9 +63,9 @@ const AltitudeSweep: FC = () => {
         </>
       }
     >
-      <Climb batch={batch} line={line} paused={paused} />
+      <Climb flight={flight} line={line} paused={paused} />
       <Nozzle />
-      <AfterburnerBatch ref={batch} preset="afterburner">
+      <AfterburnerBatch flight={flight} preset="afterburner">
         <Afterburner />
       </AfterburnerBatch>
     </Stage>

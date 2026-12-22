@@ -1,12 +1,12 @@
 export { Flight, type FlightInput, type FlightValues } from "../Flight";
 export {
   FlightProvider,
-  useFlightStore,
+  useProvidedFlight,
   type FlightProviderProps,
 } from "./FlightProvider";
 export { useFlight, useFlightFrame, type UseFlightOptions } from "./useFlight";
 export { ThrustContext, useThrust, type Thrust } from "./thrust";
-export { shallowEqual, useShallowStable } from "./stable";
+export { useStableValue, valuesEqual } from "./stable";
 export { webgpuGl, type WebGPUGLOptions } from "./webgpuGl";
 export { useFrameOrder, type FrameOrder } from "./frameOrder";
 export { sharedContext } from "./sharedContext";
@@ -19,12 +19,21 @@ export {
 export { useInstance } from "./useInstance";
 export {
   EffectGroup,
-  useAppliedProp,
+  splitSettings,
+  useEffectFlight,
   useEffectScene,
-  useFlightSource,
   useFlownInstance,
+  useSettings,
   type EffectGroupProps,
+  type EffectPartProps,
   type EffectProps,
   type EffectScene,
 } from "./effect";
-export { useAddedPart, usePartList, type AddPart } from "./parts";
+export {
+  createEffectStore,
+  type EffectStore,
+  type EffectStoreHook,
+  type EffectStoreOptions,
+  type EffectStoreState,
+} from "./createEffectStore";
+export { useWarnWhenInitialPropChanges } from "./initialProps";

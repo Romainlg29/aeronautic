@@ -9,12 +9,15 @@ takes to fly them together.
 
 ```tsx
 <FlightProvider
-  initial={{ airspeedMetersPerSecond: 240, altitudeMeters: 6000 }}
+  initialValues={{ airspeedMetersPerSecond: 240, altitudeMeters: 6000 }}
 >
   <primitive object={gltf.scene} />
-  <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
+  <Airframe object={gltf.scene} animations={gltf.animations} />
   <Afterburner position={[0, 0, 6]} />
-  <WingVapor capture={gltf.scene} />
+  <WingVapor>
+    <WingVaporCapture object={gltf.scene} />
+    <WingVaporDefaults />
+  </WingVapor>
 </FlightProvider>
 ```
 
@@ -27,23 +30,23 @@ takes to fly them together.
 | `@aeronautic/controls`                | the stick, the pedals, the throttle, the flaps, the air brake, the gear and the angle of attack  |
 
 What a flight gives an effect wins over the effect's own props for the same
-thing: an afterburner's `profile.altitudeMeters` is the flight's altitude inside a
+thing: an afterburner batch's `altitudeMeters` is the flight's altitude inside a
 provider. Everything else, such as the plume's look or the vapor's dials, is
 still the props'.
 
 ## Opting out
 
-Each effect takes a `source` prop. Left out, it is the nearest provider's
+Each effect takes a `flight` prop. Left out, it is the nearest provider's
 flight. Give it a `Flight` to read another one, or `null` to fly on the props
 alone:
 
 ```tsx
-<FlightProvider initial={{ altitudeMeters: 9000 }}>
+<FlightProvider initialValues={{ altitudeMeters: 9000 }}>
   {/* Flies at 9 km */}
   <Afterburner position={[0, 0, 6]} />
 
   {/* Flies at sea level, on its own throttle */}
-  <Afterburner source={null} throttle={0.6} position={[0, 0, -6]} />
+  <Afterburner flight={null} throttle={0.6} position={[0, 0, -6]} />
 </FlightProvider>
 ```
 
@@ -54,10 +57,10 @@ aircraft at two altitudes fly through two airs, and their afterburners are
 drawn by two batches, one per flight:
 
 ```tsx
-<FlightProvider initial={{ altitudeMeters: 500 }}>
+<FlightProvider initialValues={{ altitudeMeters: 500 }}>
   <Jet />
 </FlightProvider>
-<FlightProvider initial={{ altitudeMeters: 12_000 }}>
+<FlightProvider initialValues={{ altitudeMeters: 12_000 }}>
   <Jet />
 </FlightProvider>
 ```

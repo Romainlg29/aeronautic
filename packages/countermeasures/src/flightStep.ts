@@ -1,6 +1,6 @@
 import type { Countermeasures } from "./Countermeasures";
 import { layPoint, thinChaff, thinSmoke } from "./airborne";
-import { readSource } from "./conditions";
+import { readFlight } from "./conditions";
 import type { Burning, Renderer } from "./countermeasuresState";
 import { flareLight, grainAt } from "./flare";
 import { fly, launch } from "./launch";
@@ -136,7 +136,7 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
   if (renderer.info.frame === countermeasures._frameNumber) return;
 
   countermeasures._frameNumber = renderer.info.frame;
-  readSource(countermeasures);
+  readFlight(countermeasures);
   stepClock(countermeasures);
   placeVelocity(countermeasures);
   countermeasures._drift.addScaledVector(
@@ -167,4 +167,5 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
   }
 
   placeLights(countermeasures);
+  countermeasures._count();
 };

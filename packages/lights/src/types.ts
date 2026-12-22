@@ -1,14 +1,9 @@
 import type { Object3D } from "three";
 import type { Lamp, LampName } from "./beam";
-import {
-  ILLUMINANT_A_KELVIN,
-  LED_GREEN,
-  LED_RED,
-  type Chromaticity,
-} from "./color";
+import type { Chromaticity } from "./color";
 import { exposureEv100 } from "@aeronautic/core";
-import { ANTICOLLISION_CANDELAS, type Pulse } from "./flash";
-import type { NavigationSide } from "./navigation";
+import type { Pulse } from "./flash";
+import type { NavigationSide, NavigationStrength } from "./navigation";
 
 // The dials split the way the lights do
 // See docs/design/lights.md
@@ -19,49 +14,77 @@ import type { NavigationSide } from "./navigation";
  */
 export type LightMount = readonly [number, number, number] | Object3D;
 
+/** What every light has. */
+export type LightOptions = {
+  /** Where it is */
+  at: LightMount;
+
+  /** Whether it is switched on. It is by default */
+  on?: boolean;
+
+  /**
+   * Whether it lights the scene as well as being seen: one of three's lights,
+   * a cost on every lit material
+   */
+  illuminates?: boolean;
+};
+
 /**
  * A position light: red on the left wingtip, green on the right, white
  * astern.
  */
-export type NavigationLight = {
-  side: NavigationSide;
-  at: LightMount;
-};
+export type NavigationLightOptions = LightOptions &
+  Partial<NavigationStrength> & {
+    side: NavigationSide;
+
+    /**
+     * Its colour. A red LED's, a green one's or a filament's white by side;
+     * `planckian(kelvin)` gives a white of another temperature
+     */
+    chromaticity?: Chromaticity;
+  };
 
 /**
  * An anti-collision light: a red beacon or a white strobe.
  */
-export type AntiCollisionLight = {
-  at: LightMount;
-
+export type AntiCollisionLightOptions = LightOptions & {
   /** Aviation red or white. Red by default */
   color?: "red" | "white";
 
+  /** Its colour, exactly. A red LED's or a xenon arc's white, by `color` */
+  chromaticity?: Chromaticity;
+
   /** Seconds into the cycle its flash begins, to stagger lights. 0 by default */
   phaseSeconds?: number;
+
+  /**
+   * Its effective intensity in the horizontal plane, candela: the rule's
+   * least, 400, by default. Above and below it falls as the rule's minima do
+   */
+  effectiveCandelas?: number;
+
+  /** Flashes a minute. The rule allows 40 to 100; 60 by default */
+  flashesPerMinute?: number;
+
+  /**
+   * The flash's shape. A xenon flash tube's by default: its discharge dies
+   * away with a time constant of about 0.2 ms
+   */
+  pulse?: Pulse;
 };
 
 /**
- * A landing or taxi light.
+ * A landing or taxi light. On a node, it points along the node's -Z.
  */
-export type BeamLight = {
-  /**
-   * Where it is. On a node, it points along the node's -Z, unless
-   * `direction` says otherwise in the node's frame
-   */
-  at: LightMount;
-
+export type LandingLightOptions = LightOptions & {
   /** The lamp: `"landing"` (the default), `"taxi"`, or its numbers */
   lamp?: LampName | Lamp;
 
   /**
-   * Which way it points, in the frame of what it is on: the component's, or
+   * Which way it points, in the frame of what it is on: the aircraft's, or
    * the node's. Forward, or the node's -Z, by default
    */
   direction?: readonly [number, number, number];
-
-  /** Which switch it is on. The lamp's name, or `landing` for one of yours */
-  switch?: "landing" | "taxi";
 
   /**
    * Whether it is on the landing gear, so lit only with the gear down, as a
@@ -70,64 +93,13 @@ export type BeamLight = {
   onGear?: boolean;
 };
 
-/**
- * Which lights are on.
- */
-export type LightsSwitches = {
-  navigation: boolean;
-  anticollision: boolean;
-  landing: boolean;
-  taxi: boolean;
-};
+/** A light once it is on the aircraft. */
+export type MountedLight = {
+  /** Its switch. Cheap to write at any time */
+  on: boolean;
 
-/**
- * The position lights.
- */
-export type NavigationDials = {
-  /**
-   * How many times the rule's minimum the lights give inside their angles.
-   * A real light gives at least the minimum; 1 by default
-   */
-  scale: number;
-
-  /**
-   * How much of the spill the rule allows past each light's angle: 1, the
-   * default, is the most it allows, 0 a light cut off sharp at its edge
-   */
-  spill: number;
-
-  /** The red's and the green's chromaticity: a red LED's and a green's */
-  red: Chromaticity;
-  green: Chromaticity;
-
-  /** The white's colour temperature, kelvin: a filament's, CIE illuminant A */
-  whiteTemperatureKelvin: number;
-};
-
-/**
- * The anti-collision lights.
- */
-export type AntiCollisionDials = {
-  /**
-   * Their effective intensity in the horizontal plane, candela: the rule's
-   * least, 400, by default. Above and below it falls as the rule's minima do
-   */
-  effectiveCandelas: number;
-
-  /** Flashes a minute. The rule allows 40 to 100; 60 by default */
-  flashesPerMinute: number;
-
-  /**
-   * The flash's shape. A xenon flash tube's by default: its discharge dies
-   * away with a time constant of about 0.2 ms
-   */
-  pulse: Pulse;
-
-  /** The red's chromaticity */
-  red: Chromaticity;
-
-  /** The white's colour temperature, kelvin: a xenon arc's, about 6000 K */
-  whiteTemperatureKelvin: number;
+  /** Take it off */
+  remove: () => void;
 };
 
 /**
@@ -173,84 +145,9 @@ export type LightsLook = {
 };
 
 /**
- * Which lights light the scene as well as being seen: as three lights, each
- * a cost on every lit material.
- */
-export type LightsIlluminate = {
-  /** The position lights, as point lights. Off by default */
-  navigation: boolean;
-
-  /** The anti-collision lights, as point lights, flashing */
-  anticollision: boolean;
-
-  /** The landing and taxi lights, as spot lights with their beams' shape */
-  beams: boolean;
-};
-
-/**
- * Every light on, the gear's lamps with the gear down.
- * @returns Fresh switches
- * @example
- * ```tsx
- * import { defaultLightSwitches, Lights } from "@aeronautic/lights";
- *
- * const taxiing = { ...defaultLightSwitches(), strobes: false, taxi: true };
- *
- * new Lights({ switches: taxiing });
- * ```
- */
-export const defaultLightSwitches = (): LightsSwitches => ({
-  navigation: true,
-  anticollision: true,
-  landing: true,
-  taxi: true,
-});
-
-/**
- * The rule's minima, LEDs' colours.
- * @returns Fresh dials
- * @example
- * ```tsx
- * import { Lights, defaultNavigation } from "@aeronautic/lights";
- *
- * new Lights({ navigation: { ...defaultNavigation(), scale: 3 } });
- * ```
- */
-export const defaultNavigation = (): NavigationDials => ({
-  scale: 1,
-  spill: 1,
-  red: LED_RED,
-  green: LED_GREEN,
-  whiteTemperatureKelvin: ILLUMINANT_A_KELVIN,
-});
-
-/**
- * The rule's least intensity, a flash a second, xenon flash tubes.
- * @returns Fresh dials
- * @example
- * ```tsx
- * import { Lights, defaultAnticollision } from "@aeronautic/lights";
- *
- * new Lights({ anticollision: defaultAnticollision() });
- * ```
- */
-export const defaultAnticollision = (): AntiCollisionDials => ({
-  effectiveCandelas: ANTICOLLISION_CANDELAS,
-  flashesPerMinute: 60,
-  pulse: { shape: "exponential", durationSeconds: 2e-4 },
-  red: LED_RED,
-  whiteTemperatureKelvin: 6000,
-});
-
-/**
  * A clear day at sea level.
  * @returns A fresh air state
- * @example
- * ```tsx
- * import { Lights, defaultLightsAir } from "@aeronautic/lights";
- *
- * new Lights({ air: { ...defaultLightsAir(), visibilityMeters: 5000 } });
- * ```
+ * @internal
  */
 export const defaultLightsAir = (): LightsAir => ({
   altitudeMeters: 0,
@@ -260,35 +157,13 @@ export const defaultLightsAir = (): LightsAir => ({
 /**
  * A floodlit night, a young eye.
  * @returns A fresh look
- * @example
- * ```tsx
- * import { Lights, defaultLightsLook } from "@aeronautic/lights";
- *
- * new Lights({ look: { ...defaultLightsLook(), exposure: 2 } });
- * ```
+ * @internal
  */
 export const defaultLightsLook = (): LightsLook => ({
   exposure: exposureEv100(3),
   ageYears: 25,
   pigmentation: 0.5,
   perception: "eye",
-});
-
-/**
- * The anti-collision and beam lights light the scene; the position lights,
- * a few candela, only show.
- * @returns Fresh settings
- * @example
- * ```tsx
- * import { Lights, defaultLightsIlluminate } from "@aeronautic/lights";
- *
- * new Lights({ illuminate: defaultLightsIlluminate() });
- * ```
- */
-export const defaultLightsIlluminate = (): LightsIlluminate => ({
-  navigation: false,
-  anticollision: true,
-  beams: true,
 });
 
 /**

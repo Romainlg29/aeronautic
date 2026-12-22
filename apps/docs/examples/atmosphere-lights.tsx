@@ -1,32 +1,35 @@
-import type { LightsSwitches } from "@aeronautic/lights";
 import { Lights } from "@aeronautic/lights/react";
 import { type FC, useState } from "react";
-import { ALL_ON, Switches } from "./parts/lights-controls";
+import { Switches } from "./parts/lights-controls";
 import { AtmosphereStage } from "./shared/atmosphere";
 import { LUMINANCE_SCALE } from "./shared/atmosphere-units";
 import { Controls, Range } from "./shared/controls";
-import { useFighter, useLamps, useLensesUnlit } from "./shared/fighter";
+import { useFighter, useLensesUnlit } from "./shared/fighter";
+import {
+  ALL_LIGHTS_ON,
+  FighterLights,
+  type LightSwitches,
+} from "./shared/fighter-lights";
 
 /** On the approach, gear down. */
-const AIR = { altitudeMeters: 300 };
+const ALTITUDE_METERS = 300;
 
 /** Civil twilight ends with the sun 6° below the horizon. */
 const SUN_DEGREES = -4;
 
-/** The lights are in candelas: one cd/m² is this much on screen. */
-const LOOK = { exposure: LUMINANCE_SCALE };
-
 /** The fighter, its lights on its own nodes, in the atmosphere's units. */
-const Fighter: FC<{ switches: LightsSwitches }> = ({ switches }) => {
+const Fighter: FC<{ switches: LightSwitches }> = ({ switches }) => {
   const { scene, nodes } = useFighter();
-  const lamps = useLamps(nodes);
 
   useLensesUnlit(scene);
 
   return (
     <>
       <primitive object={scene} />
-      <Lights airframe={lamps} switches={switches} air={AIR} look={LOOK} />
+      {/* The lights are in candelas: one cd/m² is this much on screen */}
+      <Lights altitudeMeters={ALTITUDE_METERS} exposure={LUMINANCE_SCALE}>
+        <FighterLights nodes={nodes} switches={switches} />
+      </Lights>
     </>
   );
 };
@@ -34,12 +37,12 @@ const Fighter: FC<{ switches: LightsSwitches }> = ({ switches }) => {
 /** The fighter on its approach at dusk, every light on, the sun yours. */
 const AtmosphereLights: FC = () => {
   const [sunDegrees, setSunDegrees] = useState(SUN_DEGREES);
-  const [switches, setSwitches] = useState(ALL_ON);
+  const [switches, setSwitches] = useState(ALL_LIGHTS_ON);
 
   return (
     <AtmosphereStage
       sunElevationDegrees={sunDegrees}
-      altitudeMeters={AIR.altitudeMeters}
+      altitudeMeters={ALTITUDE_METERS}
       camera={[-26, 6, -20]}
       target={[0, -1, 0]}
       overlay={

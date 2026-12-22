@@ -1,9 +1,19 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef, useCallback, useSyncExternalStore } from "react";
-import { type FlightValues, Flight } from "../Flight";
-import { useFlightStore } from "./FlightProvider";
-import { useInstance } from "./useInstance";
+import { useRef, useCallback } from "react";
+import type { FlightValues, Flight } from "../Flight";
+import { useProvidedFlight } from "./FlightProvider";
 import { useFrameOrder } from "./frameOrder";
+import { useSelected } from "./useSelected";
+
+const useFlightOf = (hook: string): Flight => {
+  const flight = useProvidedFlight();
+
+  if (flight === null) {
+    throw new Error(`${hook}: call it inside <FlightProvider>.`);
+  }
+
+  return flight;
+};
 
 /**
  * Read the flight every frame, without rendering: for anything that moves
@@ -32,16 +42,14 @@ export const useFlightFrame = (
   callback: (values: Readonly<FlightValues>, deltaSeconds: number) => void,
   priority = 0,
 ) => {
-  const store = useFlightStore();
+  const flight = useFlightOf("useFlightFrame");
   const held = useRef(callback);
   const order = useFrameOrder(priority);
 
   held.current = callback;
 
   useFrame((_unused, delta) => {
-    if (store) {
-      held.current(store.values, delta);
-    }
+    held.current(flight.values, delta);
   }, order);
 };
 
@@ -54,9 +62,9 @@ export type UseFlightOptions<Value> = {
    * dropped. Left out, it renders on every change of what is selected:
    * for a value that moves every frame, give it one
    */
-  hz?: number;
+  maximumHertz?: number;
 
-  /** Whether two selections are the same, so no render. `Object.is` by default */
+  /** Whether two selections are the same, so no render. By value by default */
   equal?: (first: Value, second: Value) => boolean;
 };
 
@@ -91,79 +99,56 @@ const subscribeAtMost = (
   };
 };
 
+type UseFlight = {
+  (): Flight;
+  <Value>(
+    selector: (values: Readonly<FlightValues>) => Value,
+    options?: UseFlightOptions<Value>,
+  ): Value;
+};
+
 /**
- * Select from the flight for the UI: renders when the selection changes, at
- * most `hz` times a second.
- *
- * Select a number or a string, or give an `equal` for an object: a selector
- * that builds a new object every time renders on every write.
+ * The nearest `<FlightProvider>`'s flight: to write to, or with a selector to
+ * show in the UI. It renders when the selection changes, at most
+ * `maximumHertz` times a second.
  * @param selector What to read, from the flight's values
  * @param options How often to render, and what counts as a change
- * @returns The selection, or the selector's on the default flight outside a
- *   provider
+ * @returns The flight, or the selection
  * @example
  * ```tsx
  * import { useFlight } from "@aeronautic/core/react";
  *
- * export const MachMeter = () => {
- *   const mach = useFlight((flight) => flight.mach.toFixed(2), { hz: 10 });
+ * export const Throttle = () => {
+ *   const flight = useFlight();
+ *   const mach = useFlight((values) => values.mach.toFixed(2), {
+ *     maximumHertz: 10,
+ *   });
  *
- *   return <span>Mach {mach}</span>;
+ *   return (
+ *     <button onClick={() => flight.set({ throttle: 1.1 })}>Mach {mach}</button>
+ *   );
  * };
  * ```
  */
-export const useFlight = <Value>(
-  selector: (values: Readonly<FlightValues>) => Value,
-  options: UseFlightOptions<Value> = {},
-): Value => {
-  const store = useFlightStore();
-  const fallback = useInstance(() => new Flight(), []);
-  const flight = store ?? fallback;
-
-  const { hz, equal = Object.is } = options;
-
-  // The selector and the comparison change every render when written
-  // inline; the last selection is kept so an equal one is the same value
-  const latest = useRef({ selector, equal });
-
-  latest.current = { selector, equal };
-
-  // What was selected, at which write, by which selector
-  const selected = useRef<{
-    version: number;
-    selector: unknown;
-    value: Value;
-  } | null>(null);
+export const useFlight = (<Value>(
+  selector?: (values: Readonly<FlightValues>) => Value,
+  { maximumHertz, equal }: UseFlightOptions<Value> = {},
+): Flight | Value => {
+  const flight = useFlightOf("useFlight");
 
   const subscribe = useCallback(
     (onChange: () => void) =>
-      hz !== undefined && hz > 0
-        ? subscribeAtMost(flight, hz, onChange)
+      maximumHertz !== undefined && maximumHertz > 0
+        ? subscribeAtMost(flight, maximumHertz, onChange)
         : flight.subscribe(onChange),
-    [flight, hz],
+    [flight, maximumHertz],
   );
 
-  const snapshot = () => {
-    const held = selected.current;
-    const { selector: select, equal: same } = latest.current;
-
-    if (held && held.version === flight.version && held.selector === select) {
-      return held.value;
-    }
-
-    const value = select(flight.values);
-
-    if (held && same(held.value, value)) {
-      held.version = flight.version;
-      held.selector = select;
-
-      return held.value;
-    }
-
-    selected.current = { version: flight.version, selector: select, value };
-
-    return value;
-  };
-
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
-};
+  return useSelected<Flight | Value>(
+    subscribe,
+    () => (selector === undefined ? flight : selector(flight.values)),
+    equal as
+      | ((first: Flight | Value, second: Flight | Value) => boolean)
+      | undefined,
+  );
+}) as UseFlight;

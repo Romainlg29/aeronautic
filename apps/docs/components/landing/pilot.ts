@@ -1,3 +1,4 @@
+import type { CountermeasuresHandle } from "@aeronautic/countermeasures/react";
 import { type RegisterableHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { isHeld, subscribeKeys } from "./keyboard";
@@ -73,12 +74,11 @@ const BROWSER_CHORDS = ["S", "D", "E", "Q", "A"].map((key) => ({
 
 /**
  * The keyboard: the stick, pedals and throttle held, and the levers toggled.
- * @returns The axes, the levers, and how many times flares and chaff were let go
+ * @returns The axes, the levers, and what its flares and chaff are fired through
  */
 export const usePilot = () => {
   const keys = useKeys();
-  const [flares, setFlares] = useState(0);
-  const [chaff, setChaff] = useState(0);
+  const countermeasures = useRef<CountermeasuresHandle>(null);
   const [levers, setLevers] = useState<Levers>({
     gear: 0,
     flaps: 0,
@@ -92,14 +92,14 @@ export const usePilot = () => {
       ...both("G", () => move(({ gear }) => ({ gear: 1 - gear }))),
       ...both("F", () => move(({ flaps }) => ({ flaps: nextNotch(flaps) }))),
       ...both("H", () => move(({ airbrake }) => ({ airbrake: 1 - airbrake }))),
-      ...both("C", () => setFlares((count) => count + 1)),
-      ...both("V", () => setChaff((count) => count + 1)),
+      ...both("C", () => countermeasures.current?.fire()),
+      ...both("V", () => countermeasures.current?.fire({ payload: "chaff" })),
       ...BROWSER_CHORDS,
     ],
     { preventDefault: true, conflictBehavior: "allow" },
   );
 
-  return { keys, levers, flares, chaff };
+  return { keys, levers, countermeasures };
 };
 
 export type Pilot = ReturnType<typeof usePilot>;

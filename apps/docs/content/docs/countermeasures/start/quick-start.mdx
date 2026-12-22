@@ -4,75 +4,90 @@ description: "Flares from an aircraft in a few lines."
 ---
 
 `<Countermeasures>` is a group where the aircraft's reference point sits,
-usually its model's origin. Put it inside the model, say where the dispensers
-are, and fire it:
+usually its model's origin. Put it inside the model, with a component for
+each dispenser, and fire it:
 
 ```tsx
 import { Canvas } from "@react-three/fiber";
-import { useState } from "react";
-import { Countermeasures } from "@aeronautic/countermeasures/react";
+import { type Ref, useRef } from "react";
+import {
+  Countermeasures,
+  CountermeasuresDispenser,
+  type CountermeasuresHandle,
+} from "@aeronautic/countermeasures/react";
 import { webgpuGl } from "@aeronautic/core/react";
 
 // The model flies along its local -Z, with +Y up (the defaults). Positions
 // are in the model's frame, in metres; each throws down unless told
-const AIRFRAME = {
-  dispensers: [{ at: [-1, -0.57, 5] }, { at: [1, -0.57, 5] }],
-} as const;
-
-const Jet = ({ fired }: { fired: number }) => (
+const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
   <group>
     <JetModel />
-    <Countermeasures
-      airframe={AIRFRAME}
-      flight={{ airspeedMetersPerSecond: 250 }}
-      fire={fired}
-    />
+    <Countermeasures ref={flares} airspeedMetersPerSecond={250}>
+      <CountermeasuresDispenser position={[-1, -0.57, 5]} />
+      <CountermeasuresDispenser position={[1, -0.57, 5]} />
+    </Countermeasures>
   </group>
 );
 
 export const App = () => {
-  const [fired, setFired] = useState(0);
+  const flares = useRef<CountermeasuresHandle>(null);
 
   return (
     <>
-      <button onClick={() => setFired(fired + 1)}>Flares</button>
+      <button onClick={() => flares.current?.fire()}>Flares</button>
       <Canvas gl={webgpuGl()}>
-        <Jet fired={fired} />
+        <Jet flares={flares} />
       </Canvas>
     </>
   );
 };
 ```
 
-`fire` lets the program go each time it changes; its first value fires
-nothing. Keep the airframe in a constant or a memo: it is compared array by
-array.
+Left without children, `<Countermeasures>` has a fighter's two dispensers,
+`<CountermeasuresDefaults>`.
 
 ## From the ref
 
 The ref holds the countermeasures themselves:
 
 ```tsx
-const flares = useRef<CountermeasuresHandle>(null);
-
-<Countermeasures ref={flares} />;
-
 flares.current?.fire(); // the program
 flares.current?.fire({ burst: 1, salvo: 1 }); // one, this once
 flares.current?.release(0); // one flare, from the first dispenser
 flares.current?.stop(); // what is still to come of the program
 ```
 
+## From inside
+
+A child of `<Countermeasures>` has the same actions from a hook, and what is in
+the air, without a ref handed down:
+
+```tsx
+const FireKey = () => {
+  const fire = useCountermeasures((flares) => flares.fire);
+
+  useHotkey("F", () => fire());
+
+  return null;
+};
+
+const Burning = () => {
+  const burning = useCountermeasures((flares) => flares.burning);
+
+  return <Html>{burning} burning</Html>;
+};
+```
+
 ## In flight
 
 The flares are thrown into the air the aircraft flies through, at its
-airspeed: give `flight.airspeedMetersPerSecond`, or let a
+airspeed: give `airspeedMetersPerSecond`, or let a
 [`<FlightProvider>`](../../../core/guides/one-flight/) give it, with the
 angle of attack and the air's density. At rest they only fall.
 
 ## The exposure
 
-The flames are in candela, and the scene's light in cd/m²: `look.exposure` is
+The flames are in candela, and the scene's light in cd/m²: `exposure` is
 the number one cd/m² is drawn as. By default it is EV100 8, about right for a
 flare's light on the airframe at night. See
 [the exposure](../../guides/exposure/).

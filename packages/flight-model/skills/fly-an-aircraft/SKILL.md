@@ -11,7 +11,7 @@ metadata:
   library: "@aeronautic/flight-model"
   library_version: "0.1.0"
 sources:
-  - "Romainlg29/aeronautic:packages/flight-model/src/Simulation.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/FlightModel.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/types.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
 requires:
@@ -59,7 +59,10 @@ export const Jet = ({ model }: { model: Object3D }) => {
     <FlightProvider>
       <FlightModel
         aircraft={aircraft}
-        initial={{ position: [0, 2000, 0], airspeedMetersPerSecond: 200 }}
+        initialPlacement={{
+          position: [0, 2000, 0],
+          airspeedMetersPerSecond: 200,
+        }}
         input={() => pilot}
       >
         <primitive object={model} />
@@ -85,32 +88,32 @@ nothing passed to them.
 
 ### Move it
 
-`ref.current.place({ position, airspeedMetersPerSecond })` puts it somewhere else. `initial` is read once.
+`ref.current.place({ position, airspeedMetersPerSecond })` puts it somewhere else. `initialPlacement` is read once.
 
 ### Without React
 
 ```ts
-import { Simulation, type Aircraft } from "@aeronautic/flight-model";
+import { FlightModel, type Aircraft } from "@aeronautic/flight-model";
 import type { Object3D } from "three";
 
 export const fly = (aircraft: Aircraft, model: Object3D) => {
-  const simulation = new Simulation({ aircraft });
+  const flightModel = new FlightModel({ aircraft });
 
-  simulation.place({ position: [0, 2000, 0], airspeedMetersPerSecond: 200 });
-  simulation.input({ throttle: 0.9 });
+  flightModel.place({ position: [0, 2000, 0], airspeedMetersPerSecond: 200 });
+  flightModel.input({ throttle: 0.9 });
 
   return (deltaSeconds: number) => {
-    simulation.update(deltaSeconds);
-    simulation.pose(model);
+    flightModel.update(deltaSeconds);
+    flightModel.pose(model);
   };
 };
 ```
 
 ### In a worker
 
-Give `worker={() => new Worker(new URL("./flight.worker.ts", import.meta.url), { type: "module" })}`, with a file whose
+Give `createWorker={() => new Worker(new URL("./flight.worker.ts", import.meta.url), { type: "module" })}`, with a file whose
 one line is `import "@aeronautic/flight-model/worker"`. One aircraft takes about
-0.06 ms a frame and needs none; dozens do. Fly those together, in one `Simulation` given an array of aircraft and one
+0.06 ms a frame and needs none; dozens do. Fly those together, in one `FlightModel` class given an array of aircraft and one
 worker, not in a `<FlightModel>` each.
 
 ## Common Mistakes
@@ -118,7 +121,7 @@ worker, not in a `<FlightModel>` each.
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.
 - **It sinks.** Too slow for its weight, or the thrust is too low: check `massKilograms` and the engines' settings.
 - **`createAircraft` on every render.** It measures the whole model: memoise it.
-- **A position on the `<FlightModel>`.** It writes its own each frame: use `initial` and `place()`.
+- **A position on the `<FlightModel>`.** It writes its own each frame: use `initialPlacement` and `place()`.
 - **Expecting the ground.** There is none: stop it at the terrain yourself, or `place()` it.
 
 ## Completion

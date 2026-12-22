@@ -23,15 +23,15 @@ flight is written at −1, so anything at 0 or later reads this frame's.
 
 ## By hand
 
-`useFlightStore` gives the `Flight` itself. Its `values` is one object for its
+`useFlight` with no selector gives the `Flight` itself. Its `values` is one object for its
 whole life, written in place, so it can be held and read whenever:
 
 ```tsx
-const flight = useFlightStore();
-const values = flight?.values;
+const flight = useFlight();
+const values = flight.values;
 
 useFrame(() => {
-  if (values && values.mach > 1) {
+  if (values.mach > 1) {
     boom();
   }
 });
@@ -45,11 +45,11 @@ can skip your own work when nothing changed, as the effects do.
 
 ## In the UI
 
-`useFlight` selects from the flight and renders when the selection changes:
+`useFlight` with a selector renders when the selection changes:
 
 ```tsx
 const Hud = () => {
-  const mach = useFlight((v) => v.mach.toFixed(2), { hz: 10 });
+  const mach = useFlight((v) => v.mach.toFixed(2), { maximumHertz: 10 });
   const altitude = useFlight((v) => Math.round(v.altitudeMeters / 10) * 10);
 
   return (
@@ -60,16 +60,17 @@ const Hud = () => {
 };
 ```
 
-- **`hz`** caps the renders a second. A value that moves every frame would
+- **`maximumHertz`** caps the renders a second. A value that moves every frame would
   otherwise render every frame: give it one. The last change in a gap is never
   dropped.
 - **Round** what you select. A selection that does not change does not render,
   so rounding the altitude to 10 m renders when it crosses one.
-- **`equal`** compares two selections, `Object.is` by default. A selector that
-  builds an object every time renders on every write unless you give one.
+- **`equal`** says whether two selections are the same. They are compared by
+  value by default, so a selector can return an object.
 
-Outside any provider, `useFlight` reads a default flight at rest, so a HUD
-renders before its scene has loaded.
+`useFlight` needs a provider above it, and throws one line saying so when there
+is none. For a HUD that sits outside the Canvas, see
+[Round the HUD too](../one-flight/#round-the-hud-too).
 
 ## What it knows
 

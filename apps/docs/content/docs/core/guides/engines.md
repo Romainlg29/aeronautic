@@ -20,30 +20,30 @@ type Thrust = {
 
 ## From `@aeronautic/controls`
 
-`@aeronautic/controls`' `<Engine>` provides one. An `<Afterburner>` inside it
+`@aeronautic/controls`' `<AirframeEngine>` provides one. An `<Afterburner>` inside it
 sits on the engine's exhaust, turns with its nozzle and runs at its throttle,
 with no props:
 
 ```tsx
-<ControlSurfaces object={gltf.scene} animations={gltf.animations}>
-  <Engine side="left" throttle={(f) => f.throttle}>
+<Airframe object={gltf.scene} animations={gltf.animations}>
+  <AirframeEngine side="left" throttle={(f) => f.throttle}>
     <Afterburner />
-  </Engine>
-  <Engine side="right" throttle={(f) => Math.min(f.throttle, 0.3)}>
+  </AirframeEngine>
+  <AirframeEngine side="right" throttle={(f) => Math.min(f.throttle, 0.3)}>
     <Afterburner />
-  </Engine>
-</ControlSurfaces>
+  </AirframeEngine>
+</Airframe>
 ```
 
-Or let `<ControlSurfaces>` make an engine for each nozzle the model has, and
+Or let `<AirframeDefaults>` make an engine for each nozzle the model has, and
 put the same thing in each:
 
 ```tsx
-<ControlSurfaces
-  object={gltf.scene}
-  animations={gltf.animations}
-  exhaust={<Afterburner />}
-/>
+<Airframe object={gltf.scene} animations={gltf.animations}>
+  <AirframeDefaults>
+    <Afterburner />
+  </AirframeDefaults>
+</Airframe>
 ```
 
 See [Engines](../../../controls/guides/engines/) in the controls docs.

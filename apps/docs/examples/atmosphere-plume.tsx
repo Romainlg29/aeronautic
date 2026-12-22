@@ -12,9 +12,6 @@ const START = {
   throttle: 1.1,
 };
 
-/** The plume in the atmosphere's units of light. */
-const PROFILE = { exposure: PLUME_EXPOSURE };
-
 /**
  * A nozzle at full reheat under takram's sky, in the same light units as the
  * sky, the sun and the camera's meter, the sun and the altitude yours.
@@ -58,7 +55,8 @@ const AtmospherePlume: FC = () => {
       }
     >
       <Nozzle />
-      <AfterburnerBatch preset="afterburner" profile={PROFILE}>
+      {/* The plume in the atmosphere's units of light */}
+      <AfterburnerBatch preset="afterburner" exposure={PLUME_EXPOSURE}>
         <Afterburner />
       </AfterburnerBatch>
     </FlightAtmosphereStage>

@@ -1,4 +1,5 @@
 import { degreesToRadians, radiansToDegrees } from "@aeronautic/core";
+import type { CountermeasuresHandle } from "@aeronautic/countermeasures/react";
 import { type FC, useMemo, useRef, useState } from "react";
 import { ChaffControls, START_SETTINGS, VIEWS } from "./parts/chaff-controls";
 import type { Daylight } from "./parts/chaff-daylight";
@@ -12,19 +13,19 @@ import { Aim } from "./shared/orbit";
 const Fighter: FC<Omit<Parameters<typeof ChaffingFighter>[0], "daylight">> = (
   props,
 ) => {
-  const look = useAtmosphereLook();
+  const light = useAtmosphereLook();
 
   // One cd/m² is the atmosphere's luminance scale on screen
   const daylight = useMemo<Daylight | undefined>(() => {
-    if (!look) return;
+    if (!light) return;
 
-    const [red, green, blue] = look.sunColor;
+    const [red, green, blue] = light.sunColor;
 
     return {
-      look: { ...look, exposure: LUMINANCE_SCALE },
+      light: { ...light, exposure: LUMINANCE_SCALE },
       lux: (0.2126 * red + 0.7152 * green + 0.0722 * blue) / LUMINANCE_SCALE,
     };
-  }, [look]);
+  }, [light]);
 
   return daylight && <ChaffingFighter {...props} daylight={daylight} />;
 };
@@ -43,7 +44,7 @@ const azimuthOf = (bearingDegrees: number) => {
 const AtmosphereCountermeasures: FC = () => {
   const [settings, change] = useSettings(START_SETTINGS);
   const [held, setHeld] = useState(false);
-  const [flares, setFlares] = useState(0);
+  const countermeasures = useRef<CountermeasuresHandle>(null);
   const line = useRef<HTMLSpanElement>(null);
   const { camera, target } = VIEWS[settings.view];
 
@@ -63,7 +64,10 @@ const AtmosphereCountermeasures: FC = () => {
             hold={setHeld}
             lowestDegrees={-4}
           >
-            <button type="button" onClick={() => setFlares(flares + 1)}>
+            <button
+              type="button"
+              onClick={() => countermeasures.current?.fire()}
+            >
               Flares
             </button>
           </ChaffControls>
@@ -72,7 +76,12 @@ const AtmosphereCountermeasures: FC = () => {
       }
     >
       <Aim camera={camera} target={target} />
-      <Fighter settings={settings} held={held} flares={flares} line={line} />
+      <Fighter
+        countermeasures={countermeasures}
+        settings={settings}
+        held={held}
+        line={line}
+      />
     </AtmosphereStage>
   );
 };

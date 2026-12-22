@@ -15,7 +15,7 @@ humidity on its own, whenever the flight changes, without a React render. The
 plumes and the control surfaces read the same flight:
 
 ```tsx
-const flight = useFlightStore();
+const flight = useFlight();
 
 useFrame(() => {
   flight.set({
@@ -25,42 +25,39 @@ useFrame(() => {
   });
 });
 
-<WingVapor airframe={airframe} />;
+<WingVapor spanMeters={14} />;
 ```
 
-The flight wins over `flight` and `air` for what it holds. The altitude is
+The flight wins over the props for what it holds. The altitude is
 read to the nearest 10 m, so a climb rewrites the condensation table every
-10 m rather than every frame. `source` picks another flight, and
-`source={null}` flies only the props.
+10 m rather than every frame. `flight` picks another flight, and
+`flight={null}` flies only the props.
 
-The flight's sideslip is from the right, as a flight model gives it; the
-vapor's own `sideslipRadians` is from +Z, the left, so it is turned round on the
-way in.
+## Without a provider
 
-## Through the ref
-
-`<WingVapor>`'s ref is the `WingVaporHandle`, the `WingVapor` class underneath. Its `update*` methods
-change the fields given and keep the rest, without a React render:
+Outside a provider, make a `Flight` and give it as `flight`. It is a store, not
+React state: writing it renders nothing.
 
 ```tsx
-const vapor = useRef<WingVaporHandle>(null);
+const flight = useInstance(() => new Flight({ relativeHumidity: 0.9 }), []);
 
 useFrame(() => {
-  vapor.current?.updateFlight({
+  flight.set({
     airspeedMetersPerSecond: aircraft.airspeed,
     angleOfAttackRadians: aircraft.alpha,
   });
 });
 
-<WingVapor ref={vapor} airframe={airframe} air={air} />;
+<WingVapor flight={flight} />;
 ```
 
-`updateFlight` only works the physics out again when a value changed, so it is
-cheap to call every frame. `updateAir` rewrites the condensation table, a few
-hundred moist adiabats: fine every frame, but not free. Write it when the
-altitude or the humidity actually change.
+The physics is only worked out again when a value changed, so it is cheap to
+write every frame. A new altitude or humidity rewrites the condensation table,
+a few hundred moist adiabats: fine every frame, but not free.
 
-A prop and the ref drive the same thing. When a prop changes, it wins again.
+`<WingVapor>`'s ref is the `WingVaporHandle`, the `WingVapor` class underneath,
+and so is `useWingVapor()` in a child. Its `setSettings` replaces every setting,
+as the props do, so a prop that changes wins again.
 
 ## From the load factor
 
@@ -81,7 +78,7 @@ const alpha = angleOfAttackForLoad(
   air,
 );
 
-vapor.updateFlight({
+flight.set({
   airspeedMetersPerSecond: airspeedMetersPerSecond,
   angleOfAttackRadians: alpha,
 });
@@ -102,8 +99,8 @@ the downgoing wing in a rolling pull fogs first and trails longest.
 
 - **`rollRateRadiansPerSecond`**: left out, the vapor measures it from how the group it
   follows turns, frame by frame. Give it when your flight model knows it.
-- **`sideslipRadians`**: positive blows from +Z in the canonical frame (x aft,
-  y up, z along the span). None by default.
+- **`sideslipRadians`**: positive blows from the right, as a `Flight`'s does.
+  None by default.
 
 ## The trails follow the flight
 
@@ -115,6 +112,13 @@ the world for the trails to stream: a model held still in a showcase trails the
 same as one flown through a game's world.
 
 ## Reading what it worked out
+
+In a child of `<WingVapor>`, `useWingVapor` selects from it and renders when
+that changes:
+
+```tsx
+const load = useWingVapor((vapor) => vapor.flight.loadFactor.toFixed(1));
+```
 
 `vapor.state` is everything the vapor is drawn from:
 

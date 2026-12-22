@@ -4,27 +4,28 @@ description: "Make, write, track and read a Flight in plain three.js."
 ---
 
 `Flight` is a plain class, with nothing of React in it. Hand it to each effect
-as its `source`:
+as its `flight`:
 
 ```ts
 import { Flight } from "@aeronautic/core";
 import { AfterburnerBatch } from "@aeronautic/afterburner";
-import { WingVapor } from "@aeronautic/wing-vapor";
-import { ControlRig, fighterControls } from "@aeronautic/controls";
+import { captureAirframe, WingVapor } from "@aeronautic/wing-vapor";
+import { Airframe, fighterControls } from "@aeronautic/controls";
 
 const flight = new Flight({
   airspeedMetersPerSecond: 220,
   altitudeMeters: 4000,
 });
 
-const batch = new AfterburnerBatch({ source: flight });
-const vapor = new WingVapor({ airframe, source: flight });
-const rig = new ControlRig(gltf.scene, {
+const batch = new AfterburnerBatch({ flight });
+const vapor = new WingVapor({ flight });
+const rig = new Airframe(gltf.scene, {
   animations: gltf.animations,
-  source: flight,
+  flight,
 });
 
 fighterControls(rig);
+vapor.setCapture(captureAirframe(gltf.scene)); // measured from the model
 ```
 
 ## Each frame

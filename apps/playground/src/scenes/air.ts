@@ -11,9 +11,11 @@ export const wingVapor: BuildScene = async ({ scene, camera }) => {
   const jet = buildJet();
   const vapor = new WingVapor({
     object: jet,
-    flight: { airspeedMetersPerSecond: 190, angleOfAttackRadians: 0.32 },
-    air: { altitudeMeters: 300, relativeHumidity: 0.92 },
-    look: { sunDirection: [5, 10, 5] },
+    airspeedMetersPerSecond: 190,
+    angleOfAttackRadians: 0.32,
+    altitudeMeters: 300,
+    relativeHumidity: 0.92,
+    sunDirection: [5, 10, 5],
   });
 
   await vapor.captureAsync(jet);
@@ -30,15 +32,14 @@ export const contrails: BuildScene = ({ scene, camera }) => {
   const jet = buildJet();
   const trails = new Contrails({
     object: jet,
-    airframe: {
-      engines: [
-        [-3, 0, 5],
-        [3, 0, 5],
-      ],
-    },
-    flight: { airspeedMetersPerSecond: 250 },
-    air: { altitudeMeters: 11_000, relativeHumidity: 0.66 },
-    look: { sunDirection: [5, 10, 5] },
+    engines: [
+      [-3, 0, 5],
+      [3, 0, 5],
+    ],
+    airspeedMetersPerSecond: 250,
+    altitudeMeters: 11_000,
+    relativeHumidity: 0.66,
+    sunDirection: [5, 10, 5],
   });
   let heading = 0;
 

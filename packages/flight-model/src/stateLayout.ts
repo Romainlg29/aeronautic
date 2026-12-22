@@ -77,7 +77,7 @@ export type Air = {
   temperatureOffsetKelvin: number;
 
   /** In the world, metres a second */
-  wind: [number, number, number];
+  windMetersPerSecond: readonly [number, number, number];
 
   /** Where sea level is on the world's y */
   seaLevelY: number;

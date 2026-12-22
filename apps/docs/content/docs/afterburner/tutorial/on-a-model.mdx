@@ -40,7 +40,8 @@ const { scene, nodes } = useLoader(GLTFLoader, "/fighter.glb");
     target={nodes.FX_Exhaust_L}
     position={[0, 0, 0.08]} // at the petals' trailing edge, in the node's frame
     direction={[0, 0, -1]} // exhaust down the node's -Z, out of the back
-    params={{ nozzleRadiusMeters: 0.29, nozzleAspect: 1.67 }} // the exit as modelled
+    nozzleRadiusMeters={0.29}
+    nozzleAspect={1.67} // the exit as modelled
   />
 </>;
 ```
@@ -104,7 +105,7 @@ still one draw:
       key={index}
       target={engine}
       position={[0, 0, 1]}
-      params={{ nozzleRadiusMeters: 0.35 }}
+      nozzleRadiusMeters={0.35}
     />
   ));
 }

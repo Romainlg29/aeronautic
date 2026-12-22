@@ -44,7 +44,7 @@ const aircraft = createAircraft(scene, {
 
 <FlightModel
   aircraft={aircraft}
-  initial={{ position: [0, 2000, 0], airspeedMetersPerSecond: 200 }}
+  initialPlacement={{ position: [0, 2000, 0], airspeedMetersPerSecond: 200 }}
   input={() => pilot.current}
 >
   <primitive object={scene} />

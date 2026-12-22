@@ -51,13 +51,20 @@ export const useVolumePass = (): VolumePass | null =>
 /**
  * Props for `<Volumes>`.
  */
-export type VolumesProps = VolumePassOptions & {
+export type VolumesProps = Omit<VolumePassOptions, "backdropNode"> & {
+  /**
+   * What the opaque scene becomes before the volumes are laid over it: an
+   * atmosphere's haze, its sky where nothing was drawn. Read once: put what
+   * should change in a uniform
+   */
+  initialBackdropNode?: VolumePassOptions["backdropNode"];
+
   /**
    * What the frame becomes, from the pass: bloom it, grade it. Left out, the
-   * scene with the volumes on it. Read once, as is `backdropNode`: put what
-   * should change in a uniform, or give `<Volumes>` another `key`
+   * scene with the volumes on it. Read once: put what should change in a
+   * uniform, or give `<Volumes>` another `key`
    */
-  outputNode?: (pass: VolumePass) => Node;
+  initialOutputNode?: (pass: VolumePass) => Node;
 
   children?: ReactNode;
 };
@@ -82,8 +89,8 @@ export type VolumesProps = VolumePassOptions & {
  */
 export const Volumes: FC<VolumesProps> = ({
   resolutionScale = 0.5,
-  backdropNode,
-  outputNode,
+  initialBackdropNode,
+  initialOutputNode,
   children,
 }) => {
   const renderer = useThree(rendererOf) as WebGPURenderer;
@@ -93,12 +100,12 @@ export const Volumes: FC<VolumesProps> = ({
 
   // Read once: written inline they are new every render, and a new graph
   // compiles every material that draws in the pass again
-  const nodes = useRef({ backdropNode, outputNode });
+  const nodes = useRef({ initialBackdropNode, initialOutputNode });
 
   const split = useInstance(
     () =>
       createVolumePass(scene, camera, {
-        backdropNode: nodes.current.backdropNode,
+        backdropNode: nodes.current.initialBackdropNode,
       }),
     [scene, camera],
   );
@@ -107,7 +114,7 @@ export const Volumes: FC<VolumesProps> = ({
     () =>
       new RenderPipeline(
         renderer,
-        nodes.current.outputNode?.(split) ?? split.output,
+        nodes.current.initialOutputNode?.(split) ?? split.output,
       ),
     [renderer, split],
   );

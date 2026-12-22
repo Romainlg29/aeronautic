@@ -5,9 +5,10 @@ import { scratchMatrix } from "./scratch";
 import { worldElements } from "./batchLayout";
 import { clampThrottle, AFTERBURNER_MAX_THROTTLE } from "./plumeProfile";
 import {
-  type AfterburnerParamsInput,
+  type AfterburnerSettings,
   type AfterburnerPresetName,
   type AfterburnerPreset,
+  pickAfterburnerSettings,
   resolveAfterburnerParams,
 } from "./presets";
 import type { AfterburnerParams } from "./types";
@@ -40,7 +41,7 @@ export type AfterburnerOffset = {
 export type Vector3Like = { x: number; y: number; z: number };
 
 /** Where a nozzle is, what engine it is, and how hard it runs. */
-export type AfterburnerNozzleOptions = {
+export type AfterburnerNozzleOptions = AfterburnerSettings & {
   /**
    * The plume leaves this object's origin along its local +Z, and follows it:
    * any mesh, group or bone, wherever it is in the scene
@@ -53,17 +54,15 @@ export type AfterburnerNozzleOptions = {
   /** Where on the object (or on `matrix`) the nozzle sits. None: its origin */
   offset?: AfterburnerOffset;
 
-  params?: AfterburnerParamsInput;
-
-  /** Which look to start from, under `params`. Defaults to the batch's */
+  /** Which look to start from, under its settings. Defaults to the batch's */
   preset?: AfterburnerPresetName | AfterburnerPreset;
 
   /** How hard the engine runs: 0 to 1 dry, on to 1.1 at full reheat */
   throttle?: number;
 
   /**
-   * Read the throttle from the batch's source with this, each time the
-   * source changes, rather than run at what is written to it
+   * Read the throttle from the batch's flight with this, each time the
+   * flight changes, rather than run at what is written to it
    */
   throttleFrom?: ((values: Readonly<FlightValues>) => number) | null;
 };
@@ -92,7 +91,7 @@ export class AfterburnerNozzle {
   _params: AfterburnerParams;
 
   /** @internal What it was last tuned with, for `updateParams` to merge over */
-  _input: AfterburnerParamsInput | undefined;
+  _settings: AfterburnerSettings;
 
   /** @internal The preset that was resolved under it */
   _preset: AfterburnerPresetName | AfterburnerPreset | undefined;
@@ -129,8 +128,8 @@ export class AfterburnerNozzle {
   object: Object3D | null;
 
   /**
-   * Read the throttle from the batch's `source` with this, each time the
-   * source changes, rather than run at what is written to `throttle`: the
+   * Read the throttle from the batch's `flight` with this, each time the
+   * flight changes, rather than run at what is written to `throttle`: the
    * flight's own throttle, or one engine's
    */
   throttleFrom: ((values: Readonly<FlightValues>) => number) | null;
@@ -163,10 +162,10 @@ export class AfterburnerNozzle {
       options.throttle ?? AFTERBURNER_MAX_THROTTLE,
     );
     this._drawn = this._throttle;
-    this._input = options.params;
+    this._settings = pickAfterburnerSettings(options);
     this._preset = options.preset;
     this._params = resolveAfterburnerParams(
-      options.params,
+      this._settings,
       options.preset ?? batch.preset,
     );
 
@@ -210,37 +209,35 @@ export class AfterburnerNozzle {
     return this._drawn;
   }
 
-  /** The params this nozzle is drawn with. Read-only: use `setParams` */
-  get params(): Readonly<AfterburnerParams> {
+  /** The settings as given, when it was added or to `setSettings` */
+  get settings(): Readonly<AfterburnerSettings> {
+    return this._settings;
+  }
+
+  /** What it is drawn with: the settings over the preset over the defaults */
+  get state(): Readonly<AfterburnerParams> {
     return this._params;
   }
 
   /**
-   * Retune this nozzle.
-   * @param params What to change, over the preset and defaults
-   * @param preset Which look to start from
+   * Retune the plume. It replaces every setting: one left out goes back to the
+   * preset's. To change one, spread the others:
+   * `setSettings({ ...nozzle.settings, exitMach: 1.8 })`.
+   * @param settings The settings
+   * @param preset Which look they are over. The batch's by default
    */
-  setParams(
-    params?: AfterburnerParamsInput,
-    preset?: AfterburnerPresetName | AfterburnerPreset,
+  setSettings(
+    settings: AfterburnerSettings,
+    preset: AfterburnerPresetName | AfterburnerPreset | undefined = this
+      ._preset,
   ) {
-    this._input = params;
+    this._settings = pickAfterburnerSettings(settings);
     this._preset = preset;
     this._params = resolveAfterburnerParams(
-      params,
+      this._settings,
       preset ?? this._batch?.preset,
     );
     this._batch?._writeStatic(this);
-  }
-
-  /**
-   * Change some params and keep the rest, such as the nozzle opening up with
-   * the throttle or the soot it makes. Re-resolves the nozzle, so it costs more than `throttle`, but a
-   * few nozzles a frame is nothing.
-   * @param params What to change, over what it was last tuned with
-   */
-  updateParams(params: AfterburnerParamsInput) {
-    this.setParams({ ...this._input, ...params }, this._preset);
   }
 
   /**

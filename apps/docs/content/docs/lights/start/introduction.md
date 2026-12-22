@@ -28,16 +28,14 @@ the distance squared, times the exposure. Its colour is its chromaticity,
 inside the rule's region for it. How far its glare reaches is how far the
 eye's scatter carries that much light.
 
-The dials split the way the lights do. Each is a physical quantity in SI
-units:
+Each light is a component inside `<Lights>`, and each dial a prop: a physical
+quantity in SI units.
 
-- **`airframe`**: where the lights are. Positions, or the model's nodes.
-- **`switches`**: which are on.
-- **`navigation`** and **`anticollision`**: what the rule asks of them, and
-  their colours.
-- **`air`**: the altitude and the day's visibility.
-- **`look`**: the exposure, and the eye.
-- **`illuminate`**: which lights light the scene as well as being seen.
+- **`<Lights>`** has what they share: the altitude and the day's visibility,
+  the exposure and the observer's eyes, and the gear.
+- **`<NavigationLight>`**, **`<AntiCollisionLight>`** and **`<LandingLight>`**
+  have where each is, whether it is `on`, what the rule asks of it, its
+  colour, and whether it lights the scene as well as being seen.
 
 ## Requirements
 

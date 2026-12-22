@@ -59,9 +59,9 @@ export type MeasuredAirframe = {
  *
  * declare const model: Object3D;
  *
- * const { airframe, shape } = measureAirframe(captureViews(model));
+ * const capture = measureAirframe(captureViews(model));
  *
- * new WingVapor({ airframe, shape });
+ * new WingVapor({ capture });
  * ```
  */
 export const measureAirframe = (views: AirframeViews): MeasuredAirframe => {
@@ -113,9 +113,9 @@ export const measureAirframe = (views: AirframeViews): MeasuredAirframe => {
  *
  * declare const model: Object3D;
  *
- * const { airframe, shape } = captureAirframe(model, { resolution: 256 });
+ * const capture = captureAirframe(model, { resolution: 256 });
  *
- * new WingVapor({ airframe, shape });
+ * new WingVapor({ capture });
  * ```
  */
 export const captureAirframe = (
@@ -138,11 +138,11 @@ export const captureAirframe = (
  *
  * declare const model: Object3D;
  *
- * const { airframe, shape } = await captureAirframeAsync(model, {
+ * const capture = await captureAirframeAsync(model, {
  *   budgetMilliseconds: 4,
  * });
  *
- * new WingVapor({ airframe, shape });
+ * new WingVapor({ capture });
  * ```
  */
 export const captureAirframeAsync = async (

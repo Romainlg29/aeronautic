@@ -1,4 +1,5 @@
-import { type FC, useRef, useState } from "react";
+import type { CountermeasuresHandle } from "@aeronautic/countermeasures/react";
+import { type FC, useRef } from "react";
 import {
   FlareControls,
   type FlareSettings,
@@ -19,7 +20,7 @@ const CountermeasuresExample: FC<{
   altitude?: boolean;
 }> = ({ start, altitude = false }) => {
   const [settings, change] = useSettings({ ...START_SETTINGS, ...start });
-  const [fired, setFired] = useState({ flare: 0, chaff: 0 });
+  const countermeasures = useRef<CountermeasuresHandle>(null);
   const line = useRef<HTMLSpanElement>(null);
   const { camera, target } = VIEWS[settings.view];
 
@@ -35,9 +36,7 @@ const CountermeasuresExample: FC<{
           <FlareControls
             settings={settings}
             change={change}
-            fire={(payload) =>
-              setFired({ ...fired, [payload]: fired[payload] + 1 })
-            }
+            fire={(payload) => countermeasures.current?.fire({ payload })}
             altitude={altitude}
           />
           <Note line={line} />
@@ -46,9 +45,8 @@ const CountermeasuresExample: FC<{
     >
       <Aim camera={camera} target={target} />
       <FlaringFighter
+        countermeasures={countermeasures}
         settings={settings}
-        fired={fired.flare}
-        chaffed={fired.chaff}
         line={line}
       />
     </Stage>

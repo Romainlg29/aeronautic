@@ -1,4 +1,4 @@
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import { type FC, type RefObject, useRef } from "react";
 import { Controls, FlightRange, Note } from "./shared/controls";
 import { Exhaust } from "./shared/exhaust";
@@ -18,18 +18,17 @@ const Fighter: FC<{ line: RefObject<HTMLSpanElement | null> }> = ({ line }) => {
   return (
     <>
       <primitive object={scene} />
-      <ControlSurfaces
-        object={scene}
-        animations={animations}
-        engine={{
-          onVector: (pitchDegrees, yawDegrees) => {
+      <Airframe object={scene} animations={animations}>
+        <AirframeDefaults
+          onVector={(pitchDegrees, yawDegrees) => {
             if (!line.current) return;
 
             line.current.textContent = describe(pitchDegrees, yawDegrees);
-          },
-        }}
-        exhaust={<Exhaust />}
-      />
+          }}
+        >
+          <Exhaust />
+        </AirframeDefaults>
+      </Airframe>
     </>
   );
 };

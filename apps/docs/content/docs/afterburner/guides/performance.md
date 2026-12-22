@@ -17,7 +17,7 @@ side do not swap every frame, and a reorder re-uploads the whole batch once.
 Without an `<AfterburnerBatch>`, nozzles share one batch per scene and
 preset. Add one when you want to:
 
-- set the profile, quality or hooks;
+- set the exposure, the quality or the hooks;
 - take a ref to it;
 - put nozzles of different presets in one draw.
 

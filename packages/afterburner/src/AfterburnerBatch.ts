@@ -1,4 +1,4 @@
-import { type Flight, writeSceneFog } from "@aeronautic/core";
+import { pickSettings, type Flight, writeSceneFog } from "@aeronautic/core";
 import {
   type InstancedInterleavedBuffer,
   Vector3,
@@ -42,17 +42,22 @@ import {
   resolveAfterburnerProfile,
   resolveAfterburnerQuality,
 } from "./presets";
-import type { AfterburnerProfile, AfterburnerQuality } from "./types";
+import {
+  defaultAfterburnerBatchSettings,
+  type AfterburnerBatchOptions,
+  type AfterburnerBatchSettings,
+} from "./afterburnerBatchOptions";
+import {
+  defaultAfterburnerProfile,
+  type AfterburnerProfile,
+  type AfterburnerQuality,
+} from "./types";
 
 const DEFAULT_CAPACITY = 64;
 
 // The longest a frame may advance the flame, so a tab coming back from the
 // background does not jump the plume a minute downstream
 const MAX_DELTA_SECONDS = 0.1;
-
-// How long a plume takes to follow its throttle, about as long as a burner
-// takes to light
-const DEFAULT_RESPONSE_SECONDS = 0.25;
 
 /**
  * What one batch did in its last frame, by tier.
@@ -63,44 +68,6 @@ export type AfterburnerStats = {
   mid: number;
   far: number;
   culled: number;
-};
-
-/**
- * How a batch is set up.
- */
-export type AfterburnerBatchOptions = {
-  /** Which look nozzles start from, and the profile it brings */
-  preset?: AfterburnerPresetName | AfterburnerPreset;
-
-  /** The plume shape every nozzle shares, over the preset's. Applies live */
-  profile?: Partial<AfterburnerProfile>;
-
-  /** What a frame may spend. Only the octave count rebuilds the material */
-  quality?: AfterburnerQualityInput;
-
-  /** Whether to bend what is behind the plumes. Rebuilds the material */
-  haze?: boolean;
-
-  /** TSL to change what the plume is made of. Rebuilds the material */
-  hooks?: AfterburnerHooks;
-
-  /** How many nozzles to make room for up front. It grows past this */
-  capacity?: number;
-
-  /** How long, in seconds, a plume takes to follow its throttle. Zero is at once */
-  responseSeconds?: number;
-
-  /**
-   * A shared flight: its altitude, airspeed and day win over the profile's,
-   * and nozzles with a `throttleFrom` read their throttle from it
-   */
-  source?: Flight | null;
-
-  /**
-   * The opaque scene drawn in a pass of its own, for plumes drawn in another,
-   * as `createVolumePass` sets up. Fixed for the batch's life
-   */
-  backdrop?: AfterburnerBackdrop;
 };
 
 /**
@@ -136,43 +103,44 @@ export class AfterburnerBatch {
   readonly uniforms: AfterburnerUniforms;
 
   /** How fast the flame's clock runs, one being real time */
-  timeScale = 1;
+  timeScale!: number;
 
   /**
    * How long, in seconds, a plume takes to follow its throttle: the time
    * constant it eases in by, so a burner lights over a few tenths of a second
    * as a real one does, rather than in a frame. Zero follows at once
    */
-  responseSeconds = DEFAULT_RESPONSE_SECONDS;
+  responseSeconds!: number;
 
   /**
-   * A shared flight, read every frame: its altitude, airspeed and day win
+   * The flight, read every frame: its altitude, airspeed and day win
    * over the profile's, and nozzles with a `throttleFrom` read theirs from it
    * throttle. null leaves the batch to what is written to it
    */
-  source: Flight | null;
+  flight: Flight | null;
 
   /** Plumes shorter than this share of the screen height are not drawn */
-  minScreenFraction = 0.001;
+  minScreenFraction!: number;
 
   /** Past this, in metres, the eddies are dropped */
-  detailDistanceMeters = 900;
+  detailDistanceMeters!: number;
 
   /** Past this, a plume is one sample */
-  cheapDistanceMeters = 3000;
+  cheapDistanceMeters!: number;
 
   /** Which look nozzles start from */
   readonly preset: AfterburnerPresetName | AfterburnerPreset | undefined;
 
   /** @internal */
-  _profile: AfterburnerProfile;
+  _profile!: AfterburnerProfile;
 
   // Counts the profile's changes, for what is worked out from it
   /** @internal */
   _profileVersion = 0;
 
   protected _quality: AfterburnerQuality;
-  protected _haze: boolean;
+  protected _settings!: AfterburnerBatchSettings;
+  protected _haze!: boolean;
   protected _hooks: AfterburnerHooks | undefined;
   protected readonly _backdrop: AfterburnerBackdrop | undefined;
 
@@ -206,7 +174,7 @@ export class AfterburnerBatch {
   protected _frame = -1;
   protected _lastMilliseconds = -1;
 
-  // The source last read, and at which of its writes
+  // The flight last read, and at which of its writes
   protected _readFrom: Flight | null = null;
   protected _readVersion = -1;
 
@@ -222,12 +190,9 @@ export class AfterburnerBatch {
 
   constructor(options: AfterburnerBatchOptions = {}) {
     this.preset = options.preset;
-    this.responseSeconds = options.responseSeconds ?? DEFAULT_RESPONSE_SECONDS;
-    this.source = options.source ?? null;
-    this._profile = resolveAfterburnerProfile(options.profile, options.preset);
+    this.flight = options.flight ?? null;
+    this.readSettings(options);
     this._quality = resolveAfterburnerQuality(options.quality);
-    this._haze = options.haze ?? true;
-    this._hooks = options.hooks;
     this._backdrop = options.backdrop;
 
     this.uniforms = createAfterburnerUniforms(this._profile);
@@ -276,24 +241,30 @@ export class AfterburnerBatch {
     return this._profile;
   }
 
-  /**
-   * Reshape every plume. Live: nothing rebuilds.
-   * @param profile What to change, over the batch's preset and the defaults
-   */
-  setProfile(profile?: Partial<AfterburnerProfile>) {
-    this._profile = resolveAfterburnerProfile(profile, this.preset);
-    this._profileVersion++;
-
-    writeAfterburnerProfile(this.uniforms, this._profile);
+  /** The settings as given, to the constructor or `setSettings` */
+  get settings(): Readonly<AfterburnerBatchSettings> {
+    return this._settings;
   }
 
   /**
-   * Change some of the profile and keep the rest, such as `altitudeMeters` as the
-   * formation climbs. Uniforms only, so cheap to call every frame.
-   * @param profile What to change, over the profile as it stands
+   * Change the settings. It replaces them all: one left out goes back to the
+   * preset's. To change one, spread the others:
+   * `setSettings({ ...batch.settings, exposure: 2 })`. Only `haze` and `hooks`
+   * rebuild the material.
+   * @param settings The settings
    */
-  updateProfile(profile: Partial<AfterburnerProfile>) {
-    this.setProfile({ ...this._profile, ...profile });
+  setSettings(settings: AfterburnerBatchSettings) {
+    const { _haze: hadHaze, _hooks: hadHooks } = this;
+
+    this.readSettings(settings);
+    this._profileVersion++;
+
+    // What the flight gives wins again, from the next frame
+    this._readVersion = -1;
+
+    writeAfterburnerProfile(this.uniforms, this._profile);
+
+    if (hadHaze !== this._haze || hadHooks !== this._hooks) this.rebuild();
   }
 
   /** What a frame may spend */
@@ -313,28 +284,6 @@ export class AfterburnerBatch {
     this.writeQuality();
 
     if (rebuild) {
-      this.rebuild();
-    }
-  }
-
-  /**
-   * Change whether the plumes bend what is behind them. Rebuilds.
-   * @param haze On or off
-   */
-  setHaze(haze: boolean) {
-    if (haze !== this._haze) {
-      this._haze = haze;
-      this.rebuild();
-    }
-  }
-
-  /**
-   * Change the TSL hooks. Rebuilds.
-   * @param hooks The new hooks
-   */
-  setHooks(hooks: AfterburnerHooks | undefined) {
-    if (hooks !== this._hooks) {
-      this._hooks = hooks;
       this.rebuild();
     }
   }
@@ -518,7 +467,7 @@ export class AfterburnerBatch {
 
     this._frame = frame;
 
-    this.readSource();
+    this.readFlight();
 
     const now = performance.now();
 
@@ -538,24 +487,44 @@ export class AfterburnerBatch {
     upload(this);
   }
 
+  protected readSettings(settings: AfterburnerBatchSettings) {
+    const all = defaultAfterburnerBatchSettings();
+    const given = pickSettings(all, settings);
+
+    this._settings = given;
+    this._profile = resolveAfterburnerProfile(
+      pickSettings(defaultAfterburnerProfile(), given),
+      this.preset,
+    );
+    this._haze = given.haze ?? all.haze;
+    this._hooks = given.hooks;
+    this.timeScale = given.timeScale ?? all.timeScale;
+    this.responseSeconds = given.responseSeconds ?? all.responseSeconds;
+    this.minScreenFraction = given.minScreenFraction ?? all.minScreenFraction;
+    this.detailDistanceMeters =
+      given.detailDistanceMeters ?? all.detailDistanceMeters;
+    this.cheapDistanceMeters =
+      given.cheapDistanceMeters ?? all.cheapDistanceMeters;
+  }
+
   /**
    * Take the air and the throttle from the shared flight, if there is one and
    * it changed since the last frame.
    */
-  protected readSource() {
-    const source = this.source;
+  protected readFlight() {
+    const { flight } = this;
 
     if (
-      !source ||
-      (source === this._readFrom && source.version === this._readVersion)
+      !flight ||
+      (flight === this._readFrom && flight.version === this._readVersion)
     ) {
       return;
     }
 
-    this._readFrom = source;
-    this._readVersion = source.version;
+    this._readFrom = flight;
+    this._readVersion = flight.version;
 
-    const values = source.values;
+    const values = flight.values;
 
     for (const nozzle of this._nozzles) {
       const from = nozzle.throttleFrom;

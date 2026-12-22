@@ -9,30 +9,38 @@ object it follows:
 
 ```ts
 import { Contrails } from "@aeronautic/contrails";
+import { Flight } from "@aeronautic/core";
 
 const trails = new Contrails({
   object: jet, // the model, or any node of it
   frame: { forward: [0, 0, -1], up: [0, 1, 0] },
-  airframe: {
-    engines: [
-      [-0.75, 0.05, 7],
-      [0.75, 0.05, 7],
-    ],
-  },
-  air: { altitudeMeters: 11_000, relativeHumidity: 0.66 },
-  look: { sunDirection: [5, 10, 5] },
+  engines: [
+    [-0.75, 0.05, 7],
+    [0.75, 0.05, 7],
+  ],
+  altitudeMeters: 11_000,
+  relativeHumidity: 0.66,
+  sunDirection: [5, 10, 5],
 });
 
 scene.add(trails.mesh);
 
-// Every frame
-trails.updateFlight({ airspeedMetersPerSecond: 250, loadFactor: 2 });
+// Every frame, a flight it reads as it is drawn
+const flight = new Flight();
+
+trails.flight = flight;
+flight.set({ airspeedMetersPerSecond: 250, loadFactor: 2 });
 ```
 
 The mesh is placed in world space by hand, wherever it is parented, and
 updates itself in its `onBeforeRender`: once a frame it records where the
 aircraft is and how it is flying, and lays the trails through the air it has
 flown. Everything else is worked out when a dial changes.
+
+`setSettings` changes the rest, and replaces it all: a setting left out goes
+back to its default. Spread the others to change one,
+`trails.setSettings({ ...trails.settings, relativeHumidity: 0.5 })`.
+`addEngine(at)` adds an engine, and returns what takes it off.
 
 The trails are laid from the time the frames give. After a jump, a teleport
 or a paused tab, start them again:
@@ -49,7 +57,7 @@ trails.dispose();
 
 ## Its state
 
-`trails.state` says what the physics made of the day:
+`trails.subscribe` calls you when a frame changes it. `trails.state` says what the physics made of the day:
 
 | field                   | what it is                                                             |
 | ----------------------- | ---------------------------------------------------------------------- |

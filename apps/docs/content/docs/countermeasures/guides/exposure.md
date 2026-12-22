@@ -4,14 +4,14 @@ description: "How bright one cd/m² is drawn, and matching it to a scene."
 ---
 
 Every flame is worked out in photometric units: candela from the flare, lux
-at the eye, cd/m² on the screen. `look.exposure` is the number one cd/m² is
+at the eye, cd/m² on the screen. `exposure` is the number one cd/m² is
 drawn as, before the tone map. `exposureEv100` from `@aeronautic/core` gives
 it for a camera's exposure value at ISO 100:
 
 ```ts
 import { exposureEv100 } from "@aeronautic/core";
 
-<Countermeasures look={{ exposure: exposureEv100(8) }} />;
+<Countermeasures exposure={exposureEv100(8)} />;
 ```
 
 An MJU-7 is about 250,000 cd as it lights. Ten metres off, that is 2500 lux

@@ -1,12 +1,7 @@
 import { type Flight, devWarn } from "@aeronautic/core";
-import {
-  sharedContext,
-  useFlightStore,
-  useFrameOrder,
-} from "@aeronautic/core/react";
+import { useEffectFlight, useFrameOrder } from "@aeronautic/core/react";
 import { useFrame } from "@react-three/fiber";
 import {
-  useContext,
   type Ref,
   type ReactNode,
   type FC,
@@ -16,39 +11,21 @@ import {
   useImperativeHandle,
 } from "react";
 import type { Object3D, AnimationClip } from "three";
-import {
-  ControlRig,
-  type ControlRigOptions,
-  type ControlRates,
-} from "../ControlRig";
+import { Airframe as Core, type AirframeOptions } from "../Airframe";
+import { AirframeDefaults } from "./AirframeDefaults";
+import { AirframeStoreProvider } from "./airframeStore";
 
 // The rig, for React
 // See docs/design/controls.md
 
-const AirframeContext = sharedContext<ControlRig | null>("airframe", null);
-
-/**
- * The rig of the nearest `<Airframe>`, once its model is there.
- * @returns The rig, or null
- * @example
- * ```tsx
- * import { useAirframe } from "@aeronautic/controls/react";
- *
- * export const PartCount = () => {
- *   const rig = useAirframe();
- *
- *   return <>{rig?.surfaces.length ?? 0}</>;
- * };
- * ```
- */
-export const useAirframe = (): ControlRig | null => useContext(AirframeContext);
+const DEFAULT_PARTS = <AirframeDefaults />;
 
 /**
  * Props for `<Airframe>`.
  */
 export type AirframeProps = Omit<
-  ControlRigOptions,
-  "source" | "animations" | "rates"
+  AirframeOptions,
+  "flight" | "animations" | "rates"
 > & {
   /** The model, as a loaded glTF's scene */
   object: Object3D | null | undefined;
@@ -60,10 +37,7 @@ export type AirframeProps = Omit<
    * The flight its parts read. By default the nearest `<FlightProvider>`'s;
    * null moves only what is set by hand
    */
-  source?: Flight | null;
-
-  /** How fast each kind moves, over the defaults */
-  rates?: Partial<ControlRates>;
+  flight?: Flight | null;
 
   /**
    * When the rig moves in the frame: the lowest first, and above 0 it takes
@@ -72,14 +46,14 @@ export type AirframeProps = Omit<
   priority?: number;
 
   /** The rig, to move parts by hand or read where they are */
-  ref?: Ref<ControlRig | null>;
+  ref?: Ref<Core | null>;
 
-  /** The parts that move it, and anything else */
+  /** The parts that move. Left out, every one: `<AirframeDefaults>` */
   children?: ReactNode;
 };
 
 /** What the rig is made from; the rest of its props are applied to it. */
-type RigSource = Pick<
+type RigInput = Pick<
   AirframeProps,
   | "object"
   | "animations"
@@ -91,7 +65,7 @@ type RigSource = Pick<
   | "settle"
 > & { flight: Flight | null };
 
-const warnIfEmpty = (rig: ControlRig, object: Object3D) => {
+const warnIfEmpty = (rig: Core, object: Object3D) => {
   if (rig.surfaces.length > 0 || rig.clips.size > 0) return;
 
   devWarn(
@@ -105,29 +79,29 @@ const warnIfEmpty = (rig: ControlRig, object: Object3D) => {
  * Make a rig for a model, and take it off again: in an effect, for it puts
  * pivots into the model.
  */
-const useRig = (source: RigSource): ControlRig | null => {
-  const { object, animations, names, filter, flight } = source;
-  const [rig, setRig] = useState<ControlRig | null>(null);
-  const latestRef = useRef(source);
+const useRig = (input: RigInput): Core | null => {
+  const { object, animations, names, filter, flight } = input;
+  const [rig, setRig] = useState<Core | null>(null);
+  const latestRef = useRef(input);
 
-  latestRef.current = source;
+  latestRef.current = input;
 
   // By value, not by the arrays' identity
-  const frameKey = JSON.stringify([source.forward, source.up]);
+  const frameKey = JSON.stringify([input.forward, input.up]);
 
   useLayoutEffect(() => {
     if (!object) return;
 
     const { forward, up, settle, flight: first } = latestRef.current;
-    const created = new ControlRig(object, {
+    const created = new Core(object, {
       animations,
-      rig: source.rig,
+      rig: input.rig,
       names,
       filter,
       forward,
       up,
       settle,
-      source: first,
+      flight: first,
     });
 
     setRig(created);
@@ -137,74 +111,63 @@ const useRig = (source: RigSource): ControlRig | null => {
       setRig(null);
       created.dispose();
     };
-  }, [object, animations, source.rig, names, filter, frameKey]);
+  }, [object, animations, input.rig, names, filter, frameKey]);
 
   useLayoutEffect(() => {
-    if (rig) rig.source = flight;
+    if (rig) rig.flight = flight;
   }, [rig, flight]);
 
   return rig;
 };
 
-/** Keep how fast its parts move as asked, by value */
-const useRates = (
-  rig: ControlRig | null,
-  rates: Partial<ControlRates> | undefined,
-) => {
-  const ratesKey = JSON.stringify(rates ?? {});
-
-  useLayoutEffect(() => {
-    if (!rig) return;
-
-    Object.assign(rig.rates, JSON.parse(ratesKey));
-    rig.refresh();
-  }, [rig, ratesKey]);
-};
-
 /**
- * A model's moving parts. Moves nothing by itself: put the parts that should
- * move inside it, as `<Elevons />` and `<Rudders />`, or `<FighterControls />`
- * for all of them.
+ * A model's moving parts: the ones inside it, as `<AirframeElevons />` and
+ * `<AirframeRudders />`, or every one when it is given no children. Its
+ * children come once the model is there.
  * @param props The model, and how to rig it
  * @returns Its children
  * @example
  * ```tsx
- * import { Airframe, Ailerons, Rudders, Gear } from "@aeronautic/controls/react";
+ * import {
+ *   Airframe,
+ *   AirframeAilerons,
+ *   AirframeGear,
+ *   AirframeRudders,
+ * } from "@aeronautic/controls/react";
  * import type { Object3D } from "three";
  *
  * export const Jet = ({ model }: { model: Object3D }) => (
  *   <Airframe object={model}>
- *     <Ailerons />
- *     <Rudders />
- *     <Gear />
+ *     <AirframeAilerons />
+ *     <AirframeRudders />
+ *     <AirframeGear />
  *   </Airframe>
  * );
  * ```
  */
 export const Airframe: FC<AirframeProps> = ({
-  source,
-  rates,
+  flight: givenFlight,
   priority = 0,
   ref,
-  children,
+  children = DEFAULT_PARTS,
   ...options
 }) => {
-  const provided = useFlightStore();
+  const flight = useEffectFlight(givenFlight);
   const rig = useRig({
     ...options,
-    flight: source === undefined ? provided : source,
+    flight,
   });
   const order = useFrameOrder(priority);
 
-  useRates(rig, rates);
-  useImperativeHandle<ControlRig | null, ControlRig | null>(ref, () => rig, [
-    rig,
-  ]);
+  useImperativeHandle<Core | null, Core | null>(ref, () => rig, [rig]);
   useFrame((_unused, delta) => {
     rig?.update(delta);
   }, order);
 
+  // Its parts read it, so they come once the model is rigged
+  if (rig === null) return null;
+
   return (
-    <AirframeContext.Provider value={rig}>{children}</AirframeContext.Provider>
+    <AirframeStoreProvider instance={rig}>{children}</AirframeStoreProvider>
   );
 };

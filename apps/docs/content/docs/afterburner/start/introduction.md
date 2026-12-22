@@ -21,9 +21,9 @@ of nozzles cheap.
 You don't paint the look. You describe the engine and the air, and the plume
 comes out of the physics.
 
-- **Params** describe one engine, in SI units: nozzle radius, exit Mach, exit
+- **Each nozzle's settings** describe one engine, in SI units: nozzle radius, exit Mach, exit
   pressure ratio, exit temperature, gamma, molar mass, soot and particles.
-- **The profile** describes the world the engines run in: altitude, airspeed,
+- **The batch's settings** describe the world the engines run in: altitude, airspeed,
   the day's temperature and the camera's exposure. Every nozzle in a batch
   shares it.
 - **Quality** sets how much a frame may spend.

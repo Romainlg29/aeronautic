@@ -30,7 +30,7 @@ lights behind it. Without React, give `backdrop` to the `Lights` and put its
 
 ## The light units
 
-The look's `exposure` is the scene's value for 1 cd/m². The atmosphere draws
+`exposure` is the scene's value for 1 cd/m². The atmosphere draws
 one unit on screen as about 75 700 cd/m², so under it the exposure is its
 `luminanceScale`, whatever the camera meters:
 
@@ -39,7 +39,7 @@ import { AtmosphereParameters } from "@takram/three-atmosphere/webgpu";
 
 const exposure = new AtmosphereParameters().luminanceScale; // ≈ 1.3 × 10⁻⁵
 
-<Lights look={{ exposure }} />;
+<Lights exposure={exposure} />;
 ```
 
 The lights are in candelas, the exposure turning them into the
@@ -50,7 +50,7 @@ sun goes down, as a photographer's would.
 ## The air in front of them
 
 The pass's contents get no aerial perspective from the atmosphere. The
-lights dim and redden through their own air, from the `air`'s visibility:
+lights dim and redden through their own air, from `visibilityMeters`:
 at its default 23 km, Koschmieder's 3.912 / V is 0.17 per kilometre, and the
 example's few tens of metres keep all but a fraction of a percent of the
 light. Takram's air at 300 m is clearer than that. Set `visibilityMeters` to

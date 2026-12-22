@@ -1,6 +1,10 @@
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import { useFlight, useFlightFrame } from "@aeronautic/core/react";
-import { WingVapor } from "@aeronautic/wing-vapor/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
 import { type FC, useRef } from "react";
 import type { Group, Vector3Tuple } from "three";
 import { Controls, FlightRange } from "./shared/controls";
@@ -12,9 +16,9 @@ import { flyAtMach, pitchTo, useSummerPull } from "./shared/flights";
 // One flight, written by the sliders outside the canvas and read by everything
 // inside it: the control surfaces, the nozzles, the plumes and the vapour
 
-const SUN_LOOK: { sunDirection: Vector3Tuple } = { sunDirection: [5, 10, 5] };
+const SUN_DIRECTION: Vector3Tuple = [5, 10, 5];
 const FORWARD: Vector3Tuple = [0, 0, -1];
-const TEN_TIMES_A_SECOND = { hz: 10 };
+const TEN_TIMES_A_SECOND = { maximumHertz: 10 };
 const MACH = 0.55;
 const ALPHA_DEGREES = 12;
 
@@ -30,17 +34,15 @@ const Fighter: FC = () => {
   return (
     <group ref={body}>
       <primitive object={scene} />
-      <ControlSurfaces
-        object={scene}
-        animations={animations}
-        exhaust={<Exhaust />}
-      />
-      <WingVapor
-        capture={scene}
-        captureFilter={airframeOnly}
-        look={SUN_LOOK}
-        forward={FORWARD}
-      />
+      <Airframe object={scene} animations={animations}>
+        <AirframeDefaults>
+          <Exhaust />
+        </AirframeDefaults>
+      </Airframe>
+      <WingVapor sunDirection={SUN_DIRECTION} forward={FORWARD}>
+        <WingVaporCapture object={scene} filter={airframeOnly} />
+        <WingVaporDefaults />
+      </WingVapor>
     </group>
   );
 };

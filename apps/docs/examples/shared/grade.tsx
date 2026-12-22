@@ -21,7 +21,7 @@ export const Grade: FC<{ children?: ReactNode }> = ({ children }) => {
     renderer.toneMapping = AgXToneMapping;
   }, [renderer]);
 
-  return <Volumes outputNode={withBloom}>{children}</Volumes>;
+  return <Volumes initialOutputNode={withBloom}>{children}</Volumes>;
 };
 
 /**

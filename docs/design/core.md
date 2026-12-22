@@ -103,7 +103,39 @@ Performance first: the flight is a mutable store, and nothing here makes
 React render per frame unless asked to. Effects read it where they draw,
 for nothing; `useFlightFrame` reads it in a frame callback, for nothing;
 `useFlight` is for the UI, and renders only when what it selects changes,
-at most `hz` times a second
+at most `maximumHertz` times a second
+
+## One look for every effect
+
+Every package is used the same way, and as earthkit is, so knowing one is
+knowing all.
+
+**Settings are flat.** A component's props and its class's options are the same
+names at one level. They were grouped once (`air`, `look`, `airframe`), which
+made an app remember which group a dial is in, and made an inline object a new
+one each render. The class still works from the groups: `takeSettings` takes each
+one's keys out of the flat settings, the rest at their defaults, so the physics
+did not move.
+
+**`setSettings` replaces.** React's props are the whole truth of a render, so
+a prop taken away has to go back to its default. A setter that merges cannot say
+that, and two setters is one to choose wrongly. `settings` is kept as given,
+which makes changing one a spread.
+
+**A hook per component.** `createEffectStore` makes a provider and a hook for the
+class a component wraps. With no selector the hook gives the class; with one it
+gives a piece of its `state`, one of its actions, or the class as `instance`,
+and renders only when that changes. The actions are made once for each instance,
+so selecting one never renders.
+
+**Parts are children**, named after their parent, so an import list reads as a
+sentence and two packages never fight for `Engine`. A part takes a group's
+props, so it is placed as anything else is, and `target` for a node of a loaded
+model. Without children a parent draws its `…Defaults`, exported so that an app
+can keep them beside its own.
+
+**What is read once says so.** Such a prop starts with `initial`, and in
+development a change to it warns, with the `key` that would apply it.
 
 ## When a frame callback runs, on React Three Fiber 9 and 10
 

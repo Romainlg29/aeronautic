@@ -1,112 +1,66 @@
 import {
   EffectGroup,
-  sharedContext,
-  useAppliedProp,
+  splitSettings,
+  useEffectFlight,
   useEffectScene,
-  useFlightSource,
   useFlownInstance,
   useInstance,
-  usePartList,
-  type AddPart,
+  useSettings,
+  useStableValue,
 } from "@aeronautic/core/react";
-
-import {
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type FC,
-} from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, type FC } from "react";
 import type { Group } from "three";
 import { Countermeasures as Core } from "../Countermeasures";
-import type { Dispenser } from "../types";
+import { defaultCountermeasuresSettings } from "../countermeasuresOptions";
+import { CountermeasuresDefaults } from "./CountermeasuresDispenser";
 import type { CountermeasuresProps } from "./countermeasuresProps";
+import { CountermeasuresStoreProvider } from "./countermeasuresStore";
+
+const SETTINGS = defaultCountermeasuresSettings();
+const DEFAULT_PARTS = <CountermeasuresDefaults />;
 
 /**
- * How a dispenser adds itself to its `<Countermeasures>`.
- * @internal
- */
-export const CountermeasuresContext = sharedContext<AddPart<Dispenser> | null>(
-  "countermeasures",
-  null,
-);
-
-type Given<Name extends keyof CountermeasuresProps> = NonNullable<
-  CountermeasuresProps[Name]
->;
-
-const apply = {
-  airframe: (core: Core, value: Given<"airframe">) =>
-    core.updateAirframe(value),
-  flare: (core: Core, value: Given<"flare">) => core.updateFlare(value),
-  chaff: (core: Core, value: Given<"chaff">) => core.updateChaff(value),
-  program: (core: Core, value: Given<"program">) => core.updateProgram(value),
-  flight: (core: Core, value: Given<"flight">) => core.updateFlight(value),
-  air: (core: Core, value: Given<"air">) => core.updateAir(value),
-  look: (core: Core, value: Given<"look">) => core.updateLook(value),
-  quality: (core: Core, value: Given<"quality">) => core.setQuality(value),
-};
-
-/** Each change of `fire` fires once; its first value, nothing */
-const useFire = (core: Core, fire: CountermeasuresProps["fire"]) => {
-  const fired = useRef(fire);
-
-  useLayoutEffect(() => {
-    if (fire === fired.current) return;
-
-    fired.current = fire;
-    core.fire();
-  }, [core, fire]);
-};
-
-/**
- * One aircraft's flare and chaff dispensers, on the group it is. They are its
- * `airframe`'s, or the `<Dispenser>`s inside it.
- * @param props Where they are, the flare, the chaff, the program, the air
+ * One aircraft's flares and chaff, on the group it is, let go from the
+ * `<CountermeasuresDispenser>`s inside it. Fire them with
+ * `useCountermeasures`, or the ref.
+ * @param props What one press lets go, the flare, the chaff and the air
  * @returns The group
  * @example
  * ```tsx
- * import { Countermeasures, Dispenser } from "@aeronautic/countermeasures/react";
+ * import {
+ *   Countermeasures,
+ *   CountermeasuresDispenser,
+ *   type CountermeasuresHandle,
+ * } from "@aeronautic/countermeasures/react";
+ * import type { Ref } from "react";
  *
- * export const Defended = ({ presses }: { presses: number }) => (
- *   <Countermeasures fire={presses} program={{ salvo: 2 }}>
- *     <Dispenser position={[-1, -0.5, 4]} />
- *     <Dispenser position={[1, -0.5, 4]} />
+ * export const Defended = ({ ref }: { ref: Ref<CountermeasuresHandle> }) => (
+ *   <Countermeasures ref={ref} salvo={2}>
+ *     <CountermeasuresDispenser position={[-1, -0.5, 4]} />
+ *     <CountermeasuresDispenser position={[1, -0.5, 4]} />
  *   </Countermeasures>
  * );
  * ```
  */
 export const Countermeasures: FC<CountermeasuresProps> = ({
-  airframe,
-  flare,
-  chaff,
-  program,
-  flight,
-  air,
-  look,
-  fire,
   target,
   forward,
   up,
   quality = "high",
-  source,
+  flight: givenFlight,
   pass: givenPass,
   ref,
-  children,
-  ...groupProps
+  children = DEFAULT_PARTS,
+  ...rest
 }) => {
+  const [settings, groupProps] = splitSettings(SETTINGS, rest);
   const { backdrop, pass } = useEffectScene("<Countermeasures>", givenPass);
-  const flown = useFlightSource(source);
+  const flight = useEffectFlight(givenFlight);
   const group = useRef<Group>(null);
-  const [dispensers, addDispenser] = usePartList<Dispenser>();
+  const stableQuality = useStableValue(quality);
 
-  const shape = useMemo(
-    () => (dispensers.length > 0 ? { ...airframe, dispensers } : airframe),
-    [airframe, dispensers],
-  );
-
-  const core = useInstance(
-    () => new Core({ airframe, flare, chaff, quality, backdrop }),
+  const countermeasures = useInstance(
+    () => new Core({ ...settings, dispensers: [], quality, backdrop }),
     [pass, backdrop],
   );
 
@@ -115,38 +69,35 @@ export const Countermeasures: FC<CountermeasuresProps> = ({
   useLayoutEffect(() => {
     if (!pass) return;
 
-    pass.scene.add(core.glare, core.trail, core.smoke, core.clouds);
+    const { glare, trail, smoke, clouds } = countermeasures;
 
-    return () =>
-      void pass.scene.remove(core.glare, core.trail, core.smoke, core.clouds);
-  }, [pass, core]);
+    pass.scene.add(glare, trail, smoke, clouds);
+
+    return () => void pass.scene.remove(glare, trail, smoke, clouds);
+  }, [pass, countermeasures]);
 
   // A new target is a new group: hang the countermeasures on it
   useLayoutEffect(() => {
-    group.current?.add(core.group);
+    group.current?.add(countermeasures.group);
 
-    return () => void core.group.removeFromParent();
-  }, [core, target]);
+    return () => void countermeasures.group.removeFromParent();
+  }, [countermeasures, target]);
 
-  useAppliedProp(core, shape, apply.airframe);
-  useAppliedProp(core, flare, apply.flare);
-  useAppliedProp(core, chaff, apply.chaff);
-  useAppliedProp(core, program, apply.program);
-  useAppliedProp(core, flight, apply.flight);
-  useAppliedProp(core, air, apply.air);
-  useAppliedProp(core, look, apply.look);
-  useAppliedProp(core, quality, apply.quality);
-  useFlownInstance(core, { forward, up }, flown);
+  useSettings(countermeasures, settings);
+  useFlownInstance(countermeasures, { forward, up }, flight);
 
-  useFire(core, fire);
+  useLayoutEffect(
+    () => countermeasures.setQuality(stableQuality),
+    [countermeasures, stableQuality],
+  );
 
-  useImperativeHandle(ref, () => core, [core]);
+  useImperativeHandle(ref, () => countermeasures, [countermeasures]);
 
   return (
     <EffectGroup ref={group} target={target} {...groupProps}>
-      <CountermeasuresContext value={addDispenser}>
+      <CountermeasuresStoreProvider instance={countermeasures}>
         {children}
-      </CountermeasuresContext>
+      </CountermeasuresStoreProvider>
     </EffectGroup>
   );
 };

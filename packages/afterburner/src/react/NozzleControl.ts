@@ -7,7 +7,7 @@ import {
   type AfterburnerOffset,
 } from "../AfterburnerNozzle";
 import type {
-  AfterburnerParamsInput,
+  AfterburnerSettings,
   AfterburnerPreset,
   AfterburnerPresetName,
 } from "../presets";
@@ -27,7 +27,7 @@ export class NozzleControl implements AfterburnerHandle {
 
   protected _throttle = 0;
   protected _from: ThrottleFrom = null;
-  protected _params: AfterburnerParamsInput | undefined;
+  protected _settings: AfterburnerSettings = {};
   protected _preset: AfterburnerPresetName | AfterburnerPreset | undefined;
 
   get throttle(): number {
@@ -39,8 +39,12 @@ export class NozzleControl implements AfterburnerHandle {
     this.follow(null, value);
   }
 
-  get params(): Readonly<AfterburnerParams> | null {
-    return this.nozzle?.params ?? null;
+  get settings(): Readonly<AfterburnerSettings> {
+    return this._settings;
+  }
+
+  get state(): Readonly<AfterburnerParams> | null {
+    return this.nozzle?.state ?? null;
   }
 
   get batch(): AfterburnerBatch | null {
@@ -62,13 +66,9 @@ export class NozzleControl implements AfterburnerHandle {
     }
   }
 
-  setParams(params: AfterburnerParamsInput | undefined) {
-    this._params = params;
-    this.nozzle?.setParams(params, this._preset);
-  }
-
-  updateParams(params: AfterburnerParamsInput) {
-    this.setParams({ ...this._params, ...params });
+  setSettings(settings: AfterburnerSettings) {
+    this._settings = settings;
+    this.nozzle?.setSettings(settings, this._preset);
   }
 
   setOffset(offset: AfterburnerOffset) {
@@ -94,9 +94,9 @@ export class NozzleControl implements AfterburnerHandle {
     this._preset = preset;
 
     const nozzle = batch.add({
+      ...this._settings,
       object,
       preset,
-      params: this._params,
       throttle: this._throttle,
       throttleFrom: this._from,
     });

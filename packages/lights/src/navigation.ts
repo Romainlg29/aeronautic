@@ -213,7 +213,7 @@ const geometric = (from: number, to: number, share: number) =>
  */
 export type NavigationStrength = {
   /** How many times the minimum it gives inside its angle */
-  scale: number;
+  intensityScale: number;
 
   /** How much of the allowed spill it gives outside, 0 to 1 */
   spill: number;
@@ -221,7 +221,7 @@ export type NavigationStrength = {
 
 const NO_SPILL: readonly [number, number] = [0, 0];
 
-const AT_MINIMUM: NavigationStrength = { scale: 1, spill: 1 };
+const AT_MINIMUM: NavigationStrength = { intensityScale: 1, spill: 1 };
 
 /**
  * A position light's intensity towards a direction: the rule's minimum
@@ -245,7 +245,7 @@ export const navigationIntensity = (
   side: NavigationSide,
   azimuthDegrees: number,
   elevationDegrees: number,
-  { scale, spill }: NavigationStrength = AT_MINIMUM,
+  { intensityScale: scale, spill }: NavigationStrength = AT_MINIMUM,
 ): number => {
   const vertical = navigationVertical(elevationDegrees);
   const { degrees, edge } = beyond(side, azimuthDegrees);

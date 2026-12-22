@@ -7,8 +7,8 @@ description: "What a frame costs, and how to measure it."
 
 About a quarter of a millisecond per aircraft per frame: the flight's state,
 both trails and the bounds. The capture and the wing's vortex lattice only run
-when the shape changes. `updateAir` rewrites the condensation table, so write
-it when the day changes, not every frame.
+when the shape changes. A new altitude or humidity rewrites the condensation
+table, so change them when the day does, not every frame.
 
 ## The GPU
 
@@ -35,7 +35,7 @@ Two things keep a frame's cost even:
 ```
 
 Self-shadowing costs one more look at the field for every sample that fogs.
-`effects={{ selfShadow: false }}` saves it, at the cost of a thick cone's
+Leaving `<WingVaporSelfShadow>` out saves it, at the cost of a thick cone's
 grey underside.
 
 ## Half resolution

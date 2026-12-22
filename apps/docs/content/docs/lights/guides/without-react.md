@@ -10,11 +10,9 @@ description: "The plain three.js class."
 import { Lights } from "@aeronautic/lights";
 
 const lights = new Lights({
-  airframe: {
-    navigation: [{ side: "left", at: [-6.8, -0.27, 4.46] }],
-    beams: [{ at: [0, -1.3, -6.2], lamp: "taxi" }],
-  },
-  air: { visibilityMeters: 4000 },
+  navigationLights: [{ side: "left", at: [-6.8, -0.27, 4.46] }],
+  landingLights: [{ at: [0, -1.3, -6.2], lamp: "taxi" }],
+  visibilityMeters: 4000,
 });
 
 aircraft.add(lights.group);
@@ -22,7 +20,12 @@ scene.add(lights.volumes);
 
 // Every frame, or whenever they change
 lights.setGear(gear);
-lights.updateSwitches({ landing: true });
+
+// A light can be added, switched and removed at any time
+const strobe = lights.addAntiCollisionLight({ at: [0, 1, 3], color: "white" });
+
+strobe.on = false;
+strobe.remove();
 
 // When done
 lights.dispose();
@@ -31,9 +34,11 @@ lights.dispose();
 The clock, and everything that follows it, runs once a frame from the first
 of its meshes drawn. It needs three's `WebGPURenderer`.
 
-Every `update*` method changes some fields and keeps the rest, and does
-nothing if they are what they were. `updateAirframe`, `updateIlluminate` and
-`setQuality` rebuild the lights; the others only write numbers.
+`setSettings` changes what the lights share, and replaces it all: a setting
+left out goes back to its default. Spread the others to change one,
+`lights.setSettings({ ...lights.settings, exposure })`. `lights.state` says how
+many are `lit` and whether the gear is down, and `lights.subscribe` calls you
+when either changes.
 
 ## A volume pass
 

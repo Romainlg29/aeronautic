@@ -1,11 +1,11 @@
-import type { ControlRig } from "./ControlRig";
+import type { Airframe } from "./Airframe";
 import { clipMatches, selects, type DriveEntry } from "./driveOptions";
 import type { ControlSurface } from "./surfaceTypes";
 
 /** Where a part was, and was going */
 type Kept = { value: number; target: number; manual: number | null };
 
-const keepValues = (rig: ControlRig): ReadonlyMap<string, Kept> =>
+const keepValues = (rig: Airframe): ReadonlyMap<string, Kept> =>
   new Map(
     [...rig._byName].map(([name, index]) => [
       name,
@@ -38,7 +38,7 @@ const bestDrive = (
  * @param rig Whose they are
  * @internal
  */
-export const assignDrives = (rig: ControlRig) => {
+export const assignDrives = (rig: Airframe) => {
   const surfaces = rig._surfaces;
   const kept = keepValues(rig);
 

@@ -15,7 +15,7 @@ import { writeVaporBounds } from "./vaporUniforms";
  * The condensation table is rebuilt for every change of the air, so a shared
  * flight's altitude is read to the nearest this many metres
  */
-const SOURCE_ALTITUDE_STEP_METERS = 10;
+const FLIGHT_ALTITUDE_STEP_METERS = 10;
 
 /**
  * The longest a frame may advance the noise's clock, so a tab coming back
@@ -39,10 +39,12 @@ const stream = { speedMetersPerSecond: 0, cosAlpha: 1, sinAlpha: 0, flowZ: 0 };
 /**
  * Take the flight and the day from the shared flight, if there is one and it
  * changed. Written in place: the frame's refresh picks it up.
+ * @param vapor Whose it is
  * @hot
+ * @internal
  */
-const readSource = (vapor: WingVapor) => {
-  const { source, _flight: flight, _air: air } = vapor;
+export const readFlight = (vapor: WingVapor) => {
+  const { flight: source, _flight: flight, _air: air } = vapor;
 
   if (
     !source ||
@@ -59,10 +61,10 @@ const readSource = (vapor: WingVapor) => {
   flight.angleOfAttackRadians = values.angleOfAttackRadians;
 
   // The flight's sideslip is from the right; the vapour's from +z, the left
-  flight.sideslipRadians = -values.sideslipRadians;
+  flight.sideslipRadians = 0 - values.sideslipRadians;
   air.altitudeMeters =
-    Math.round(values.altitudeMeters / SOURCE_ALTITUDE_STEP_METERS) *
-    SOURCE_ALTITUDE_STEP_METERS;
+    Math.round(values.altitudeMeters / FLIGHT_ALTITUDE_STEP_METERS) *
+    FLIGHT_ALTITUDE_STEP_METERS;
   air.temperatureOffsetKelvin = values.temperatureOffsetKelvin;
   air.relativeHumidity = values.relativeHumidity;
 };
@@ -156,9 +158,10 @@ export const follow = (
   // The clock, once a frame however many cameras draw it
   if (renderer.info.frame !== vapor._frameNumber) {
     vapor._frameNumber = renderer.info.frame;
-    readSource(vapor);
+    readFlight(vapor);
     stepClock(vapor);
     vapor._state = refresh(vapor);
+    vapor._notify();
   }
 
   writeVaporBounds(uniforms, vapor._tubes);

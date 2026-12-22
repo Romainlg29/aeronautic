@@ -33,7 +33,8 @@ export type Program = {
  * @returns A fresh program
  * @example
  * ```tsx
- * import { Countermeasures, defaultProgram } from "@aeronautic/countermeasures";
+ * import { Countermeasures } from "@aeronautic/countermeasures";
+ * import { defaultProgram } from "@aeronautic/countermeasures/physics";
  *
  * const countermeasures = new Countermeasures();
  *
@@ -71,8 +72,10 @@ export type Release = {
  * @returns The releases, earliest first
  * @example
  * ```tsx
- * import { defaultProgram } from "@aeronautic/countermeasures";
- * import { programReleases } from "@aeronautic/countermeasures/physics";
+ * import {
+ *   defaultProgram,
+ *   programReleases,
+ * } from "@aeronautic/countermeasures/physics";
  *
  * const result = programReleases(defaultProgram(), 2);
  *
