@@ -706,21 +706,24 @@ export const create_vapor_material = (
 
         const footprint = t.mul(PIXEL_STEP).toVar();
 
-        // Clear air: skip to the nearest part that could fog. The least skip is
-        // each pixel's own: were it the same for all, neighbours would come in
-        // at the same depth, and where the fog is thinner than a step they
-        // would all find it or all miss it, in bands. It grows as the march
-        // goes on, so a ray that grazes a part does not run out of steps
-        // beside it
+        // Clear air: skip to the nearest part that could fog. Beside the wing
+        // the least skip is each pixel's own: were it the same for all,
+        // neighbours would come in at the same depth, and where the fog is
+        // thinner than a step they would all find it or all miss it, in
+        // bands. It grows as the march goes on, so a ray that grazes a part
+        // does not run out of steps beside it
+        //
+        // The cone is far thicker than a step and needs none of that. It fills
+        // the view, and a GPU runs neighbours together: they march it fastest
+        // in step
         If(outside.greaterThan(0), () => {
-          t.addAssign(
-            max(
-              outside,
-              max(footprint, 0.05).mul(
-                jitter.mul(0.8).add(0.2).add(float(i).mul(0.02)),
-              ),
-            ),
+          const share = select(
+            sample.cone.greaterThan(outside),
+            jitter.mul(0.8).add(0.2).add(float(i).mul(0.02)),
+            float(1),
           );
+
+          t.addAssign(max(outside, max(footprint, 0.05).mul(share)));
           inside.assign(0);
           Continue();
         });

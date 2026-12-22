@@ -419,9 +419,6 @@ export type VaporSpans = {
   /** The tips' of the +z side, the wing's and the second's, then the -z's */
   tips: [Span, Span];
 
-  /** How many sides' tips to look up: none when none fog */
-  sides: Node<"int">;
-
   /** Every part's together: past it the ray is in clear air to the end */
   enter: F;
   leave: F;
@@ -578,11 +575,6 @@ export const vapor_spans = (
 
   return {
     tips: [positive, negative],
-    sides: select(
-      bounds.negativeEnd.equal(0).and(bounds.end.greaterThanEqual(0)),
-      int(0),
-      int(2),
-    ),
     enter: min(rest.enter, min(positive.enter, negative.enter)),
     leave: max(rest.leave, max(positive.leave, negative.leave)),
   };
@@ -992,10 +984,10 @@ export const vapor_cone = (f: VaporFieldNodes, p: V3): V3 =>
  * @param effects Which parts are compiled in
  * @param ray Where the point is along a ray, and that ray's stretches from
  *   `vapor_spans`, for a march: the tips' trails are then only followed where
- *   they count, and elsewhere their distance is the way along the ray to them
+ *   they count
  * @returns The deficit; how far the point is from anything that can fog; the
  *   step to take there if it is inside something; and how far it is from
- *   anything but the tips that can fog
+ *   anything but the tips that can fog, and from the cone
  */
 export const vapor_field_parts = (
   f: VaporFieldNodes,
@@ -1007,7 +999,7 @@ export const vapor_field_parts = (
     "tipVortices" | "leadingEdgeVortices" | "wing" | "cone"
   >,
   ray?: { spans: VaporSpans },
-): Part & { untipped: F } => {
+): Part & { untipped: F; cone: F } => {
   const folded = vec3(point.x, point.y, abs(point.z));
 
   // Which wing: the field is folded, but a roll or a sideslip loads one more
@@ -1023,8 +1015,10 @@ export const vapor_field_parts = (
     rest.push(wing_part(f, shape, folded, side));
   }
 
-  if (effects.cone) {
-    rest.push(cone_part(f, point));
+  const cone = effects.cone ? cone_part(f, point) : null;
+
+  if (cone) {
+    rest.push(cone);
   }
 
   const nearest = (from: Part[]) =>
@@ -1042,37 +1036,19 @@ export const vapor_field_parts = (
       const { spans } = ray;
       const inside = untipped.lessThanEqual(0);
 
-      const tips = vec3(0, FAR, FAR).toVar();
+      // Each side by itself: a ray that misses its tubes needs nothing of it
+      // but what it adds to another part's fog
+      spans.tips.forEach((span, index) => {
+        const tip = vec3(0, FAR, FAR).toVar();
 
-      // One side after the other, in a loop so that the shader holds the
-      // trails' lookups once. A ray that misses a side's tubes needs nothing
-      // of it but what it adds to another part's fog
-      Loop(
-        { start: int(0), end: spans.sides, type: "int", condition: "<" },
-        ({ i }: { i: Node<"int"> }) => {
-          const crossed = select(
-            i.equal(0),
-            spans.tips[0].enter.lessThan(spans.tips[0].leave),
-            spans.tips[1].enter.lessThan(spans.tips[1].leave),
+        If(span.enter.lessThan(span.leave).or(inside), () => {
+          tip.assign(
+            tip_vortices(f, trails, point, [float(index === 0 ? 1 : -1)]),
           );
+        });
 
-          If(crossed.or(inside), () => {
-            const tip = tip_vortices(f, trails, point, [
-              select(i.equal(0), float(1), float(-1)),
-            ]).toVar();
-
-            tips.assign(
-              vec3(
-                tips.x.add(tip.x),
-                min(tips.y, tip.y),
-                select(tip.y.lessThan(tips.y), tip.z, tips.z),
-              ),
-            );
-          });
-        },
-      );
-
-      add_tips(tips);
+        add_tips(tip);
+      });
     } else {
       add_tips(tip_vortex(f, trails, point));
     }
@@ -1090,6 +1066,7 @@ export const vapor_field_parts = (
       float(FAR),
     ),
     untipped,
+    cone: cone?.outside ?? float(FAR),
   };
 };
 
