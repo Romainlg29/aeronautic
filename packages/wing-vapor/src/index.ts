@@ -6,23 +6,25 @@ export {
   WingVapor,
   type WingVaporFrame,
   type WingVaporOptions,
-} from "./wing-vapor-core";
+} from "./WingVapor";
 export {
-  capture_airframe,
-  capture_airframe_async,
-  deserialize_capture,
-  measure_airframe,
-  serialize_capture,
-  type BakedAirframe,
+  captureAirframe,
+  captureAirframeAsync,
+  measureAirframe,
   type MeasuredAirframe,
 } from "./measure";
 export {
-  default_vapor_air,
-  default_vapor_airframe,
-  default_vapor_effects,
-  default_vapor_flight,
-  default_vapor_look,
-  resolve_vapor_quality,
+  deserializeCapture,
+  serializeCapture,
+  type BakedAirframe,
+} from "./measure/bake";
+export {
+  defaultVaporAir,
+  defaultVaporAirframe,
+  defaultVaporEffects,
+  defaultVaporFlight,
+  defaultVaporLook,
+  resolveVaporQuality,
   VAPOR_QUALITY,
   type VaporAir,
   type VaporAirframe,

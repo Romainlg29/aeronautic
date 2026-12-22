@@ -10,9 +10,12 @@ as its `source`:
 import { Flight } from "@aeronautic/core";
 import { AfterburnerBatch } from "@aeronautic/afterburner";
 import { WingVapor } from "@aeronautic/wing-vapor";
-import { ControlRig, fighter_controls } from "@aeronautic/controls";
+import { ControlRig, fighterControls } from "@aeronautic/controls";
 
-const flight = new Flight({ airspeedMPerS: 220, altitudeM: 4000 });
+const flight = new Flight({
+  airspeedMetersPerSecond: 220,
+  altitudeMeters: 4000,
+});
 
 const batch = new AfterburnerBatch({ source: flight });
 const vapor = new WingVapor({ airframe, source: flight });
@@ -21,7 +24,7 @@ const rig = new ControlRig(gltf.scene, {
   source: flight,
 });
 
-fighter_controls(rig);
+fighterControls(rig);
 ```
 
 ## Each frame
@@ -30,13 +33,13 @@ Write it, or track the aircraft, then move what reads it:
 
 ```ts
 renderer.setAnimationLoop(() => {
-  const delta_s = clock.getDelta();
+  const deltaSeconds = clock.getDelta();
 
   // From a flight model, or from how the model moved, or both
-  flight.set({ throttle: input.throttle, pitch: input.stick_y });
-  flight.track(jet, delta_s, { seaLevelY: 0 });
+  flight.set({ throttle: input.throttle, pitch: input.stickY });
+  flight.track(jet, deltaSeconds, { seaLevelY: 0 });
 
-  rig.update(delta_s);
+  rig.update(deltaSeconds);
   renderer.render(scene, camera);
 });
 ```
@@ -63,10 +66,10 @@ read `flight.values` in your own loop instead.
 The air needs no flight at all:
 
 ```ts
-import { moist_air, standard_atmosphere } from "@aeronautic/core";
+import { moistAir, standardAtmosphere } from "@aeronautic/core";
 
-standard_atmosphere(11_000).temperatureK; // 216.65
-moist_air(3000, 0.8, 10).dewPointK;
+standardAtmosphere(11_000).temperatureKelvin; // 216.65
+moistAir(3000, 0.8, 10).dewPointKelvin;
 ```
 
-See [The atmosphere](../../reference/atmosphere/).
+See [The atmosphere](../../reference/core/).

@@ -1,16 +1,10 @@
-import { exposure_ev100 } from "@aeronautic/core";
+import { exposureEv100 } from "@aeronautic/core";
 import type { Object3D } from "three";
 import type { Chaff, ChaffName } from "./chaff";
 import type { Flare, FlareName } from "./flare";
 
 // The dials split the way the physics does
-//
-// `CountermeasuresAirframe` is where the dispensers are and which way they
-// throw. The flare is its make: its grain, its composition and its
-// cartridge. `CountermeasuresFlight` is how the aircraft moves through the
-// air when one leaves, which the flare starts from; the air is the day the
-// flares burn in, thin or thick, clear or hazy. The look is the eye: the
-// exposure and whose glare
+// See docs/design/countermeasures.md
 
 /**
  * Where a dispenser is: a position in the component's frame, in metres, or
@@ -44,16 +38,16 @@ export type CountermeasuresAirframe = {
  */
 export type CountermeasuresFlight = {
   /** True airspeed, m/s */
-  airspeedMPerS: number;
+  airspeedMetersPerSecond: number;
 
   /**
    * The angle between the aircraft's forward axis and the oncoming air,
    * radians, nose up positive
    */
-  angleOfAttackRad: number;
+  angleOfAttackRadians: number;
 
   /** How far the oncoming air comes from one side, radians, from the right */
-  sideslipRad: number;
+  sideslipRadians: number;
 };
 
 /**
@@ -61,16 +55,16 @@ export type CountermeasuresFlight = {
  */
 export type CountermeasuresAir = {
   /** Metres above sea level, through the International Standard Atmosphere */
-  altitudeM: number;
+  altitudeMeters: number;
 
   /** The meteorological range, metres: how far a black target is seen */
-  visibilityM: number;
+  visibilityMeters: number;
 
   /**
    * The air's turbulence, its dissipation rate ε, m²/s³: how fast it
    * spreads the smoke
    */
-  turbulenceM2PerS3: number;
+  turbulenceSquareMetersPerCubicSecond: number;
 };
 
 /**
@@ -78,7 +72,7 @@ export type CountermeasuresAir = {
  */
 export type CountermeasuresLook = {
   /**
-   * The scene's value for 1 cd/m². `exposure_ev100` gives it from a camera's
+   * The scene's value for 1 cd/m². `exposureEv100` gives it from a camera's
    * exposure value
    */
   exposure: number;
@@ -108,23 +102,41 @@ export type CountermeasuresLook = {
  * The docs' fighter's two dispensers, measured off its model: where the
  * lower aft body turns up to its sides, ahead of the nozzles, throwing down.
  * @returns A fresh airframe
+ * @example
+ * ```tsx
+ * import { defaultCountermeasuresAirframe, Countermeasures } from "@aeronautic/countermeasures";
+ *
+ * const airframe = defaultCountermeasuresAirframe();
+ *
+ * new Countermeasures({ airframe });
+ * ```
  */
-export const default_countermeasures_airframe =
-  (): CountermeasuresAirframe => ({
-    dispensers: [
-      { at: [-1, -0.57, 5], direction: [0, -1, 0] },
-      { at: [1, -0.57, 5], direction: [0, -1, 0] },
-    ],
-  });
+export const defaultCountermeasuresAirframe = (): CountermeasuresAirframe => ({
+  dispensers: [
+    { at: [-1, -0.57, 5], direction: [0, -1, 0] },
+    { at: [1, -0.57, 5], direction: [0, -1, 0] },
+  ],
+});
 
 /**
  * Cruising at low level.
  * @returns A fresh flight
+ * @example
+ * ```tsx
+ * import { defaultCountermeasuresFlight, Countermeasures } from "@aeronautic/countermeasures";
+ *
+ * const diving = {
+ *   ...defaultCountermeasuresFlight(),
+ *   airspeedMetersPerSecond: 280,
+ * };
+ *
+ * new Countermeasures({ flight: diving });
+ * ```
  */
-export const default_countermeasures_flight = (): CountermeasuresFlight => ({
-  airspeedMPerS: 250,
-  angleOfAttackRad: 0,
-  sideslipRad: 0,
+export const defaultCountermeasuresFlight = (): CountermeasuresFlight => ({
+  airspeedMetersPerSecond: 250,
+  angleOfAttackRadians: 0,
+  sideslipRadians: 0,
 });
 
 /**
@@ -133,11 +145,19 @@ export const default_countermeasures_flight = (): CountermeasuresFlight => ({
  * 10⁻³ m²/s³: the free troposphere's is nearer 10⁻⁴, a convective
  * afternoon's near the ground 10⁻². An estimate of a typical day.
  * @returns A fresh air
+ * @example
+ * ```tsx
+ * import { defaultCountermeasuresAir, Countermeasures } from "@aeronautic/countermeasures";
+ *
+ * const hazy = { ...defaultCountermeasuresAir(), visibilityMeters: 8000 };
+ *
+ * new Countermeasures({ air: hazy });
+ * ```
  */
-export const default_countermeasures_air = (): CountermeasuresAir => ({
-  altitudeM: 1_000,
-  visibilityM: 23_000,
-  turbulenceM2PerS3: 1e-3,
+export const defaultCountermeasuresAir = (): CountermeasuresAir => ({
+  altitudeMeters: 1_000,
+  visibilityMeters: 23_000,
+  turbulenceSquareMetersPerCubicSecond: 1e-3,
 });
 
 /**
@@ -145,9 +165,17 @@ export const default_countermeasures_air = (): CountermeasuresAir => ({
  * brown-eyed observer. No sun or sky lights the smoke: only the flares,
  * as at night. Contrails' daylight is a sun of 3 and a sky of 1.
  * @returns A fresh look
+ * @example
+ * ```tsx
+ * import { defaultCountermeasuresLook, Countermeasures } from "@aeronautic/countermeasures";
+ *
+ * const night = { ...defaultCountermeasuresLook(), exposure: 2 };
+ *
+ * new Countermeasures({ look: night });
+ * ```
  */
-export const default_countermeasures_look = (): CountermeasuresLook => ({
-  exposure: exposure_ev100(8),
+export const defaultCountermeasuresLook = (): CountermeasuresLook => ({
+  exposure: exposureEv100(8),
   ageYears: 25,
   pigmentation: 0.5,
   sunDirection: [0.4, 0.8, 0.3],
@@ -162,8 +190,9 @@ export const default_countermeasures_look = (): CountermeasuresLook => ({
  * @param flare The name, or the fields over the MJU-7's
  * @param flares The makes by name
  * @returns The make
+ * @internal
  */
-export const resolve_flare = (
+export const resolveFlare = (
   flare: FlareName | Partial<Flare> | undefined,
   flares: Record<FlareName, Flare>,
 ): Flare =>
@@ -174,8 +203,9 @@ export const resolve_flare = (
  * @param chaff The name, or the fields over the RR-178's
  * @param payloads The payloads by name
  * @returns The payload
+ * @internal
  */
-export const resolve_chaff = (
+export const resolveChaff = (
   chaff: ChaffName | Partial<Chaff> | undefined,
   payloads: Record<ChaffName, Chaff>,
 ): Chaff =>
@@ -215,8 +245,14 @@ export type CountermeasuresQualityName = keyof typeof COUNTERMEASURES_QUALITY;
  * A quality by name, or over the default.
  * @param quality A preset's name, or the fields to change
  * @returns The quality
+ * @example
+ * ```tsx
+ * import { resolveCountermeasuresQuality } from "@aeronautic/countermeasures";
+ *
+ * resolveCountermeasuresQuality("low");
+ * ```
  */
-export const resolve_countermeasures_quality = (
+export const resolveCountermeasuresQuality = (
   quality?: CountermeasuresQualityName | Partial<CountermeasuresQuality>,
 ): CountermeasuresQuality =>
   typeof quality === "string"

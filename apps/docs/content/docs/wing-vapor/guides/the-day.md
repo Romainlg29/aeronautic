@@ -8,8 +8,8 @@ description: "Humidity, altitude and temperature, and how the vapor is lit and p
 ```tsx
 <WingVapor
   air={{
-    altitudeM: 300,
-    temperatureOffsetK: 10, // a warm day
+    altitudeMeters: 300,
+    temperatureOffsetKelvin: 10, // a warm day
     relativeHumidity: 0.9,
   }}
 />
@@ -42,25 +42,25 @@ size:
     sunDirection: [5, 10, 5], // towards the sun, in world space
     sunIntensity: 3,
     skyColor: [0.55, 0.68, 0.9],
-    dropletRadiusM: 1e-6,
-    shutterS: 1 / 60,
+    dropletRadiusMeters: 1e-6,
+    shutterSeconds: 1 / 60,
   }}
 />
 ```
 
 - **`sunDirection`** should match your scene's sun, so the cloud is lit as
   the skin is.
-- **`dropletRadiusM`**: vapor that forms in a millisecond makes many tiny
+- **`dropletRadiusMeters`**: vapor that forms in a millisecond makes many tiny
   droplets, around a micron. Smaller is denser for the same water.
-- **`humiditySpread`** and **`eddyM`**: how unevenly moist the air is, and
+- **`humiditySpread`** and **`eddyMeters`**: how unevenly moist the air is, and
   how large its patches are. They break a sheet into patches.
-- **`shutterS`**: the air goes past at the airspeed, so the patches streak
+- **`shutterSeconds`**: the air goes past at the airspeed, so the patches streak
   along the flow by what it travels while the shutter is open. At 300 m/s and
   a sixtieth, five metres. The streaks are what make the vapor read as fast.
 - **`anisotropy`**: a micron droplet throws most of the light forward, the
   silver of vapor seen against the sun.
 
-Every field is in the [reference](../../reference/dials/).
+Every field is in the [reference](../../reference/core/).
 
 ## Which phenomena
 
@@ -71,3 +71,21 @@ Every field is in the [reference](../../reference/dials/).
 ```
 
 It is compiled into the shader, so changing it rebuilds the material.
+
+Or name the ones you want as children, and only those are drawn:
+
+```tsx
+import {
+  TipVortices,
+  VaporCone,
+  WingVapor,
+} from "@aeronautic/wing-vapor/react";
+
+<WingVapor>
+  <TipVortices />
+  <VaporCone />
+</WingVapor>;
+```
+
+The four are `<TipVortices>`, `<LeadingEdgeVortices>`, `<WingSheet>` and
+`<VaporCone>`.

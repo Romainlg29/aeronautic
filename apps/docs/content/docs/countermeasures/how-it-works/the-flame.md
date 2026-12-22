@@ -44,7 +44,7 @@ The form is the physics'; the numbers are **estimates**. No measured curve
 of an MTV flare's intensity against airspeed is published openly, so v½ is
 150 m/s, τ is 0.05 s, about how long micron-sized oxide stays white-hot in
 cold air, and the trail gives half of what is swept off. All three are
-dials on `flare`: `halfLightMPerS`, `glowTimeS`, `trailShare`.
+dials on `flare`: `halfLightMetersPerSecond`, `glowTimeSeconds`, `trailShare`.
 
 What carries the products off is the air's mass flux, ρ v, not its speed:
 v½ is sea level's, and grows as the air thins. At 250 m/s the grain keeps
@@ -72,7 +72,7 @@ for that much longer. The dial is `pressureExponent`.
 The cartridge's impulse cartridge fires the flare out, and its igniter
 lights the grain a moment later: it leaves dark and lights a few metres
 behind. No figure for the MJU-7 is published openly; 0.1 s is an
-**estimate**, `ignitionDelayS`.
+**estimate**, `ignitionDelaySeconds`.
 
 ## The trail cooling
 

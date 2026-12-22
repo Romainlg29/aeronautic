@@ -1,19 +1,7 @@
 import { Color } from "three";
 
 // The dials split three ways, and the split is the whole shape of this module
-//
-// `AfterburnerParams` is what one engine is: its nozzle, the gas leaving it and
-// what that gas is carrying. They ride on the instance, so two engines on one
-// airframe may burn differently. Every one of them is a physical quantity, in SI
-// units, and there is no colour among them but one: the plume's colour comes
-// out of its temperature, through Planck's law, and nowhere else
-//
-// `AfterburnerProfile` is the world the engines run in and the camera looking
-// at them: the air, the exposure, the shutter. It rides on the material as
-// uniforms, shared by every nozzle in one batch and free to move while it runs
-//
-// `AfterburnerQuality` is what a frame may spend. The step counts are uniforms
-// too, the march's bound being dynamic; only the octave count is compiled in
+// See docs/design/afterburner.md
 
 /**
  * One engine: its nozzle and the gas leaving it, in SI units.
@@ -26,7 +14,7 @@ export type AfterburnerParams = {
    * For a nozzle that isn't round, the radius of the round exit of the same
    * area: the outline below sets the shape, this its size
    */
-  nozzleRadiusM: number;
+  nozzleRadiusMeters: number;
 
   /**
    * The exit's width over its height. One is round, or square; an oval
@@ -71,15 +59,9 @@ export type AfterburnerParams = {
   /**
    * Exit pressure over ambient, at full power, standing still at sea level
    *
-   * Above one the jet is underexpanded and balloons, then recompresses through
-   * a train of shocks; below one it is overexpanded and pinches. At exactly one
-   * it leaves clean and the diamonds all but vanish. This is the one number
-   * that decides how strong the shock diamonds are
-   *
-   * It moves with the air the profile puts the engine in. A rocket's exit
-   * pressure is fixed by its chamber, so as the air thins with altitude the
-   * ratio climbs and the plume balloons. A jet's is fixed by what its inlet
-   * swallows, which falls with the air and climbs with the ram of flight
+   * Above one the jet balloons, then recompresses through a train of shocks;
+   * below one it pinches; at one the diamonds all but vanish. A rocket's climbs
+   * as the air thins, a jet's follows what its inlet swallows
    */
   pressureRatio: number;
 
@@ -90,13 +72,13 @@ export type AfterburnerParams = {
    * chamber is at 3500 K leaves its bell at nearer 1500. What the gas recovers
    * behind a Mach disk is what makes the disk glow
    */
-  exitTemperatureK: number;
+  exitTemperatureKelvin: number;
 
   /**
    * And on dry thrust, with the burner out
    * A rocket has no burner, so for a rocket this is the same as the above
    */
-  dryTemperatureK: number;
+  dryTemperatureKelvin: number;
 
   /**
    * The exhaust's ratio of specific heats, about 1.3 for a jet and 1.2 for a
@@ -108,7 +90,7 @@ export type AfterburnerParams = {
    * The exhaust's mean molar mass, in grams per mole
    * Air is 29; hydrogen-rich exhaust is about 13, which is why it is so fast
    */
-  molarMassGPerMol: number;
+  molarMassGramsPerMole: number;
 
   /**
    * Soot in the exhaust, as its absorption coefficient at 550 nm, per metre
@@ -118,9 +100,9 @@ export type AfterburnerParams = {
    * rocket enough that its plume is opaque, and soot that has cooled is smoke
    *
    * For a jet this is its burner flame's soot: it makes none while its exhaust
-   * is too cool to be a flame, see `PLUME_SOOT_FLAME_K`
+   * is too cool to be a flame, see `PLUME_SOOT_FLAME_KELVIN`
    */
-  sootPerM: number;
+  sootPerMeter: number;
 
   /**
    * How much of that soot survives into the far plume, 0 to 1
@@ -135,7 +117,7 @@ export type AfterburnerParams = {
    * Grey particles in the exhaust, as their extinction coefficient per metre
    * The alumina of a solid motor burning aluminium; zero for a liquid engine
    */
-  particlesPerM: number;
+  particlesPerMeter: number;
 
   /**
    * How much of that extinction is scattering rather than absorption, 0 to 1
@@ -150,7 +132,7 @@ export type AfterburnerParams = {
    * burns the moment it meets the atmosphere. This is the bright sheath round a
    * kerosene rocket, and most of what a hydrogen engine shows at all
    */
-  afterburningK: number;
+  afterburningKelvin: number;
 
   /**
    * The colour of the gas's own band emission
@@ -180,7 +162,7 @@ export type AfterburnerParams = {
    * How far the hot exhaust bends what is behind it, in metres of displacement
    * The cue that says the gas is hot rather than merely bright
    */
-  refractionM: number;
+  refractionMeters: number;
 };
 
 /**
@@ -195,10 +177,10 @@ export type AfterburnerProfile = {
    * balloons a rocket's plume and dilutes it, quenches the fuel the exhaust
    * still carries, and bends less light
    */
-  altitudeM: number;
+  altitudeMeters: number;
 
   /** How much warmer the day is than the standard one, in kelvin */
-  temperatureOffsetK: number;
+  temperatureOffsetKelvin: number;
 
   /**
    * How fast the engines move through the air, in metres per second
@@ -207,7 +189,7 @@ export type AfterburnerProfile = {
    * more slowly and the core and the shock train last further. An inlet moving
    * that fast also rams its air, raising a jet engine's exit pressure
    */
-  airspeedMPerS: number;
+  airspeedMetersPerSecond: number;
 
   /**
    * How bright the plume is drawn, as a multiplier on its radiance
@@ -266,7 +248,7 @@ export type AfterburnerProfile = {
    * Below this the gas no longer glows enough to see, in kelvin
    * What the plume is cut at, where nothing in it is hot or dense enough to show
    */
-  visibleTemperatureK: number;
+  visibleTemperatureKelvin: number;
 
   /**
    * The longest any plume is drawn, in exit diameters
@@ -294,7 +276,7 @@ export type AfterburnerProfile = {
   /**
    * What is left of the dry exhaust's heat over the air at zero throttle, as
    * a share of what it is at military power. An idling turbine is barely warm;
-   * pushed to the detent it leaves at `dryTemperatureK`, still too cool for
+   * pushed to the detent it leaves at `dryTemperatureKelvin`, still too cool for
    * the gas to show beside the turbine's glow (`dryGlow`)
    */
   idleTemperature: number;
@@ -317,7 +299,7 @@ export type AfterburnerProfile = {
   /**
    * A multiplier on how far down the plume the shock train lasts. At one it
    * ends where the jet's axis stops being supersonic over the air, past which
-   * no shock can stand: see `sonic_distance`. Above one draws the longer
+   * no shock can stand: see `sonicDistance`. Above one draws the longer
    * trains long exposures show
    */
   shockPersistence: number;
@@ -333,7 +315,7 @@ export type AfterburnerProfile = {
    * Chemiluminescence climbs very steeply with temperature, which is why the
    * Mach disks of a hydrogen engine glow when the rest of it barely does
    */
-  activationK: number;
+  activationKelvin: number;
 
   /** How much longer an eddy is than it is wide, before the shutter */
   eddyStretch: number;
@@ -341,14 +323,11 @@ export type AfterburnerProfile = {
   /**
    * How long the shutter is open for, in seconds
    *
-   * This is the motion blur, and it is what lets the exhaust move at its real
-   * speed at all: at 2000 m/s the gas crosses its own eddies many times a
-   * frame, and a camera records that as streaks, not as eddies. So the noise is
-   * stretched along the flow by exactly what the gas travels while the shutter
-   * is open, and slow gas downstream resolves into eddies while fast gas at the
-   * nozzle is the smooth streaked barrel a photograph shows
+   * This is the motion blur: the noise is stretched along the flow by what the
+   * gas travels while the shutter is open, so fast gas at the nozzle is a smooth
+   * streak and slow gas downstream resolves into eddies
    */
-  shutterS: number;
+  shutterSeconds: number;
 
   /** How long a meander is, in local plume widths */
   meanderScale: number;
@@ -386,10 +365,18 @@ export type AfterburnerQuality = {
 /**
  * A fighter's engine at full reheat, as somewhere to start from.
  * @returns Default parameters, in SI units
+ * @example
+ * ```tsx
+ * import { defaultAfterburnerParams } from "@aeronautic/afterburner";
+ *
+ * const wide = { ...defaultAfterburnerParams(), nozzleRadiusMeters: 0.6 };
+ *
+ * console.log(wide.exitMach);
+ * ```
  */
-export const default_afterburner_params = (): AfterburnerParams => ({
+export const defaultAfterburnerParams = (): AfterburnerParams => ({
   // A large military turbofan's nozzle at full reheat, wide open
-  nozzleRadiusM: 0.5,
+  nozzleRadiusMeters: 0.5,
 
   // Round, as most are
   nozzleAspect: 1,
@@ -402,28 +389,27 @@ export const default_afterburner_params = (): AfterburnerParams => ({
   exitMach: 1.45,
   pressureRatio: 1.35,
 
-  // A full burner's stagnation temperature is about 2250 K, so after the nozzle
-  // has expanded it to Mach 1.45 the gas leaves at about 1700. An unmixed
-  // turbojet at military power leaves at about 1000 K, which a camera exposed
-  // for a burner does not see at all: see `dryGlow` for what does show
-  exitTemperatureK: 1700,
-  dryTemperatureK: 1000,
+  // A full burner's 2250 K stagnation temperature is about 1700 once the gas is
+  // at Mach 1.45. A turbojet at military power leaves at about 1000 K, which a
+  // camera exposed for a burner does not see: see `dryGlow`
+  exitTemperatureKelvin: 1700,
+  dryTemperatureKelvin: 1000,
 
   gamma: 1.3,
-  molarMassGPerMol: 28.8,
+  molarMassGramsPerMole: 28.8,
 
   // A trace of soot from the reheat's rich spray bars, and none of anything
   // else. Enough to glow yellow-orange where it is hot, not enough to hide
   // what is behind it
-  sootPerM: 0.5,
+  sootPerMeter: 0.5,
   sootSurvival: 0.03,
-  particlesPerM: 0,
+  particlesPerMeter: 0,
   particleAlbedo: 0,
 
   // A burner runs close to stoichiometric, but not all of its spray burns in
   // the can: what is left burns in the shear layer, the lavender-pink sheath
   // that keeps the column between the diamonds glowing
-  afterburningK: 450,
+  afterburningKelvin: 450,
 
   // The violet-blue of CH* and C₂* in a hydrocarbon flame
   bandColor: new Color("#6d78ff"),
@@ -435,18 +421,26 @@ export const default_afterburner_params = (): AfterburnerParams => ({
   turbulence: 0.8,
   meander: 0.12,
 
-  refractionM: 0.05,
+  refractionMeters: 0.05,
 });
 
 /**
  * The air and the camera, as somewhere to start from.
  * @returns A fresh profile, safe to mutate
+ * @example
+ * ```tsx
+ * import { defaultAfterburnerProfile, AfterburnerBatch } from "@aeronautic/afterburner";
+ *
+ * const high = { ...defaultAfterburnerProfile(), altitudeMeters: 12_000 };
+ *
+ * new AfterburnerBatch({ profile: high });
+ * ```
  */
-export const default_afterburner_profile = (): AfterburnerProfile => ({
+export const defaultAfterburnerProfile = (): AfterburnerProfile => ({
   // A standard day at sea level, standing still
-  altitudeM: 0,
-  temperatureOffsetK: 0,
-  airspeedMPerS: 0,
+  altitudeMeters: 0,
+  temperatureOffsetKelvin: 0,
+  airspeedMetersPerSecond: 0,
 
   // A camera exposed for a night sky with a jet in it, wide open enough that
   // the core and the disks clip to yellow-white, as they do in footage
@@ -459,7 +453,7 @@ export const default_afterburner_profile = (): AfterburnerProfile => ({
   sunLight: 0,
   sunDirection: [0.4, 0.8, 0.45],
 
-  visibleTemperatureK: 850,
+  visibleTemperatureKelvin: 850,
   maxLengthD: 40,
 
   burnerThreshold: 1,
@@ -474,12 +468,12 @@ export const default_afterburner_profile = (): AfterburnerProfile => ({
   shockRelaxation: 4.5,
 
   // Of the order of the CH* activation energy
-  activationK: 18000,
+  activationKelvin: 18000,
 
   eddyStretch: 2.5,
 
   // A 180-degree shutter at thirty frames
-  shutterS: 1 / 60,
+  shutterSeconds: 1 / 60,
 
   meanderScale: 5,
 
@@ -490,8 +484,16 @@ export const default_afterburner_profile = (): AfterburnerProfile => ({
 /**
  * What a frame may spend on the plumes, as somewhere to start from.
  * @returns Fresh quality settings, safe to mutate
+ * @example
+ * ```tsx
+ * import { defaultAfterburnerQuality, AfterburnerBatch } from "@aeronautic/afterburner";
+ *
+ * const cheap = { ...defaultAfterburnerQuality(), nearSteps: 24 };
+ *
+ * new AfterburnerBatch({ quality: cheap });
+ * ```
  */
-export const default_afterburner_quality = (): AfterburnerQuality => ({
+export const defaultAfterburnerQuality = (): AfterburnerQuality => ({
   nearSteps: 64,
   midSteps: 24,
   turbulenceOctaves: 2,

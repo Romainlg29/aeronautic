@@ -5,7 +5,7 @@ description: "Draw every plume and every wing's vapor in one pass at a share of 
 
 The afterburner's plumes and the wing's vapor are raymarched: each costs per
 pixel it covers, and each is soft enough to lose little at half the
-resolution. `volume_pass` draws them all in a pass of their own, at a share of
+resolution. `createVolumePass` draws them all in a pass of their own, at a share of
 the frame, and lays them back over the full-resolution scene.
 
 The opaque scene is drawn first. The volumes are then drawn alone into the
@@ -31,9 +31,9 @@ Put `<Volumes>` in the canvas, round the effects. Every `<Afterburner>`,
 resolution:
 
 ```tsx
-import { Volumes, webgpu_gl } from "@aeronautic/core/react";
+import { Volumes, webgpuGl } from "@aeronautic/core/react";
 
-<Canvas gl={webgpu_gl()}>
+<Canvas gl={webgpuGl()}>
   <Volumes>
     <Jet />
   </Volumes>
@@ -52,7 +52,7 @@ import { bloom } from "three/addons/tsl/display/BloomNode.js";
 </Volumes>;
 ```
 
-It takes `volume_pass`'s [options](#options) as props as well.
+It takes `createVolumePass`'s [options](#options) as props as well.
 `resolutionScale` changes live. `outputNode` and `backdropNode` are read once,
 so they can be written inline: put what should change in a uniform, or give
 `<Volumes>` another `key`.
@@ -75,7 +75,7 @@ it in a `VolumePassContext` round the effects, and use its `output` in place of
 your scene pass:
 
 ```tsx
-const split = useMemo(() => volume_pass(scene, camera), [scene, camera]);
+const split = useMemo(() => createVolumePass(scene, camera), [scene, camera]);
 
 pipeline.outputNode = split.output;
 
@@ -108,11 +108,11 @@ Build each effect with the pass's backdrop, and add its mesh to the pass's
 scene rather than yours:
 
 ```ts
-import { volume_pass } from "@aeronautic/core";
+import { createVolumePass } from "@aeronautic/core";
 import { AfterburnerBatch } from "@aeronautic/afterburner";
 import { WingVapor } from "@aeronautic/wing-vapor";
 
-const split = volume_pass(scene, camera);
+const split = createVolumePass(scene, camera);
 
 const plumes = new AfterburnerBatch({
   preset: "afterburner",
@@ -141,7 +141,7 @@ aerial perspective, say, which also draws the sky wherever nothing was
 drawn.
 
 ```ts
-const split = volume_pass(scene, camera, {
+const split = createVolumePass(scene, camera, {
   backdropNode: ({ color, depth }) => aerialPerspective(color, depth),
 });
 ```

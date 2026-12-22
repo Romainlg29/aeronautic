@@ -1,52 +1,52 @@
+export { findAnchors, type ControlAnchor } from "./anchors";
+export { findSurfaces } from "./surfaces";
+export { fitHinge } from "./hinges";
+export { nameSide, surfaceKind } from "./surfaceNames";
+export { poseSurface } from "./poseSurface";
 export {
-  find_anchors,
-  find_surfaces,
-  fit_hinge,
-  name_side,
-  pose_surface,
-  surface_kind,
-  type ControlAnchor,
   type ControlSurface,
   type FindSurfacesOptions,
   type SurfaceKind,
   type SurfaceSide,
-} from "./surfaces";
+} from "./surfaceTypes";
 export {
-  default_control_mixing,
+  defaultControlMixing,
   deflect,
-  mix_surface,
-  nozzle_opening,
-  roll_sense,
-  sense_of,
-  throttle_lever,
+  mixSurface,
+  nozzleOpening,
+  rollSense,
+  senseOf,
+  throttleLever,
   travel,
   type ControlMixing,
   type NozzleSchedule,
 } from "./mix";
 export {
   ControlRig,
-  default_control_rates,
+  defaultControlRates,
+  type ControlRates,
+  type ControlRigOptions,
+} from "./ControlRig";
+export {
   selects,
   type ClipDriveOptions,
   type ControlClip,
   type ControlDrive,
-  type ControlRates,
-  type ControlRigOptions,
   type DriveOptions,
   type DriveSelect,
-} from "./rig";
+} from "./driveOptions";
 export {
   ailerons,
   airbrakes,
   canards,
   cockpit,
-  combine_drives,
-  drag_rudders,
+  combineDrives,
+  dragRudders,
   elevators,
   elevons,
   flaps,
   gear,
-  leading_edge_flaps,
+  leadingEdgeFlaps,
   rudders,
   spoilers,
   stabilators,
@@ -58,15 +58,15 @@ export {
   type TailOptions,
 } from "./parts";
 export {
-  add_engine,
+  addEngine,
   Engine,
-  engine_sides,
+  engineSides,
   type EngineOptions,
   type Vectoring,
   type VectoringLimit,
-} from "./engine";
+} from "./Engine";
 export {
-  fighter_controls,
+  fighterControls,
   type FighterControls,
   type FighterControlsOptions,
 } from "./fighter";

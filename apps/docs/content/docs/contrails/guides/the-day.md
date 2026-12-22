@@ -24,7 +24,7 @@ On a standard day, for the default fighter on kerosene in dry air:
 | 11 km    | -56.5 °C | -52.2 °C  | forms |
 
 Humid air lifts the threshold a little, and a warmer day
-(`temperatureOffsetK`) eats into the margin under it. The engines matter too: the
+(`temperatureOffsetKelvin`) eats into the margin under it. The engines matter too: the
 more of the fuel's heat goes into pushing the aircraft, the less is left to
 warm the plume, so an efficient airliner trails in air a degree warmer than a
 fighter.
@@ -53,19 +53,16 @@ water: at -56.5 °C, 59 % over water is 100 % over ice. Turn one into the
 other with the helpers:
 
 ```ts
-import { moist_air } from "@aeronautic/core";
-import {
-  humidity_over_water,
-  ice_humidity,
-} from "@aeronautic/contrails/physics";
+import { moistAir } from "@aeronautic/core";
+import { humidityOverWater, iceHumidity } from "@aeronautic/contrails/physics";
 
-const temperature_k = moist_air(11_000, 0, 0).temperatureK;
+const temperatureKelvin = moistAir(11_000, 0, 0).temperatureKelvin;
 
 // 112 % over ice, the default day: 66 % over water
-const relativeHumidity = humidity_over_water(1.12, temperature_k);
+const relativeHumidity = humidityOverWater(1.12, temperatureKelvin);
 
 // And back
-ice_humidity(moist_air(11_000, relativeHumidity, 0)); // 1.12
+iceHumidity(moistAir(11_000, relativeHumidity, 0)); // 1.12
 ```
 
 ## A day from the provider

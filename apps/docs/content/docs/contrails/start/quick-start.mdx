@@ -10,7 +10,7 @@ flight and the day:
 ```tsx
 import { Canvas } from "@react-three/fiber";
 import { Contrails } from "@aeronautic/contrails/react";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
 const Jet = () => (
   <group>
@@ -18,31 +18,31 @@ const Jet = () => (
     <Contrails
       // The model flies along its local -Z, with +Y up (the defaults)
       airframe={{
-        massKg: 20_000,
-        spanM: 14,
+        massKilograms: 20_000,
+        spanMeters: 14,
         // Each nozzle's exit, in the model's frame, in metres
         engines: [
           [-0.75, 0.05, 7],
           [0.75, 0.05, 7],
         ],
       }}
-      flight={{ airspeedMPerS: 250 }}
+      flight={{ airspeedMetersPerSecond: 250 }}
       // The tropopause, in air a little supersaturated over ice
-      air={{ altitudeM: 11_000, relativeHumidity: 0.66 }}
+      air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
       look={{ sunDirection: [5, 10, 5] }}
     />
   </group>
 );
 
 export const App = () => (
-  <Canvas gl={webgpu_gl()} camera={{ far: 20_000 }}>
+  <Canvas gl={webgpuGl()} camera={{ far: 20_000 }}>
     <Jet />
   </Canvas>
 );
 ```
 
 A trail is kilometres long, so give the camera a far plane to match: a minute
-of trail at cruise is fifteen. `lengthS` draws less.
+of trail at cruise is fifteen. `lengthSeconds` draws less.
 
 ## Engines on the model
 
@@ -74,7 +74,7 @@ ref, which costs no React render:
 const trails = useRef<ContrailsHandle>(null);
 
 useFrame(() => {
-  trails.current?.updateFlight({ airspeedMPerS, loadFactor });
+  trails.current?.updateFlight({ airspeedMetersPerSecond, loadFactor });
 });
 ```
 

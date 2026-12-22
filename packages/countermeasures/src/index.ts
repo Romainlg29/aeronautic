@@ -2,18 +2,18 @@
 // component is in `@aeronautic/countermeasures/react`, the physics behind it
 // in `@aeronautic/countermeasures/physics`
 
-export {
-  Countermeasures,
-  type CountermeasuresFrame,
-  type CountermeasuresOptions,
-} from "./countermeasures-core";
+export { Countermeasures } from "./Countermeasures";
+export type {
+  CountermeasuresFrame,
+  CountermeasuresOptions,
+} from "./countermeasuresOptions";
 export {
   COUNTERMEASURES_QUALITY,
-  default_countermeasures_air,
-  default_countermeasures_airframe,
-  default_countermeasures_flight,
-  default_countermeasures_look,
-  resolve_countermeasures_quality,
+  defaultCountermeasuresAir,
+  defaultCountermeasuresAirframe,
+  defaultCountermeasuresFlight,
+  defaultCountermeasuresLook,
+  resolveCountermeasuresQuality,
   type CountermeasuresAir,
   type CountermeasuresAirframe,
   type CountermeasuresFlight,
@@ -25,4 +25,4 @@ export {
 } from "./types";
 export { CHAFF, type Chaff, type ChaffName } from "./chaff";
 export { FLARE, type Flare, type FlareName } from "./flare";
-export { default_program, type Payload, type Program } from "./program";
+export { defaultProgram, type Payload, type Program } from "./program";

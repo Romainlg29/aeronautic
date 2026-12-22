@@ -23,7 +23,7 @@ const hooks: AfterburnerHooks = {
     mix(rgb, rgb.mul(vec3(1, 0.8, 0.6)), sample.mixture),
 
   // Your own eddies, in [0, 1], over flow space
-  turbulence: (flow) => my_noise(flow),
+  turbulence: (flow) => myNoise(flow),
 
   // The final pixel, in linear radiance
   radiance: (rgb, pixel) => rgb.mul(1.2),
@@ -80,28 +80,28 @@ in the nozzle's frame, and where it enters and leaves), `lod` (0 near, 1 mid,
 
 ## The TSL itself
 
-`@aeronautic/afterburner/tsl` exports every piece the material is made of, for building
+`@aeronautic/afterburner/nodes` exports every piece the material is made of, for building
 a material of your own:
 
-| group        | exports                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Noise        | `volume_noise`, `volume_turbulence` (the baked volume the eddies read), `hash_cell`, `value_noise`, `wander_noise`, `turbulence`, `signed` |
-| Light        | `blackbody`, temperature to linear radiance from a Planck lookup; `plume_sun_phase`, `plume_sun_depth` for the sun                         |
-| The jet      | `plume_jet` (the fully expanded jet from the nozzle, gas and air), `plume_half_width`, `plume_centreline`                                  |
-| The field    | `plume_frame`, `plume_field`, `plume_bound`, `plume_span`, `plume_closest`, `plume_station`, `plume_outline`                               |
-| The material | `create_afterburner_material`, `create_afterburner_uniforms`, `write_afterburner_profile`, `AFTERBURNER_ATTRIBUTES`                        |
+| group        | exports                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Noise        | `volumeNoise`, `volumeTurbulence` (the baked volume the eddies read), `hashCell`, `valueNoise`, `wanderNoise`, `turbulence`, `signed` |
+| Light        | `blackbody`, temperature to linear radiance from a Planck lookup; `plumeSunPhase`, `plumeSunDepth` for the sun                        |
+| The jet      | `plumeJet` (the fully expanded jet from the nozzle, gas and air), `plumeHalfWidth`, `plumeCentreline`                                 |
+| The field    | `plumeFrame`, `plumeField`, `plumeBound`, `plumeSpan`, `plumeClosest`, `plumeStation`, `plumeOutline`                                 |
+| The material | `createAfterburnerMaterial`, `createAfterburnerUniforms`, `writeAfterburnerProfile`, `AFTERBURNER_ATTRIBUTES`                         |
 
-- `plume_frame` takes a point in the nozzle's frame to its station and mixing
+- `plumeFrame` takes a point in the nozzle's frame to its station and mixing
   layer, and measures how far out it is against the nozzle's outline,
   `jet.outline` (`PlumeOutlineNodes`), when the jet has one.
-- `plume_outline` is that measure on its own.
-- `plume_field` gives the temperature, mixture, extinction and emission there.
-- `plume_bound` says how far a march may safely step.
+- `plumeOutline` is that measure on its own.
+- `plumeField` gives the temperature, mixture, extinction and emission there.
+- `plumeBound` says how far a march may safely step.
 
 Each takes its inputs explicitly through a `PlumeContext`,
 `{ jet, profile, time, blackbody }`, so it works from any material, instanced
 or not. The profile nodes include `air`, the atmosphere that
-`write_afterburner_profile` works out on the CPU.
+`writeAfterburnerProfile` works out on the CPU.
 
 The [How it works](../../how-it-works/the-plume/) section explains what each
 piece does and why.

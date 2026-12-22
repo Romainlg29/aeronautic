@@ -9,7 +9,7 @@ model's origin. Put it inside the model, and say where the lights are:
 ```tsx
 import { Canvas } from "@react-three/fiber";
 import { Lights } from "@aeronautic/lights/react";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
 // The model flies along its local -Z, with +Y up (the defaults). Positions
 // are in the model's frame, in metres
@@ -34,7 +34,7 @@ const Jet = () => (
 );
 
 export const App = () => (
-  <Canvas gl={webgpu_gl()}>
+  <Canvas gl={webgpuGl()}>
     <Jet />
   </Canvas>
 );

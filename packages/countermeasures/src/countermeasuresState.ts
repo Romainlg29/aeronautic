@@ -1,0 +1,108 @@
+import { type Vector3, type Vector2, Object3D } from "three";
+import type { Grain, FlareLight } from "./flare";
+import type { DispenserMount } from "./types";
+
+/**
+ * One flare in the air
+ * @internal
+ */
+export type Burning = {
+  /** Where it is from the group's origin, world axes, metres */
+  position: Vector3;
+
+  /** Its velocity through the air, world axes, m/s */
+  velocity: Vector3;
+
+  /** How long since it left, seconds: it lights a moment later */
+  ageSeconds: number;
+
+  /** Its grain and its flame now */
+  grain: Grain;
+  light: FlareLight;
+
+  /** The smoke it is leaving */
+  smoke: Smoke;
+};
+
+/**
+ * One flare's smoke, in the air
+ * @internal
+ */
+export type Smoke = {
+  /**
+   * The points the flare left it at, from the group's origin in world axes
+   * less the air's drift then, metres: the drift now puts them where they
+   * are
+   */
+  points: Float64Array;
+
+  /** When each was laid, on the clock, seconds */
+  bornSeconds: Float64Array;
+
+  /** The smoke there a metre of its path, kg/m */
+  lineKilogramsPerMeter: Float64Array;
+
+  /** Its σ when laid, metres: the flame's width */
+  sigma0Meters: Float64Array;
+
+  /** How many there are */
+  count: number;
+
+  /** Its flare while it burns, the trail's head */
+  flare: Burning | null;
+
+  /** How long its flare will have burnt when it lays the next, seconds */
+  nextSeconds: number;
+};
+
+/**
+ * One cartridge's chaff, in the air
+ * @internal
+ */
+export type Cloud = {
+  /**
+   * Where it was let go, from the group's origin in world axes less the
+   * air's drift then, metres
+   */
+  position: Vector3;
+
+  /** Which way the airstream laid it, along its throw through the air */
+  direction: Vector3;
+
+  /** How long it is once bloomed, ±2σ, metres */
+  lengthMeters: number;
+
+  /** When it left, on the clock, seconds */
+  bornSeconds: number;
+
+  /** Its own seed for its glints */
+  seed: number;
+
+  /** The camera from it the frame before, to know how fast it is turning */
+  seen: Vector3;
+
+  /** The frame that was, or -1 */
+  seenFrame: number;
+};
+
+/**
+ * What of the renderer the countermeasures read
+ * @internal
+ */
+export type Renderer = {
+  info: { frame: number };
+  getDrawingBufferSize: (target: Vector2) => Vector2;
+
+  /** The camera's exposure, applied before the tone curve */
+  toneMappingExposure?: number;
+};
+
+/**
+ * Whether a mount is a position rather than a node.
+ * @param at The mount
+ * @returns Whether it is three numbers
+ * @internal
+ */
+export const isPosition = (
+  at: DispenserMount,
+): at is readonly [number, number, number] => !(at instanceof Object3D);

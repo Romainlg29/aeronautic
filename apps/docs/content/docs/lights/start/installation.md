@@ -30,7 +30,7 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/lights`         | The plain three.js class, the lamps, the quality presets, defaults and types.     |
 | `@aeronautic/lights/physics` | The rule's photometry, the colours, the flash, the haze, the glare and the beams. |
 
-The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
+The renderer must be three's `WebGPURenderer`. `webgpuGl()` from
 `@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
 on React Three Fiber 10.
 

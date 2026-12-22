@@ -1,120 +1,59 @@
 import type { LightsSwitches } from "@aeronautic/lights";
 import { Lights } from "@aeronautic/lights/react";
-import { type FC, useMemo, useState } from "react";
-import type { Object3D } from "three";
-import { AtmosphereStage, LUMINANCE_SCALE } from "./atmosphere";
-import { useFighter, useLensesUnlit } from "./fighter";
+import { type FC, useState } from "react";
+import { ALL_ON, Switches } from "./parts/lights-controls";
+import { AtmosphereStage } from "./shared/atmosphere";
+import { LUMINANCE_SCALE } from "./shared/atmosphere-units";
+import { Controls, Range } from "./shared/controls";
+import { useFighter, useLamps, useLensesUnlit } from "./shared/fighter";
 
-// The fighter on its approach at dusk, under takram's sky, every light on.
-// The lights are in candelas, drawn at the atmosphere's luminance scale, so
-// they hold their own against the sky as the camera opens up for the dusk;
-// their glare and their beams are in core's volume pass, over the sky
+/** On the approach, gear down. */
+const AIR = { altitudeMeters: 300 };
 
-// On the approach, some 300 m up, gear down
-const ALTITUDE_M = 300;
+/** Civil twilight ends with the sun 6° below the horizon. */
+const SUN_DEGREES = -4;
 
-// Civil twilight ends with the sun 6° below the horizon
-const SUN_DEG = -4;
+/** The lights are in candelas: one cd/m² is this much on screen. */
+const LOOK = { exposure: LUMINANCE_SCALE };
 
-const SWITCHES: Record<keyof LightsSwitches, string> = {
-  navigation: "position",
-  anticollision: "strobes",
-  landing: "landing",
-  taxi: "taxi",
-};
-
-/**
- * The fighter, its lights on its own nodes, in the atmosphere's units.
- * @param props The switches
- * @returns The model and its lights
- */
+/** The fighter, its lights on its own nodes, in the atmosphere's units. */
 const Fighter: FC<{ switches: LightsSwitches }> = ({ switches }) => {
   const { scene, nodes } = useFighter();
+  const lamps = useLamps(nodes);
 
   useLensesUnlit(scene);
 
-  // The anchors the model gives each light, as on the apron
-  const airframe = useMemo(() => {
-    const node = (name: string) => nodes[name] as Object3D;
-
-    return {
-      navigation: [
-        { side: "left", at: node("LIGHT_Nav_L_Anchor") },
-        { side: "right", at: node("LIGHT_Nav_R_Anchor") },
-        { side: "aft", at: node("LIGHT_Nav_Tail_C_Anchor") },
-      ],
-      anticollision: [
-        { at: node("LIGHT_Strobe_Top_C_Anchor"), color: "white" },
-        { at: node("LIGHT_Strobe_Bottom_C_Anchor"), color: "red", phaseS: 0.5 },
-      ],
-      beams: [
-        { at: node("LIGHT_Landing_C_Anchor"), lamp: "landing", onGear: true },
-        { at: node("LIGHT_Taxi_C_Anchor"), lamp: "taxi", onGear: true },
-      ],
-    } as const;
-  }, [nodes]);
-
-  // One cd/m² is the atmosphere's luminance scale on screen
-  const look = useMemo(() => ({ exposure: LUMINANCE_SCALE }), []);
-  const air = useMemo(() => ({ altitudeM: ALTITUDE_M }), []);
-
   return (
-    <group>
+    <>
       <primitive object={scene} />
-      <Lights airframe={airframe} switches={switches} air={air} look={look} />
-    </group>
+      <Lights airframe={lamps} switches={switches} air={AIR} look={LOOK} />
+    </>
   );
 };
 
-/**
- * The fighter's lights in the atmosphere, the sun yours.
- * @returns The example
- */
-export const AtmosphereLights: FC = () => {
-  const [sun_deg, set_sun_deg] = useState(SUN_DEG);
-  const [switches, set_switches] = useState<LightsSwitches>({
-    navigation: true,
-    anticollision: true,
-    landing: true,
-    taxi: true,
-  });
+/** The fighter on its approach at dusk, every light on, the sun yours. */
+const AtmosphereLights: FC = () => {
+  const [sunDegrees, setSunDegrees] = useState(SUN_DEGREES);
+  const [switches, setSwitches] = useState(ALL_ON);
 
   return (
     <AtmosphereStage
-      sunElevationDeg={sun_deg}
-      altitudeM={ALTITUDE_M}
+      sunElevationDegrees={sunDegrees}
+      altitudeMeters={AIR.altitudeMeters}
       camera={[-26, 6, -20]}
       target={[0, -1, 0]}
-      fov={40}
       overlay={
-        <div className="example-controls">
-          <label>
-            sun {sun_deg}°
-            <input
-              type="range"
-              min={-10}
-              max={20}
-              step={0.5}
-              value={sun_deg}
-              onChange={(event) => set_sun_deg(event.target.valueAsNumber)}
-            />
-          </label>
-          {(Object.keys(SWITCHES) as (keyof LightsSwitches)[]).map((key) => (
-            <label key={key}>
-              {SWITCHES[key]}
-              <input
-                type="checkbox"
-                checked={switches[key]}
-                onChange={(event) =>
-                  set_switches((previous) => ({
-                    ...previous,
-                    [key]: event.target.checked,
-                  }))
-                }
-              />
-            </label>
-          ))}
-        </div>
+        <Controls>
+          <Range
+            label={`sun ${sunDegrees}°`}
+            min={-10}
+            max={20}
+            step={0.5}
+            value={sunDegrees}
+            onChange={setSunDegrees}
+          />
+          <Switches switches={switches} onChange={setSwitches} />
+        </Controls>
       }
     >
       <Fighter switches={switches} />

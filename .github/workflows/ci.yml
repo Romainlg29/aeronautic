@@ -26,11 +26,22 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm fmt:check
       # Built first: packages that depend on @aeronautic/core resolve its
       # types and code from its dist, as they would once installed
       - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm fmt:check
+      # The lint plugin's own tests
+      - run: pnpm test:lint-plugin
+      # jscpd (copied code) and knip (unused files, exports and
+      # dependencies), against baselines that only shrink
+      - run: pnpm duplication
+      - run: pnpm dead-code
       - run: pnpm typecheck
       - run: pnpm test
+      # Every code sample in the skills and the doc comments, typechecked
+      # against the source
+      - run: pnpm validate:skills
+      - run: pnpm check:examples
       - run: pnpm build:docs
+      - run: pnpm build:playground

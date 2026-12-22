@@ -8,11 +8,11 @@ description: "The built-in looks, presets of your own, and rocket fuels by mixtu
 | name                    | what it is                                                                |
 | ----------------------- | ------------------------------------------------------------------------- |
 | `afterburner`           | A clean military reheat: blue core, crisp diamonds, almost no turbulence. |
-| `afterburner_turbulent` | The same can, churning. The default when no preset is given.              |
-| `rocket_kerolox`        | RP-1 and LOX: yellow-orange, sooty, opaque and very turbulent.            |
-| `rocket_hydrolox`       | LH2 and LOX: nearly invisible violet, bright Mach disks, strong haze.     |
-| `rocket_methalox`       | Methane and LOX: blue-violet root, pink-orange tail, clear diamonds.      |
-| `solid_booster`         | An APCP booster: huge, white-yellow, dense and ragged.                    |
+| `afterburner-turbulent` | The same can, churning. The default when no preset is given.              |
+| `rocket-kerolox`        | RP-1 and LOX: yellow-orange, sooty, opaque and very turbulent.            |
+| `rocket-hydrolox`       | LH2 and LOX: nearly invisible violet, bright Mach disks, strong haze.     |
+| `rocket-methalox`       | Methane and LOX: blue-violet root, pink-orange tail, clear diamonds.      |
+| `solid-booster`         | An APCP booster: huge, white-yellow, dense and ragged.                    |
 | `plasma`                | A cyan, laminar, sci-fi drive.                                            |
 
 <Example name="presets-gallery" />
@@ -36,9 +36,9 @@ gets a batch made for its preset, so this just works. Inside an
 
 ```tsx
 // Both nozzles drawn with the kerolox profile (its exposure, its air)
-<AfterburnerBatch preset="rocket_kerolox">
+<AfterburnerBatch preset="rocket-kerolox">
   <Afterburner />
-  <Afterburner preset="rocket_methalox" position={[0, 0, 4]} />
+  <Afterburner preset="rocket-methalox" position={[0, 0, 4]} />
 </AfterburnerBatch>
 ```
 
@@ -50,15 +50,15 @@ or set `exposure` in the batch's `profile` to suit them all.
 `params` are applied over the preset, field by field:
 
 ```tsx
-<Afterburner preset="rocket_methalox" params={{ turbulence: 0.4 }} />
+<Afterburner preset="rocket-methalox" params={{ turbulence: 0.4 }} />
 ```
 
-A `nozzleRadiusM` different from the preset's **scales every length the
+A `nozzleRadiusMeters` different from the preset's **scales every length the
 preset set with it**: a bigger engine of the same design, not a stubby one.
 
 ```tsx
 // A bigger booster, same look
-<Afterburner preset="solid_booster" params={{ nozzleRadiusM: 3.7 }} />
+<Afterburner preset="solid-booster" params={{ nozzleRadiusMeters: 3.7 }} />
 ```
 
 ## A preset of your own
@@ -72,17 +72,17 @@ import {
   type AfterburnerPreset,
 } from "@aeronautic/afterburner";
 
-export const sunset_booster: AfterburnerPreset = {
+export const sunsetBooster: AfterburnerPreset = {
   params: {
-    ...AFTERBURNER_PRESETS.solid_booster.params,
+    ...AFTERBURNER_PRESETS["solid-booster"].params,
     bandColor: "#ff5a1f",
   },
-  profile: AFTERBURNER_PRESETS.solid_booster.profile,
+  profile: AFTERBURNER_PRESETS["solid-booster"].profile,
 };
 ```
 
 ```tsx
-<Afterburner preset={sunset_booster} />
+<Afterburner preset={sunsetBooster} />
 ```
 
 Keep the object stable, as a module constant or `useMemo`.
@@ -94,7 +94,7 @@ fuel, by mass) instead of raw soot and afterburning numbers:
 
 ```tsx
 <Afterburner
-  preset="rocket_kerolox"
+  preset="rocket-kerolox"
   params={{ propellant: { fuel: "kerosene", mixtureRatio: 2.0 } }}
 />
 ```
@@ -116,5 +116,5 @@ give outright still wins over what the mix works out.
 Drag the ratio down to 1.6 for a dark, smoky, fire-sheathed plume. Push it up
 to 3.3 for a clean one, with the violet band glow and the diamonds showing.
 
-`propellant_params`, `propellant_effects` and `equivalence_ratio` are exported
+`propellantParams`, `propellantEffects` and `equivalenceRatio` are exported
 if you want the numbers on the main thread.

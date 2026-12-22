@@ -12,12 +12,12 @@ a ceiling of 120 km.
 
 Within a layer the pressure follows from the hydrostatic equation. A layer
 whose temperature changes gives a power law; one that holds gives an
-exponential. `standard_atmosphere` walks the layers up to the altitude, so the
+exponential. `standardAtmosphere` walks the layers up to the altitude, so the
 pressure at the top of one is the bottom of the next.
 
 ## The day
 
-A real day is warmer or colder than the standard one. `temperatureOffsetK`
+A real day is warmer or colder than the standard one. `temperatureOffsetKelvin`
 warms the air at the standard pressure, so a hot day at the same altitude has
 the same pressure but thinner air, and a faster speed of sound.
 
@@ -42,7 +42,7 @@ before it fogs.
 
 ## The inlet
 
-`ram_pressure` is the stagnation pressure over the static one that an inlet
+`ramPressure` is the stagnation pressure over the static one that an inlet
 recovers. Below Mach 1 it is the isentropic ratio. Above, a supersonic inlet's
 shocks lose some, as MIL-E-5007 schedules it: 1 − 0.075 (M − 1)^1.35 of it is
 kept.

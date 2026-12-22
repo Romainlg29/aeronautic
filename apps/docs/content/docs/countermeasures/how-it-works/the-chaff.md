@@ -26,7 +26,7 @@ Its cuts span 2 to 20 GHz, 7.5 to 75 mm. Taken at their geometric mean,
 The airstream tears the packet apart layer by layer: in a fifth of a
 second it is a cloud 1.5 to 2 m across and 10 to 12 m long, at about
 800 ft/s (US patent 4,653,403). Those are taken as ±2σ of a Gaussian,
-`bloomWidthM` 1.75 and `bloomLengthM` 11 at `bloomAtMPerS` 244. The length
+`bloomWidthMeters` 1.75 and `bloomLengthMeters` 11 at `bloomAtMetersPerSecond` 244. The length
 is laid along its path, so it goes with the speed it was thrown at; it is
 never shorter than the cloud is wide.
 
@@ -109,7 +109,7 @@ past where they derived it, an **estimate**, kept under 0.2 rad.
 A cloud of mirror facets sends ρ E D(h) / 4 towards the eye, D the share of
 its mirror facing h. For fibres turned every way that gives back the
 isotropic light above; level, their axes lie within σ of the horizontal and
-D goes as e^(−z) I₀(z) / (σ √(2π) |h_y|), z = cot²η / (4σ²), η the elevation
+D goes as e^(−z) I₀(z) / (σ √(2π) |hY|), z = cot²η / (4σ²), η the elevation
 of h. Far from the vertical that is 1 / (π cos η), the fibres facing up
 lighting it less and sideways more; at the vertical, where the sun's
 reflection would be, it is 1 / (σ √(2π)): seen from above, the sun overhead,

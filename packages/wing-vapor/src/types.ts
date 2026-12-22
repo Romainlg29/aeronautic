@@ -1,20 +1,6 @@
 import type { ColorRepresentation } from "three";
 // The dials split four ways, the way the physics does
-//
-// `VaporAirframe` is what the aircraft is: its wing's planform and its body,
-// in metres, in the frame the component sits in. It is fixed for a flight
-//
-// `VaporFlight` is what it is doing: how fast and at what angle of attack.
-// Cheap to write every frame, and the reason the vapour comes and goes: lift,
-// and with it every vortex and every suction peak, follows from these
-//
-// `VaporAir` is the day: the altitude, the temperature and the humidity. The
-// vapour is all in the humidity. A pull that leaves dry air clear fills humid
-// air with cloud
-//
-// `VaporLook` is how it is lit and photographed. Vapour is white because it
-// scatters, not because it is given a colour, so what it looks like is the
-// sun's and the sky's light, scattered by droplets of a given size
+// See docs/design/wing-vapor.md
 
 /**
  * The aircraft, in metres and radians.
@@ -25,16 +11,16 @@ import type { ColorRepresentation } from "three";
  */
 export type VaporAirframe = {
   /** Tip to tip */
-  spanM: number;
+  spanMeters: number;
 
   /**
    * The wing's chord where its leading and trailing edges, carried inboard,
    * meet the centreline: the theoretical root of a trapezoidal planform
    */
-  rootChordM: number;
+  rootChordMeters: number;
 
   /** And at the tip */
-  tipChordM: number;
+  tipChordMeters: number;
 
   /**
    * How far the leading edge is swept back
@@ -43,19 +29,19 @@ export type VaporAirframe = {
    * attack and rolls into a vortex lying over the wing: the vapour tubes over
    * a delta or a strake. And the more swept, the later that vortex bursts
    */
-  leadingEdgeSweepRad: number;
+  leadingEdgeSweepRadians: number;
 
   /**
    * Where the leading edge meets the centreline, how far aft of the origin
    * Negative is ahead of it
    */
-  apexM: number;
+  apexMeters: number;
 
   /** How high the wing's mid-plane is above the origin, at the centreline */
-  wingHeightM: number;
+  wingHeightMeters: number;
 
   /** The wing's dihedral; negative is anhedral */
-  dihedralRad: number;
+  dihedralRadians: number;
 
   /** Thickness over chord: a fighter's is 4 to 6 per cent, an airliner's 10 */
   thickness: number;
@@ -64,24 +50,24 @@ export type VaporAirframe = {
    * How far out the wing leaves the body, from the centreline
    * The leading-edge vortex starts here, and there is no wing inboard of it
    */
-  rootSpanM: number;
+  rootSpanMeters: number;
 
   /**
    * The fuselage, as a body of revolution of the same volume, for the vapour
    * cone. How far ahead of the origin the nose is, how long and how fat
    */
-  noseM: number;
-  fuselageLengthM: number;
-  fuselageRadiusM: number;
+  noseMeters: number;
+  fuselageLengthMeters: number;
+  fuselageRadiusMeters: number;
 
   /** How high the fuselage's axis is above the origin */
-  fuselageHeightM: number;
+  fuselageHeightMeters: number;
 
   /**
    * The mass, in kilograms. Only for the load factor the state reports and
-   * for `angle_of_attack_for_load`: the vapour follows lift, not weight
+   * for `angleOfAttackForLoad`: the vapour follows lift, not weight
    */
-  massKg: number;
+  massKilograms: number;
 
   /**
    * How sharp the leading edge is, 0 to 1
@@ -118,23 +104,23 @@ export type VaporAirframe = {
  */
 export type VaporFlight = {
   /** True airspeed, in metres per second */
-  airspeedMPerS: number;
+  airspeedMetersPerSecond: number;
 
   /** The angle between the wing's chord plane and the oncoming air, in radians */
-  angleOfAttackRad: number;
+  angleOfAttackRadians: number;
 
   /**
    * How far the oncoming air comes from one side, in radians. Positive
    * blows from +z in the canonical frame, loading that wing. None by default
    */
-  sideslipRad?: number;
+  sideslipRadians?: number;
 
   /**
    * How fast it rolls about its flight path, in radians per second, +z wing
    * going down. Left out, `WingVaporCore` measures it from the attitude of
    * what it follows, frame by frame
    */
-  rollRateRadPerS?: number;
+  rollRateRadiansPerSecond?: number;
 };
 
 /**
@@ -142,10 +128,10 @@ export type VaporFlight = {
  */
 export type VaporAir = {
   /** Metres above sea level, through the International Standard Atmosphere */
-  altitudeM: number;
+  altitudeMeters: number;
 
   /** How much warmer the day is than the standard one, in kelvin */
-  temperatureOffsetK: number;
+  temperatureOffsetKelvin: number;
 
   /**
    * Relative humidity, 0 to 1
@@ -193,7 +179,7 @@ export type VaporLook = {
    * makes many tiny droplets, around a micron. Smaller is denser for the same
    * water: the extinction goes as one over the radius
    */
-  dropletRadiusM: number;
+  dropletRadiusMeters: number;
 
   /**
    * How unevenly moist the air is, as a share of its humidity
@@ -202,7 +188,7 @@ export type VaporLook = {
   humiditySpread: number;
 
   /** How large the patches of moister air are, in metres */
-  eddyM: number;
+  eddyMeters: number;
 
   /**
    * How long the shutter is open, in seconds
@@ -211,7 +197,7 @@ export type VaporLook = {
    * by exactly what it travels while the shutter is open: at 300 m/s and a
    * sixtieth, five metres. The streaks are what make the vapour read as fast
    */
-  shutterS: number;
+  shutterSeconds: number;
 
   /**
    * How forward-scattering the droplets are, -1 to 1
@@ -250,26 +236,32 @@ export type VaporEffects = {
 /**
  * A twin-engined, tailless delta fighter: the one in the docs.
  * @returns A fresh airframe, safe to mutate
+ * @example
+ * ```tsx
+ * import { WingVapor, defaultVaporAirframe } from "@aeronautic/wing-vapor";
+ *
+ * new WingVapor({ airframe: { ...defaultVaporAirframe(), spanMeters: 13 } });
+ * ```
  */
-export const default_vapor_airframe = (): VaporAirframe => ({
+export const defaultVaporAirframe = (): VaporAirframe => ({
   // Measured off the docs' fighter.glb, whose origin is its centre of gravity
-  spanM: 14,
-  rootChordM: 9.2,
-  tipChordM: 1.6,
-  leadingEdgeSweepRad: (55 * Math.PI) / 180,
-  apexM: -5.66,
-  wingHeightM: 0.08,
-  dihedralRad: (-3 * Math.PI) / 180,
+  spanMeters: 14,
+  rootChordMeters: 9.2,
+  tipChordMeters: 1.6,
+  leadingEdgeSweepRadians: (55 * Math.PI) / 180,
+  apexMeters: -5.66,
+  wingHeightMeters: 0.08,
+  dihedralRadians: (-3 * Math.PI) / 180,
   thickness: 0.06,
-  rootSpanM: 1.6,
+  rootSpanMeters: 1.6,
 
-  noseM: 9.9,
-  fuselageLengthM: 18.5,
-  fuselageRadiusM: 1.4,
-  fuselageHeightM: 0,
+  noseMeters: 9.9,
+  fuselageLengthMeters: 18.5,
+  fuselageRadiusMeters: 1.4,
+  fuselageHeightMeters: 0,
 
   // A heavy fighter with a combat load
-  massKg: 20_000,
+  massKilograms: 20_000,
 
   // A chined, sharp edge
   leadingEdgeSharpness: 1,
@@ -282,45 +274,69 @@ export const default_vapor_airframe = (): VaporAirframe => ({
 /**
  * Fast and loaded: a 5 g pull just under the speed of sound.
  * @returns A fresh flight state
+ * @example
+ * ```tsx
+ * import { WingVapor, defaultVaporFlight } from "@aeronautic/wing-vapor";
+ *
+ * new WingVapor({ flight: { ...defaultVaporFlight(), angleOfAttackRadians: 0.4 } });
+ * ```
  */
-export const default_vapor_flight = (): VaporFlight => ({
-  airspeedMPerS: 300,
-  angleOfAttackRad: (8 * Math.PI) / 180,
+export const defaultVaporFlight = (): VaporFlight => ({
+  airspeedMetersPerSecond: 300,
+  angleOfAttackRadians: (8 * Math.PI) / 180,
 });
 
 /**
  * A humid summer day, low over the sea.
  * @returns A fresh air state
+ * @example
+ * ```tsx
+ * import { WingVapor, defaultVaporAir } from "@aeronautic/wing-vapor";
+ *
+ * new WingVapor({ air: { ...defaultVaporAir(), relativeHumidity: 0.9 } });
+ * ```
  */
-export const default_vapor_air = (): VaporAir => ({
-  altitudeM: 300,
-  temperatureOffsetK: 5,
+export const defaultVaporAir = (): VaporAir => ({
+  altitudeMeters: 300,
+  temperatureOffsetKelvin: 5,
   relativeHumidity: 0.85,
 });
 
 /**
  * A bright day, filmed at thirty frames.
  * @returns A fresh look
+ * @example
+ * ```tsx
+ * import { WingVapor, defaultVaporLook } from "@aeronautic/wing-vapor";
+ *
+ * new WingVapor({ look: { ...defaultVaporLook(), exposure: 0.5 } });
+ * ```
  */
-export const default_vapor_look = (): VaporLook => ({
+export const defaultVaporLook = (): VaporLook => ({
   sunDirection: [0.4, 0.8, 0.3],
   sunColor: [1, 0.96, 0.9],
   sunIntensity: 3,
   skyColor: [0.55, 0.68, 0.9],
   skyIntensity: 1,
   exposure: 1,
-  dropletRadiusM: 1e-6,
+  dropletRadiusMeters: 1e-6,
   humiditySpread: 0.06,
-  eddyM: 0.6,
-  shutterS: 1 / 60,
+  eddyMeters: 0.6,
+  shutterSeconds: 1 / 60,
   anisotropy: 0.75,
 });
 
 /**
  * Every phenomenon on.
  * @returns Fresh flags
+ * @example
+ * ```tsx
+ * import { WingVapor, defaultVaporEffects } from "@aeronautic/wing-vapor";
+ *
+ * new WingVapor({ effects: { ...defaultVaporEffects(), cone: false } });
+ * ```
  */
-export const default_vapor_effects = (): VaporEffects => ({
+export const defaultVaporEffects = (): VaporEffects => ({
   tipVortices: true,
   leadingEdgeVortices: true,
   wing: true,
@@ -353,8 +369,14 @@ export type VaporQualityName = keyof typeof VAPOR_QUALITY;
  * A quality by name, or over the default.
  * @param quality A preset's name, or the fields to change
  * @returns The quality
+ * @example
+ * ```tsx
+ * import { resolveVaporQuality } from "@aeronautic/wing-vapor";
+ *
+ * resolveVaporQuality("low");
+ * ```
  */
-export const resolve_vapor_quality = (
+export const resolveVaporQuality = (
   quality?: VaporQualityName | Partial<VaporQuality>,
 ): VaporQuality =>
   typeof quality === "string"

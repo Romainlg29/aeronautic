@@ -1,25 +1,25 @@
-import {
-  type AfterburnerHooks,
-  type AfterburnerParamsInput,
+import type {
+  AfterburnerHooks,
+  AfterburnerParamsInput,
 } from "@aeronautic/afterburner";
 import { Afterburner, AfterburnerBatch } from "@aeronautic/afterburner/react";
-import { nozzle_outline_fit } from "@aeronautic/afterburner/physics";
-import { type FC, useMemo, useState } from "react";
-import { DoubleSide, Path, Shape } from "three";
+import { type FC, useState } from "react";
 import { atan, cos, float } from "three/tsl";
-import { Stage } from "./stage";
+import { NozzleCan, type Outline, superellipse } from "./parts/nozzle-can";
+import { Controls, Range } from "./shared/controls";
+import { Stage } from "./shared/stage";
 
-// The same engine four times over, each through a different exit: round, an
-// oval, a flat rectangle, and a lobed outline of its own, drawn by a hook
-
-const RADIUS_M = 0.4;
+const RADIUS_METERS = 0.4;
+const SPACING_METERS = 2.4;
 
 // Eight lobes, 15% deep: r(θ) = 1 + 0.15 cos 8θ, in nozzle radii
 const LOBES = 8;
 const LOBE_DEPTH = 0.15;
 
-// Any outline, as its radius in every direction. A hook is TSL, so this is
-// the same formula as `lobed` below, in nodes
+/** The lobed outline on the CPU, for its can. */
+const lobed: Outline = (angle) => 1 + LOBE_DEPTH * Math.cos(LOBES * angle);
+
+/** The same formula in nodes, for its plume. */
 const LOBED: AfterburnerHooks = {
   outline: {
     radius: (direction) =>
@@ -31,124 +31,40 @@ const LOBED: AfterburnerHooks = {
   },
 };
 
-/**
- * The lobed outline's radius, on the CPU, for its can.
- * @param angle Round the axis, from the width
- * @returns The radius, in nozzle radii
- */
-const lobed = (angle: number) => 1 + LOBE_DEPTH * Math.cos(LOBES * angle);
-
-/**
- * A superellipse's radius, for a can that fits its plume.
- * @param aspect Width over height
- * @param squareness The exponent
- * @returns The radius in every direction, in nozzle radii
- */
-const superellipse = (aspect: number, squareness: number) => {
-  const { areaScale: area_scale } = nozzle_outline_fit(aspect, squareness);
-  const width = area_scale * Math.sqrt(aspect);
-  const height = area_scale / Math.sqrt(aspect);
-
-  return (angle: number) =>
-    1 /
-    ((Math.abs(Math.cos(angle)) / width) ** squareness +
-      (Math.abs(Math.sin(angle)) / height) ** squareness) **
-      (1 / squareness);
-};
-
-/**
- * Trace an outline as a closed path.
- * @param path What to draw into
- * @param radius The outline, in metres, round the axis
- * @returns The path
- */
-const trace = <T extends Path>(path: T, radius: (angle: number) => number) => {
-  for (let step = 0; step <= 128; step += 1) {
-    const angle = (step / 128) * Math.PI * 2;
-    const r = radius(angle);
-    const [x, y] = [r * Math.cos(angle), r * Math.sin(angle)];
-
-    if (step === 0) path.moveTo(x, y);
-    else path.lineTo(x, y);
-  }
-
-  return path;
-};
-
-/**
- * An engine can with any exit, its exit at the origin, facing +Z.
- * @param props Its outline in nozzle radii, and how far it is rolled
- * @returns The mesh
- */
-const Can: FC<{ outline: (angle: number) => number; roll: number }> = ({
-  outline,
-  roll,
-}) => {
-  const shape = useMemo(() => {
-    const wall = trace(new Shape(), (angle) => outline(angle) * RADIUS_M * 1.1);
-
-    wall.holes.push(trace(new Path(), (angle) => outline(angle) * RADIUS_M));
-
-    return wall;
-  }, [outline]);
-
-  // The shape's x is the width and it extrudes along its own z: a half turn
-  // about Y sends that up the plume, upstream, and the width along -X
-  return (
-    <group rotation={[0, 0, roll]}>
-      <mesh rotation={[0, Math.PI, 0]}>
-        <extrudeGeometry
-          args={[shape, { depth: RADIUS_M * 4, bevelEnabled: false }]}
-        />
-        <meshStandardMaterial
-          color="#3d424c"
-          metalness={0.6}
-          roughness={0.45}
-          side={DoubleSide}
-        />
-      </mesh>
-    </group>
-  );
-};
-
-type Exit = {
-  name: string;
+type ExitProps = {
+  /** Its place in the row, from the left */
+  lane: number;
+  outline: Outline;
   params: AfterburnerParamsInput;
-  outline: (angle: number) => number;
 };
 
-const EXITS: Exit[] = [
-  { name: "round", params: {}, outline: () => 1 },
-  {
-    name: "oval",
-    params: { nozzleAspect: 1.6 },
-    outline: superellipse(1.6, 2),
-  },
-  {
-    name: "flat",
-    params: { nozzleAspect: 3, nozzleSquareness: 6 },
-    outline: superellipse(3, 6),
-  },
-];
+/** One engine: its can, and its plume through the same outline. */
+const Exit: FC<ExitProps> = ({ lane, outline, params }) => (
+  <group position={[(1.5 - lane) * SPACING_METERS, 0, 0]}>
+    <NozzleCan
+      outline={outline}
+      radiusMeters={RADIUS_METERS}
+      rollRadians={params.nozzleRoll ?? 0}
+    />
+    <Afterburner preset="afterburner" params={params} />
+  </group>
+);
 
-const SPACING_M = 2.4;
+const round: Outline = () => 1;
+const oval = superellipse(1.6, 2);
+const flat = superellipse(3, 6);
 
-/**
- * Four exits on one engine, with the outline's roll and how long it lasts.
- * @returns The example
- */
-export const NozzleShapes: FC = () => {
-  const [roll, set_roll] = useState(0);
-  const [length, set_length] = useState(1);
-
-  const shared: AfterburnerParamsInput = {
-    nozzleRadiusM: RADIUS_M,
-    nozzleRoll: roll,
-    nozzleOutlineLength: length,
+/** Four exits on one engine, with the outline's roll and how long it lasts. */
+const NozzleShapes: FC = () => {
+  const [nozzleRoll, setRoll] = useState(0);
+  const [nozzleOutlineLength, setLength] = useState(1);
+  const shared = {
+    nozzleRadiusMeters: RADIUS_METERS,
+    nozzleRoll,
+    nozzleOutlineLength,
   };
-
-  // Their lane across the stage, the lobed one last
-  const lane = (index: number) => (index - 1.5) * SPACING_M;
+  const ovalParams = { ...shared, nozzleAspect: 1.6 };
+  const flatParams = { ...shared, nozzleAspect: 3, nozzleSquareness: 6 };
 
   return (
     <Stage
@@ -156,45 +72,32 @@ export const NozzleShapes: FC = () => {
       target={[0, 0, 4]}
       floor={-2}
       overlay={
-        <div className="example-controls">
-          <label>
-            roll {roll.toFixed(2)} rad
-            <input
-              type="range"
-              min={-Math.PI / 2}
-              max={Math.PI / 2}
-              step={0.01}
-              value={roll}
-              onChange={(event) => set_roll(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            shape lasts {length.toFixed(2)} cores
-            <input
-              type="range"
-              min={0}
-              max={3}
-              step={0.05}
-              value={length}
-              onChange={(event) => set_length(Number(event.target.value))}
-            />
-          </label>
-        </div>
+        <Controls>
+          <Range
+            label={`roll ${nozzleRoll.toFixed(2)} rad`}
+            min={-Math.PI / 2}
+            max={Math.PI / 2}
+            value={nozzleRoll}
+            onChange={setRoll}
+          />
+          <Range
+            label={`shape lasts ${nozzleOutlineLength.toFixed(2)} cores`}
+            min={0}
+            max={3}
+            step={0.05}
+            value={nozzleOutlineLength}
+            onChange={setLength}
+          />
+        </Controls>
       }
     >
-      {EXITS.map(({ name, params, outline }, index) => (
-        <group key={name} position={[-lane(index), 0, 0]}>
-          <Can outline={outline} roll={roll} />
-          <Afterburner preset="afterburner" params={{ ...shared, ...params }} />
-        </group>
-      ))}
+      <Exit lane={0} outline={round} params={shared} />
+      <Exit lane={1} outline={oval} params={ovalParams} />
+      <Exit lane={2} outline={flat} params={flatParams} />
 
       {/* A hook is the batch's, so the lobed exit gets a batch of its own */}
       <AfterburnerBatch hooks={LOBED}>
-        <group position={[-lane(3), 0, 0]}>
-          <Can outline={lobed} roll={roll} />
-          <Afterburner preset="afterburner" params={shared} />
-        </group>
+        <Exit lane={3} outline={lobed} params={shared} />
       </AfterburnerBatch>
     </Stage>
   );

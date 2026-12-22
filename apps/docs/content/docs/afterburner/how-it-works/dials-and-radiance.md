@@ -20,7 +20,7 @@ burning in the gas, which is a line spectrum and not a temperature.
 The split is not tidiness. Params ride on the instance because two engines on
 one airframe may burn differently and a formation may not. The attribute budget
 is real: against a WebGPU floor of sixteen attributes and eight buffers, the
-tier index rides in `v_origin.w` rather than taking a varying slot of its own.
+tier index rides in `vOrigin.w` rather than taking a varying slot of its own.
 The profile is uniforms because every plume shares it, and a slider on it must
 not recompile a shader mid-drag. That includes the air: `atmosphere(profile)`
 walks the standard atmosphere once on the main thread, and the shader is handed
@@ -42,8 +42,8 @@ that would be most rays.
 
 The emission is physical. The gas glows as a blackbody at the local
 temperature, normalised so that one at 2000 K has a luminance of one
-(`REFERENCE_TEMPERATURE_K`). Soot emits and absorbs as one over the wavelength,
-which reddens it, and the band emission climbs as `exp(-activationK / T)`. A
+(`REFERENCE_TEMPERATURE_KELVIN`). Soot emits and absorbs as one over the wavelength,
+which reddens it, and the band emission climbs as `exp(-activationKelvin / T)`. A
 real plume therefore runs from a thousandth of the reference to a thousand
 times it, and **`exposure` is the single number that decides which part of
 that the tone curve sees.** It is a camera's exposure, not a brightness dial.

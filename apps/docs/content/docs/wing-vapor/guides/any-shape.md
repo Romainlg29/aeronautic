@@ -74,21 +74,21 @@ Without React:
 ```ts
 const measured = await vapor.captureAsync(model, {
   filter,
-  budgetMs: 4, // per slice
+  budgetMilliseconds: 4, // per slice
   signal: abort.signal,
 });
 ```
 
-`capture_airframe_async` does the measuring alone. `vapor.capture` and
-`capture_airframe` do it all at once.
+`captureAirframeAsync` does the measuring alone. `vapor.capture` and
+`captureAirframe` do it all at once.
 
 ## Ahead of time
 
 Or measure at build time, and ship the numbers in place of the capture:
 
 ```ts
-// A build script, in Node: capture_airframe needs no renderer
-const baked = serialize_capture(capture_airframe(model, { filter }));
+// A build script, in Node: captureAirframe needs no renderer
+const baked = serializeCapture(captureAirframe(model, { filter }));
 writeFileSync("jet.vapor.json", JSON.stringify(baked));
 ```
 
@@ -96,7 +96,7 @@ writeFileSync("jet.vapor.json", JSON.stringify(baked));
 // At run time
 import baked from "./jet.vapor.json";
 
-<WingVapor measured={deserialize_capture(baked)} />;
+<WingVapor measured={deserializeCapture(baked)} />;
 ```
 
 A bake is versioned: one from a package whose table has changed is refused,

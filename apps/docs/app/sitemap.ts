@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { site_url } from "@/lib/shared";
+import { siteUrl } from "@/lib/shared";
 import { source } from "@/lib/source";
 
 export const dynamic = "force-static";
@@ -9,8 +9,8 @@ export const dynamic = "force-static";
  * @returns The sitemap
  */
 const sitemap = (): MetadataRoute.Sitemap => [
-  { url: `${site_url}/` },
-  ...source.getPages().map((page) => ({ url: `${site_url}${page.url}/` })),
+  { url: `${siteUrl}/` },
+  ...source.getPages().map((page) => ({ url: `${siteUrl}${page.url}/` })),
 ];
 
 export default sitemap;

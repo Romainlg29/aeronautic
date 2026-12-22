@@ -31,7 +31,7 @@ Wherever the pressure is low enough:
 The blend is premultiplied, as a cloud's is, and the scene's depth stops the
 vapor at the wing it sits on.
 
-The physics is all on the CPU too, in `vapor-field.ts`, where it is tested.
+The physics is all on the CPU too, in `vaporField.ts`, where it is tested.
 The shader mirrors it node for node.
 
 ## Self-shadowing

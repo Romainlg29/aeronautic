@@ -1,33 +1,36 @@
 // The air everything flies through, and the water it carries
-//
-// The International Standard Atmosphere for the pressure and the temperature,
-// to 86 km and isothermal above, and the moist air on top of it: how much
-// vapour the air holds, and how much it could. Every package reads its air
-// from here, so an aircraft's afterburner and its wing vapour fly through the
-// same day
+// See docs/design/core.md
 
 // g₀M/R*, in kelvin per metre: what the hydrostatic equation integrates over
 const HYDROSTATIC = 0.0341632;
 
-export const SEA_LEVEL_K = 288.15;
-export const SEA_LEVEL_PA = 101_325;
+/** The standard day's temperature at sea level, kelvin. */
+export const SEA_LEVEL_KELVIN = 288.15;
 
+/** The standard day's pressure at sea level, pascals. */
+export const SEA_LEVEL_PASCALS = 101_325;
+
+/** Air's ratio of specific heats. */
 export const AIR_GAMMA = 1.4;
 
-// Dry air's gas constant and heat capacity at constant pressure, J/(kg K)
+/** Dry air's gas constant, J/(kg K). */
 export const AIR_GAS_CONSTANT = 287.05;
+
+/** Dry air's heat capacity at constant pressure, J/(kg K). */
 export const AIR_CP = 1004.6;
 
-// Water vapour's molar mass over dry air's
+/** Water vapour's molar mass over dry air's. */
 export const VAPOUR_RATIO = 0.622;
 
-// The latent heat of condensation near freezing, J/kg
-// It falls by a few per cent from 0 to 40 °C, less than the rest is known to
+/**
+ * The latent heat of condensation near freezing, J/kg. It falls by a few per
+ * cent from 0 to 40 °C, less than the rest is known to.
+ */
 export const LATENT_HEAT = 2.501e6;
 
 // Where each layer starts, in metres, and its lapse rate in kelvin per metre
 // Above the last the air is taken as isothermal, which it nearly is to 100 km
-const LAYERS: [base_m: number, lapse_k_m: number][] = [
+const LAYERS: [baseMeters: number, lapseKelvinPerMeter: number][] = [
   [0, -0.0065],
   [11_000, 0],
   [20_000, 0.001],
@@ -38,26 +41,26 @@ const LAYERS: [base_m: number, lapse_k_m: number][] = [
   [86_000, 0],
 ];
 
-const CEILING_M = 120_000;
+const CEILING_METERS = 120_000;
 
 /**
  * The air at one altitude, with the water in it.
  */
 export type MoistAir = {
   /** In kelvin, the day's offset included */
-  temperatureK: number;
+  temperatureKelvin: number;
 
   /** In pascals */
-  pressurePa: number;
+  pressurePascals: number;
 
   /** In kilograms per cubic metre */
-  densityKgPerM3: number;
+  densityKilogramsPerCubicMeter: number;
 
   /** How fast sound runs in it, metres per second */
-  soundMPerS: number;
+  soundMetersPerSecond: number;
 
   /** The vapour's partial pressure, in pascals */
-  vapourPa: number;
+  vapourPascals: number;
 
   /** Kilograms of vapour per kilogram of dry air */
   mixingRatio: number;
@@ -66,7 +69,7 @@ export type MoistAir = {
    * Where the vapour would start to condense if the air were cooled at this
    * pressure, in kelvin
    */
-  dewPointK: number;
+  dewPointKelvin: number;
 
   /** The relative humidity it was made with, 0 to 1 */
   relativeHumidity: number;
@@ -77,23 +80,31 @@ export type MoistAir = {
  */
 export type StandardAir = {
   /** In kelvin */
-  temperatureK: number;
+  temperatureKelvin: number;
 
   /** In pascals, and as a share of sea level's */
-  pressurePa: number;
+  pressurePascals: number;
   pressure: number;
 };
 
 /**
  * The standard atmosphere's temperature and pressure at one altitude.
- * @param altitude_m Metres above sea level
+ * @param altitudeMeters Metres above sea level
  * @returns The standard temperature in kelvin, and the pressure in pascals and
  *   as a share of sea level's
+ * @example
+ * ```tsx
+ * import { standardAtmosphere } from "@aeronautic/core";
+ *
+ * const { temperatureKelvin, pressurePascals } = standardAtmosphere(11_000);
+ *
+ * console.log(temperatureKelvin, pressurePascals);
+ * ```
  */
-export const standard_atmosphere = (altitude_m: number): StandardAir => {
-  const height = Math.max(0, Math.min(altitude_m, CEILING_M));
+export const standardAtmosphere = (altitudeMeters: number): StandardAir => {
+  const height = Math.max(0, Math.min(altitudeMeters, CEILING_METERS));
 
-  let temperature_k = SEA_LEVEL_K;
+  let temperatureKelvin = SEA_LEVEL_KELVIN;
   let pressure = 1;
 
   for (let index = 0; index < LAYERS.length; index++) {
@@ -106,30 +117,38 @@ export const standard_atmosphere = (altitude_m: number): StandardAir => {
       break;
     }
 
-    const next_k = temperature_k + lapse * rise;
+    const nextKelvin = temperatureKelvin + lapse * rise;
 
     pressure *=
       lapse === 0
-        ? Math.exp((-HYDROSTATIC * rise) / temperature_k)
-        : Math.pow(next_k / temperature_k, -HYDROSTATIC / lapse);
+        ? Math.exp((-HYDROSTATIC * rise) / temperatureKelvin)
+        : (nextKelvin / temperatureKelvin) ** (-HYDROSTATIC / lapse);
 
-    temperature_k = next_k;
+    temperatureKelvin = nextKelvin;
   }
 
   return {
-    temperatureK: temperature_k,
-    pressurePa: pressure * SEA_LEVEL_PA,
+    temperatureKelvin,
+    pressurePascals: pressure * SEA_LEVEL_PASCALS,
     pressure,
   };
 };
 
 /**
  * How fast sound runs in dry air.
- * @param temperature_k The temperature, in kelvin
+ * @param temperatureKelvin The temperature, in kelvin
  * @returns The speed of sound, in metres per second
+ * @example
+ * ```tsx
+ * import { speedOfSound, standardAtmosphere } from "@aeronautic/core";
+ *
+ * const mach = 250 / speedOfSound(standardAtmosphere(11_000).temperatureKelvin);
+ *
+ * console.log(mach);
+ * ```
  */
-export const speed_of_sound = (temperature_k: number): number =>
-  Math.sqrt(AIR_GAMMA * AIR_GAS_CONSTANT * Math.max(temperature_k, 1));
+export const speedOfSound = (temperatureKelvin: number): number =>
+  Math.sqrt(AIR_GAMMA * AIR_GAS_CONSTANT * Math.max(temperatureKelvin, 1));
 
 /**
  * The stagnation over static pressure an inlet moving through the air
@@ -137,13 +156,22 @@ export const speed_of_sound = (temperature_k: number): number =>
  * (MIL-E-5007).
  * @param mach The flight Mach number
  * @returns The pressure ratio
+ * @example
+ * ```tsx
+ * import { standardAtmosphere, ramPressure } from "@aeronautic/core";
+ *
+ * const inletPascals = standardAtmosphere(11_000).pressurePascals * ramPressure(0.85);
+ *
+ * console.log(inletPascals);
+ * ```
  */
-export const ram_pressure = (mach: number): number => {
-  const m = Math.max(mach, 0);
-  const recovery = m > 1 ? 1 - 0.075 * Math.pow(m - 1, 1.35) : 1;
+export const ramPressure = (mach: number): number => {
+  const machNumber = Math.max(mach, 0);
+  const recovery = machNumber > 1 ? 1 - 0.075 * (machNumber - 1) ** 1.35 : 1;
 
   return (
-    Math.pow(1 + ((AIR_GAMMA - 1) / 2) * m * m, AIR_GAMMA / (AIR_GAMMA - 1)) *
+    (1 + ((AIR_GAMMA - 1) / 2) * machNumber * machNumber) **
+      (AIR_GAMMA / (AIR_GAMMA - 1)) *
     Math.max(recovery, 0.2)
   );
 };
@@ -155,11 +183,19 @@ export const ram_pressure = (mach: number): number => {
  * supercooled, and freeze far too slowly to matter in the tenth of a second
  * they live. Alduchov and Eskridge's Magnus fit, good to a few tenths of a per
  * cent from -40 to 50 °C.
- * @param temperature_k The temperature, in kelvin
+ * @param temperatureKelvin The temperature, in kelvin
  * @returns The saturation vapour pressure, in pascals
+ * @example
+ * ```tsx
+ * import { saturationPressure } from "@aeronautic/core";
+ *
+ * const vapourPascals = 0.6 * saturationPressure(288.15);
+ *
+ * console.log(vapourPascals);
+ * ```
  */
-export const saturation_pressure = (temperature_k: number): number => {
-  const celsius = temperature_k - 273.15;
+export const saturationPressure = (temperatureKelvin: number): number => {
+  const celsius = temperatureKelvin - 273.15;
 
   return 610.94 * Math.exp((17.625 * celsius) / (celsius + 243.04));
 };
@@ -167,23 +203,42 @@ export const saturation_pressure = (temperature_k: number): number => {
 /**
  * The temperature at which vapour at one partial pressure saturates.
  * The Magnus fit, inverted.
- * @param vapour_pa The vapour's partial pressure, in pascals
+ * @param vapourPascals The vapour's partial pressure, in pascals
  * @returns The dew point, in kelvin
+ * @example
+ * ```tsx
+ * import { dewPoint, saturationPressure } from "@aeronautic/core";
+ *
+ * const dewPointKelvin = dewPoint(0.6 * saturationPressure(288.15));
+ *
+ * console.log(dewPointKelvin);
+ * ```
  */
-export const dew_point = (vapour_pa: number): number => {
-  const ln = Math.log(Math.max(vapour_pa, 1e-6) / 610.94);
+export const dewPoint = (vapourPascals: number): number => {
+  const ln = Math.log(Math.max(vapourPascals, 1e-6) / 610.94);
 
   return 273.15 + (243.04 * ln) / (17.625 - ln);
 };
 
 /**
  * How much vapour a kilogram of dry air carries, at one vapour pressure.
- * @param vapour_pa The vapour's partial pressure, in pascals
- * @param pressure_pa The total pressure, in pascals
+ * @param vapourPascals The vapour's partial pressure, in pascals
+ * @param pressurePascals The total pressure, in pascals
  * @returns Kilograms of vapour per kilogram of dry air
+ * @example
+ * ```tsx
+ * import { mixingRatio } from "@aeronautic/core";
+ *
+ * const kilogramsPerKilogram = mixingRatio(1000, 101_325);
+ *
+ * console.log(kilogramsPerKilogram);
+ * ```
  */
-export const mixing_ratio = (vapour_pa: number, pressure_pa: number): number =>
-  (VAPOUR_RATIO * vapour_pa) / Math.max(pressure_pa - vapour_pa, 1);
+export const mixingRatio = (
+  vapourPascals: number,
+  pressurePascals: number,
+): number =>
+  (VAPOUR_RATIO * vapourPascals) / Math.max(pressurePascals - vapourPascals, 1);
 
 /**
  * The air at one altitude on one day.
@@ -192,43 +247,51 @@ export const mixing_ratio = (vapour_pa: number, pressure_pa: number): number =>
  * the air at that pressure, so a hot day is a thinner one. The humidity is
  * relative, as a weather report gives it, so the same 90 % holds far more
  * water on a hot day than on a cold one.
- * @param altitude_m Metres above sea level
- * @param relative_humidity 0 to 1
- * @param temperature_offset_k How much warmer the day is than the standard one
+ * @param altitudeMeters Metres above sea level
+ * @param relativeHumidity 0 to 1
+ * @param temperatureOffsetKelvin How much warmer the day is than the standard one
  * @returns The air
+ * @example
+ * ```tsx
+ * import { moistAir } from "@aeronautic/core";
+ *
+ * const humidDay = moistAir(500, 0.9, 10);
+ *
+ * console.log(humidDay);
+ * ```
  */
-export const moist_air = (
-  altitude_m: number,
-  relative_humidity: number,
-  temperature_offset_k = 0,
+export const moistAir = (
+  altitudeMeters: number,
+  relativeHumidity: number,
+  temperatureOffsetKelvin = 0,
 ): MoistAir => {
-  const standard = standard_atmosphere(altitude_m);
+  const standard = standardAtmosphere(altitudeMeters);
 
-  const temperature_k = Math.max(
-    standard.temperatureK + temperature_offset_k,
+  const temperatureKelvin = Math.max(
+    standard.temperatureKelvin + temperatureOffsetKelvin,
     150,
   );
 
-  const humidity = Math.min(Math.max(relative_humidity, 0), 1);
+  const humidity = Math.min(Math.max(relativeHumidity, 0), 1);
 
   // Never more than the air's own pressure, however hot the day
-  const vapour_pa = Math.min(
-    humidity * saturation_pressure(temperature_k),
-    standard.pressurePa * 0.5,
+  const vapourPascals = Math.min(
+    humidity * saturationPressure(temperatureKelvin),
+    standard.pressurePascals * 0.5,
   );
 
-  const density_kg_m3 =
-    (standard.pressurePa - 0.378 * vapour_pa) /
-    (AIR_GAS_CONSTANT * temperature_k);
+  const densityKilogramsPerCubicMeter =
+    (standard.pressurePascals - 0.378 * vapourPascals) /
+    (AIR_GAS_CONSTANT * temperatureKelvin);
 
   return {
-    temperatureK: temperature_k,
-    pressurePa: standard.pressurePa,
-    densityKgPerM3: density_kg_m3,
-    soundMPerS: speed_of_sound(temperature_k),
-    vapourPa: vapour_pa,
-    mixingRatio: mixing_ratio(vapour_pa, standard.pressurePa),
-    dewPointK: dew_point(vapour_pa),
+    temperatureKelvin,
+    pressurePascals: standard.pressurePascals,
+    densityKilogramsPerCubicMeter,
+    soundMetersPerSecond: speedOfSound(temperatureKelvin),
+    vapourPascals,
+    mixingRatio: mixingRatio(vapourPascals, standard.pressurePascals),
+    dewPointKelvin: dewPoint(vapourPascals),
     relativeHumidity: humidity,
   };
 };

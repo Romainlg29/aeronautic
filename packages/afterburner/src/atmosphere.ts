@@ -1,31 +1,27 @@
 import {
-  ram_pressure,
-  SEA_LEVEL_K,
-  speed_of_sound,
-  standard_atmosphere,
+  ramPressure,
+  SEA_LEVEL_KELVIN,
+  speedOfSound,
+  standardAtmosphere,
 } from "@aeronautic/core";
 import type { AfterburnerProfile } from "./types";
 
 // The air the engines run in, from the International Standard Atmosphere
-//
-// Worked out once per profile on the main thread and handed to the shader as
-// uniforms, so there is one copy of it and the GPU never walks the layers. The
-// atmosphere itself is the core's, so the engines and the wing vapour fly
-// through the same day
+// See docs/design/afterburner.md
 
 /**
  * The air at one profile's altitude.
  */
 export type AirState = {
   /** In kelvin, the day's offset included */
-  temperatureK: number;
+  temperatureKelvin: number;
 
   /** Pressure and density as shares of sea level's on a standard day */
   pressure: number;
   density: number;
 
   /** How fast sound runs in it */
-  soundMPerS: number;
+  soundMetersPerSecond: number;
 
   /** The stagnation over static pressure an inlet moving through it recovers */
   ram: number;
@@ -38,22 +34,35 @@ export type AirState = {
  * the air at that pressure, so a hot day is a thinner one.
  * @param profile The altitude, the day and the airspeed
  * @returns The air
+ * @example
+ * ```tsx
+ * import { atmosphere } from "@aeronautic/afterburner/physics";
+ * import type { AfterburnerProfile } from "@aeronautic/afterburner";
+ *
+ * declare const profile: AfterburnerProfile;
+ *
+ * const { temperatureKelvin, soundMetersPerSecond } = atmosphere(profile);
+ *
+ * console.log(temperatureKelvin, soundMetersPerSecond);
+ * ```
  */
 export const atmosphere = (profile: AfterburnerProfile): AirState => {
-  const standard = standard_atmosphere(profile.altitudeM);
+  const standard = standardAtmosphere(profile.altitudeMeters);
 
-  const temperature_k = Math.max(
-    standard.temperatureK + profile.temperatureOffsetK,
+  const temperatureKelvin = Math.max(
+    standard.temperatureKelvin + profile.temperatureOffsetKelvin,
     1,
   );
 
-  const sound_m_s = speed_of_sound(temperature_k);
+  const soundMetersPerSecond = speedOfSound(temperatureKelvin);
 
   return {
-    temperatureK: temperature_k,
+    temperatureKelvin,
     pressure: standard.pressure,
-    density: (standard.pressure * SEA_LEVEL_K) / temperature_k,
-    soundMPerS: sound_m_s,
-    ram: ram_pressure(Math.max(profile.airspeedMPerS, 0) / sound_m_s),
+    density: (standard.pressure * SEA_LEVEL_KELVIN) / temperatureKelvin,
+    soundMetersPerSecond,
+    ram: ramPressure(
+      Math.max(profile.airspeedMetersPerSecond, 0) / soundMetersPerSecond,
+    ),
   };
 };

@@ -11,7 +11,7 @@ are, and fire it:
 import { Canvas } from "@react-three/fiber";
 import { useState } from "react";
 import { Countermeasures } from "@aeronautic/countermeasures/react";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
 // The model flies along its local -Z, with +Y up (the defaults). Positions
 // are in the model's frame, in metres; each throws down unless told
@@ -24,19 +24,19 @@ const Jet = ({ fired }: { fired: number }) => (
     <JetModel />
     <Countermeasures
       airframe={AIRFRAME}
-      flight={{ airspeedMPerS: 250 }}
+      flight={{ airspeedMetersPerSecond: 250 }}
       fire={fired}
     />
   </group>
 );
 
 export const App = () => {
-  const [fired, set_fired] = useState(0);
+  const [fired, setFired] = useState(0);
 
   return (
     <>
-      <button onClick={() => set_fired(fired + 1)}>Flares</button>
-      <Canvas gl={webgpu_gl()}>
+      <button onClick={() => setFired(fired + 1)}>Flares</button>
+      <Canvas gl={webgpuGl()}>
         <Jet fired={fired} />
       </Canvas>
     </>
@@ -66,7 +66,7 @@ flares.current?.stop(); // what is still to come of the program
 ## In flight
 
 The flares are thrown into the air the aircraft flies through, at its
-airspeed: give `flight.airspeedMPerS`, or let a
+airspeed: give `flight.airspeedMetersPerSecond`, or let a
 [`<FlightProvider>`](../../../core/guides/one-flight/) give it, with the
 angle of attack and the air's density. At rest they only fall.
 

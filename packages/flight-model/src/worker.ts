@@ -1,10 +1,8 @@
-import { Fleet } from "./fleet";
+import { Fleet } from "./Fleet";
 import type { FromWorker, ToWorker } from "./protocol";
 
 // The worker's end: import this in a worker's file, and nothing else
-//
-// It steps the aircraft it is started with when asked, and hands back where
-// they are
+// See docs/design/flight-model.md
 
 type Scope = {
   onmessage: ((event: MessageEvent<ToWorker>) => void) | null;
@@ -17,7 +15,7 @@ let fleet: Fleet | null = null;
 
 scope.onmessage = ({ data }) => {
   if (data.type === "start") {
-    fleet = new Fleet(data.aircraft, data.air, data.stepHz);
+    fleet = new Fleet(data.aircraft, data.air, data.stepHertz);
 
     return;
   }
@@ -31,7 +29,7 @@ scope.onmessage = ({ data }) => {
 
   for (const placement of data.placements) fleet.place(placement);
 
-  fleet.advance(data.deltaS, controls, output);
+  fleet.advance(data.deltaSeconds, controls, output);
 
   // A shared buffer is not handed over: it is already on both sides
   const transfer = [controls.buffer, output.buffer].filter(
@@ -43,7 +41,7 @@ scope.onmessage = ({ data }) => {
       type: "advanced",
       controls,
       output,
-      tookMs: performance.now() - began,
+      tookMilliseconds: performance.now() - began,
     },
     transfer,
   );

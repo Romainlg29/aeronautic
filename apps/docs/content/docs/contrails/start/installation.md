@@ -30,7 +30,7 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/contrails`         | The plain three.js class, the fuels, the quality presets, defaults and types. |
 | `@aeronautic/contrails/physics` | The criterion, the plume, the ice and the wake, for a flight model or a HUD.  |
 
-The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
+The renderer must be three's `WebGPURenderer`. `webgpuGl()` from
 `@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
 on React Three Fiber 10.
 

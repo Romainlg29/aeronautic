@@ -58,7 +58,7 @@ it flies the same flight as the plumes and the
 | [Start here](../installation/)              | You are setting it up.                              |
 | [Guides](../../guides/flying-it/)           | You know what you want to do and need to know how.  |
 | [Examples](../../examples/on-the-fighter/)  | You want to see it running and copy the code.       |
-| [Reference](../../reference/component/)     | You need every prop, method and field.              |
+| [Reference](../../reference/react/)         | You need every prop, method and field.              |
 | [How it works](../../how-it-works/the-air/) | You want to know why the cloud forms where it does. |
 
 Every distance in the API is in **metres**, every angle in **radians**.

@@ -4,7 +4,7 @@ description: "Draw the plumes in their own pass at a share of the frame, depth-a
 ---
 
 A raymarch costs per pixel, and a plume is soft enough to lose little at half
-the resolution. `@aeronautic/core`'s `volume_pass` draws the plumes, and any
+the resolution. `@aeronautic/core`'s `createVolumePass` draws the plumes, and any
 wing's vapor with them, in a pass of their own at a share of the frame, then
 lays them back over the full-resolution scene.
 
@@ -38,19 +38,13 @@ main scene at full resolution. Changing a batch's pass rebuilds it.
 The pass, its options and what it returns are on
 [Volumes at half resolution](../../../core/guides/volumes/).
 
-## `afterburner_pass`
-
-`afterburner_pass(scene, camera, options?)` from `@aeronautic/afterburner` is
-the same pass, with its volumes' target also named `plumePass`. It takes the
-same options and goes wherever a `volume_pass` does.
-
 ## Without React
 
 Give the core batch the backdrop, and add its mesh to the pass's scene rather
 than yours:
 
 ```ts
-const split = volume_pass(scene, camera);
+const split = createVolumePass(scene, camera);
 
 const batch = new AfterburnerBatch({
   preset: "afterburner",

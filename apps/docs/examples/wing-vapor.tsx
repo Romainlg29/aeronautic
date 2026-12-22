@@ -1,199 +1,126 @@
-import { useFrame } from "@react-three/fiber";
-import { moist_air } from "@aeronautic/core";
+import { degreesToRadians } from "@aeronautic/core";
 import { WingVapor, type WingVaporHandle } from "@aeronautic/wing-vapor/react";
-import { angle_of_attack_for_load } from "@aeronautic/wing-vapor/physics";
-import { type FC, type RefObject, useEffect, useRef, useState } from "react";
-import { type Group, LoopOnce, type Mesh, type Object3D } from "three";
-import { base_path } from "@/lib/shared";
-import { useClips, useModel } from "./model";
-import { Stage } from "./stage";
+import { useFrame } from "@react-three/fiber";
+import { type FC, type RefObject, useRef } from "react";
+import type { Group, Vector3Tuple } from "three";
+import { Choice, Controls, Note, Range, useSettings } from "./shared/controls";
+import { airframeOnly, useFlyingFighter } from "./shared/fighter";
+import { pull, useSummerAir } from "./shared/pull";
+import { useReadout, written } from "./shared/readout";
+import { Stage } from "./shared/stage";
 
-const MODEL = `${base_path}/fighter.glb`;
+const SUN_LOOK: { sunDirection: Vector3Tuple } = { sunDirection: [5, 10, 5] };
+const FORWARD: Vector3Tuple = [0, 0, -1];
 
-// The same sun as the stage's directional light, so the vapour is lit as the
-// skin is
-const SUN: [number, number, number] = [5, 10, 5];
-
-// Three ways to make a wing fog, each a different part of the physics
+/** Ways to make a wing fog, each a different part of the physics. */
 const SCENARIOS = {
   pull: {
     label: "Hard pull: 7 g at Mach 0.5",
     mach: 0.5,
-    g: 7,
+    loadFactor: 7,
     humidity: 0.9,
-    roll_deg_s: 0,
+    rollDegreesPerSecond: 0,
   },
   roll: {
     label: "Rolling pull: 5 g at Mach 0.5, rolling",
     mach: 0.5,
-    g: 5,
+    loadFactor: 5,
     humidity: 0.9,
-    roll_deg_s: 240,
+    rollDegreesPerSecond: 240,
   },
   alpha: {
     label: "High alpha: 4 g at Mach 0.4",
     mach: 0.4,
-    g: 4,
+    loadFactor: 4,
     humidity: 0.9,
-    roll_deg_s: 0,
+    rollDegreesPerSecond: 0,
   },
   transonic: {
     label: "Transonic pass: 2 g at Mach 0.97",
     mach: 0.97,
-    g: 2,
+    loadFactor: 2,
     humidity: 0.8,
-    roll_deg_s: 0,
+    rollDegreesPerSecond: 0,
   },
   shock: {
     label: "Shock on the wing: 5 g at Mach 0.93",
     mach: 0.93,
-    g: 5,
+    loadFactor: 5,
     humidity: 0.6,
-    roll_deg_s: 0,
+    rollDegreesPerSecond: 0,
   },
-} as const;
-
-type Scenario = keyof typeof SCENARIOS;
-
-// A humid summer day, low over the sea
-const AIR = { altitudeM: 300, temperatureOffsetK: 10 };
-
-type Flight = {
-  mach: number;
-  g: number;
-  humidity: number;
-  roll_deg_s: number;
 };
 
-// Not the shape the air flies round: the gear and its doors, hanging down in
-// the model's rest pose, and the pylons
-const NOT_AIRFRAME =
-  /^(GEAR_|DOOR_|HINGE_Gear|CTRL_Gear|HINGE_Door|CTRL_Door|PYLON_|BAY_)/;
+type Settings = { scenario: keyof typeof SCENARIOS; humidity: number };
 
-/**
- * Whether a mesh of the fighter is part of its airframe.
- * @param mesh The mesh
- * @returns Whether to measure it
- */
-const airframe_only = (mesh: Mesh): boolean => {
-  for (let node: Object3D | null = mesh; node; node = node.parent) {
-    if (!node.visible || NOT_AIRFRAME.test(node.name)) return false;
-  }
+const START: Settings = { scenario: "pull", humidity: 0.9 };
 
-  return true;
-};
-
-/**
- * The fighter, pitched up by its angle of attack so it flies level, with the
- * vapour on its origin.
- * @param props The flight, and where to say what it is doing
- * @returns The model and its vapour
- */
+/** The fighter, nose up by its angle of attack so it flies level. */
 const Fighter: FC<{
-  flight: Flight;
-  readout: RefObject<HTMLSpanElement | null>;
-}> = ({ flight, readout }) => {
-  const { scene, animations } = useModel(MODEL);
+  settings: Settings;
+  line: RefObject<HTMLSpanElement | null>;
+}> = ({ settings: { scenario, humidity }, line }) => {
+  const { scene } = useFlyingFighter();
+  const roll = useRef<Group>(null);
   const body = useRef<Group>(null);
   const vapor = useRef<WingVaporHandle>(null);
-  const roll = useRef<Group>(null);
-  const actions = useClips(animations, scene);
+  const { day, air } = useSummerAir(humidity);
 
-  useEffect(() => {
-    // The afterburner cones and the pylons are meant hidden, flagged so in
-    // their extras, which three hands over as userData
-    scene.traverse((node) => {
-      if (node.userData.visible_default === false) node.visible = false;
-    });
+  useFrame(({ elapsed }, deltaSeconds) => {
+    if (!vapor.current || !body.current || !roll.current) return;
 
-    // It's modelled on its wheels: fold them away
-    const retract = actions.ANIM_Gear_Retract;
-
-    if (!retract) return;
-
-    retract.setLoop(LoopOnce, 1);
-    retract.clampWhenFinished = true;
-    retract.play();
-  }, [scene, actions]);
-
-  useFrame(({ elapsed }, delta) => {
-    const current = vapor.current;
-
-    if (!current || !body.current) return;
-
-    // A flight model knows the g; the vapour wants the angle of attack
-    const air = moist_air(
-      AIR.altitudeM,
-      flight.humidity,
-      AIR.temperatureOffsetK,
-    );
-    const airspeed_m_s = flight.mach * air.soundMPerS;
+    const { mach, loadFactor, rollDegreesPerSecond } = SCENARIOS[scenario];
 
     // Breathing a little round the asked-for load, as a real pull does
-    const g = flight.g * (1 + 0.04 * Math.sin(elapsed * 0.9));
-    const alpha = angle_of_attack_for_load(
-      current.airframe,
-      g,
-      airspeed_m_s,
+    const breath = 1 + 0.04 * Math.sin(elapsed * 0.9);
+
+    body.current.rotation.x = pull(
+      vapor.current,
       air,
+      mach,
+      loadFactor * breath,
     );
 
-    current.updateAir({ relativeHumidity: flight.humidity });
-    current.updateFlight({
-      airspeedMPerS: airspeed_m_s,
-      angleOfAttackRad: alpha,
-    });
+    // About the flight path: the trails, laid in the air, corkscrew behind
+    roll.current.rotation.z +=
+      degreesToRadians(rollDegreesPerSecond) * deltaSeconds;
+  });
 
-    // The flight path is level: the nose is up by the angle of attack
-    body.current.rotation.x = alpha;
+  useReadout(line, () => {
+    if (!vapor.current || !body.current) return;
 
-    // Rolling about the flight path, which is -Z: the trails, laid in the air
-    // it flew through, corkscrew behind it
-    if (roll.current) {
-      roll.current.rotation.z += ((flight.roll_deg_s * Math.PI) / 180) * delta;
-    }
+    const { flight, air: around } = vapor.current.state;
+    const spread = around.temperatureKelvin - around.dewPointKelvin;
 
-    if (readout.current) {
-      const state = current.state;
-
-      readout.current.textContent =
-        `Mach ${state.flight.mach.toFixed(2)} · ${state.flight.loadFactor.toFixed(1)} g · ` +
-        `α ${((alpha * 180) / Math.PI).toFixed(1)}° · ` +
-        `dew point ${(state.air.temperatureK - state.air.dewPointK).toFixed(1)} K below the air`;
-    }
+    return (
+      `Mach ${flight.mach.toFixed(2)} · ${flight.loadFactor.toFixed(1)} g · ` +
+      `α ${written.degrees(body.current.rotation.x)} · ` +
+      `dew point ${spread.toFixed(1)} K below the air`
+    );
   });
 
   return (
     <group ref={roll}>
       <group ref={body}>
         <primitive object={scene} />
-        {/*
-        The wing and body are measured off the model itself, by six depth
-        views, in the frame of the model's origin, which flies -Z
-      */}
+        {/* The wing and body are measured off the model by six depth views */}
         <WingVapor
           ref={vapor}
           capture={scene}
-          captureFilter={airframe_only}
-          air={AIR}
-          look={{ sunDirection: SUN }}
-          forward={[0, 0, -1]}
+          captureFilter={airframeOnly}
+          air={day}
+          look={SUN_LOOK}
+          forward={FORWARD}
         />
       </group>
     </group>
   );
 };
 
-/**
- * Wing vapour on the docs' fighter, in four flight conditions.
- * @returns The example
- */
-export const WingVaporExample: FC = () => {
-  const [scenario, set_scenario] = useState<Scenario>("pull");
-  const [humidity, set_humidity] = useState<number>(SCENARIOS.pull.humidity);
-  const readout = useRef<HTMLSpanElement>(null);
-
-  const chosen = SCENARIOS[scenario];
+/** Wing vapour on the docs' fighter, in five flight conditions. */
+const WingVaporExample: FC = () => {
+  const [settings, change] = useSettings(START);
+  const line = useRef<HTMLSpanElement>(null);
 
   return (
     <Stage
@@ -204,50 +131,28 @@ export const WingVaporExample: FC = () => {
       daylight
       overlay={
         <>
-          <div className="example-controls">
-            <label>
-              flight
-              <select
-                value={scenario}
-                onChange={(event) => {
-                  const next = event.target.value as Scenario;
-
-                  set_scenario(next);
-                  set_humidity(SCENARIOS[next].humidity);
-                }}
-              >
-                {Object.entries(SCENARIOS).map(([key, value]) => (
-                  <option key={key} value={key}>
-                    {value.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              humidity {(humidity * 100).toFixed(0)} %
-              <input
-                type="range"
-                min={0.3}
-                max={1}
-                step={0.01}
-                value={humidity}
-                onChange={(event) => set_humidity(Number(event.target.value))}
-              />
-            </label>
-          </div>
-          <span ref={readout} className="example-note" />
+          <Controls>
+            <Choice
+              label="flight"
+              table={SCENARIOS}
+              value={settings.scenario}
+              onChange={(scenario) =>
+                change({ scenario, humidity: SCENARIOS[scenario].humidity })
+              }
+            />
+            <Range
+              label={`humidity ${written.percent(settings.humidity)}`}
+              min={0.3}
+              max={1}
+              value={settings.humidity}
+              onChange={(humidity) => change({ humidity })}
+            />
+          </Controls>
+          <Note line={line} />
         </>
       }
     >
-      <Fighter
-        flight={{
-          mach: chosen.mach,
-          g: chosen.g,
-          humidity,
-          roll_deg_s: chosen.roll_deg_s,
-        }}
-        readout={readout}
-      />
+      <Fighter settings={settings} line={line} />
     </Stage>
   );
 };

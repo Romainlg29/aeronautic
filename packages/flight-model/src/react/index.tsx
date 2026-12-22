@@ -1,29 +1,18 @@
 import type { Flight } from "@aeronautic/core";
-import { useFlightStore, useFrameOrder } from "@aeronautic/core/react";
+import {
+  useFlightStore,
+  useFrameOrder,
+  useInstance,
+} from "@aeronautic/core/react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
-import {
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FC,
-  type Ref,
-} from "react";
+import { useImperativeHandle, useRef, type FC, type Ref } from "react";
 import type { Group } from "three";
-import type { Air } from "../dynamics";
-import {
-  Simulation,
-  type PilotInput,
-  type Placed,
-  type SimulationOptions,
-} from "../simulation";
+import type { Air } from "../stateLayout";
+import { Simulation, type PilotInput, type Placed } from "../Simulation";
 import type { Aircraft } from "../types";
 
 // The friendly API
-//
-// `<FlightModel>` is a group that flies: put the model and its effects in it.
-// It is moved first thing in the frame and writes the nearest flight, so
-// everything that reads one follows
+// See docs/design/flight-model.md
 
 /**
  * What a `<FlightModel>`'s ref holds: the simulation, to steer and to read.
@@ -37,7 +26,7 @@ export type FlightModelProps = Omit<
   ThreeElements["group"],
   "ref" | "position" | "rotation" | "quaternion"
 > & {
-  /** What flies, from `create_aircraft`. Another one starts over */
+  /** What flies, from `createAircraft`. Another one starts over */
   aircraft: Aircraft;
 
   /** Where it starts. Read once: `ref.current.place()` moves it after */
@@ -53,7 +42,7 @@ export type FlightModelProps = Omit<
   air?: Partial<Air>;
 
   /** Steps a second. 240 by default. Read once */
-  stepHz?: number;
+  stepHertz?: number;
 
   /** Makes a worker to fly in, for a page with many. Read once */
   worker?: () => Worker;
@@ -71,19 +60,33 @@ export type FlightModelProps = Omit<
  * One aircraft, flown.
  * @param props The aircraft, where it starts and what it is told
  * @returns The group
+ * @example
+ * ```tsx
+ * import { FlightModel } from "@aeronautic/flight-model/react";
+ * import type { Aircraft } from "@aeronautic/flight-model";
+ * import type { Object3D } from "three";
+ *
+ * declare const aircraft: Aircraft;
+ *
+ * export const Jet = ({ model }: { model: Object3D }) => (
+ *   <FlightModel aircraft={aircraft} input={() => ({ throttle: 0.9 })}>
+ *     <primitive object={model} />
+ *   </FlightModel>
+ * );
+ * ```
  */
 export const FlightModel: FC<FlightModelProps> = ({
   aircraft,
   initial,
   input,
   air,
-  stepHz: step_hz,
+  stepHertz,
   worker,
   paused = false,
   flight,
   ref,
   children,
-  ...group_props
+  ...groupProps
 }) => {
   const provided = useFlightStore();
   const store = flight === undefined ? provided : flight;
@@ -91,40 +94,24 @@ export const FlightModel: FC<FlightModelProps> = ({
   // Before a tracker, and before anything that reads the flight
   const order = useFrameOrder(-2);
   const group = useRef<Group>(null);
-  const [simulation, set_simulation] = useState<Simulation | null>(null);
 
-  // Read in the frame, or at the start, so writing them inline is fine
-  const latest = useRef({ initial, input, air, step_hz, worker });
+  // Read in the frame, so writing them inline is fine
+  const latest = useRef({ input, air });
 
-  latest.current = { initial, input, air, step_hz, worker };
+  latest.current = { input, air };
 
-  useLayoutEffect(() => {
-    const now = latest.current;
-    const options: SimulationOptions = {
-      aircraft,
-      air: now.air,
-      stepHz: now.step_hz,
-      worker: now.worker,
-    };
-    const created = new Simulation(options);
+  const simulation = useInstance(() => {
+    const created = new Simulation({ aircraft, air, stepHertz, worker });
 
-    created.place(now.initial ?? {});
-    set_simulation(created);
+    created.place(initial ?? {});
 
-    return () => {
-      set_simulation(null);
-      created.dispose();
-    };
+    return created;
   }, [aircraft]);
 
-  useImperativeHandle<Simulation | null, Simulation | null>(
-    ref,
-    () => simulation,
-    [simulation],
-  );
+  useImperativeHandle(ref, () => simulation, [simulation]);
 
-  useFrame((_, delta) => {
-    if (!simulation || !group.current) return;
+  useFrame((_unused, delta) => {
+    if (!group.current) return;
 
     const { input: asked, air: day } = latest.current;
 
@@ -138,7 +125,7 @@ export const FlightModel: FC<FlightModelProps> = ({
   }, order);
 
   return (
-    <group ref={group} {...group_props}>
+    <group ref={group} {...groupProps}>
       {children}
     </group>
   );

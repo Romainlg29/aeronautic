@@ -1,22 +1,7 @@
 import type { ColorRepresentation, Object3D } from "three";
 
 // The dials split the way the physics does
-//
-// `ContrailAirframe` is what the aircraft is: how heavy, how wide, how clean,
-// how thirsty its engines are and where they are. Lift sets the wake that
-// carries the exhaust down, and drag the fuel it burns
-//
-// `ContrailFuel` is what it burns: how much water and heat a kilogram of it
-// gives, and how many crystals its soot makes
-//
-// `ContrailFlight` is what it is doing, the throttle with it: a lit
-// afterburner burns several times the fuel, and lays its trail with all of
-// that fuel's water. `ContrailAir` is the day. Whether a
-// contrail forms at all is in the air's temperature; whether it lasts is in
-// its humidity over ice
-//
-// `ContrailLook` is how it is lit. Ice is white because it scatters every
-// colour alike, so what it looks like is the sun's and the sky's light
+// See docs/design/contrails.md
 
 /**
  * An engine's exhaust: a position in the frame the component sits in, in
@@ -29,10 +14,10 @@ export type ContrailEngine = readonly [number, number, number] | Object3D;
  */
 export type ContrailAirframe = {
   /** In kilograms: with the load factor, the lift its wake carries */
-  massKg: number;
+  massKilograms: number;
 
   /** Tip to tip, metres: the vortices trail π/4 of it apart */
-  spanM: number;
+  spanMeters: number;
 
   /**
    * Lift over drag at cruise, at 1 g. Thrust is the drag, so this and the
@@ -53,14 +38,14 @@ export type ContrailAirframe = {
    * Each engine's most thrust, sea-level static, in newtons: with full reheat
    * if it has it. It lapses with the air's pressure at altitude
    */
-  maxThrustN: number;
+  maxThrustNewtons: number;
 
   /**
    * Each engine's most thrust dry, at military power, sea-level static, in
    * newtons. It caps the thrust a hard pull asks for until the burner lights.
-   * As much as `maxThrustN` for an engine with no reheat to light
+   * As much as `maxThrustNewtons` for an engine with no reheat to light
    */
-  dryThrustN: number;
+  dryThrustNewtons: number;
 
   /**
    * Where each engine's exhaust leaves, in the component's frame: forward
@@ -77,7 +62,7 @@ export type ContrailFuel = {
   waterIndex: number;
 
   /** The heat it gives, its lower heating value, J/kg */
-  heatJPerKg: number;
+  heatJoulesPerKilogram: number;
 
   /**
    * How many ice crystals its exhaust makes: one per soot particle that
@@ -95,14 +80,14 @@ export const CONTRAIL_FUEL = {
    * Jet A-1, as Schumann's CoCiP takes it: 1.23 kg of water and 43.2 MJ a
    * kilogram, and a soot-rich engine's 10¹⁵ crystals
    */
-  kerosene: { waterIndex: 1.23, heatJPerKg: 43.2e6, iceIndex: 1e15 },
+  kerosene: { waterIndex: 1.23, heatJoulesPerKilogram: 43.2e6, iceIndex: 1e15 },
 
   /**
    * Hydrogen, burnt: 8.94 kg of water for 120 MJ, so a mixing line 2.6 times
    * as steep, and no soot, so crystals only on what the air brings in: about
    * 10¹³ a kilogram, a hundredth of kerosene's per unit of energy
    */
-  hydrogen: { waterIndex: 8.94, heatJPerKg: 120e6, iceIndex: 1e13 },
+  hydrogen: { waterIndex: 8.94, heatJoulesPerKilogram: 120e6, iceIndex: 1e13 },
 } as const satisfies Record<string, ContrailFuel>;
 
 /** A fuel's name */
@@ -113,19 +98,19 @@ export type ContrailFuelName = keyof typeof CONTRAIL_FUEL;
  */
 export type ContrailFlight = {
   /** True airspeed, in metres per second */
-  airspeedMPerS: number;
+  airspeedMetersPerSecond: number;
 
   /**
    * The angle between the aircraft's forward axis and the oncoming air, in
    * radians, nose up positive: the flight path is below the nose by it
    */
-  angleOfAttackRad: number;
+  angleOfAttackRadians: number;
 
   /**
    * How far the oncoming air comes from one side, in radians, from the right
    * positive, as a `Flight` has it
    */
-  sideslipRad: number;
+  sideslipRadians: number;
 
   /** Lift over weight, in g */
   loadFactor: number;
@@ -146,16 +131,16 @@ export type ContrailFlight = {
  */
 export type ContrailAir = {
   /** Metres above sea level, through the International Standard Atmosphere */
-  altitudeM: number;
+  altitudeMeters: number;
 
   /** How much warmer the day is than the standard one, in kelvin */
-  temperatureOffsetK: number;
+  temperatureOffsetKelvin: number;
 
   /**
    * Relative humidity over water, 0 to 1, as core and a `Flight` take it
    *
    * What decides a contrail is the humidity over ice, which is far higher in
-   * the cold: `humidity_over_water` turns one into the other. At -55 °C, 59 %
+   * the cold: `humidityOverWater` turns one into the other. At -55 °C, 59 %
    * over water is ice saturation, and above it a contrail persists
    */
   relativeHumidity: number;
@@ -196,12 +181,24 @@ export type ContrailLook = {
 /**
  * A twin-engined, tailless delta fighter: the docs' one.
  * @returns A fresh airframe, safe to mutate
+ * @example
+ * ```tsx
+ * import { defaultContrailAirframe, Contrails } from "@aeronautic/contrails";
+ *
+ * const airliner = {
+ *   ...defaultContrailAirframe(),
+ *   spanMeters: 60,
+ *   massKilograms: 200_000,
+ * };
+ *
+ * new Contrails({ airframe: airliner });
+ * ```
  */
-export const default_contrail_airframe = (): ContrailAirframe => ({
+export const defaultContrailAirframe = (): ContrailAirframe => ({
   // As wing-vapor's: a heavy fighter with a combat load, measured off the
   // docs' fighter.glb
-  massKg: 20_000,
-  spanM: 14,
+  massKilograms: 20_000,
+  spanMeters: 14,
   liftToDrag: 9,
 
   // A low-bypass turbofan, dry, at Mach 0.85: 0.8 lb/(lbf h)
@@ -209,11 +206,11 @@ export const default_contrail_airframe = (): ContrailAirframe => ({
 
   // 12 tonnes-force with reheat, 12 000 kg × 9.80665 m/s²: a heavy
   // fighter's engine, an F110's or an F100's class
-  maxThrustN: 117_680,
+  maxThrustNewtons: 117_680,
 
   // And 0.6 of it dry, as Mattingly's lapse has a low-bypass engine's
   // military power: an F110-GE-129's 17 000 lbf against its 29 000 is 0.59
-  dryThrustN: 70_608,
+  dryThrustNewtons: 70_608,
 
   // The model's FX_Exhaust_L and FX_Exhaust_R
   engines: [
@@ -225,11 +222,19 @@ export const default_contrail_airframe = (): ContrailAirframe => ({
 /**
  * Cruising level, dry.
  * @returns A fresh flight state
+ * @example
+ * ```tsx
+ * import { defaultContrailFlight, Contrails } from "@aeronautic/contrails";
+ *
+ * const climbing = { ...defaultContrailFlight(), throttle: 1 };
+ *
+ * new Contrails({ flight: climbing });
+ * ```
  */
-export const default_contrail_flight = (): ContrailFlight => ({
-  airspeedMPerS: 250,
-  angleOfAttackRad: 0,
-  sideslipRad: 0,
+export const defaultContrailFlight = (): ContrailFlight => ({
+  airspeedMetersPerSecond: 250,
+  angleOfAttackRadians: 0,
+  sideslipRadians: 0,
   loadFactor: 1,
   throttle: 1,
 });
@@ -238,18 +243,34 @@ export const default_contrail_flight = (): ContrailFlight => ({
  * A standard day at 11 km, the tropopause, in air just supersaturated over
  * ice: 66 % over water at -56.5 °C is 112 % over ice, so the contrail lasts.
  * @returns A fresh air state
+ * @example
+ * ```tsx
+ * import { defaultContrailAir, Contrails } from "@aeronautic/contrails";
+ *
+ * const humid = { ...defaultContrailAir(), relativeHumidity: 0.7 };
+ *
+ * new Contrails({ air: humid });
+ * ```
  */
-export const default_contrail_air = (): ContrailAir => ({
-  altitudeM: 11_000,
-  temperatureOffsetK: 0,
+export const defaultContrailAir = (): ContrailAir => ({
+  altitudeMeters: 11_000,
+  temperatureOffsetKelvin: 0,
   relativeHumidity: 0.66,
 });
 
 /**
  * A bright day, as wing-vapor's.
  * @returns A fresh look
+ * @example
+ * ```tsx
+ * import { defaultContrailLook, Contrails } from "@aeronautic/contrails";
+ *
+ * const dim = { ...defaultContrailLook(), exposure: 0.5 };
+ *
+ * new Contrails({ look: dim });
+ * ```
  */
-export const default_contrail_look = (): ContrailLook => ({
+export const defaultContrailLook = (): ContrailLook => ({
   sunDirection: [0.4, 0.8, 0.3],
   sunColor: [1, 0.96, 0.9],
   sunIntensity: 3,
@@ -290,8 +311,14 @@ export type ContrailQualityName = keyof typeof CONTRAIL_QUALITY;
  * A quality by name, or over the default.
  * @param quality A preset's name, or the fields to change
  * @returns The quality
+ * @example
+ * ```tsx
+ * import { resolveContrailQuality } from "@aeronautic/contrails";
+ *
+ * resolveContrailQuality("low");
+ * ```
  */
-export const resolve_contrail_quality = (
+export const resolveContrailQuality = (
   quality?: ContrailQualityName | Partial<ContrailQuality>,
 ): ContrailQuality =>
   typeof quality === "string"

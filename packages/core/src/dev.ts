@@ -1,9 +1,7 @@
 import { REVISION } from "three";
 
 // Development warnings
-//
-// Said once each, and only outside a production build: bundlers replace
-// `process.env.NODE_ENV`, and where nothing does, the check is skipped
+// See docs/design/core.md
 
 /** The three.js release the libraries are built against */
 export const THREE_REVISION = "187";
@@ -28,8 +26,14 @@ declare const process: { env: { NODE_ENV?: string } };
  * Warn once, in development only, about a likely mistake.
  * @param key What the warning is about; each key is said once
  * @param message What went wrong, and how to put it right
+ * @example
+ * ```tsx
+ * import { devWarn } from "@aeronautic/core";
+ *
+ * devWarn("lights:no-model", "<Lights> has no model to sit on. Pass `target`.");
+ * ```
  */
-export const dev_warn = (key: string, message: string) => {
+export const devWarn = (key: string, message: string) => {
   if (said.has(key) || !developing()) return;
 
   said.add(key);
@@ -41,20 +45,31 @@ export const dev_warn = (key: string, message: string) => {
  * need three's `WebGPURenderer`, of the release they are built for.
  * @param renderer The renderer they are about to draw with
  * @param who Which effect is asking, for the message
+ * @example
+ * ```tsx
+ * import { checkRenderer } from "@aeronautic/core";
+ * import type { WebGPURenderer } from "three/webgpu";
+ *
+ * declare const renderer: WebGPURenderer;
+ *
+ * checkRenderer(renderer, "<Lights>");
+ * ```
  */
-export const check_renderer = (renderer: unknown, who: string) => {
+export const checkRenderer = (renderer: unknown, who: string) => {
   if (!developing()) return;
 
-  if (!(renderer as { isWebGPURenderer?: boolean } | null)?.isWebGPURenderer) {
-    dev_warn(
+  const given = renderer as { isWebGPURenderer?: boolean } | null;
+
+  if (given?.isWebGPURenderer !== true) {
+    devWarn(
       `renderer:${who}`,
       `${who} draws with TSL and needs three's WebGPURenderer, from "three/webgpu". ` +
-        `With React Three Fiber, give the <Canvas> gl={webgpu_gl()} from "@aeronautic/core/react", or renderer={webgpu_gl()} on version 10.`,
+        `With React Three Fiber, give the <Canvas> gl={webgpuGl()} from "@aeronautic/core/react", or renderer={webgpuGl()} on version 10.`,
     );
   }
 
   if (REVISION !== THREE_REVISION) {
-    dev_warn(
+    devWarn(
       "revision",
       `Built for three r${THREE_REVISION}, running on r${REVISION}: TSL changes between releases, so expect breakage.`,
     );

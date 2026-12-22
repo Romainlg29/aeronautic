@@ -13,10 +13,10 @@ import {
   SearchDialog as Dialog,
   type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
-import { base_path } from "@/lib/shared";
+import { basePath } from "@/lib/shared";
 
 // The index is built once, at export, and searched in the browser
-const client = staticClient({ from: `${base_path}/search.json` });
+const client = staticClient({ from: `${basePath}/search.json` });
 
 /**
  * The search dialog, over the static index.

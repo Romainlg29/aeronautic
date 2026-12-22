@@ -45,8 +45,8 @@ pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187
 The same peer dependencies as `@aeronautic/afterburner`: `@aeronautic/core`,
 `three` 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/wing-vapor/react`. It needs a `WebGPURenderer`, which falls back to
-WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F, `gl={webgpu_gl()}`
-from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F, `gl={webgpuGl()}`
+from `@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on
 React Three Fiber 10).
 
 ## Quick start
@@ -64,14 +64,14 @@ const Jet = () => (
       // The model flies along its local -Z, with +Y up (the defaults)
       forward={[0, 0, -1]}
       airframe={{
-        spanM: 14,
-        rootChordM: 9.2,
-        tipChordM: 1.6,
-        leadingEdgeSweepRad: (55 * Math.PI) / 180,
-        apexM: -5.66, // the leading edge meets the centreline 5.66 m ahead
+        spanMeters: 14,
+        rootChordMeters: 9.2,
+        tipChordMeters: 1.6,
+        leadingEdgeSweepRadians: (55 * Math.PI) / 180,
+        apexMeters: -5.66, // the leading edge meets the centreline 5.66 m ahead
       }}
-      flight={{ airspeedMPerS: 170, angleOfAttackRad: 0.35 }}
-      air={{ altitudeM: 300, relativeHumidity: 0.9 }}
+      flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
+      air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
       look={{ sunDirection: [5, 10, 5] }}
     />
   </group>
@@ -86,8 +86,8 @@ const vapor = useRef<WingVaporHandle>(null);
 
 useFrame(() => {
   vapor.current?.updateFlight({
-    airspeedMPerS: airspeed_m_s,
-    angleOfAttackRad: angle_of_attack_rad,
+    airspeedMetersPerSecond: airspeedMetersPerSecond,
+    angleOfAttackRadians: angleOfAttackRadians,
   });
 });
 
@@ -100,7 +100,7 @@ the flight whenever it changes, inside its own frame update. Pass
 `source={null}` to ignore the flight.
 
 A flight model usually knows the load factor, not the angle of attack.
-`angle_of_attack_for_load(airframe, g, airspeed, air)` inverts the lift curve
+`angleOfAttackForLoad(airframe, g, airspeed, air)` inverts the lift curve
 for it.
 
 Without React, the `WingVapor` class from the package root is the same thing: add `vapor.mesh` to the scene
@@ -165,21 +165,21 @@ duct changes nothing a cloud forms in.
 
 `<WingVapor capture>` measures a few milliseconds a frame, so a big model
 doesn't stall the page; until it is done the vapour flies `airframe` as given.
-Without React, `await vapor.captureAsync(model, { budgetMs, signal })`, or
-`capture_airframe_async` for the measurement alone. `vapor.capture` and
-`capture_airframe` are the same, all at once.
+Without React, `await vapor.captureAsync(model, { budgetMilliseconds, signal })`, or
+`captureAirframeAsync` for the measurement alone. `vapor.capture` and
+`captureAirframe` are the same, all at once.
 
 Or measure at build time, and ship the numbers in place of the capture:
 
 ```ts
-// build script, in Node: capture_airframe needs no renderer
-const baked = serialize_capture(capture_airframe(model, { filter }));
+// build script, in Node: captureAirframe needs no renderer
+const baked = serializeCapture(captureAirframe(model, { filter }));
 writeFileSync("jet.vapor.json", JSON.stringify(baked));
 
 // at run time
 import baked from "./jet.vapor.json";
 
-<WingVapor measured={deserialize_capture(baked)} />;
+<WingVapor measured={deserializeCapture(baked)} />;
 ```
 
 A bake is versioned: one from a package whose table has changed is refused,
@@ -206,10 +206,10 @@ quantity in SI units.
   fuselage as a body of revolution for the cone, and the mass, for the load
   factor. The defaults are the docs' delta fighter. `capture` fills in all of
   the shape for you.
-- **`flight`**: `airspeedMPerS` and `angleOfAttackRad`, and if you have
-  them `sideslipRad` and `rollRateRadPerS`. Without a roll rate, the vapour
+- **`flight`**: `airspeedMetersPerSecond` and `angleOfAttackRadians`, and if you have
+  them `sideslipRadians` and `rollRateRadiansPerSecond`. Without a roll rate, the vapour
   measures it from how the group it follows turns.
-- **`air`**: `altitudeM`, `temperatureOffsetK` and `relativeHumidity`.
+- **`air`**: `altitudeMeters`, `temperatureOffsetKelvin` and `relativeHumidity`.
   Everything comes down to the humidity. The cooling a wing or a vortex makes
   is tens of kelvin at most, so at 30 % on a warm day nothing fogs.
 - **`look`**: the sun's direction and colour, the sky's light, the droplets'
@@ -298,7 +298,7 @@ docs, goes through each step in more detail.
    sky. The blend is premultiplied, as a cloud's is, and the scene's depth
    stops the vapor at the wing it sits on.
 
-The physics is all on the CPU too, in `vapor-field.ts`, where it is tested.
+The physics is all on the CPU too, in `vaporField.ts`, where it is tested.
 The shader mirrors it node for node.
 
 ### Self-shadowing
@@ -364,6 +364,11 @@ Give `<WingVapor>` `pass={null}` to keep it in the scene.
   is far better than the eye can tell in a cloud that appears or not on a
   degree of dew point. `tipCoreRadius`, `tipCoreShare` and
   `leadingEdgeCoreRadius` are the empirical ones.
+
+## Agent skills
+
+The package ships `add-wing-vapor` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

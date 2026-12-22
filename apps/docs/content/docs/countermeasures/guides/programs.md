@@ -6,14 +6,14 @@ description: "Bursts, salvos and taking turns."
 A dispenser set, an ALE-47's say, fires to a program the crew or the threat
 picks. `program` is one:
 
-| field            | default   | what it is                                                        |
-| ---------------- | --------- | ----------------------------------------------------------------- |
-| `burst`          | `2`       | Flares in each burst.                                             |
-| `burstIntervalS` | `0.25`    | Between the flares of a burst, seconds.                           |
-| `salvo`          | `4`       | Bursts in the salvo.                                              |
-| `salvoIntervalS` | `1`       | Between the starts of two bursts, seconds.                        |
-| `alternate`      | `true`    | Whether the dispensers take turns, or each leaves from the first. |
-| `payload`        | `"flare"` | What each release throws: `"flare"` or `"chaff"`.                 |
+| field                  | default   | what it is                                                        |
+| ---------------------- | --------- | ----------------------------------------------------------------- |
+| `burst`                | `2`       | Flares in each burst.                                             |
+| `burstIntervalSeconds` | `0.25`    | Between the flares of a burst, seconds.                           |
+| `salvo`                | `4`       | Bursts in the salvo.                                              |
+| `salvoIntervalSeconds` | `1`       | Between the starts of two bursts, seconds.                        |
+| `alternate`            | `true`    | Whether the dispensers take turns, or each leaves from the first. |
+| `payload`              | `"flare"` | What each release throws: `"flare"` or `"chaff"`.                 |
 
 By default, then, eight flares over three and a quarter seconds, from both
 sides in turn: a pattern as wide as the aircraft, and as long as its speed
@@ -21,7 +21,7 @@ carries it in that time.
 
 ```tsx
 // One flare a side, at once, and nothing more
-<Countermeasures program={{ burst: 2, burstIntervalS: 0, salvo: 1 }} />
+<Countermeasures program={{ burst: 2, burstIntervalSeconds: 0, salvo: 1 }} />
 ```
 
 ```tsx
@@ -33,8 +33,24 @@ countermeasures.current?.fire({ payload: "chaff" });
 drops what is still to come of it; the flares already out burn on. `clear()`
 puts them all out.
 
-`program_releases(program, dispensers)` in `/physics` gives the schedule
+`programReleases(program, dispensers)` in `/physics` gives the schedule
 itself: each release's time from the press, and its dispenser.
+
+## Where they leave from
+
+`airframe.dispensers` lists where each dispenser is and which way it throws,
+or put a `<Dispenser>` inside for each:
+
+```tsx
+import { Countermeasures, Dispenser } from "@aeronautic/countermeasures/react";
+
+<Countermeasures>
+  <Dispenser position={[-1, -0.57, 5]} />
+  <Dispenser position={[1, -0.57, 5]} direction={[0.5, -1, 0]} />
+</Countermeasures>;
+```
+
+They take turns in the order they are written.
 
 ## Many at once
 

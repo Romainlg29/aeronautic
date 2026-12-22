@@ -1,10 +1,5 @@
 // A dispenser program: what one press of the button lets go
-//
-// A countermeasures dispenser set (the ALE-47's, say) fires to a program the
-// crew or the threat picks: a burst of so many flares, so far apart, and a
-// salvo of so many bursts, so far apart. The dispensers take turns, so the
-// flares leave from both sides and the pattern is as wide as the aircraft.
-// A program throws flares against infrared seekers, or chaff against radars
+// See docs/design/countermeasures.md
 
 /** What a cartridge holds */
 export type Payload = "flare" | "chaff";
@@ -17,13 +12,13 @@ export type Program = {
   burst: number;
 
   /** Between the flares of a burst, seconds */
-  burstIntervalS: number;
+  burstIntervalSeconds: number;
 
   /** Bursts in the salvo */
   salvo: number;
 
   /** Between the starts of two bursts, seconds */
-  salvoIntervalS: number;
+  salvoIntervalSeconds: number;
 
   /** Whether the dispensers take turns, or each flare leaves from the first */
   alternate: boolean;
@@ -36,12 +31,20 @@ export type Program = {
  * Two flares a quarter of a second apart, four times a second apart: a
  * self-protection program's shape.
  * @returns A fresh program
+ * @example
+ * ```tsx
+ * import { Countermeasures, defaultProgram } from "@aeronautic/countermeasures";
+ *
+ * const countermeasures = new Countermeasures();
+ *
+ * countermeasures.fire({ ...defaultProgram(), burst: 4 });
+ * ```
  */
-export const default_program = (): Program => ({
+export const defaultProgram = (): Program => ({
   burst: 2,
-  burstIntervalS: 0.25,
+  burstIntervalSeconds: 0.25,
   salvo: 4,
-  salvoIntervalS: 1,
+  salvoIntervalSeconds: 1,
   alternate: true,
   payload: "flare",
 });
@@ -51,7 +54,7 @@ export const default_program = (): Program => ({
  */
 export type Release = {
   /** Seconds after the program starts */
-  timeS: number;
+  timeSeconds: number;
 
   /** Which dispenser, by index */
   dispenser: number;
@@ -66,8 +69,17 @@ export type Release = {
  * @param dispensers How many dispensers there are
  * @param first Which one fires first
  * @returns The releases, earliest first
+ * @example
+ * ```tsx
+ * import { defaultProgram } from "@aeronautic/countermeasures";
+ * import { programReleases } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = programReleases(defaultProgram(), 2);
+ *
+ * console.log(result);
+ * ```
  */
-export const program_releases = (
+export const programReleases = (
   program: Program,
   dispensers: number,
   first = 0,
@@ -82,14 +94,16 @@ export const program_releases = (
       const index = releases.length;
 
       releases.push({
-        timeS:
-          round * Math.max(program.salvoIntervalS, 0) +
-          flare * Math.max(program.burstIntervalS, 0),
+        timeSeconds:
+          round * Math.max(program.salvoIntervalSeconds, 0) +
+          flare * Math.max(program.burstIntervalSeconds, 0),
         dispenser: program.alternate ? (first + index) % count : first % count,
         payload: program.payload ?? "flare",
       });
     }
   }
 
-  return releases.sort((a, b) => a.timeS - b.timeS);
+  return releases.sort(
+    (first, second) => first.timeSeconds - second.timeSeconds,
+  );
 };

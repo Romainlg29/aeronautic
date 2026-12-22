@@ -58,8 +58,8 @@ pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.187
 The same peer dependencies as the other packages: `@aeronautic/core`, `three`
 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/countermeasures/react`. It needs a `WebGPURenderer`, which falls
-back to WebGL 2 by itself. In R3F, `gl={webgpu_gl()}` from
-`@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+back to WebGL 2 by itself. In R3F, `gl={webgpuGl()}` from
+`@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on
 React Three Fiber 10).
 
 ## Quick start
@@ -80,7 +80,7 @@ export const Jet = ({ fired }: { fired: number }) => (
     <JetModel />
     <Countermeasures
       airframe={AIRFRAME}
-      flight={{ airspeedMPerS: 250 }}
+      flight={{ airspeedMetersPerSecond: 250 }}
       fire={fired}
     />
   </group>
@@ -106,10 +106,10 @@ Each is a physical quantity in SI units:
   and its ejection speed.
 - **`chaff`**: the dipoles' total length, diameter, cut and density, their
   reflectance, the throw and the bloom.
-- **`program`**: `burst`, `burstIntervalS`, `salvo`, `salvoIntervalS`,
+- **`program`**: `burst`, `burstIntervalSeconds`, `salvo`, `salvoIntervalSeconds`,
   `alternate`, `payload`: `"flare"` or `"chaff"`.
-- **`flight`**: `airspeedMPerS`, `angleOfAttackRad`, `sideslipRad`.
-- **`air`**: `altitudeM`, `visibilityM` and `turbulenceM2PerS3`.
+- **`flight`**: `airspeedMetersPerSecond`, `angleOfAttackRadians`, `sideslipRadians`.
+- **`air`**: `altitudeMeters`, `visibilityMeters` and `turbulenceSquareMetersPerCubicSecond`.
 - **`look`**: the exposure, the observer's age and eyes, and the sun
   and sky that light the smoke.
 
@@ -148,6 +148,11 @@ Each is a physical quantity in SI units:
 - The flame's shape at the grain: a disc of its area.
 - The smoke's own shadow, and light it scatters more than once.
 - Chaff's fibres' bending and flutter, and what it returns to a radar.
+
+## Agent skills
+
+The package ships `fire-flares-and-chaff` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

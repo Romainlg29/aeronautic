@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The shared ground of the @aeronautic effects: the International Standard Atmosphere and moist air, an aircraft's flight as one mutable store read for free every frame, and six-view depth capture of a model, for three.js and React Three Fiber",
   "keywords": [
     "aircraft",
@@ -11,6 +11,7 @@
     "r3f",
     "react-three-fiber",
     "standard-atmosphere",
+    "tanstack-intent",
     "three",
     "three.js",
     "threejs",
@@ -29,6 +30,7 @@
   },
   "files": [
     "dist",
+    "skills",
     "README.md",
     "LICENSE"
   ],
@@ -55,12 +57,15 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
+    "check:examples": "node ../../scripts/check-examples.mjs",
+    "validate:skills": "intent validate skills",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
     "@react-three/fiber": "10.0.0-beta.1",
+    "@tanstack/intent": "0.5.6",
     "@types/react": "^19.3.0",
     "@types/three": "~0.187.0",
     "react": "^19.3.0",

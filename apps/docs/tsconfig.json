@@ -23,8 +23,8 @@
         "../../packages/controls/src/react/index.tsx"
       ],
       "@aeronautic/afterburner": ["../../packages/afterburner/src/index.ts"],
-      "@aeronautic/afterburner/tsl": [
-        "../../packages/afterburner/src/tsl/index.ts"
+      "@aeronautic/afterburner/nodes": [
+        "../../packages/afterburner/src/nodes/index.ts"
       ],
       "@aeronautic/afterburner/react": [
         "../../packages/afterburner/src/react/index.tsx"
@@ -33,8 +33,8 @@
         "../../packages/afterburner/src/physics.ts"
       ],
       "@aeronautic/wing-vapor": ["../../packages/wing-vapor/src/index.ts"],
-      "@aeronautic/wing-vapor/tsl": [
-        "../../packages/wing-vapor/src/tsl/index.ts"
+      "@aeronautic/wing-vapor/nodes": [
+        "../../packages/wing-vapor/src/nodes/index.ts"
       ],
       "@aeronautic/wing-vapor/react": [
         "../../packages/wing-vapor/src/react/index.tsx"

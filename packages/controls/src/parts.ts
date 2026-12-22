@@ -1,18 +1,11 @@
 import type { FlightValues } from "@aeronautic/core";
-import { deflect, roll_sense, throttle_lever, travel } from "./mix";
-import type { ControlDrive, ControlRig, DriveSelect } from "./rig";
-import type { ControlSurface, SurfaceKind, SurfaceSide } from "./surfaces";
+import { deflect, dragRudderShare, leverShare, rollSense, travel } from "./mix";
+import type { ControlDrive, DriveSelect } from "./driveOptions";
+import type { ControlRig } from "./ControlRig";
+import type { ControlSurface, SurfaceKind, SurfaceSide } from "./surfaceTypes";
 
 // The parts of an aircraft, each a drive of its own
-//
-// Each takes the parts of its kind and drives them from the flight the way a
-// fighter's do. Each is a small thing to add or leave out, to give a
-// different `from`, or to point at other parts with `parts` or `group`. A
-// `from` answers in the part's own terms: a share of its throw either side of
-// zero for the parts that deflect, a share of its travel for those that open
-// or extend, degrees for the leading-edge flaps. The options are read as they
-// are whenever the flight changes, so a function in them may be swapped in
-// place
+// See docs/design/controls.md
 
 /**
  * Where a part should be for a flight, in the terms of the part it drives.
@@ -38,33 +31,43 @@ export type PartOptions = Omit<DriveSelect, "kinds"> & {
   onMove?: (value: number, part: ControlSurface) => void;
 };
 
+/** What a kind of part does when not told */
+type PartDefaults = {
+  /** The kinds it takes when not told which parts */
+  kinds: readonly SurfaceKind[];
+
+  /** The command when `from` is not given */
+  from: PartFrom;
+
+  /** From the command to the part's value */
+  value: (part: ControlSurface, command: number) => number;
+};
+
 /**
  * Drive parts of some kinds, mapping a command in the part's terms to its
  * value.
  * @param rig The rig
- * @param kinds The kinds it takes when not told which parts
  * @param options How it is driven, read as it is
- * @param fallback The command when `from` is not given
- * @param map From the command to the part's value
+ * @param defaults What it does when not told
  * @returns The drive
  */
 const install = (
   rig: ControlRig,
-  kinds: readonly SurfaceKind[],
   options: PartOptions,
-  fallback: PartFrom,
-  map: (part: ControlSurface, command: number) => number,
-): ControlDrive =>
-  rig.drive({
+  defaults: PartDefaults,
+): ControlDrive => {
+  const isTold = options.parts !== undefined || options.group !== undefined;
+
+  return rig.drive({
     parts: options.parts,
     group: options.group,
-    kinds: options.parts || options.group !== undefined ? undefined : kinds,
+    kinds: isTold ? undefined : defaults.kinds,
     side: options.side,
     filter: options.filter,
     from: (values, part) => {
-      const command = (options.from ?? fallback)(values, part);
+      const command = (options.from ?? defaults.from)(values, part);
 
-      return command === null ? null : map(part, command);
+      return command === null ? null : defaults.value(part, command);
     },
     get rate() {
       return options.rate;
@@ -73,13 +76,25 @@ const install = (
       return options.onMove;
     },
   });
+};
 
 /**
  * Several drives as one.
  * @param drives The drives
  * @returns One that refreshes and disposes of them all
+ * @example
+ * ```tsx
+ * import { ControlRig, combineDrives, elevators, rudders } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * combineDrives([elevators(rig), rudders(rig)]);
+ * ```
  */
-export const combine_drives = (
+export const combineDrives = (
   drives: readonly ControlDrive[],
 ): ControlDrive => ({
   get parts() {
@@ -99,15 +114,24 @@ export const combine_drives = (
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, ailerons } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * ailerons(rig);
+ * ```
  */
 export const ailerons = (rig: ControlRig, options: PartOptions = {}) =>
-  install(
-    rig,
-    ["aileron"],
-    options,
-    (values, part) => values.roll * roll_sense(part),
-    deflect,
-  );
+  install(rig, options, {
+    kinds: ["aileron"],
+    from: (values, part) => values.roll * rollSense(part),
+    value: deflect,
+  });
 
 /**
  * Elevators, with the stick's pitch: aft, trailing edges up. `from` gives a
@@ -115,9 +139,24 @@ export const ailerons = (rig: ControlRig, options: PartOptions = {}) =>
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, elevators } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * elevators(rig);
+ * ```
  */
 export const elevators = (rig: ControlRig, options: PartOptions = {}) =>
-  install(rig, ["elevator"], options, (values) => -values.pitch, deflect);
+  install(rig, options, {
+    kinds: ["elevator"],
+    from: (values) => -values.pitch,
+    value: deflect,
+  });
 
 /**
  * How a pitch and roll surface shares its throw.
@@ -134,24 +173,22 @@ export type TailOptions = PartOptions & {
  * @param options How it is driven
  * @returns The drive
  */
-const pitch_and_roll = (
+const pitchAndRoll = (
   rig: ControlRig,
   kind: SurfaceKind,
   options: TailOptions,
 ) =>
-  install(
-    rig,
-    [kind],
-    options,
-    (values, part) => {
+  install(rig, options, {
+    kinds: [kind],
+    from: (values, part) => {
       const share = options.pitchShare ?? 0.6;
 
       return (
-        -values.pitch * share + values.roll * roll_sense(part) * (1 - share)
+        -values.pitch * share + values.roll * rollSense(part) * (1 - share)
       );
     },
-    deflect,
-  );
+    value: deflect,
+  });
 
 /**
  * Elevons, pitching and rolling together. `from` gives a share of throw,
@@ -159,9 +196,20 @@ const pitch_and_roll = (
  * @param rig The rig
  * @param options How they are driven, and how much of their throw is pitch
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, elevons } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * elevons(rig);
+ * ```
  */
 export const elevons = (rig: ControlRig, options: TailOptions = {}) =>
-  pitch_and_roll(rig, "elevon", options);
+  pitchAndRoll(rig, "elevon", options);
 
 /**
  * All-moving tailplanes, pitching and rolling together. `from` gives a share
@@ -169,9 +217,20 @@ export const elevons = (rig: ControlRig, options: TailOptions = {}) =>
  * @param rig The rig
  * @param options How they are driven, and how much of their throw is pitch
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, stabilators } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * stabilators(rig);
+ * ```
  */
 export const stabilators = (rig: ControlRig, options: TailOptions = {}) =>
-  pitch_and_roll(rig, "stabilator", options);
+  pitchAndRoll(rig, "stabilator", options);
 
 /**
  * Canards, with the stick's pitch: aft, trailing edges down. `from` gives a
@@ -179,9 +238,24 @@ export const stabilators = (rig: ControlRig, options: TailOptions = {}) =>
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, canards } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * canards(rig);
+ * ```
  */
 export const canards = (rig: ControlRig, options: PartOptions = {}) =>
-  install(rig, ["canard"], options, (values) => values.pitch, deflect);
+  install(rig, options, {
+    kinds: ["canard"],
+    from: (values) => values.pitch,
+    value: deflect,
+  });
 
 /**
  * Rudders, with the pedals. `from` gives a share of throw, positive trailing
@@ -189,28 +263,58 @@ export const canards = (rig: ControlRig, options: PartOptions = {}) =>
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, rudders } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * rudders(rig);
+ * ```
  */
 export const rudders = (rig: ControlRig, options: PartOptions = {}) =>
-  install(rig, ["rudder"], options, (values) => values.yaw, deflect);
+  install(rig, options, {
+    kinds: ["rudder"],
+    from: (values) => values.yaw,
+    value: deflect,
+  });
 
 /**
  * Trailing-edge flaps, with the flap lever. `from` gives a share of travel.
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, flaps } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * flaps(rig);
+ * ```
  */
 export const flaps = (rig: ControlRig, options: PartOptions = {}) =>
-  install(rig, ["flap"], options, (values) => values.flaps, travel);
+  install(rig, options, {
+    kinds: ["flap"],
+    from: (values) => values.flaps,
+    value: travel,
+  });
 
 /**
  * How the leading-edge flaps follow the angle of attack.
  */
 export type LeadingEdgeFlapOptions = PartOptions & {
   /** Where they start to droop, in degrees of angle of attack. 2 by default */
-  startDeg?: number;
+  startDegrees?: number;
 
   /** Degrees down per degree of angle of attack past it. 1.4 by default */
-  perDeg?: number;
+  perDegree?: number;
 };
 
 /**
@@ -219,42 +323,82 @@ export type LeadingEdgeFlapOptions = PartOptions & {
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, leadingEdgeFlaps } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * leadingEdgeFlaps(rig);
+ * ```
  */
-export const leading_edge_flaps = (
+export const leadingEdgeFlaps = (
   rig: ControlRig,
   options: LeadingEdgeFlapOptions = {},
 ) =>
-  install(
-    rig,
-    ["le_flap"],
-    options,
-    (values, part) => {
-      const alpha = (values.angleOfAttackRad * 180) / Math.PI;
+  install(rig, options, {
+    kinds: ["leadingEdgeFlap"],
+    from: (values, part) => {
+      const alpha = (values.angleOfAttackRadians * 180) / Math.PI;
       const scheduled =
-        Math.max(alpha - (options.startDeg ?? 2), 0) * (options.perDeg ?? 1.4);
+        Math.max(alpha - (options.startDegrees ?? 2), 0) *
+        (options.perDegree ?? 1.4);
 
       return scheduled + values.flaps * Math.max(part.max, 0);
     },
-    (_, degrees) => degrees,
-  );
+    value: (_unused, degrees) => degrees,
+  });
 
 /**
  * Air brakes, with the speed brake switch. `from` gives a share of travel.
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, airbrakes } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * airbrakes(rig);
+ * ```
  */
 export const airbrakes = (rig: ControlRig, options: PartOptions = {}) =>
-  install(rig, ["airbrake"], options, (values) => values.airbrake, travel);
+  install(rig, options, {
+    kinds: ["airbrake"],
+    from: (values) => values.airbrake,
+    value: travel,
+  });
 
 /**
  * Spoilers, raised with the air brake. `from` gives a share of travel.
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, spoilers } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * spoilers(rig);
+ * ```
  */
 export const spoilers = (rig: ControlRig, options: PartOptions = {}) =>
-  install(rig, ["spoiler"], options, (values) => values.airbrake, travel);
+  install(rig, options, {
+    kinds: ["spoiler"],
+    from: (values) => values.airbrake,
+    value: travel,
+  });
 
 /**
  * Split drag rudders: open together as a brake, and the one on the side the
@@ -262,24 +406,24 @@ export const spoilers = (rig: ControlRig, options: PartOptions = {}) =>
  * @param rig The rig
  * @param options How they are driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, dragRudders } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * dragRudders(rig);
+ * ```
  */
-export const drag_rudders = (rig: ControlRig, options: PartOptions = {}) =>
-  install(
-    rig,
-    ["drag_rudder"],
-    options,
-    (values, part) => {
-      const toward =
-        part.side === "right"
-          ? values.yaw
-          : part.side === "left"
-            ? -values.yaw
-            : 0;
-
-      return Math.min(values.airbrake + Math.max(toward, 0), 1);
-    },
-    travel,
-  );
+export const dragRudders = (rig: ControlRig, options: PartOptions = {}) =>
+  install(rig, options, {
+    kinds: ["dragRudder"],
+    from: (values, part) => dragRudderShare(part, values),
+    value: travel,
+  });
 
 /**
  * How the landing gear is driven.
@@ -314,6 +458,17 @@ const GEAR_CLIP = /gear.*(retract|stow|up)|(retract|stow|up).*gear/i;
  * @param rig The rig
  * @param options How it is driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, gear } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * gear(rig);
+ * ```
  */
 export const gear = (rig: ControlRig, options: GearOptions = {}) => {
   const down = (values: Readonly<FlightValues>) =>
@@ -339,12 +494,12 @@ export const gear = (rig: ControlRig, options: GearOptions = {}) => {
     // Open down to the pose they were authored in, shut once it is up
     rig.drive({
       ...shared,
-      kinds: ["gear_door"],
+      kinds: ["gearDoor"],
       from: (values, part) => down(values) * part.rest,
     }),
     rig.drive({
       ...shared,
-      kinds: ["gear_lever"],
+      kinds: ["gearLever"],
       from: (values, part) =>
         travel(
           part,
@@ -363,7 +518,7 @@ export const gear = (rig: ControlRig, options: GearOptions = {}) => {
     );
   }
 
-  return combine_drives(drives);
+  return combineDrives(drives);
 };
 
 /**
@@ -381,38 +536,37 @@ export type CockpitOptions = PartOptions & {
  * @param rig The rig
  * @param options How it is driven
  * @returns The drive
+ * @example
+ * ```tsx
+ * import { ControlRig, cockpit } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model);
+ *
+ * cockpit(rig);
+ * ```
  */
 export const cockpit = (rig: ControlRig, options: CockpitOptions = {}) =>
-  install(
-    rig,
-    ["stick_pitch", "stick_roll", "pedal", "throttle_lever"],
-    options,
-    (values, part) => {
-      switch (part.kind) {
-        case "stick_pitch":
-          return values.pitch;
-        case "stick_roll":
-          return values.roll;
-        case "pedal":
-          // Right pedal forward for a yaw right
-          return part.side === "left" ? -values.yaw : values.yaw;
-        case "throttle_lever": {
-          const detent =
-            typeof part.extras.ab_detent === "number"
-              ? part.extras.ab_detent
-              : 0.85;
+  install(rig, options, {
+    kinds: ["stickPitch", "stickRoll", "pedal", "throttleLever"],
+    from: (values, part) => {
+      if (part.kind === "stickPitch") return values.pitch;
+      if (part.kind === "stickRoll") return values.roll;
 
-          return throttle_lever(
-            options.throttle ? options.throttle(values) : values.throttle,
-            detent,
-          );
-        }
-        default:
-          return null;
+      // Right pedal forward for a yaw right
+      if (part.kind === "pedal") {
+        return part.side === "left" ? -values.yaw : values.yaw;
       }
+
+      return leverShare(
+        part,
+        options.throttle ? options.throttle(values) : values.throttle,
+      );
     },
-    (part, command) =>
-      part.kind === "throttle_lever"
+    value: (part, command) =>
+      part.kind === "throttleLever"
         ? travel(part, command)
         : deflect(part, command),
-  );
+  });

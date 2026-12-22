@@ -49,7 +49,7 @@ The same peer dependencies as the other packages: `@aeronautic/core`, `three`
 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/contrails/react`. It needs a `WebGPURenderer`, which falls back to
 WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F,
-`gl={webgpu_gl()}` from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+`gl={webgpuGl()}` from `@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on
 React Three Fiber 10).
 
 ## Quick start
@@ -69,8 +69,8 @@ export const Jet = () => {
   // Nodes of the model, read every frame, or positions in metres
   const airframe = useMemo(
     () => ({
-      massKg: 20_000,
-      spanM: 14,
+      massKilograms: 20_000,
+      spanMeters: 14,
       engines: [nodes.Exhaust_L, nodes.Exhaust_R],
     }),
     [nodes],
@@ -81,9 +81,9 @@ export const Jet = () => {
       <primitive object={scene} />
       <Contrails
         airframe={airframe}
-        flight={{ airspeedMPerS: 250 }}
+        flight={{ airspeedMetersPerSecond: 250 }}
         // The tropopause, 112 % over ice: the trails persist
-        air={{ altitudeM: 11_000, relativeHumidity: 0.66 }}
+        air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
       />
     </group>
   );
@@ -91,25 +91,25 @@ export const Jet = () => {
 ```
 
 A trail is kilometres long: give the camera a far plane to match, or draw
-less with `lengthS` (a minute by default). Drive the flight every frame through
+less with `lengthSeconds` (a minute by default). Drive the flight every frame through
 the ref, or put the aircraft in a `<FlightProvider>` from `@aeronautic/core`.
 
 `air.relativeHumidity` is over water, as core takes it. What decides whether a
-trail lasts is the humidity over ice: `humidity_over_water` and `ice_humidity`
+trail lasts is the humidity over ice: `humidityOverWater` and `iceHumidity`
 from `@aeronautic/contrails/physics` turn one into the other.
 
 ## The dials
 
 Each is a physical quantity in SI units:
 
-- **`airframe`**: `massKg`, `spanM`, `liftToDrag`, `fuelPerThrust`,
-  `maxThrustN`, `dryThrustN` and `engines`. Dry, thrust is the drag, so the
+- **`airframe`**: `massKilograms`, `spanMeters`, `liftToDrag`, `fuelPerThrust`,
+  `maxThrustNewtons`, `dryThrustNewtons` and `engines`. Dry, thrust is the drag, so the
   mass and the lift-to-drag set the fuel burnt; the consumption sets the
   engines' efficiency; the span sets the wake.
-- **`fuel`**: `"kerosene"`, `"hydrogen"`, or `{ waterIndex, heatJPerKg, iceIndex }`.
-- **`flight`**: `airspeedMPerS`, `angleOfAttackRad`, `sideslipRad`,
+- **`fuel`**: `"kerosene"`, `"hydrogen"`, or `{ waterIndex, heatJoulesPerKilogram, iceIndex }`.
+- **`flight`**: `airspeedMetersPerSecond`, `angleOfAttackRadians`, `sideslipRadians`,
   `loadFactor`, `throttle`: 0 idle, 1 military power, 1.1 full reheat.
-- **`air`**: `altitudeM`, `temperatureOffsetK`, `relativeHumidity`.
+- **`air`**: `altitudeMeters`, `temperatureOffsetKelvin`, `relativeHumidity`.
 - **`look`**: the sun and the sky, and the crystals' anisotropy.
 
 `ref.current.state` says what the physics made of them: the threshold, the
@@ -154,6 +154,11 @@ forms and persists.
 - Contrails from the wing's own lift, the aerodynamic contrails: those are
   [`@aeronautic/wing-vapor`](https://www.npmjs.com/package/@aeronautic/wing-vapor)'s.
 - The trails don't shadow the aircraft or each other.
+
+## Agent skills
+
+The package ships `add-contrails` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

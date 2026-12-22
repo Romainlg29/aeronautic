@@ -29,7 +29,7 @@ that is fast leaves it thin, one that has slowed leaves it thick:
 
 Across its path the air's turbulence spreads it, as Richardson's law spreads
 two points apart: σ² = σ₀² + ½ ε t³, from the flame's own width. ε is the
-air's dissipation rate, `turbulenceM2PerS3` on `air`: 10⁻³ m²/s³, the top
+air's dissipation rate, `turbulenceSquareMetersPerCubicSecond` on `air`: 10⁻³ m²/s³, the top
 of a mixed layer, by default, an **estimate** of a typical day. It stays a
 few metres wide for half a minute, then grows fast: 10 m at a minute, 30 m
 at two.
@@ -49,7 +49,7 @@ brightest by far where it has just passed. A trail shows that light times
 
 What a white oxide smoke stops and scatters is not measured for an MTV
 flare's. Its particles are a fraction of a micron; 2 m² a gram
-(`smokeExtinctionM2PerKg`), 0.8 of it scattered, the soot taking the rest
+(`smokeExtinctionSquareMetersPerKilogram`), 0.8 of it scattered, the soot taking the rest
 (`smokeAlbedo`), and a g of 0.6 (`smokeAsymmetry`) are **estimates**.
 
 ## Left out

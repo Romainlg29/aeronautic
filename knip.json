@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs",
+        "scripts/migrate/rename.mjs",
+        "tools/oxlint-aeronautic/{index.js,test/rules.test.mjs}"
+      ],
+      "ignore": ["tools/oxlint-aeronautic/test/fixtures/**"],
+      "ignoreDependencies": ["jscpd"]
+    },
+    "packages/*": {},
+    "apps/docs": {
+      "entry": ["scripts/*.ts", "examples/*.tsx", "examples/parts/*.worker.ts"]
+    },
+    "apps/playground": {
+      "entry": ["src/main.tsx", "tests/pictures.mjs"]
+    }
+  }
+}

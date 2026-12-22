@@ -34,6 +34,10 @@ jobs:
       - run: pnpm build:docs
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      # The examples full window, at /playground/
+      - run: pnpm build:playground --outDir ../docs/out/playground --emptyOutDir
+        env:
+          PLAYGROUND_BASE: /${{ github.event.repository.name }}/playground/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: apps/docs/out

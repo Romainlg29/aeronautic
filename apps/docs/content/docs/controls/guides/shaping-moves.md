@@ -25,7 +25,7 @@ part where it was going:
 // Ailerons that wash out with speed, as a fly-by-wire limits them
 <Ailerons
   from={(f, part) =>
-    f.roll * (part.side === "left" ? 1 : -1) * Math.min(1, 150 / f.airspeedMPerS)
+    f.roll * (part.side === "left" ? 1 : -1) * Math.min(1, 150 / f.airspeedMetersPerSecond)
   }
 />
 
@@ -49,8 +49,8 @@ default. 1 makes them elevators, 0 ailerons.
 
 ## Leading-edge flaps
 
-They droop with the angle of attack, from `startDeg` (2° by default) at
-`perDeg` degrees a degree (1.4 by default), and fully with the flaps down.
+They droop with the angle of attack, from `startDegrees` (2° by default) at
+`perDegree` degrees a degree (1.4 by default), and fully with the flaps down.
 
 ## The cockpit's throttle
 

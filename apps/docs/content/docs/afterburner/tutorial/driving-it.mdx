@@ -55,8 +55,8 @@ const batch = useRef<AfterburnerBatchHandle>(null);
 
 useFrame(() => {
   batch.current?.updateProfile({
-    altitudeM: aircraft.position.y,
-    airspeedMPerS: aircraft.speed,
+    altitudeMeters: aircraft.position.y,
+    airspeedMetersPerSecond: aircraft.speed,
   });
 });
 
@@ -79,7 +79,7 @@ rest. It rewrites that one instance: cheap, but not free. Call it when
 something changes, not every frame:
 
 ```ts
-engine.current?.updateParams({ exitMach: 1.6, sootPerM: 1.2 });
+engine.current?.updateParams({ exitMach: 1.6, sootPerMeter: 1.2 });
 ```
 
 `setParams` replaces them all.
@@ -91,4 +91,4 @@ engine.current?.updateParams({ exitMach: 1.6, sootPerM: 1.2 });
 </Callout>
 
 That's the whole API. The [guides](../../guides/placement/) go deeper on each
-part, and the [reference](../../reference/components/) lists everything.
+part, and the [reference](../../reference/react/) lists everything.

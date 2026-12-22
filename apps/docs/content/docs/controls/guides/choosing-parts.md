@@ -36,22 +36,22 @@ takes its drive with it, so `{armed && <Airbrakes />}` works.
 
 ## The parts
 
-| component            | kinds                                                         | from the flight                           |
-| -------------------- | ------------------------------------------------------------- | ----------------------------------------- |
-| `<Ailerons>`         | `aileron`                                                     | `roll`                                    |
-| `<Elevators>`        | `elevator`                                                    | `pitch`                                   |
-| `<Elevons>`          | `elevon`                                                      | `pitch` and `roll`, 60 % pitch by default |
-| `<Stabilators>`      | `stabilator`                                                  | `pitch` and `roll`, 60 % pitch by default |
-| `<Canards>`          | `canard`                                                      | `pitch`                                   |
-| `<Rudders>`          | `rudder`                                                      | `yaw`                                     |
-| `<Flaps>`            | `flap`                                                        | `flaps`                                   |
-| `<LeadingEdgeFlaps>` | `le_flap`                                                     | `angleOfAttackRad`, and `flaps`           |
-| `<Airbrakes>`        | `airbrake`                                                    | `airbrake`                                |
-| `<Spoilers>`         | `spoiler`                                                     | `airbrake`                                |
-| `<DragRudders>`      | `drag_rudder`                                                 | `airbrake`, and `yaw` on one side         |
-| `<Gear>`             | `gear`, `gear_door`, `gear_lever`, the clip                   | `gear`                                    |
-| `<Cockpit>`          | `stick_pitch`, `stick_roll`, `pedal`, `throttle_lever`        | `pitch`, `roll`, `yaw`, `throttle`        |
-| `<Engine>`           | `nozzle_pitch`, `nozzle_yaw`, `nozzle_petal`, the nozzle clip | `pitch`, `yaw`, `throttle`                |
+| component            | kinds                                                      | from the flight                           |
+| -------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `<Ailerons>`         | `aileron`                                                  | `roll`                                    |
+| `<Elevators>`        | `elevator`                                                 | `pitch`                                   |
+| `<Elevons>`          | `elevon`                                                   | `pitch` and `roll`, 60 % pitch by default |
+| `<Stabilators>`      | `stabilator`                                               | `pitch` and `roll`, 60 % pitch by default |
+| `<Canards>`          | `canard`                                                   | `pitch`                                   |
+| `<Rudders>`          | `rudder`                                                   | `yaw`                                     |
+| `<Flaps>`            | `flap`                                                     | `flaps`                                   |
+| `<LeadingEdgeFlaps>` | `leadingEdgeFlap`                                          | `angleOfAttackRadians`, and `flaps`       |
+| `<Airbrakes>`        | `airbrake`                                                 | `airbrake`                                |
+| `<Spoilers>`         | `spoiler`                                                  | `airbrake`                                |
+| `<DragRudders>`      | `dragRudder`                                               | `airbrake`, and `yaw` on one side         |
+| `<Gear>`             | `gear`, `gearDoor`, `gearLever`, the clip                  | `gear`                                    |
+| `<Cockpit>`          | `stickPitch`, `stickRoll`, `pedal`, `throttleLever`        | `pitch`, `roll`, `yaw`, `throttle`        |
+| `<Engine>`           | `nozzlePitch`, `nozzleYaw`, `nozzlePetal`, the nozzle clip | `pitch`, `yaw`, `throttle`                |
 
 ## Narrowing a part
 

@@ -4,39 +4,41 @@ import {
   MeshBasicNodeMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
-  type Node,
 } from "three/webgpu";
-import type { SceneBackdrop } from "@aeronautic/core";
+import type {
+  Vector4Node,
+  Vector3Node,
+  Vector2Node,
+  SceneBackdrop,
+} from "@aeronautic/core";
 import { attribute, exp, float, vec4 } from "three/tsl";
-import { unless_hidden } from "./hidden";
+import { unlessHidden } from "./hidden";
 
 // The flare's smoke
-//
-// What the flame burns to is left in the air: magnesium's oxide and
-// fluoride, and the Teflon's carbon, a white smoke laid along the flare's
-// path through the air, where it stays as the aircraft flies on. Along its
-// path it holds the mass the grain burnt there, ṁ / v a metre; across it the
-// air's turbulence spreads it, as Richardson's law spreads two points apart:
-// σ² = σ₀² + ½ ε t³, from the flame's own width. Its optical depth through
-// its middle is κ λ / (√(2π) σ), the cross-section a Gaussian's
-//
-// It scatters the light that falls on it: the sun's, the sky's, and the
-// flares' own, each burning one the brightest source by far near it. Lit
-// once, by Henyey and Greenstein's phase, it shows that light times
-// 1 − e^-τ over what is behind it, which it hides as much. Each trail is a
-// ribbon facing the camera, laid on the CPU from points the flare left
-// every tenth of a second or so, the depth worked out at each
+// See docs/design/countermeasures.md
 
-/** Points a smoke trail keeps, its flare's head among them while it burns */
+/**
+ * Points a smoke trail keeps, its flare's head among them while it burns
+ * @internal
+ */
 export const SMOKE_POINTS = 32;
 
-/** Vertices a trail: two triangles between each two points */
+/**
+ * Vertices a trail: two triangles between each two points
+ * @internal
+ */
 export const SMOKE_VERTICES = (SMOKE_POINTS - 1) * 6;
 
-/** The ribbon's half width, in σ: all but 5 % of the smoke across it */
+/**
+ * The ribbon's half width, in σ: all but 5 % of the smoke across it
+ * @internal
+ */
 export const SMOKE_SIGMAS = 2;
 
-/** The thinnest smoke kept, as its optical depth through its middle */
+/**
+ * The thinnest smoke kept, as its optical depth through its middle
+ * @internal
+ */
 export const SMOKE_FAINTEST = 0.02;
 
 /**
@@ -44,8 +46,9 @@ export const SMOKE_FAINTEST = 0.02;
  * @param count How many trails
  * @returns The geometry: positions in the group's frame, the light each
  * point scatters, and where across the ribbon it is with the depth there
+ * @internal
  */
-export const create_smoke_geometry = (count: number): BufferGeometry => {
+export const createSmokeGeometry = (count: number): BufferGeometry => {
   const geometry = new BufferGeometry();
   const vertices = Math.max(count, 1) * SMOKE_VERTICES;
 
@@ -70,8 +73,9 @@ export const create_smoke_geometry = (count: number): BufferGeometry => {
  * light it scatters shown as much as it hides what is behind.
  * @param backdrop The opaque scene, when drawn in core's volume pass
  * @returns The material
+ * @internal
  */
-export const create_smoke_material = (
+export const createSmokeMaterial = (
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
   const material = new MeshBasicNodeMaterial({
@@ -80,16 +84,16 @@ export const create_smoke_material = (
     fog: false,
   });
 
-  const smoke = attribute("smoke", "vec2") as unknown as Node<"vec2">;
+  const smoke = attribute("smoke", "vec2") as unknown as Vector2Node;
   const across = smoke.x.mul(SMOKE_SIGMAS);
   const tau = smoke.y.mul(exp(across.mul(across).mul(-0.5)));
   const alpha = float(1).sub(exp(tau.negate()));
 
-  material.fragmentNode = unless_hidden(
+  material.fragmentNode = unlessHidden(
     vec4(
-      (attribute("color", "vec3") as unknown as Node<"vec3">).mul(alpha),
+      (attribute("color", "vec3") as unknown as Vector3Node).mul(alpha),
       alpha,
-    ) as unknown as Node<"vec4">,
+    ) as unknown as Vector4Node,
     backdrop,
   );
   material.blending = CustomBlending;
@@ -104,12 +108,20 @@ export const create_smoke_material = (
 /**
  * Henyey and Greenstein's phase function.
  * @param cosine The cosine of the angle the light is turned through
- * @param g The asymmetry
+ * @param asymmetry The asymmetry
  * @returns Per steradian
+ * @example
+ * ```tsx
+ * import { henyeyGreenstein } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = henyeyGreenstein(0.5, 0.7);
+ *
+ * console.log(result);
+ * ```
  */
-export const henyey_greenstein = (cosine: number, g: number): number => {
-  const g2 = g * g;
-  const turned = Math.max(1 + g2 - 2 * g * cosine, 1e-6);
+export const henyeyGreenstein = (cosine: number, asymmetry: number): number => {
+  const g2 = asymmetry * asymmetry;
+  const turned = Math.max(1 + g2 - 2 * asymmetry * cosine, 1e-6);
 
   // To the 3/2, by the root: thousands a frame, and a power is far slower
   return (1 - g2) / (4 * Math.PI * turned * Math.sqrt(turned));
@@ -117,19 +129,28 @@ export const henyey_greenstein = (cosine: number, g: number): number => {
 
 /**
  * How wide the smoke has spread.
- * @param sigma0_m Its σ when laid
- * @param turbulence_m2_s3 The air's turbulence, its dissipation rate ε
- * @param age_s How long since
+ * @param sigma0Meters Its σ when laid
+ * @param turbulenceSquareMetersPerCubicSecond The air's turbulence, its dissipation rate ε
+ * @param ageSeconds How long since
  * @returns σ, metres
+ * @example
+ * ```tsx
+ * import { smokeSigma } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = smokeSigma(0.3, 1e-3, 5);
+ *
+ * console.log(result);
+ * ```
  */
-export const smoke_sigma = (
-  sigma0_m: number,
-  turbulence_m2_s3: number,
-  age_s: number,
+export const smokeSigma = (
+  sigma0Meters: number,
+  turbulenceSquareMetersPerCubicSecond: number,
+  ageSeconds: number,
 ): number => {
-  const age = Math.max(age_s, 0);
+  const age = Math.max(ageSeconds, 0);
 
   return Math.sqrt(
-    sigma0_m * sigma0_m + 0.5 * Math.max(turbulence_m2_s3, 0) * age * age * age,
+    sigma0Meters * sigma0Meters +
+      0.5 * Math.max(turbulenceSquareMetersPerCubicSecond, 0) * age * age * age,
   );
 };

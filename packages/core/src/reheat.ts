@@ -1,23 +1,19 @@
 // The throttle's travel, and how much reheat it lights
-//
-// A flight's throttle runs from 0 at idle to 1 at military power, the most
-// the dry engine makes; past that detent is reheat, full at the end of the
-// travel. The afterburner draws the burner from it and the contrails burn
-// its fuel, so both read it through these: one burner, lit the same
+// See docs/design/core.md
 
-// The end of the throttle's travel: full reheat
+/** The end of the throttle's travel: full reheat. */
 export const THROTTLE_MAX = 1.1;
 
-// Where a jet's burner lights: at the detent, military power
+/** Where a jet's burner lights: at the detent, military power. */
 export const REHEAT_DETENT = 1;
 
-// How much reheat lights as the throttle passes the detent
-// A burner does not creep in: its first zone lights with a thump, and the rest
-// stage in behind it as the throttle goes on to the stop
+/**
+ * How much reheat lights as the throttle passes the detent: a burner's first
+ * zone lights with a thump, and the rest stage in behind it.
+ */
 export const REHEAT_FIRST_ZONE = 0.35;
 
-// Over how much throttle that first zone lights: a few slider steps, so it
-// fades in rather than popping
+/** Over how much throttle that first zone lights, so it fades in. */
 export const REHEAT_LIGHT_OFF = 0.03;
 
 /**
@@ -28,17 +24,23 @@ export const REHEAT_LIGHT_OFF = 0.03;
  * @returns 0 to 1
  */
 const smoothstep = (low: number, high: number, value: number): number => {
-  const t = Math.min(Math.max((value - low) / (high - low), 0), 1);
+  const share = Math.min(Math.max((value - low) / (high - low), 0), 1);
 
-  return t * t * (3 - 2 * t);
+  return share * share * (3 - 2 * share);
 };
 
 /**
  * Hold a throttle inside its travel, reading anything else as idle.
  * @param throttle The throttle
  * @returns 0 to `THROTTLE_MAX`
+ * @example
+ * ```tsx
+ * import { clampThrottle } from "@aeronautic/core";
+ *
+ * clampThrottle(2); // 1.1, full reheat
+ * ```
  */
-export const clamp_throttle = (throttle: number): number =>
+export const clampThrottle = (throttle: number): number =>
   Number.isFinite(throttle) ? Math.min(Math.max(throttle, 0), THROTTLE_MAX) : 0;
 
 /**
@@ -51,8 +53,15 @@ export const clamp_throttle = (throttle: number): number =>
  * @param throttle How hard the engine is running, 0 to 1.1
  * @param detent Where the burner lights, `REHEAT_DETENT` for a jet
  * @returns Zero on dry thrust, one at full reheat
+ * @example
+ * ```tsx
+ * import { reheatShare } from "@aeronautic/core";
+ *
+ * reheatShare(1); // 0, military power
+ * reheatShare(1.1); // 1, full reheat
+ * ```
  */
-export const reheat_share = (
+export const reheatShare = (
   throttle: number,
   detent = REHEAT_DETENT,
 ): number => {

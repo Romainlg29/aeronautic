@@ -9,8 +9,8 @@ A rocket plume is the same field with different physics leaning on it. A
 preset (`src/presets.ts`) is nothing but numbers: the per-nozzle `params`, and
 the batch's `profile`.
 
-- **There is no burner.** `burnerThreshold` is 0, and `dryTemperatureK`
-  equals `exitTemperatureK`.
+- **There is no burner.** `burnerThreshold` is 0, and `dryTemperatureKelvin`
+  equals `exitTemperatureKelvin`.
 - **The exit is faster and the gas lighter.** Exit Mach 3 to 4.5, a molar mass
   of 13 to 23, so the exhaust leaves at two to four kilometres a second against
   a jet's one. The potential core is short, the mixing layer is supersonic (its
@@ -23,7 +23,7 @@ the batch's `profile`.
   exhaust is alumina, white and scattering, lit by `skyLight` and
   `sunLight`.
 
-Lengths come from `nozzleRadiusM`, so a preset resized stays the same plume
+Lengths come from `nozzleRadiusMeters`, so a preset resized stays the same plume
 at a different size. Speeds do not scale, because the gas does not go faster
 out of a bigger nozzle.
 
@@ -49,15 +49,15 @@ in world space), adds three things to the particles' scattering:
   shadowed side is dim rather than black.
 
 It is zero by default, which is night or a plume lit by the sky alone, and the
-`solid_booster` preset turns it on. Give it the direction of the scene's
+`solid-booster` preset turns it on. Give it the direction of the scene's
 directional light, and keep it in the units `skyLight` and `exposure` share.
 
 ---
 
 ## The air, and what altitude does to a plume
 
-`altitudeM`, `temperatureOffsetK` and `airspeedMPerS` replace the old
-`ambient_temperature_k`. `standard_atmosphere` is the 1976 ISA to 86 km, with
+`altitudeMeters`, `temperatureOffsetKelvin` and `airspeedMetersPerSecond` replace the old
+`ambientTemperatureKelvin`. `standardAtmosphere` is the 1976 ISA to 86 km, with
 its eight layers, and isothermal above. `atmosphere(profile)` adds three things.
 The day's offset warms the air at the same pressure, so a hot day is a thinner
 one. Then the speed of sound, and the ram an inlet recovers: isentropic, less
@@ -77,7 +77,7 @@ Six things follow from the ratio and the air.
 
 - **Expansion.** The jet expands to the ambient pressure. The fully expanded
   area grows with the ratio, and the gas thins by
-  `u_exit / (expanded_area * u_jet)`. The area is clamped to 0.25–36 of the
+  `uExit / (expandedArea * uJet)`. The area is clamped to 0.25–36 of the
   exit, enough for a booster at 30 km. Near the lip, before the first disk, the
   gas has not expanded yet. `expanding` blends the core's temperature from the
   jet's back to the exit's, and its density from thinned back to one, so the
@@ -94,13 +94,13 @@ Six things follow from the ratio and the air.
   never crosses the ambient.
 - **Quench.** The fuel left in the exhaust burns only where there is air to
   burn it in: `quench = ρ(1 + c) / (ρ + c)` with `c = 0.03`. It multiplies
-  `afterburningK`, so the bright sheath of a kerosene rocket fades as it
+  `afterburningKelvin`, so the bright sheath of a kerosene rocket fades as it
   climbs. It also scales soot burnout: high up there is no oxygen to burn the
   soot, so all of it survives.
 - **Soot formation, and why a reheat flame turns blue up high.** A
   hydrocarbon flame's soot grows as about the pressure it burns at to a power of
   one to two. An afterburner burns at roughly the ambient pressure times its
-  inlet's ram, so a jet's `sootPerM` is scaled by
+  inlet's ram, so a jet's `sootPerMeter` is scaled by
   `(pressure * ram)^PLUME_SOOT_PRESSURE_EXPONENT` (1.5, capped at 3), blended in
   by `breathes`. A rocket's chamber sets its own pressure, so its soot stays.
   The yellow-orange of a reheat flame on the runway is nearly all soot
@@ -135,22 +135,22 @@ fuel (O/F), and it decides most of what the plume looks like. `propellant.ts`
 turns `{ fuel, mixtureRatio }` into the params that carry it, through the
 equivalence ratio `φ = stoichiometric / OF`. Above one is rich.
 
-| Law                                        | Kerosene | Methane | Hydrogen |
-| ------------------------------------------ | -------- | ------- | -------- |
-| stoichiometric O/F                         | 3.4      | 4       | 7.94     |
-| `sootPerM = k · max(φ - 1, 0)^1.5`, `k`    | 7.5      | 3.3     | 0        |
-| `afterburningK = heat · (1 - 1/φ)`, `heat` | 3100     | 5000    | 2850     |
+| Law                                             | Kerosene | Methane | Hydrogen |
+| ----------------------------------------------- | -------- | ------- | -------- |
+| stoichiometric O/F                              | 3.4      | 4       | 7.94     |
+| `sootPerMeter = k · max(φ - 1, 0)^1.5`, `k`     | 7.5      | 3.3     | 0        |
+| `afterburningKelvin = heat · (1 - 1/φ)`, `heat` | 3100     | 5000    | 2850     |
 
 - `sootSurvival = clamp(0.15 + 1.36 (φ - 1.11), 0, 0.95)`. The richer the
   mix, the less oxygen the mixing layer has left to burn the soot with.
 - The chamber is hottest a little rich of even, at `φ = 1.05`, and cooler on
   either side: `share = max(1 - 0.45 (φ - 1.05)², 0.4)`.
 
-`propellant_params(propellant, reference)` scales a known engine's own values,
+`propellantParams(propellant, reference)` scales a known engine's own values,
 temperatures included, by how far its mix has moved. A preset therefore comes
 back exactly at its own mix: kerolox at 2.36, methalox at 3.6, hydrolox at 6.
 Without a reference, the soot and afterburning come straight from the laws and
-the temperatures are left alone. `resolve_afterburner_params` takes
+the temperatures are left alone. `resolveAfterburnerParams` takes
 `propellant` as one more input. It is applied before any explicit param, so an
 explicit param still wins.
 

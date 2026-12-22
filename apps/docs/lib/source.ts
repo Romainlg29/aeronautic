@@ -18,7 +18,7 @@ export const source = loader({
   plugins: [lucideIconsPlugin()],
 });
 
-export const docs_llms = llms(source, {
+export const docsLlms = llms(source, {
   renderPage: async (page) =>
     `# ${page.data.title} (${page.url})\n\n${await page.data.getText("processed")}`,
 });

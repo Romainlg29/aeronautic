@@ -44,7 +44,7 @@ The same peer dependencies as the other packages: `@aeronautic/core`, `three`
 0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/lights/react`. It needs a `WebGPURenderer`, which falls back to
 WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F,
-`gl={webgpu_gl()}` from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+`gl={webgpuGl()}` from `@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on
 React Three Fiber 10).
 
 ## Quick start
@@ -55,6 +55,7 @@ inside the model, and say where the lights are:
 ```tsx
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { LightsAirframe } from "@aeronautic/lights";
 import { Lights } from "@aeronautic/lights/react";
 import { useMemo } from "react";
 
@@ -63,7 +64,7 @@ export const Jet = () => {
 
   // Nodes of the model, read every frame, or positions in metres. A lamp
   // points along its node's -Z
-  const airframe = useMemo(
+  const airframe = useMemo<LightsAirframe>(
     () => ({
       navigation: [
         { side: "left", at: nodes.Nav_L },
@@ -72,7 +73,7 @@ export const Jet = () => {
       ],
       anticollision: [
         { at: nodes.Strobe_Top, color: "white" },
-        { at: nodes.Beacon_Bottom, color: "red", phaseS: 0.5 },
+        { at: nodes.Beacon_Bottom, color: "red", phaseSeconds: 0.5 },
       ],
       beams: [{ at: nodes.Landing, lamp: "landing", onGear: true }],
     }),
@@ -82,7 +83,7 @@ export const Jet = () => {
   return (
     <group>
       <primitive object={scene} />
-      <Lights airframe={airframe} air={{ visibilityM: 4000 }} />
+      <Lights airframe={airframe} air={{ visibilityMeters: 4000 }} />
     </group>
   );
 };
@@ -93,7 +94,7 @@ down, or let a `<FlightProvider>` from `@aeronautic/core` give it.
 
 The lights are in candela and the scene's light in cd/m²: `look.exposure` is
 the number one cd/m² is drawn as. By default it is EV100 3, a floodlit apron
-at night; `exposure_ev100` from `@aeronautic/lights/physics` gives it for
+at night; `exposureEv100` from `@aeronautic/lights/physics` gives it for
 another.
 
 ## The dials
@@ -107,7 +108,7 @@ Each is a physical quantity in SI units:
   much spill past their arcs, and their colours.
 - **`anticollision`**: the effective intensity, the flash rate and the
   flash's shape.
-- **`air`**: `altitudeM` and `visibilityM`.
+- **`air`**: `altitudeMeters` and `visibilityMeters`.
 - **`look`**: the exposure, the observer's age and eyes, and whether a flash
   is seen by an eye or a camera.
 - **`illuminate`**: which lights also light the scene, as three lights.
@@ -142,6 +143,11 @@ Each is a physical quantity in SI units:
 - The intensity towards the camera is worked out once a frame, from where the
   camera was when the frame began.
 - A page's own bloom, if it has one, adds to the glare.
+
+## Agent skills
+
+The package ships `light-an-aircraft` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

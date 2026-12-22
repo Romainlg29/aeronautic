@@ -2,52 +2,51 @@
 // air itself is `@aeronautic/core`'s
 
 export {
-  HOMOGENEOUS_FREEZING_K,
+  HOMOGENEOUS_FREEZING_KELVIN,
   ICE_DENSITY,
-  humidity_over_water,
-  ice_humidity,
-  ice_saturation_pressure,
-  water_saturation_pressure,
+  humidityOverWater,
+  iceHumidity,
+  iceSaturationPressure,
+  waterSaturationPressure,
 } from "./ice";
 export {
-  age_at_dilution,
+  ageAtDilution,
   dilution,
-  extinction_efficiency,
-  mixing_slope,
+  extinctionEfficiency,
+  mixingSlope,
   mixture,
-  PLUME_MAX_AGE_S,
-  PLUME_MIN_AGE_S,
-  plume_at,
-  plume_formation,
-  schmidt_appleman,
+  PLUME_MAX_AGE_SECONDS,
+  PLUME_MIN_AGE_SECONDS,
+  plumeAt,
+  plumeFormation,
+  schmidtAppleman,
   type ContrailFormation,
   type Emission,
   type PlumeFormation,
   type PlumeState,
 } from "./plume";
 export {
-  buoyancy_frequency,
-  CRUISE_EDDY_DISSIPATION_M2_S3,
-  capture_time,
-  exhaust_offset,
-  link_time,
+  buoyancyFrequency,
+  CRUISE_EDDY_DISSIPATION_SQUARE_METERS_PER_CUBIC_SECOND,
+  captureTime,
+  exhaustOffset,
+  linkTime,
   wake,
-  wake_descent,
+  wakeDescent,
   type Wake,
+  type WakeAir,
+  type WakeAircraft,
 } from "./wake";
 export {
-  reheat_consumption,
+  reheatConsumption,
   THROTTLE_RATIO,
-  thrust_lapse,
+  thrustLapse,
   type EnginePower,
 } from "./thrust";
+export { createLaidTrails, type LaidTrails } from "./laidTrails";
 export {
-  create_laid_trails,
   TRAIL_POINTS_PER_EFOLD,
-  TRAIL_MIN_AGE_S,
-  TrailHistory,
-  trail_ages,
-  type LaidTrails,
-  type TrailFlight,
-  type TrailPoint,
-} from "./history";
+  TRAIL_MIN_AGE_SECONDS,
+  trailAges,
+} from "./trailAges";
+export { TrailHistory, type TrailFlight, type TrailPoint } from "./history";

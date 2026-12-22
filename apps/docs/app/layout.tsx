@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { Provider } from "@/components/provider";
-import { app_name, base_path, description, site_url } from "@/lib/shared";
+import { appName, basePath, description, siteUrl } from "@/lib/shared";
 import "./global.css";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(`${site_url}/`),
+  metadataBase: new URL(`${siteUrl}/`),
   title: {
-    default: `${app_name}: afterburners, wing vapor, contrails, aircraft lights, flares and chaff for three.js`,
-    template: `%s · ${app_name}`,
+    default: `${appName}: afterburners, wing vapor, contrails, aircraft lights, flares and chaff for three.js`,
+    template: `%s · ${appName}`,
   },
   description,
   keywords: [
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
     "raymarching",
     "VFX",
   ],
-  openGraph: { type: "website", siteName: app_name, description },
-  icons: { icon: `${base_path}/favicon.svg` },
+  openGraph: { type: "website", siteName: appName, description },
+  icons: { icon: `${basePath}/favicon.svg` },
 };
 
 /**

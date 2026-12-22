@@ -1,0 +1,66 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["../docs/*"],
+      "@aeronautic/core": ["../../packages/core/src/index.ts"],
+      "@aeronautic/core/react": ["../../packages/core/src/react/index.tsx"],
+      "@aeronautic/controls": ["../../packages/controls/src/index.ts"],
+      "@aeronautic/controls/react": [
+        "../../packages/controls/src/react/index.tsx"
+      ],
+      "@aeronautic/afterburner": ["../../packages/afterburner/src/index.ts"],
+      "@aeronautic/afterburner/nodes": [
+        "../../packages/afterburner/src/nodes/index.ts"
+      ],
+      "@aeronautic/afterburner/react": [
+        "../../packages/afterburner/src/react/index.tsx"
+      ],
+      "@aeronautic/afterburner/physics": [
+        "../../packages/afterburner/src/physics.ts"
+      ],
+      "@aeronautic/wing-vapor": ["../../packages/wing-vapor/src/index.ts"],
+      "@aeronautic/wing-vapor/nodes": [
+        "../../packages/wing-vapor/src/nodes/index.ts"
+      ],
+      "@aeronautic/wing-vapor/react": [
+        "../../packages/wing-vapor/src/react/index.tsx"
+      ],
+      "@aeronautic/wing-vapor/physics": [
+        "../../packages/wing-vapor/src/physics.ts"
+      ],
+      "@aeronautic/flight-model": ["../../packages/flight-model/src/index.ts"],
+      "@aeronautic/flight-model/react": [
+        "../../packages/flight-model/src/react/index.tsx"
+      ],
+      "@aeronautic/flight-model/worker": [
+        "../../packages/flight-model/src/worker.ts"
+      ],
+      "@aeronautic/contrails": ["../../packages/contrails/src/index.ts"],
+      "@aeronautic/contrails/react": [
+        "../../packages/contrails/src/react/index.tsx"
+      ],
+      "@aeronautic/contrails/physics": [
+        "../../packages/contrails/src/physics.ts"
+      ],
+      "@aeronautic/lights": ["../../packages/lights/src/index.ts"],
+      "@aeronautic/lights/react": ["../../packages/lights/src/react/index.tsx"],
+      "@aeronautic/lights/physics": ["../../packages/lights/src/physics.ts"],
+      "@aeronautic/countermeasures": [
+        "../../packages/countermeasures/src/index.ts"
+      ],
+      "@aeronautic/countermeasures/react": [
+        "../../packages/countermeasures/src/react/index.tsx"
+      ],
+      "@aeronautic/countermeasures/physics": [
+        "../../packages/countermeasures/src/physics.ts"
+      ]
+    }
+  },
+  "include": ["src", "*.ts"]
+}

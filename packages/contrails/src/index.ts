@@ -2,20 +2,20 @@
 // in `@aeronautic/contrails/react`, the physics behind it in
 // `@aeronautic/contrails/physics`
 
-export {
-  Contrails,
-  type ContrailsFrame,
-  type ContrailsOptions,
-  type ContrailsState,
-} from "./contrails-core";
+export { Contrails } from "./Contrails";
+export type {
+  ContrailsFrame,
+  ContrailsOptions,
+  ContrailsState,
+} from "./contrailsOptions";
 export {
   CONTRAIL_FUEL,
   CONTRAIL_QUALITY,
-  default_contrail_air,
-  default_contrail_airframe,
-  default_contrail_flight,
-  default_contrail_look,
-  resolve_contrail_quality,
+  defaultContrailAir,
+  defaultContrailAirframe,
+  defaultContrailFlight,
+  defaultContrailLook,
+  resolveContrailQuality,
   type ContrailAir,
   type ContrailAirframe,
   type ContrailColor,

@@ -7,9 +7,16 @@ out
 next-env.d.ts
 .source
 *.log
-.claude/
+.claude/*
+!.claude/skills
 .env*
 coverage
+# Written by check:examples, and left behind when it is stopped
+packages/*/.examples
 # Written by next dev
 apps/docs/AGENTS.md
 apps/docs/CLAUDE.md
+# Written from the packages before every docs build
+apps/docs/content/docs/*/reference/
+apps/docs/public/migrate/
+test-results

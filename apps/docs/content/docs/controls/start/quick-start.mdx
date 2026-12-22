@@ -39,11 +39,11 @@ const flight = useFlightStore();
 
 useFrame(() => {
   flight?.set({
-    roll: input.stick_x,
-    pitch: input.stick_y,
+    roll: input.stickX,
+    pitch: input.stickY,
     yaw: input.pedals,
     throttle: input.throttle,
-    gear: input.gear_down ? 1 : 0,
+    gear: input.gearDown ? 1 : 0,
   });
 });
 ```

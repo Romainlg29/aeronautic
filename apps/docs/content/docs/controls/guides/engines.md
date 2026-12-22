@@ -49,7 +49,7 @@ clip scrubbed by the same schedule.
 
 ## Thrust vectoring
 
-A model with a gimbal, nozzle parts of kind `nozzle_pitch` and `nozzle_yaw`,
+A model with a gimbal, nozzle parts of kind `nozzlePitch` and `nozzleYaw`,
 vectors by default. Nose up wants the exhaust up, so the stick aft turns it up;
 the right pedal turns it right.
 
@@ -61,8 +61,8 @@ the right pedal turns it right.
 - **Off**: `vectoring={false}` holds the nozzle straight.
 - **Its own command**: `pitch` and `yaw` give what it vectors for, −1 to 1,
   the stick's and the pedals' by default.
-- **Its rate**: `rate`, in degrees a second. The rig's for `nozzle_pitch` and
-  `nozzle_yaw` is 40.
+- **Its rate**: `rate`, in degrees a second. The rig's for `nozzlePitch` and
+  `nozzleYaw` is 40.
 
 ### A model with no gimbal
 
@@ -84,12 +84,14 @@ round limit.
 points, in degrees up and right of straight aft:
 
 ```tsx
-<Engine onVector={(pitch_deg, yaw_deg) => gauge.set(pitch_deg, yaw_deg)} />
+<Engine
+  onVector={(pitchDegrees, yawDegrees) => gauge.set(pitchDegrees, yawDegrees)}
+/>
 ```
 
 `useEngine()` inside an engine gives the `Engine` itself: its parts, its
-anchor, its `vectoring` limits and shape, its `extras`, and `pitchDeg` and
-`yawDeg` as they are now.
+anchor, its `vectoring` limits and shape, its `extras`, and `pitchDegrees` and
+`yawDegrees` as they are now.
 
 ## With `<ControlSurfaces>`
 

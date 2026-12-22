@@ -1,0 +1,146 @@
+# How `@aeronautic/core` works
+
+The reasons and the physics behind the code, moved out of its comments. Each section is named where the code points to it.
+
+## One aircraft's flight, shared by everything drawn from it
+
+The afterburner, the wing vapour, the control surfaces and whatever comes
+next all want the same handful of numbers: how fast, at what angle, how
+hard it pulls, how high, and the air it is in. `Flight` holds them once, in
+one flat object whose identity never changes, so reading it in a frame
+costs a property access and allocates nothing
+
+It is written in two ways, which mix freely: by hand, from a flight model,
+with `set`; or by watching an object move, with `track`, which works out
+the airspeed, the angles, the load factor and the rates from its world
+transform frame by frame. Either way the air and everything that follows
+from it (Mach, dynamic pressure, density) is worked out at once, the
+atmosphere only when the altitude or the day changes
+
+## Tracking an object
+
+Work the flight out from how an object moved since the last call: the
+airspeed and the angles from its velocity in its own frame, the load
+factor from its acceleration and gravity, the rates from how it turned,
+and the altitude from its height if `seaLevelY` is given.
+
+Call it once a frame. The first call, and one after a long gap, only
+starts watching. What it cannot see, the throttle, the controls and the
+day, keeps whatever was written.
+
+## The air everything flies through, and the water it carries
+
+The International Standard Atmosphere for the pressure and the temperature,
+to 86 km and isothermal above, and the moist air on top of it: how much
+vapour the air holds, and how much it could. Every package reads its air
+from here, so an aircraft's afterburner and its wing vapour fly through the
+same day
+
+## A colour from its chromaticity
+
+A light's colour is a point of the CIE 1931 chromaticity diagram: a hot
+body's on the Planckian locus, a spectral line's near the spectral locus.
+From the point and a luminance of one candela per square metre the colour
+follows in linear sRGB, so a light's colour times its intensity in candela
+is its light in the scene's units
+
+## Development warnings
+
+Said once each, and only outside a production build: bundlers replace
+`process.env.NODE_ENV`, and where nothing does, the check is skipped
+
+## How bright the scene's numbers are
+
+The lights are worked out in photometric units: candela, lux, and
+candela per square metre on the way to the eye. The scene's own units are
+whatever its renderer's are, so one dial ties them: `exposure`, the scene's
+value for one cd/m². A camera's exposure value says the same thing: at
+EV100, the luminance that just fills the sensor is 1.2 · 2^EV100 cd/m²
+(ISO 12232's saturation-based speed, 78 / (S q) at S = 100 with a lens's
+q = 0.65, as Lagarde and de Rousiers take it), which is drawn as one
+
+## The glare round a light: the eye's own scatter
+
+A point of light is not seen as a point. The eye's media scatter some of
+it, and the further from the light, the less: the CIE's general disability
+glare equation (CIE 146:2002, from Vos and van den Berg) gives how much,
+as the luminance a veil at an angle θ from the light adds per lux the
+light casts at the eye,
+
+L / E = 10/θ³ + (5/θ² + 0.1 p/θ) (1 + (A/62.5)⁴) + 0.0025 p (sr⁻¹),
+
+for θ in degrees from 0.1° to 100°, A the observer's age and p their
+eyes' pigmentation. What it does not scatter stays within 0.1° of the
+light, and is drawn there, a disc as bright as it must be to carry it.
+That is the glare a light really has, from its real illuminance at the
+eye: a light of a few candela is a speck, a landing light head on is a
+veil over the whole view
+
+## The lights as the eye sees them
+
+Each light's glare is a quad laid on the screen on the CPU, as far round
+it as its veil is worth drawing, with the eye's spread worked out for each
+pixel from its angle off the light. A light hidden by the airframe or the
+ground has none: the scene's depth at the light says so
+
+## The air between a light and the eye
+
+Light is lost on its way through the air to the molecules, which scatter
+blue far more than red (Rayleigh, as λ⁻⁴), and to the haze's aerosol,
+which scatters nearly alike (as λ^-1.3, Ångström's exponent for
+continental haze). Together they set the day's visibility: Koschmieder's
+meteorological range, the distance at which a black target's contrast
+falls to 2 %, is 3.912 over the extinction at 550 nm. So the aerosol is
+what is left of that once the molecules' share is taken out, and a light
+far off is both dimmer and redder
+
+Three wavelengths stand for the display's red, green and blue: 680, 550
+and 440 nm, as Bruneton's atmosphere has them
+
+## The flight, for React
+
+Performance first: the flight is a mutable store, and nothing here makes
+React render per frame unless asked to. Effects read it where they draw,
+for nothing; `useFlightFrame` reads it in a frame callback, for nothing;
+`useFlight` is for the UI, and renders only when what it selects changes,
+at most `hz` times a second
+
+## When a frame callback runs, on React Three Fiber 9 and 10
+
+The two read the same number the opposite way: 9 runs the lowest first, 10
+the highest. Here it always means what it means on 9, on both
+
+## The throttle's travel, and how much reheat it lights
+
+A flight's throttle runs from 0 at idle to 1 at military power, the most
+the dry engine makes; past that detent is reheat, full at the end of the
+travel. The afterburner draws the burner from it and the contrails burn
+its fuel, so both read it through these: one burner, lit the same
+
+## Reading the scene once
+
+What every effect reads of the scene it is drawn into: how deep the opaque
+scene is, and the fog it is drawn in
+
+Each `viewportDepthTexture()` is a node of its own, and each copies the
+whole depth buffer once a render, however many others already have. Every
+effect reads this one instead, so a frame copies its depth once, whatever
+is drawn in it
+
+## The volume pass
+
+Draw raymarched volumes at a lower resolution than the scene, and composite
+them.
+
+The opaque scene is drawn first at full resolution, then the volumes alone
+into a smaller target, reading the scene's depth to stop at what is in front
+of them and its colour to see through. Every volume of the aeronautic
+effects blends premultiplied, so any number of them share the one target
+and come out as they would have over the scene. They are brought back up
+with a depth-aware upsample: each pixel takes its volume only from the
+nearby texels whose scene sits at its own depth, so a canopy or a nozzle in
+front of a flame keeps its edge rather than wearing a fringe of fire.
+
+Hand the result to the effects' components as `pass`, or put their meshes in
+`pass.scene` and build them with `backdrop: pass.backdrop`, and use
+`pass.output` as the render pipeline's output.

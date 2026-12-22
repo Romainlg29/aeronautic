@@ -2,156 +2,164 @@ import {
   AIR_CP,
   AIR_GAS_CONSTANT,
   LATENT_HEAT,
-  mixing_ratio,
-  saturation_pressure,
+  mixingRatio,
+  saturationPressure,
   VAPOUR_RATIO,
   type MoistAir,
 } from "@aeronautic/core";
 
 // What happens to a parcel of air the aircraft drops the pressure on
-//
-// Air sweeping past a wing, round a vortex or over a supersonic pocket has its
-// pressure dropped in well under a millisecond. Nothing has time to conduct
-// heat in or out, so it expands adiabatically and cools: by about a degree
-// for every one and a quarter per cent of pressure, near the ground. Cool it
-// past its dew point and the vapour in it condenses on the aerosol that is
-// always there, and that is the white
-//
-// The condensing vapour gives up its latent heat, which warms the parcel back
-// towards its dew point and holds the cloud to far less water than a dry
-// expansion would suggest. So the parcel is solved on the moist adiabat: the
-// temperature at which the heat the vapour gives up is exactly what the
-// expansion took. When the pressure recovers, behind a shock or out of a
-// vortex, the droplets evaporate as fast as they formed, which is why vapour
-// ends in a hard edge rather than drifting away
+// See docs/design/wing-vapor.md
 
-// The lowest pressure ratio the table covers. Under this the flow would have
-// to be at several times the speed of sound locally, which nothing here makes
+/**
+ * The lowest pressure ratio the table covers. Under this the flow would have
+ * to be at several times the speed of sound locally, which nothing here makes.
+ */
 export const CONDENSATION_MIN_RATIO = 0.3;
 
-// Entries in the table, from that ratio to one
+/**
+ * Entries in the table, from that ratio to one.
+ */
 export const CONDENSATION_TEXELS = 128;
 
 // The humidities the table holds besides the day's own, as a share of it
 // Air is not uniformly moist: a few per cent either way is enough to break a
 // vapour sheet into the patches and wisps footage always shows
-export const DEFAULT_HUMIDITY_SPREAD = 0.06;
+/** @internal */
+const DEFAULT_HUMIDITY_SPREAD = 0.06;
 
 /**
  * One parcel after its expansion.
  */
 export type Condensate = {
   /** Where it settled, in kelvin, the latent heat given back included */
-  temperatureK: number;
+  temperatureKelvin: number;
 
   /** Liquid water per kilogram of dry air */
   liquid: number;
 
   /** Liquid water per cubic metre, in kilograms */
-  waterKgPerM3: number;
+  waterKilogramsPerCubicMeter: number;
 };
 
 // Close enough to the parcel's temperature to stop, in kelvin
-const NEWTON_SETTLED_K = 1e-9;
+const NEWTON_SETTLED_KELVIN = 1e-9;
 
 /**
  * How fast the saturated mixing ratio climbs with temperature: the Magnus
  * fit's own slope, through the mixing ratio's.
- * @param temperature_k The temperature
- * @param vapour_pa Its saturation pressure
- * @param pressure_pa The parcel's pressure
+ * @param temperatureKelvin The temperature
+ * @param vapourPascals Its saturation pressure
+ * @param pressurePascals The parcel's pressure
  * @returns Per kelvin
  */
-const mixing_ratio_slope = (
-  temperature_k: number,
-  vapour_pa: number,
-  pressure_pa: number,
+const mixingRatioSlope = (
+  temperatureKelvin: number,
+  vapourPascals: number,
+  pressurePascals: number,
 ): number => {
-  const over = temperature_k - 273.15 + 243.04;
-  const dry_pa = Math.max(pressure_pa - vapour_pa, 1);
+  const over = temperatureKelvin - 273.15 + 243.04;
+  const dryPascals = Math.max(pressurePascals - vapourPascals, 1);
 
   return (
-    (VAPOUR_RATIO * pressure_pa * vapour_pa * 17.625 * 243.04) /
-    (dry_pa * dry_pa * over * over)
+    (VAPOUR_RATIO * pressurePascals * vapourPascals * 17.625 * 243.04) /
+    (dryPascals * dryPascals * over * over)
   );
 };
 
 /**
  * Expand a parcel of the free air to a lower pressure, and see what condenses.
- * @param pressure_ratio The local pressure over the free stream's, at most one
+ * @param pressureRatio The local pressure over the free stream's, at most one
  * @param air The free stream
- * @param humidity_scale How much more vapour this parcel carries than the
+ * @param humidityScale How much more vapour this parcel carries than the
  *   day's average, one being as much
  * @returns The parcel
+ * @example
+ * ```tsx
+ * import { condensate } from "@aeronautic/wing-vapor/physics";
+ * import type { MoistAir } from "@aeronautic/core";
+ *
+ * declare const air: MoistAir;
+ *
+ * const result = condensate(0.8, air);
+ *
+ * console.log(result);
+ * ```
  */
 export const condensate = (
-  pressure_ratio: number,
+  pressureRatio: number,
   air: MoistAir,
-  humidity_scale = 1,
+  humidityScale = 1,
 ): Condensate => {
-  const ratio = Math.min(Math.max(pressure_ratio, 1e-3), 1);
-  const pressure_pa = air.pressurePa * ratio;
+  const ratio = Math.min(Math.max(pressureRatio, 1e-3), 1);
+  const pressurePascals = air.pressurePascals * ratio;
 
   // Dry, straight down the adiabat: T p^(-R/cp) is held
-  const dry_k = air.temperatureK * Math.pow(ratio, AIR_GAS_CONSTANT / AIR_CP);
+  const dryKelvin =
+    air.temperatureKelvin * ratio ** (AIR_GAS_CONSTANT / AIR_CP);
 
-  const water = air.mixingRatio * Math.max(humidity_scale, 0);
+  const water = air.mixingRatio * Math.max(humidityScale, 0);
 
-  const saturated = (temperature_k: number) =>
-    mixing_ratio(saturation_pressure(temperature_k), pressure_pa);
+  const saturated = (temperatureKelvin: number) =>
+    mixingRatio(saturationPressure(temperatureKelvin), pressurePascals);
 
-  const density = (temperature_k: number) =>
-    pressure_pa / (AIR_GAS_CONSTANT * temperature_k);
+  const density = (temperatureKelvin: number) =>
+    pressurePascals / (AIR_GAS_CONSTANT * temperatureKelvin);
 
-  if (water <= saturated(dry_k)) {
-    return { temperatureK: dry_k, liquid: 0, waterKgPerM3: 0 };
+  if (water <= saturated(dryKelvin)) {
+    return {
+      temperatureKelvin: dryKelvin,
+      liquid: 0,
+      waterKilogramsPerCubicMeter: 0,
+    };
   }
 
-  // The heat balance cp (T - T_dry) = L (w - w_s(T)) rises monotonically with
-  // T, negative at the dry adiabat and positive at the free stream's own
-  // temperature, so the root is between them. It is convex too, w_s curving
-  // up, so Newton's steps from the warm end only fall towards it: a handful,
-  // where halving takes forty, and the table has hundreds of parcels
-  const warmest_k = Math.max(air.temperatureK, dry_k + 1e-3);
-  let temperature_k = warmest_k;
+  // The heat balance rises with T, negative at the dry adiabat and positive at the
+  // free stream's temperature, and is convex: Newton's steps from the warm end
+  // only fall towards the root, a handful where halving takes forty
+  const warmestKelvin = Math.max(air.temperatureKelvin, dryKelvin + 1e-3);
+  let temperatureKelvin = warmestKelvin;
 
   for (let iteration = 0; iteration < 40; iteration++) {
-    const vapour_pa = saturation_pressure(temperature_k);
+    const vapourPascals = saturationPressure(temperatureKelvin);
     const balance =
-      AIR_CP * (temperature_k - dry_k) -
-      LATENT_HEAT * (water - mixing_ratio(vapour_pa, pressure_pa));
+      AIR_CP * (temperatureKelvin - dryKelvin) -
+      LATENT_HEAT * (water - mixingRatio(vapourPascals, pressurePascals));
     const slope =
       AIR_CP +
-      LATENT_HEAT * mixing_ratio_slope(temperature_k, vapour_pa, pressure_pa);
+      LATENT_HEAT *
+        mixingRatioSlope(temperatureKelvin, vapourPascals, pressurePascals);
     const next = Math.min(
-      Math.max(temperature_k - balance / slope, dry_k),
-      warmest_k,
+      Math.max(temperatureKelvin - balance / slope, dryKelvin),
+      warmestKelvin,
     );
-    const moved = Math.abs(next - temperature_k);
+    const moved = Math.abs(next - temperatureKelvin);
 
-    temperature_k = next;
+    temperatureKelvin = next;
 
-    if (moved < NEWTON_SETTLED_K) break;
+    if (moved < NEWTON_SETTLED_KELVIN) break;
   }
 
-  const liquid = Math.max(water - saturated(temperature_k), 0);
+  const liquid = Math.max(water - saturated(temperatureKelvin), 0);
 
   return {
-    temperatureK: temperature_k,
+    temperatureKelvin,
     liquid,
-    waterKgPerM3: liquid * density(temperature_k),
+    waterKilogramsPerCubicMeter: liquid * density(temperatureKelvin),
   };
 };
 
 // The moistest patch of air is held just short of saturation: moister than
 // that and the air itself would be a cloud, everywhere, aircraft or not
-export const MOISTEST_HUMIDITY = 0.995;
+/** @internal */
+const MOISTEST_HUMIDITY = 0.995;
 
 /**
  * How much moister than the day's average its moistest patches are.
  * @param air The free stream
  * @param spread How uneven the moisture is, as a share
  * @returns The humidity scale, never past saturation
+ * @internal
  */
 export const moistest = (air: MoistAir, spread: number): number =>
   Math.max(
@@ -166,8 +174,9 @@ export const moistest = (air: MoistAir, spread: number): number =>
  * The pressure ratio a table entry stands for.
  * @param texel Which entry, 0 to `CONDENSATION_TEXELS - 1`
  * @returns The pressure ratio
+ * @internal
  */
-export const condensation_ratio_at = (texel: number): number =>
+const condensationRatioAt = (texel: number): number =>
   CONDENSATION_MIN_RATIO +
   ((1 - CONDENSATION_MIN_RATIO) * texel) / (CONDENSATION_TEXELS - 1);
 
@@ -181,21 +190,34 @@ export const condensation_ratio_at = (texel: number): number =>
  * @param spread How much drier and moister the outer two channels are
  * @param target Where to write it, `CONDENSATION_TEXELS * 4` floats
  * @returns target
+ * @example
+ * ```tsx
+ * import { condensationTable } from "@aeronautic/wing-vapor/physics";
+ * import type { MoistAir } from "@aeronautic/core";
+ *
+ * declare const air: MoistAir;
+ *
+ * const result = condensationTable(air);
+ *
+ * console.log(result);
+ * ```
  */
-export const condensation_table = (
+export const condensationTable = (
   air: MoistAir,
   spread = DEFAULT_HUMIDITY_SPREAD,
   target = new Float32Array(CONDENSATION_TEXELS * 4),
 ): Float32Array => {
   for (let texel = 0; texel < CONDENSATION_TEXELS; texel++) {
-    const ratio = condensation_ratio_at(texel);
+    const ratio = condensationRatioAt(texel);
     const day = condensate(ratio, air, 1);
 
-    target[texel * 4] = condensate(ratio, air, 1 - spread).waterKgPerM3 * 1000;
-    target[texel * 4 + 1] = day.waterKgPerM3 * 1000;
+    target[texel * 4] =
+      condensate(ratio, air, 1 - spread).waterKilogramsPerCubicMeter * 1000;
+    target[texel * 4 + 1] = day.waterKilogramsPerCubicMeter * 1000;
     target[texel * 4 + 2] =
-      condensate(ratio, air, moistest(air, spread)).waterKgPerM3 * 1000;
-    target[texel * 4 + 3] = air.temperatureK - day.temperatureK;
+      condensate(ratio, air, moistest(air, spread))
+        .waterKilogramsPerCubicMeter * 1000;
+    target[texel * 4 + 3] = air.temperatureKelvin - day.temperatureKelvin;
   }
 
   return target;
@@ -207,14 +229,24 @@ export const condensation_table = (
  * Droplets of a micron or more are large against visible light, so each one
  * blocks twice its cross-section, whatever the colour: the extinction
  * paradox. Hence white, and hence no tint to what shows through.
- * @param water_kg_m3 Liquid water, kilograms per cubic metre
- * @param droplet_radius_m The droplets' effective radius
+ * @param waterKilogramsPerCubicMeter Liquid water, kilograms per cubic metre
+ * @param dropletRadiusMeters The droplets' effective radius
  * @returns The extinction coefficient, per metre
+ * @example
+ * ```tsx
+ * import { cloudExtinction } from "@aeronautic/wing-vapor/physics";
+ *
+ * const result = cloudExtinction(0.001, 2e-6);
+ *
+ * console.log(result);
+ * ```
  */
-export const cloud_extinction = (
-  water_kg_m3: number,
-  droplet_radius_m: number,
-): number => (3 * water_kg_m3) / (2 * 1000 * Math.max(droplet_radius_m, 1e-8));
+export const cloudExtinction = (
+  waterKilogramsPerCubicMeter: number,
+  dropletRadiusMeters: number,
+): number =>
+  (3 * waterKilogramsPerCubicMeter) /
+  (2 * 1000 * Math.max(dropletRadiusMeters, 1e-8));
 
 /**
  * How far below its dew point a parcel must be expanded to.
@@ -222,8 +254,19 @@ export const cloud_extinction = (
  * @param air The free stream
  * @returns The pressure ratio, or zero if no expansion short of the table's
  *   floor will do it
+ * @example
+ * ```tsx
+ * import { saturationRatio } from "@aeronautic/wing-vapor/physics";
+ * import type { MoistAir } from "@aeronautic/core";
+ *
+ * declare const air: MoistAir;
+ *
+ * const result = saturationRatio(air);
+ *
+ * console.log(result);
+ * ```
  */
-export const saturation_ratio = (air: MoistAir): number => {
+export const saturationRatio = (air: MoistAir): number => {
   let low = CONDENSATION_MIN_RATIO;
   let high = 1;
 

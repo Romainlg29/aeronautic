@@ -2,53 +2,50 @@
 // and anyone curious. The air itself is `@aeronautic/core`'s
 
 export {
-  lattice_loading,
+  latticeLoading,
   SHAPE_STATIONS,
-  shape_planform,
-  shape_station,
-  station_span,
-  trapezoid_shape,
+  shapePlanform,
+  shapeStation,
+  stationSpan,
+  trapezoidShape,
   type WingShape,
   type WingStation,
-} from "./wing-shape";
+} from "./wingShape";
 export {
-  cloud_extinction,
+  cloudExtinction,
   condensate,
-  condensation_table,
+  condensationTable,
   CONDENSATION_MIN_RATIO,
   CONDENSATION_TEXELS,
-  saturation_ratio,
+  saturationRatio,
   type Condensate,
 } from "./condensation";
 export {
-  angle_of_attack_for_load,
-  breakdown_angles,
-  breakdown_fraction,
-  critical_pressure,
-  flight_state,
-  karman_tsien,
-  lift_coefficient,
-  lift_slope,
+  angleOfAttackForLoad,
+  breakdownAngles,
+  breakdownFraction,
+  criticalPressure,
+  flightState,
+  karmanTsien,
+  liftCoefficient,
+  liftSlope,
   planform,
   polhamus,
-  pressure_ratio,
-  sweep_at,
+  pressureRatio,
+  sweepAt,
   type FlightState,
   type Planform,
 } from "./aerodynamics";
+export { coneDeficit } from "./field/cone";
+export { edgeAt, edgeDeficit, edgePath } from "./field/edgeVortices";
+export { tipDeficit } from "./field/tipVortices";
+export { vaporConstants, type VaporConstants } from "./shaderConstants";
+export { vaporDeficit, vaporState } from "./vaporField";
+export type { VaporMoment } from "./field/buildField";
+export { wingDeficit } from "./field/wingSheet";
 export {
-  cone_deficit,
-  edge_at,
-  edge_deficit,
-  edge_path,
-  tip_deficit,
-  vapor_constants,
-  vapor_deficit,
-  vapor_state,
-  wing_deficit,
   type EdgePath,
-  type VaporConstants,
   type VaporField,
   type VaporGeometry,
   type VaporState,
-} from "./vapor-field";
+} from "./vaporTypes";

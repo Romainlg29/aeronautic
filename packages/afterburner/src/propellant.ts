@@ -1,19 +1,7 @@
 import type { AfterburnerParams } from "./types";
 
 // What a rocket burns, and how rich it burns it
-//
-// A rocket runs fuel-rich on purpose: lighter exhaust is faster exhaust, and a
-// cooler chamber is a chamber that survives. What it does not burn leaves with
-// the exhaust, and that one choice sets most of what the plume looks like:
-//
-// - the fuel left over burns again where it meets the air, the bright sheath
-// - a hydrocarbon run rich cracks into soot, which is what makes a flame yellow
-//   and its smoke dark; at an even mix there is oxygen enough to burn it clean
-// - and the chamber is hottest a little rich of an even mix, cooler either side
-//
-// So these turn a fuel and a mixture ratio into the params that carry it. Each
-// law is shaped from the combustion literature and scaled so the shipped
-// engines come out where their presets are
+// See docs/design/afterburner.md
 
 /**
  * A rocket fuel, burnt with liquid oxygen.
@@ -44,18 +32,18 @@ type FuelData = {
   soot: number;
 
   /** What the leftover fuel adds burning in the air, per share of it unburnt */
-  afterburningK: number;
+  afterburningKelvin: number;
 };
 
 const FUELS: Record<Fuel, FuelData> = {
   // RP-1 cracks readily: a kerosene engine run rich is a sooty one
-  kerosene: { stoichiometric: 3.4, soot: 7.5, afterburningK: 3100 },
+  kerosene: { stoichiometric: 3.4, soot: 7.5, afterburningKelvin: 3100 },
 
   // Methane has one carbon, and next to no tendency to soot
-  methane: { stoichiometric: 4, soot: 3.3, afterburningK: 5000 },
+  methane: { stoichiometric: 4, soot: 3.3, afterburningKelvin: 5000 },
 
   // And hydrogen none at all
-  hydrogen: { stoichiometric: 7.94, soot: 0, afterburningK: 2850 },
+  hydrogen: { stoichiometric: 7.94, soot: 0, afterburningKelvin: 2850 },
 };
 
 // Where soot begins to form, as an equivalence ratio: only past an even mix is
@@ -69,8 +57,16 @@ const HOTTEST = 1.05;
  * How rich a propellant burns.
  * @param propellant The fuel and its mixture ratio
  * @returns Fuel over oxidiser against the stoichiometric: above one is rich
+ * @example
+ * ```tsx
+ * import { equivalenceRatio } from "@aeronautic/afterburner/physics";
+ *
+ * const result = equivalenceRatio({ fuel: "methane", mixtureRatio: 3.6 });
+ *
+ * console.log(result);
+ * ```
  */
-export const equivalence_ratio = (propellant: Propellant): number =>
+export const equivalenceRatio = (propellant: Propellant): number =>
   FUELS[propellant.fuel].stoichiometric /
   Math.max(propellant.mixtureRatio, 1e-3);
 
@@ -79,22 +75,33 @@ export const equivalence_ratio = (propellant: Propellant): number =>
  * @param equivalence The equivalence ratio
  * @returns 0.4 to 1
  */
-const chamber_share = (equivalence: number): number =>
+const chamberShare = (equivalence: number): number =>
   Math.max(1 - 0.45 * (equivalence - HOTTEST) ** 2, 0.4);
 
 /**
  * The params a propellant sets, from nothing but the fuel and its mix.
  *
  * The exhaust's temperatures are left out, as they hang on the expansion as
- * much as the mix; `propellant_params` scales them from a known engine.
+ * much as the mix; `propellantParams` scales them from a known engine.
  * @param propellant The fuel and its mixture ratio
  * @returns Soot, how much of it survives, and what the leftover fuel adds
+ * @example
+ * ```tsx
+ * import { propellantEffects } from "@aeronautic/afterburner/physics";
+ *
+ * const result = propellantEffects({ fuel: "kerosene", mixtureRatio: 2.3 });
+ *
+ * console.log(result);
+ * ```
  */
-export const propellant_effects = (
+export const propellantEffects = (
   propellant: Propellant,
-): Pick<AfterburnerParams, "sootPerM" | "sootSurvival" | "afterburningK"> => {
+): Pick<
+  AfterburnerParams,
+  "sootPerMeter" | "sootSurvival" | "afterburningKelvin"
+> => {
   const fuel = FUELS[propellant.fuel];
-  const equivalence = equivalence_ratio(propellant);
+  const equivalence = equivalenceRatio(propellant);
 
   // The share of the fuel the oxygen could not burn
   const unburnt = Math.max(1 - 1 / equivalence, 0);
@@ -102,7 +109,7 @@ export const propellant_effects = (
   const excess = Math.max(equivalence - SOOTING_THRESHOLD, 0);
 
   return {
-    sootPerM: fuel.soot * excess ** 1.5,
+    sootPerMeter: fuel.soot * excess ** 1.5,
 
     // The richer, the less oxygen the mixing layer has left to burn it with
     sootSurvival: Math.min(
@@ -110,7 +117,7 @@ export const propellant_effects = (
       0.95,
     ),
 
-    afterburningK: fuel.afterburningK * unburnt,
+    afterburningKelvin: fuel.afterburningKelvin * unburnt,
   };
 };
 
@@ -119,17 +126,25 @@ export const propellant_effects = (
  *
  * Each is scaled from the engine's own values by how far the mix has moved,
  * so a preset comes back exactly at its own mix. Without one to scale from,
- * the soot and afterburning come straight from `propellant_effects` and the
+ * the soot and afterburning come straight from `propellantEffects` and the
  * temperatures are left as they were.
  * @param propellant The fuel and its new mixture ratio
  * @param reference The engine, and what it burns at its own values
  * @returns The params to write over the engine's
+ * @example
+ * ```tsx
+ * import { propellantParams } from "@aeronautic/afterburner/physics";
+ *
+ * const result = propellantParams({ fuel: "methane", mixtureRatio: 3.6 });
+ *
+ * console.log(result);
+ * ```
  */
-export const propellant_params = (
+export const propellantParams = (
   propellant: Propellant,
   reference?: { params: AfterburnerParams; propellant: Propellant },
 ): Partial<AfterburnerParams> => {
-  const effects = propellant_effects(propellant);
+  const effects = propellantEffects(propellant);
 
   if (
     reference === undefined ||
@@ -138,28 +153,32 @@ export const propellant_params = (
     return effects;
   }
 
-  const base = propellant_effects(reference.propellant);
+  const base = propellantEffects(reference.propellant);
   const params = reference.params;
 
   const ratio = (now: number, then: number, value: number) =>
     then > 1e-6 ? (value * now) / then : now;
 
   const heat =
-    chamber_share(equivalence_ratio(propellant)) /
-    chamber_share(equivalence_ratio(reference.propellant));
+    chamberShare(equivalenceRatio(propellant)) /
+    chamberShare(equivalenceRatio(reference.propellant));
 
   return {
-    sootPerM: ratio(effects.sootPerM, base.sootPerM, params.sootPerM),
+    sootPerMeter: ratio(
+      effects.sootPerMeter,
+      base.sootPerMeter,
+      params.sootPerMeter,
+    ),
     sootSurvival: Math.min(
       ratio(effects.sootSurvival, base.sootSurvival, params.sootSurvival),
       0.95,
     ),
-    afterburningK: ratio(
-      effects.afterburningK,
-      base.afterburningK,
-      params.afterburningK,
+    afterburningKelvin: ratio(
+      effects.afterburningKelvin,
+      base.afterburningKelvin,
+      params.afterburningKelvin,
     ),
-    exitTemperatureK: params.exitTemperatureK * heat,
-    dryTemperatureK: params.dryTemperatureK * heat,
+    exitTemperatureKelvin: params.exitTemperatureKelvin * heat,
+    dryTemperatureKelvin: params.dryTemperatureKelvin * heat,
   };
 };

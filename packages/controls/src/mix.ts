@@ -1,12 +1,8 @@
 import type { FlightValues } from "@aeronautic/core";
-import type { ControlSurface } from "./surfaces";
+import type { ControlSurface, SurfaceKind } from "./surfaceTypes";
 
 // From the pilot's controls to where every part should be
-//
-// A plain function of the flight, so it is the same in a test as in a frame.
-// The stick and the pedals are shares of full throw; each part takes its
-// share of them in its own positive sense, so a left elevon goes trailing
-// edge down for a roll right and its right twin up
+// See docs/design/controls.md
 
 /**
  * How the controls are shared out.
@@ -15,9 +11,9 @@ export type ControlMixing = {
   /** How much of an elevon's or a stabilator's throw is pitch; the rest is roll */
   elevonPitch: number;
 
-  /** Leading-edge flaps: degrees down per degree of angle of attack past `leFlapStartDeg` */
-  leFlapPerAlpha: number;
-  leFlapStartDeg: number;
+  /** Leading-edge flaps: degrees down per degree of angle of attack past `leadingEdgeFlapStartDegrees` */
+  leadingEdgeFlapPerAlpha: number;
+  leadingEdgeFlapStartDegrees: number;
 
   /** Thrust vectoring, from the stick and the pedals. On by default */
   thrustVectoring: boolean;
@@ -43,46 +39,67 @@ export type NozzleSchedule = Pick<
 /**
  * The mixing a fighter flies with.
  * @returns The defaults
+ * @example
+ * ```tsx
+ * import { defaultControlMixing } from "@aeronautic/controls";
+ *
+ * const mixing = { ...defaultControlMixing(), nozzleIdle: 0.6 };
+ *
+ * console.log(mixing);
+ * ```
  */
-export const default_control_mixing = (): ControlMixing => ({
+export const defaultControlMixing = (): ControlMixing => ({
   elevonPitch: 0.6,
-  leFlapPerAlpha: 1.4,
-  leFlapStartDeg: 2,
+  leadingEdgeFlapPerAlpha: 1.4,
+  leadingEdgeFlapStartDegrees: 2,
   thrustVectoring: true,
   nozzleIdle: 0.45,
   nozzleMilitary: 0,
   nozzleReheat: 1,
 });
 
-const RAD = 180 / Math.PI;
+const DEGREES_PER_RADIAN = 180 / Math.PI;
 
 // Where the throttle's dry range ends and its reheat range does
 const MILITARY = 1;
 const FULL_REHEAT = 1.1;
 
+/** The lever's share of travel at military power, unless its model says */
+const DEFAULT_DETENT = 0.85;
+
 // For the parts driven about zero, a rig that calls the other way positive:
 // its values are turned round so it still moves the right way
-const OPPOSITE: Partial<Record<ControlSurface["kind"], RegExp>> = {
-  aileron: /trailing_edge_up/,
-  elevator: /trailing_edge_up/,
-  elevon: /trailing_edge_up/,
-  stabilator: /trailing_edge_up/,
-  canard: /trailing_edge_up/,
-  rudder: /trailing_edge_left/,
-  nozzle_pitch: /exit_up/,
-  nozzle_yaw: /exit_left/,
-  stick_pitch: /forward|nose_down/,
-  stick_roll: /left/,
-};
+const OPPOSITE: ReadonlyMap<SurfaceKind, RegExp> = new Map([
+  ["aileron", /trailing_edge_up/],
+  ["elevator", /trailing_edge_up/],
+  ["elevon", /trailing_edge_up/],
+  ["stabilator", /trailing_edge_up/],
+  ["canard", /trailing_edge_up/],
+  ["rudder", /trailing_edge_left/],
+  ["nozzlePitch", /exit_up/],
+  ["nozzleYaw", /exit_left/],
+  ["stickPitch", /forward|nose_down/],
+  ["stickRoll", /left/],
+]);
 
 /**
  * Which way a part's values run against its kind's: -1 for a rig that calls
  * the other way positive, as `trailing_edge_up` on an elevon.
  * @param surface The part
  * @returns 1 or -1
+ * @example
+ * ```tsx
+ * import { type ControlSurface, senseOf } from "@aeronautic/controls";
+ *
+ * declare const surface: ControlSurface;
+ *
+ * const degrees = 10 * senseOf(surface);
+ *
+ * console.log(degrees);
+ * ```
  */
-export const sense_of = (surface: ControlSurface): number =>
-  OPPOSITE[surface.kind]?.test(surface.positive) ? -1 : 1;
+export const senseOf = (surface: ControlSurface): number =>
+  OPPOSITE.get(surface.kind)?.test(surface.positive) === true ? -1 : 1;
 
 /**
  * A part's value for a share of its throw either side of zero, in its kind's
@@ -91,9 +108,17 @@ export const sense_of = (surface: ControlSurface): number =>
  * @param surface The part
  * @param share -1 to 1
  * @returns The value: the share of `max` one way, of `-min` the other
+ * @example
+ * ```tsx
+ * import { type ControlSurface, poseSurface, deflect } from "@aeronautic/controls";
+ *
+ * declare const surface: ControlSurface;
+ *
+ * poseSurface(surface, deflect(surface, 0.5));
+ * ```
  */
 export const deflect = (surface: ControlSurface, share: number): number => {
-  const wanted = Math.max(-1, Math.min(1, share)) * sense_of(surface);
+  const wanted = Math.max(-1, Math.min(1, share)) * senseOf(surface);
 
   return wanted >= 0
     ? wanted * Math.max(surface.max, 0)
@@ -105,42 +130,66 @@ export const deflect = (surface: ControlSurface, share: number): number => {
  * @param surface The part
  * @param share 0 to 1
  * @returns The value
+ * @example
+ * ```tsx
+ * import { type ControlSurface, poseSurface, travel } from "@aeronautic/controls";
+ *
+ * declare const surface: ControlSurface;
+ *
+ * poseSurface(surface, travel(surface, 1));
+ * ```
  */
 export const travel = (surface: ControlSurface, share: number): number =>
   surface.min + (surface.max - surface.min) * Math.min(Math.max(share, 0), 1);
+
+const ROLL_SENSE = { left: 1, right: -1, centre: 0 } as const;
 
 /**
  * Which way a roll right moves a part: 1 on the left wing, whose trailing
  * edges go down to lift it, -1 on the right, 0 on the centre line.
  * @param surface The part
  * @returns 1, -1 or 0
+ * @example
+ * ```tsx
+ * import { type ControlSurface, poseSurface, deflect, rollSense } from "@aeronautic/controls";
+ *
+ * declare const surface: ControlSurface;
+ *
+ * poseSurface(surface, deflect(surface, 0.5 * rollSense(surface)));
+ * ```
  */
-export const roll_sense = (surface: ControlSurface): number =>
-  surface.side === "left" ? 1 : surface.side === "right" ? -1 : 0;
-
-const throw_of = deflect;
-const travel_of = travel;
+export const rollSense = (surface: ControlSurface): number =>
+  ROLL_SENSE[surface.side];
 
 /**
  * How open a nozzle is at a throttle.
  * @param throttle 0 to 1.1
  * @param mixing The schedule
  * @returns 0 to 1
+ * @example
+ * ```tsx
+ * import { nozzleOpening, defaultControlMixing } from "@aeronautic/controls";
+ *
+ * nozzleOpening(1.1, defaultControlMixing()); // 1, full reheat
+ * ```
  */
-export const nozzle_opening = (
+export const nozzleOpening = (
   throttle: number,
   mixing: NozzleSchedule,
 ): number => {
   if (throttle <= MILITARY) {
-    const t = Math.max(throttle, 0) / MILITARY;
+    const share = Math.max(throttle, 0) / MILITARY;
 
-    return mixing.nozzleIdle + (mixing.nozzleMilitary - mixing.nozzleIdle) * t;
+    return (
+      mixing.nozzleIdle + (mixing.nozzleMilitary - mixing.nozzleIdle) * share
+    );
   }
 
-  const t = Math.min((throttle - MILITARY) / (FULL_REHEAT - MILITARY), 1);
+  const share = Math.min((throttle - MILITARY) / (FULL_REHEAT - MILITARY), 1);
 
   return (
-    mixing.nozzleMilitary + (mixing.nozzleReheat - mixing.nozzleMilitary) * t
+    mixing.nozzleMilitary +
+    (mixing.nozzleReheat - mixing.nozzleMilitary) * share
   );
 };
 
@@ -150,13 +199,135 @@ export const nozzle_opening = (
  * @param throttle 0 to 1.1
  * @param detent The lever's share of travel at military power
  * @returns 0 to 1
+ * @example
+ * ```tsx
+ * import { throttleLever } from "@aeronautic/controls";
+ *
+ * throttleLever(1, 0.85); // 0.85, at the detent
+ * ```
  */
-export const throttle_lever = (throttle: number, detent: number): number =>
+export const throttleLever = (throttle: number, detent: number): number =>
   throttle <= MILITARY
     ? Math.max(throttle, 0) * detent
     : detent +
       Math.min((throttle - MILITARY) / (FULL_REHEAT - MILITARY), 1) *
         (1 - detent);
+
+/**
+ * How open a split drag rudder is: together as a brake, and the side the nose
+ * should go to alone to yaw it.
+ * @param surface The part
+ * @param flight The flight's values
+ * @returns 0 to 1
+ * @internal
+ */
+export const dragRudderShare = (
+  { side }: ControlSurface,
+  { yaw, airbrake }: Readonly<FlightValues>,
+): number => Math.min(airbrake + Math.max(-yaw * ROLL_SENSE[side], 0), 1);
+
+/**
+ * Where a throttle lever sits, past the detent its `ab_detent` extra gives.
+ * @param surface The lever
+ * @param throttle 0 to 1.1
+ * @returns 0 to 1
+ * @internal
+ */
+export const leverShare = (
+  { extras }: ControlSurface,
+  throttle: number,
+): number =>
+  throttleLever(
+    throttle,
+    typeof extras.ab_detent === "number" ? extras.ab_detent : DEFAULT_DETENT,
+  );
+
+/** What a kind of part does for a flight */
+type Mixer = (
+  surface: ControlSurface,
+  flight: Readonly<FlightValues>,
+  mixing: ControlMixing,
+) => number | null;
+
+const mixElevon: Mixer = (surface, { pitch, roll }, { elevonPitch }) =>
+  deflect(
+    surface,
+    -pitch * elevonPitch + roll * rollSense(surface) * (1 - elevonPitch),
+  );
+
+const mixLeadingEdge: Mixer = (surface, flight, mixing) => {
+  const scheduled =
+    Math.max(
+      flight.angleOfAttackRadians * DEGREES_PER_RADIAN -
+        mixing.leadingEdgeFlapStartDegrees,
+      0,
+    ) * mixing.leadingEdgeFlapPerAlpha;
+  const value = scheduled + flight.flaps * Math.max(surface.max, 0);
+
+  return Math.min(Math.max(value, surface.min), surface.max);
+};
+
+const mixBrake: Mixer = (surface, { airbrake }) => travel(surface, airbrake);
+
+const mixGear: Mixer = (surface, { gear }) =>
+  /retract|stow|up/.test(surface.positive) ? travel(surface, 1 - gear) : null;
+
+const MIXERS: ReadonlyMap<SurfaceKind, Mixer> = new Map<SurfaceKind, Mixer>([
+  [
+    "aileron",
+    (surface, { roll }) => deflect(surface, roll * rollSense(surface)),
+  ],
+  ["elevator", (surface, { pitch }) => deflect(surface, -pitch)],
+  ["elevon", mixElevon],
+  ["stabilator", mixElevon],
+  ["canard", (surface, { pitch }) => deflect(surface, pitch)],
+  ["rudder", (surface, { yaw }) => deflect(surface, yaw)],
+  ["flap", (surface, { flaps }) => travel(surface, flaps)],
+  ["leadingEdgeFlap", mixLeadingEdge],
+  ["airbrake", mixBrake],
+  ["spoiler", mixBrake],
+  [
+    "dragRudder",
+    (surface, flight) => travel(surface, dragRudderShare(surface, flight)),
+  ],
+
+  // Nose up wants the exhaust up, pushing the tail down
+  [
+    "nozzlePitch",
+    (surface, { pitch }, { thrustVectoring }) =>
+      thrustVectoring ? -deflect(surface, pitch) : 0,
+  ],
+
+  // Nose right wants the exhaust right, pushing the tail left
+  [
+    "nozzleYaw",
+    (surface, { yaw }, { thrustVectoring }) =>
+      thrustVectoring ? deflect(surface, yaw) : 0,
+  ],
+  [
+    "nozzlePetal",
+    (surface, { throttle }, mixing) =>
+      travel(surface, nozzleOpening(throttle, mixing)),
+  ],
+  ["gear", mixGear],
+  ["gearLever", mixGear],
+
+  // Open down to the rest pose it was authored in, shut once up
+  ["gearDoor", (surface, { gear }) => gear * surface.rest],
+  ["stickPitch", (surface, { pitch }) => deflect(surface, pitch)],
+  ["stickRoll", (surface, { roll }) => deflect(surface, roll)],
+
+  // Right pedal forward for a yaw right
+  [
+    "pedal",
+    (surface, { yaw }) =>
+      deflect(surface, surface.side === "left" ? -yaw : yaw),
+  ],
+  [
+    "throttleLever",
+    (surface, { throttle }) => travel(surface, leverShare(surface, throttle)),
+  ],
+]);
 
 /**
  * Where a part should be, for a flight.
@@ -165,113 +336,21 @@ export const throttle_lever = (throttle: number, detent: number): number =>
  * @param mixing How the controls are shared out
  * @returns The value, in the part's unit, or null when the flight doesn't
  *   drive it
+ * @example
+ * ```tsx
+ * import { Flight } from "@aeronautic/core";
+ * import { type ControlSurface, mixSurface, defaultControlMixing, poseSurface } from "@aeronautic/controls";
+ *
+ * declare const surface: ControlSurface;
+ *
+ * const { values } = new Flight({ throttle: 1 });
+ * const value = mixSurface(surface, values, defaultControlMixing());
+ *
+ * if (value !== null) poseSurface(surface, value);
+ * ```
  */
-export const mix_surface = (
+export const mixSurface = (
   surface: ControlSurface,
   flight: Readonly<FlightValues>,
   mixing: ControlMixing,
-): number | null => {
-  const { pitch, roll, yaw } = flight;
-
-  // +1 for a part whose positive goes with a roll right: the left wing's
-  // trailing edges go down to lift it
-  const rolls = roll_sense(surface);
-
-  switch (surface.kind) {
-    case "aileron":
-      return throw_of(surface, roll * rolls);
-
-    case "elevator":
-      return throw_of(surface, -pitch);
-
-    case "elevon":
-    case "stabilator": {
-      const share = mixing.elevonPitch;
-      const mixed = -pitch * share + roll * rolls * (1 - share);
-
-      return throw_of(surface, Math.max(-1, Math.min(1, mixed)));
-    }
-
-    case "canard":
-      return throw_of(surface, pitch);
-
-    case "rudder":
-      return throw_of(surface, yaw);
-
-    case "flap":
-      return travel_of(surface, flight.flaps);
-
-    case "le_flap": {
-      const alpha = flight.angleOfAttackRad * RAD;
-      const scheduled =
-        Math.max(alpha - mixing.leFlapStartDeg, 0) * mixing.leFlapPerAlpha;
-      const value = scheduled + flight.flaps * Math.max(surface.max, 0);
-
-      return Math.min(Math.max(value, surface.min), surface.max);
-    }
-
-    case "airbrake":
-    case "spoiler":
-      return travel_of(surface, flight.airbrake);
-
-    case "drag_rudder": {
-      // Split open together as a brake, and the side the nose should go to
-      // opens alone to yaw it
-      const toward =
-        surface.side === "right" ? yaw : surface.side === "left" ? -yaw : 0;
-
-      return travel_of(
-        surface,
-        Math.min(flight.airbrake + Math.max(toward, 0), 1),
-      );
-    }
-
-    case "nozzle_pitch":
-      // Nose up wants the exhaust up, pushing the tail down
-      return mixing.thrustVectoring ? -throw_of(surface, pitch) : 0;
-
-    case "nozzle_yaw":
-      // Nose right wants the exhaust right, pushing the tail left
-      return mixing.thrustVectoring ? throw_of(surface, yaw) : 0;
-
-    case "nozzle_petal":
-      return travel_of(surface, nozzle_opening(flight.throttle, mixing));
-
-    case "gear":
-    case "gear_door":
-    case "gear_lever": {
-      if (surface.kind === "gear_door") {
-        // Open down to the rest pose it was authored in, shut once up
-        return flight.gear * surface.rest;
-      }
-
-      if (/retract|stow|up/.test(surface.positive)) {
-        return travel_of(surface, 1 - flight.gear);
-      }
-
-      return null;
-    }
-
-    case "stick_pitch":
-      return throw_of(surface, pitch);
-
-    case "stick_roll":
-      return throw_of(surface, roll);
-
-    case "pedal":
-      // Right pedal forward for a yaw right
-      return throw_of(surface, surface.side === "left" ? -yaw : yaw);
-
-    case "throttle_lever": {
-      const detent =
-        typeof surface.extras.ab_detent === "number"
-          ? surface.extras.ab_detent
-          : 0.85;
-
-      return travel_of(surface, throttle_lever(flight.throttle, detent));
-    }
-
-    default:
-      return null;
-  }
-};
+): number | null => MIXERS.get(surface.kind)?.(surface, flight, mixing) ?? null;
