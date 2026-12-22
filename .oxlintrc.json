@@ -48,7 +48,8 @@
         "packages/contrails/src/**",
         "packages/lights/src/**",
         "packages/countermeasures/src/**",
-        "packages/controls/src/**"
+        "packages/controls/src/**",
+        "packages/flight-model/src/**"
       ],
       "rules": {
         "react/only-export-components": "off",

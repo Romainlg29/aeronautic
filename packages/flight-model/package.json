@@ -1,0 +1,103 @@
+{
+  "name": "@aeronautic/flight-model",
+  "version": "0.1.0",
+  "description": "A physically based flight model for three.js and React Three Fiber: lift, drag and moments measured from the aircraft's own model, thrust from its engines' settings, thrust vectoring, slower and faster than sound, flown on six axes on the page or in a worker",
+  "keywords": [
+    "aerodynamics",
+    "aircraft",
+    "flight",
+    "flight-dynamics",
+    "flight-model",
+    "flight-simulator",
+    "physics",
+    "r3f",
+    "react-three-fiber",
+    "six-dof",
+    "supersonic",
+    "three",
+    "three.js",
+    "threejs",
+    "thrust-vectoring",
+    "web-worker"
+  ],
+  "homepage": "https://romainlg29.github.io/aeronautic/docs/flight-model/start/introduction/",
+  "bugs": {
+    "url": "https://github.com/Romainlg29/aeronautic/issues"
+  },
+  "license": "MIT",
+  "author": "Romain Le Gall (https://github.com/Romainlg29)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Romainlg29/aeronautic.git",
+    "directory": "packages/flight-model"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./dist/worker.js",
+    "./src/worker.ts"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "default": "./dist/worker.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "pnpm build"
+  },
+  "devDependencies": {
+    "@aeronautic/afterburner": "workspace:^",
+    "@aeronautic/controls": "workspace:^",
+    "@aeronautic/core": "workspace:^",
+    "@aeronautic/wing-vapor": "workspace:^",
+    "@react-three/fiber": "^9.8.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/three": "~0.187.0",
+    "react": "^19.3.0",
+    "three": "~0.187.0",
+    "tsdown": "^0.23.0",
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.4"
+  },
+  "peerDependencies": {
+    "@aeronautic/core": "workspace:^",
+    "@aeronautic/wing-vapor": "workspace:^",
+    "@react-three/fiber": "^9.0.0 || ^10.0.0-alpha.0",
+    "react": "^19.0.0",
+    "three": ">=0.187.0 <0.188.0"
+  },
+  "peerDependenciesMeta": {
+    "@react-three/fiber": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

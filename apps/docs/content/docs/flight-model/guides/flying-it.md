@@ -1,0 +1,55 @@
+---
+title: Flying it
+description: "The controls, the control system, starting over and reading the numbers."
+---
+
+## The controls
+
+`input` is called every frame. Return what has changed, or everything:
+
+| control                     | range    | positive                             |
+| --------------------------- | -------- | ------------------------------------ |
+| `throttle`                  | 0 to 1.1 | 1 is military power, 1.1 full reheat |
+| `pitch`, `roll`, `yaw`      | -1 to 1  | nose up, right wing down, nose right |
+| `flaps`, `airbrake`, `gear` | 0 to 1   | out                                  |
+
+Or call the ref's `input()`. Both keep what they were last told.
+
+## Fly-by-wire, or direct
+
+By default the stick asks for g and roll rate, and a control system moves the
+surfaces and the nozzles for them. Let go, and it holds its path. It won't go
+past `limits`. A fighter needs one: most have little stability of their own.
+
+`control: "direct"` puts the stick straight on the surfaces. What it does then
+is the shape's own doing, a good way to find out whether your centre of mass is
+right.
+
+## Starting over
+
+```tsx
+const model = useRef<FlightModelHandle>(null);
+
+model.current?.place({
+  position: [0, 3000, 0],
+  airspeedMPerS: 180,
+  headingDeg: 90,
+});
+```
+
+There is no ground. Watch the height yourself, and place it again or end the
+flight.
+
+## Reading it
+
+Everything a HUD wants is in the shared flight. The forces are on the ref:
+
+```tsx
+model.current.read("lift"); // newtons; also drag, thrust, fuelFlow…
+model.current.moments().nozzles; // newton metres: nose up, right, right wing down
+```
+
+## The day
+
+`air={{ temperatureOffsetK, wind, seaLevelY }}`. Changed while it flies, it
+flies in the new one: a gust is a `wind` that changes.
