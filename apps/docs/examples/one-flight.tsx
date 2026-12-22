@@ -91,6 +91,7 @@ const FlightControls: FC = () => {
       />
       <FlightRange
         label="angle of attack"
+        unit="°"
         min={0}
         max={20}
         step={0.5}
@@ -106,6 +107,7 @@ const FlightControls: FC = () => {
       />
       <FlightRange
         label="altitude"
+        unit=" m"
         min={0}
         max={12_000}
         step={100}

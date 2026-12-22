@@ -83,7 +83,8 @@ export const ChaffControls: FC<ChaffControlsProps> = ({
       onChange={(airspeed) => change({ airspeed })}
     />
     <Range
-      label={`sun ${settings.elevationDegrees}° up`}
+      label="sun height"
+      reading={`${settings.elevationDegrees}°`}
       min={lowestDegrees}
       max={85}
       step={1}
@@ -91,7 +92,8 @@ export const ChaffControls: FC<ChaffControlsProps> = ({
       onChange={(elevationDegrees) => change({ elevationDegrees })}
     />
     <Range
-      label={`sun ${settings.bearingDegrees}° off the nose`}
+      label="sun bearing"
+      reading={`${settings.bearingDegrees}° off the nose`}
       min={-180}
       max={180}
       step={5}

@@ -55,7 +55,7 @@ const Fighter: FC = () => {
   );
 };
 
-/** The fighter pulling hard in humid air under takram's sky. */
+/** The fighter pulling hard in humid air under earthkit's sky. */
 const AtmosphereVapor: FC = () => {
   const flight = useSummerPull(MACH, ALPHA_DEGREES);
   const [sunDegrees, setSunDegrees] = useState(20);
@@ -69,7 +69,8 @@ const AtmosphereVapor: FC = () => {
       overlay={
         <Controls>
           <Range
-            label={`sun ${sunDegrees}°`}
+            label="sun"
+            reading={`${sunDegrees}°`}
             min={-2}
             max={90}
             step={0.5}
@@ -85,6 +86,7 @@ const AtmosphereVapor: FC = () => {
           />
           <FlightRange
             label="altitude"
+            unit=" m"
             min={50}
             max={12_000}
             step={50}

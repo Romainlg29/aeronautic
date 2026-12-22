@@ -1,32 +1,15 @@
 import type { SceneBackdrop, VolumePass } from "@aeronautic/core";
-import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import type { Atmosphere } from "@earthkit/globe";
 import {
-  cameraFar,
-  cameraNear,
-  mix,
-  perspectiveDepthToViewZ,
-  select,
-  smoothstep,
-  vec4,
-} from "three/tsl";
+  createScreenCameraNodes,
+  screenViewDirection,
+  viewToWorldDirection,
+} from "@earthkit/globe/nodes";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { Fn, isBackgroundDepth, select, uv, vec3, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
-import { PARAMETERS } from "./atmosphere-units";
-import { aerialPerspective } from "./takram-nodes";
-
-/** Takram's extinction at sea level, per kilometre, in its bluest channel. */
-const BLUEST_EXTINCTION_PER_KILOMETER = Math.max(
-  ...PARAMETERS.rayleighScattering
-    .clone()
-    .add(PARAMETERS.mieExtinction)
-    .toArray(),
-);
-
-/**
- * How far the air takes one display step, 1/256, off what is behind it: about
- * 104 m. Nearer, takram's aerial perspective adds only its own rounding.
- */
-const AIR_VISIBLE_METERS =
-  (-Math.log(1 - 1 / 256) / BLUEST_EXTINCTION_PER_KILOMETER) * 1000;
+import { groundRadiance } from "./atmosphere-ground";
+import type { EarthCamera } from "./earth-frame";
 
 /** The share of the light a lens scatters over the frame: ISO 9358. */
 const VEILING_GLARE = 0.02;
@@ -43,26 +26,29 @@ const BLOOM_WEIGHTS = [1, 0.8, 0.6, 0.4, 0.2].reduce(
 
 /**
  * The opaque scene under the atmosphere, for the plumes and the vapour to go
- * over: seen through the air from where the air first shows, the sky behind.
+ * over: seen through the air, the sky and the ground behind.
  */
-export const underAtmosphere = ({
-  color,
-  depth,
-}: SceneBackdrop): Node<"vec4"> => {
-  const distance = perspectiveDepthToViewZ(
-    depth.r,
-    cameraNear,
-    cameraFar,
-  ).negate();
+export const createBackdrop = (atmosphere: Atmosphere, camera: EarthCamera) => {
+  const sky = atmosphere.createBackdropNode(camera);
+  const cameraNodes = atmosphere.context.createCameraNodes(camera);
+  const { projectionMatrixInverse, worldMatrix } =
+    createScreenCameraNodes(camera);
 
-  // The far plane's depth gives no distance in a float: it is sky
-  const air = select(
-    depth.r.greaterThanEqual(1),
-    1,
-    smoothstep(AIR_VISIBLE_METERS, 2 * AIR_VISIBLE_METERS, distance),
-  );
+  return ({ color, depth }: SceneBackdrop): Node<"vec4"> =>
+    Fn(() => {
+      const direction = viewToWorldDirection(
+        screenViewDirection(uv(), projectionMatrixInverse),
+        worldMatrix,
+      ).toConst();
+      const ground = groundRadiance(atmosphere, cameraNodes, direction);
+      const seen = select(
+        isBackgroundDepth(depth.r),
+        ground.mul(color.a.oneMinus()),
+        vec3(0),
+      );
 
-  return mix(color, aerialPerspective(color, depth), air);
+      return vec4(sky({ color, depth }).rgb.add(seen), 1);
+    })();
 };
 
 /**

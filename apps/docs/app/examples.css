@@ -80,6 +80,14 @@
   gap: 0.6rem;
 }
 
+.example-controls output {
+  margin-left: auto;
+  color: #a3a3a3;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 .example-controls input[type="range"] {
   width: 7rem;
   accent-color: oklch(0.95 0 0);

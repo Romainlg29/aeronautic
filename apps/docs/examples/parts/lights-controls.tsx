@@ -67,7 +67,8 @@ export const LightsControls: FC<{
       onChange={(visibilityMeters) => change({ visibilityMeters })}
     />
     <Range
-      label={`exposure EV ${settings.ev100.toFixed(1)}`}
+      label="exposure"
+      reading={`EV ${settings.ev100.toFixed(1)}`}
       min={-2}
       max={8}
       step={0.1}

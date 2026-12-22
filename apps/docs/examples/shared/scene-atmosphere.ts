@@ -1,152 +1,117 @@
+import { bakedAtmosphereTexturesUrl } from "@earthkit/baked-atmosphere";
+import { Atmosphere } from "@earthkit/globe";
+import type { SunAndSkyIlluminance } from "@earthkit/globe/atmosphere";
 import {
-  AtmosphereContext,
-  AtmosphereLight,
-  AtmosphereLightNode,
-} from "@takram/three-atmosphere/webgpu";
-import { Ellipsoid, Geodetic, radians } from "@takram/three-geospatial";
-import { AgXToneMapping, type Camera, type Scene, Vector3 } from "three";
-import { context } from "three/tsl";
-import type { AnalyticLightNode, WebGPURenderer } from "three/webgpu";
-import { createEnvironment } from "./atmosphere-environment";
-import {
-  type AtmosphereLighting,
-  LightProbe,
-  meterLight,
-} from "./atmosphere-meter";
+  AgXToneMapping,
+  DirectionalLight,
+  Matrix4,
+  type PerspectiveCamera,
+  type Scene,
+  Vector3,
+} from "three";
+import type { WebGPURenderer } from "three/webgpu";
+import { SkyEnvironment } from "./atmosphere-environment";
+import { type AtmosphereLighting, meterLight } from "./atmosphere-meter";
+import { createBackdrop } from "./atmosphere-output";
 import { exposureAt, PARAMETERS, START_EV100 } from "./atmosphere-units";
-import type { SceneAtmosphereContext } from "./takram-nodes";
+import {
+  type AtmospherePlace,
+  DATE,
+  EarthCamera,
+  placeUnderSun,
+} from "./earth-frame";
 
-/** Where the scene's origin is on the earth, and where the sun is over it. */
-export type AtmospherePlace = {
-  sunElevationDegrees: number;
-
-  /** Round the horizon, from north towards east */
-  sunAzimuthDegrees: number;
-  latitudeDegrees: number;
-  longitudeDegrees: number;
-  altitudeMeters: number;
-};
-
-const position = new Vector3();
-const surface = new Vector3();
-const center = new Vector3();
-const geodetic = new Geodetic();
-
-const createContext = () => {
-  const atmosphere = new AtmosphereContext();
-
-  // Its noise wants temporal antialiasing to smooth it: the tables are steadier
-  atmosphere.raymarchScattering = false;
-
-  return atmosphere as unknown as SceneAtmosphereContext;
-};
-
-const createSun = () => {
-  const sun = new AtmosphereLight();
-
-  // The sky's light comes from the environment instead
-  sun.indirect.value = false;
-
-  return sun;
-};
+const origin = new Vector3();
+const earthToWorld = new Matrix4();
 
 /**
- * Takram's atmosphere round a scene: the scene's frame on the earth, the sun
- * on it, what its metal reflects, and the camera's exposure from a light
- * meter at its origin. +X is north, +Y up and +Z east.
+ * Earthkit's atmosphere round a scene that stays at its own origin: where the
+ * scene is on the earth, the sun on it, what its metal reflects, and the
+ * camera's exposure from a light meter at its origin.
  */
 export class SceneAtmosphere {
-  readonly context = createContext();
-  readonly sun = createSun();
+  /** Its tables baked: 3 MB to download, in place of seconds to work out. */
+  readonly atmosphere = new Atmosphere({
+    parameters: PARAMETERS,
+    precomputedTextures: bakedAtmosphereTexturesUrl,
+  });
+  readonly sun = new DirectionalLight();
   readonly place: AtmospherePlace = {
     sunElevationDegrees: 0,
     sunAzimuthDegrees: 0,
-    latitudeDegrees: 0,
-    longitudeDegrees: 0,
     altitudeMeters: 0,
   };
+
+  /** What the volume pass draws under the effects. */
+  readonly backdrop: ReturnType<typeof createBackdrop>;
 
   /** Called with the light at the origin, each time it has changed. */
   onLighting?: (lighting: AtmosphereLighting) => void;
 
   protected readonly renderer: WebGPURenderer;
-  protected readonly probe = new LightProbe();
-  protected readonly towardSun = new Vector3();
+  protected readonly camera = new EarthCamera();
+  protected readonly worldToEarth = new Matrix4();
+  protected readonly environment: SkyEnvironment;
+  protected readonly light: SunAndSkyIlluminance = {
+    sun: new Vector3(),
+    sky: new Vector3(),
+    skyAvailable: false,
+  };
   protected readonly metered = {
     sunElevationDegrees: Number.NaN,
     sunAzimuthDegrees: Number.NaN,
     altitudeMeters: Number.NaN,
   };
-  protected isMetering = false;
+  protected scene: Scene | null = null;
 
   constructor(renderer: WebGPURenderer) {
     this.renderer = renderer;
+
+    // Drawn as an eye used to the dark sees them, and this camera is metered
+    this.atmosphere.starIntensity = 0;
+    this.atmosphere.airglowIntensity = 0;
+    this.atmosphere.moonlightIntensity = 0;
+    this.backdrop = createBackdrop(this.atmosphere, this.camera);
+    this.environment = new SkyEnvironment(renderer, this.atmosphere, {
+      camera: this.camera,
+      worldToEarth: this.worldToEarth,
+    });
   }
 
   /**
-   * Puts it in the renderer's context, where its nodes look for it, and lights
-   * the scene from it.
+   * Loads its tables, and lights the scene once they are there.
    * @returns How to take it away again
    */
   connect(scene: Scene) {
     const { renderer } = this;
-    const previous = renderer.contextNode;
-    const environment = createEnvironment(this.context);
 
-    AtmosphereLight.registerNode(
-      AtmosphereLightNode as unknown as new (
-        light: AtmosphereLight,
-      ) => AnalyticLightNode<AtmosphereLight>,
-    );
-    renderer.contextNode = context({
-      ...(previous.value as object),
-      getAtmosphere: () => this.context,
-    });
+    this.scene = scene;
     renderer.toneMapping = AgXToneMapping;
     renderer.toneMappingExposure = exposureAt(START_EV100);
-    scene.environmentNode = environment.node;
+    this.atmosphere.install(renderer);
 
     return () => {
-      renderer.contextNode = previous;
-      scene.environmentNode = null;
-      environment.dispose();
+      this.scene = null;
+      scene.environment = null;
     };
   }
 
   /**
-   * Follows the place, and meters the light when it can have changed.
+   * Follows the place, and meters the light when it has changed.
    * @hot
    */
-  update(camera: Camera) {
-    const { context: atmosphere, place, towardSun } = this;
-    const elevation = radians(place.sunElevationDegrees);
-    const azimuth = radians(place.sunAzimuthDegrees);
+  update(camera: PerspectiveCamera) {
+    placeUnderSun(this.place, this.worldToEarth);
+    this.camera.follow(camera, this.worldToEarth);
+    this.atmosphere.update(this.camera, DATE);
 
-    atmosphere.camera = camera;
-    geodetic.set(
-      radians(place.longitudeDegrees),
-      radians(place.latitudeDegrees),
-      place.altitudeMeters,
-    );
-    Ellipsoid.WGS84.getNorthUpEastFrame(
-      geodetic.toECEF(position),
-      atmosphere.matrixWorldToECEF.value,
-    );
-    towardSun.set(
-      Math.cos(elevation) * Math.cos(azimuth),
-      Math.sin(elevation),
-      Math.cos(elevation) * Math.sin(azimuth),
-    );
-    atmosphere.sunDirectionECEF.value
-      .copy(towardSun)
-      .transformDirection(atmosphere.matrixWorldToECEF.value);
-
-    if (!this.isMetering && !this.isMetered()) void this.meter();
+    if (!this.isMetered()) this.meter();
   }
 
   dispose() {
-    this.probe.dispose();
-    this.context.dispose();
+    this.environment.dispose();
+    this.atmosphere.dispose();
+    this.sun.dispose();
   }
 
   protected isMetered() {
@@ -159,59 +124,37 @@ export class SceneAtmosphere {
     );
   }
 
-  /** Reads the light at the origin back, and exposes the frame for it. */
-  protected async meter() {
-    const { sunElevationDegrees, sunAzimuthDegrees, altitudeMeters } =
-      this.place;
+  /** Reads the light at the origin, and exposes the frame for it. */
+  protected meter() {
+    const { atmosphere, place, light, sun, worldToEarth } = this;
 
-    this.isMetering = true;
-    this.placeProbe();
+    atmosphere.getSunAndSkyIlluminance(
+      origin.setFromMatrixPosition(worldToEarth),
+      light,
+    );
 
-    try {
-      const light = await this.probe.read(this.renderer);
+    // Until the tables are read back there is no skylight: the next frame tries
+    if (!light.skyAvailable || !this.scene) return;
 
-      // Before the tables are built it reads nothing: the next frame tries again
-      if (!(light.indirect[1] > 0)) return;
+    Object.assign(this.metered, place, {
+      altitudeMeters: Math.round(place.altitudeMeters),
+    });
 
-      const { sky, ev100 } = meterLight(light, this.towardSun.y);
+    // The sun back in the scene's own frame, whose axes are the matrix's columns
+    sun.position
+      .copy(atmosphere.sunDirectionECEF)
+      .transformDirection(earthToWorld.copy(worldToEarth).transpose());
+    sun.color.setRGB(light.sun.x, light.sun.y, light.sun.z);
+    this.scene.environment = this.environment.update();
 
-      Object.assign(this.metered, {
-        sunElevationDegrees,
-        sunAzimuthDegrees,
-        altitudeMeters: Math.round(altitudeMeters),
-      });
-      this.renderer.toneMappingExposure = exposureAt(ev100);
-      this.onLighting?.({
-        sunDirection: this.towardSun.toArray(),
-        sun: light.direct,
-        sky,
-        ev100,
-      });
-    } finally {
-      this.isMetering = false;
-    }
-  }
+    const { sky, ev100 } = meterLight(light, sun.position.y);
 
-  /**
-   * Puts the probe at the scene's origin on the sphere that osculates the
-   * ellipsoid there, as the atmosphere's altitude correction puts the camera.
-   */
-  protected placeProbe() {
-    const { probe, context: atmosphere } = this;
-
-    position.setFromMatrixPosition(atmosphere.matrixWorldToECEF.value);
-
-    if (Ellipsoid.WGS84.projectOnSurface(position, surface)) {
-      position.sub(
-        Ellipsoid.WGS84.getOsculatingSphereCenter(
-          surface,
-          PARAMETERS.bottomRadius,
-          center,
-        ),
-      );
-    }
-
-    probe.point.copy(position).multiplyScalar(PARAMETERS.worldToUnit);
-    probe.towardSun.copy(atmosphere.sunDirectionECEF.value);
+    this.renderer.toneMappingExposure = exposureAt(ev100);
+    this.onLighting?.({
+      sunDirection: sun.position.toArray(),
+      sun: light.sun.toArray(),
+      sky,
+      ev100,
+    });
   }
 }

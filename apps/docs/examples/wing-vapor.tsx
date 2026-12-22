@@ -148,7 +148,8 @@ const WingVaporExample: FC = () => {
               }
             />
             <Range
-              label={`humidity ${written.percent(settings.humidity)}`}
+              label="humidity"
+              reading={written.percent(settings.humidity)}
               min={0.3}
               max={1}
               value={settings.humidity}

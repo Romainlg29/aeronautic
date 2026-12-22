@@ -55,7 +55,7 @@ pass.scene.add(
 ```
 
 They follow the group every frame, and the backdrop's depth hides them
-behind the airframe. See [Takram's atmosphere](/docs/countermeasures/integrations/takram-atmosphere).
+behind the airframe. See [Earthkit's atmosphere](/docs/countermeasures/integrations/earthkit-atmosphere).
 
 `countermeasures.state` counts the flares `burning` and `pending`, the smoke
 trails and the chaff clouds; `subscribe` calls you when they change.

@@ -11,11 +11,12 @@ import {
   useMemo,
   useState,
 } from "react";
-import type { Vector3Tuple } from "three";
+import type { PerspectiveCamera, Vector3Tuple } from "three";
 import type { AtmosphereLighting } from "./atmosphere-meter";
-import { underAtmosphere, withGlare } from "./atmosphere-output";
+import { withGlare } from "./atmosphere-output";
+import type { AtmospherePlace } from "./earth-frame";
 import { Orbit } from "./orbit";
-import { type AtmospherePlace, SceneAtmosphere } from "./scene-atmosphere";
+import { SceneAtmosphere } from "./scene-atmosphere";
 import { ExampleCanvas, type StageProps } from "./stage";
 
 const TARGET: Vector3Tuple = [0, 0, 8];
@@ -58,15 +59,13 @@ type AtmosphereProps = Pick<AtmospherePlace, "sunElevationDegrees"> &
   };
 
 /**
- * Takram's atmosphere round the scene, with the aeronautic effects drawn into
+ * Earthkit's atmosphere round the scene, with the aeronautic effects drawn into
  * it: its sky and air under the plumes and the vapour, its sun on the scene,
  * and the camera metering its light. With a `flight` the scene is as high as it.
  */
 const Atmosphere: FC<AtmosphereProps> = ({
   sunElevationDegrees,
   sunAzimuthDegrees = 200,
-  latitudeDegrees = 35,
-  longitudeDegrees = 139,
   altitudeMeters = 0,
   flight,
   children,
@@ -88,30 +87,21 @@ const Atmosphere: FC<AtmosphereProps> = ({
     Object.assign(atmosphere.place, {
       sunElevationDegrees,
       sunAzimuthDegrees,
-      latitudeDegrees,
-      longitudeDegrees,
       altitudeMeters,
     });
-  }, [
-    atmosphere,
-    sunElevationDegrees,
-    sunAzimuthDegrees,
-    latitudeDegrees,
-    longitudeDegrees,
-    altitudeMeters,
-  ]);
+  }, [atmosphere, sunElevationDegrees, sunAzimuthDegrees, altitudeMeters]);
 
   useFrame(({ camera }) => {
     if (flight) atmosphere.place.altitudeMeters = flight.values.altitudeMeters;
 
-    atmosphere.update(camera);
+    atmosphere.update(camera as PerspectiveCamera);
   });
 
   return (
     <>
       <primitive object={atmosphere.sun} />
       <Volumes
-        initialBackdropNode={underAtmosphere}
+        initialBackdropNode={atmosphere.backdrop}
         initialOutputNode={withGlare}
       >
         <LightingContext value={lighting}>{children}</LightingContext>
@@ -124,7 +114,7 @@ export type AtmosphereStageProps = AtmosphereProps &
   Pick<StageProps, "camera" | "target" | "fov" | "overlay">;
 
 /**
- * A live example's canvas under takram's atmosphere: the docs' usual stage,
+ * A live example's canvas under earthkit's atmosphere: the docs' usual stage,
  * with the atmosphere's sky, light and grade in place of its own.
  */
 export const AtmosphereStage: FC<AtmosphereStageProps> = ({
@@ -143,7 +133,12 @@ export const AtmosphereStage: FC<AtmosphereStageProps> = ({
   );
 
   return (
-    <ExampleCanvas camera={camera} fov={fov} overlay={overlay}>
+    <ExampleCanvas
+      camera={camera}
+      fov={fov}
+      overlay={overlay}
+      reversedDepthBuffer
+    >
       {flight ? (
         <FlightProvider flight={flight}>{scene}</FlightProvider>
       ) : (

@@ -60,7 +60,7 @@ const Program: FC<Pick<FlareControlsProps, "settings" | "change">> = ({
 }) => (
   <>
     <Range
-      label={`burst ${settings.burst}`}
+      label="burst"
       min={1}
       max={4}
       step={1}
@@ -68,7 +68,7 @@ const Program: FC<Pick<FlareControlsProps, "settings" | "change">> = ({
       onChange={(burst) => change({ burst })}
     />
     <Range
-      label={`salvo ${settings.salvo}`}
+      label="salvo"
       min={1}
       max={8}
       step={1}
@@ -76,7 +76,8 @@ const Program: FC<Pick<FlareControlsProps, "settings" | "change">> = ({
       onChange={(salvo) => change({ salvo })}
     />
     <Range
-      label={`exposure EV ${settings.ev100.toFixed(1)}`}
+      label="exposure"
+      reading={`EV ${settings.ev100.toFixed(1)}`}
       min={2}
       max={14}
       step={0.1}
@@ -114,7 +115,8 @@ export const FlareControls: FC<FlareControlsProps> = ({
     />
     {altitude && (
       <Range
-        label={`altitude ${(settings.altitudeMeters / 1000).toFixed(1)} km`}
+        label="altitude"
+        reading={`${(settings.altitudeMeters / 1000).toFixed(1)} km`}
         min={0}
         max={15_000}
         step={500}
