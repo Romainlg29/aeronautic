@@ -1,5 +1,6 @@
 import {
   If,
+  Loop,
   abs,
   bool,
   clamp,
@@ -27,6 +28,7 @@ import {
 import type { Texture } from "three";
 import type { Node } from "three/webgpu";
 import { TRAIL_POINTS } from "../trails";
+import { TUBE_VECTORS } from "../tubes";
 import { SHAPE_STATIONS } from "../wing-shape";
 import {
   BOUND_FLOOR,
@@ -91,6 +93,12 @@ const FAR = 1e5;
 // How far a bound may be trusted per metre it claims: the vortex paths bend,
 // so their distances are not quite Euclidean
 const BOUND_SAFETY = 0.85;
+
+// How near a ray comes to a tip's tube before the tip is looked up, and how far
+// past it still is. Its own distance slows the march down as it closes in; a
+// jump straight to the tube lands neighbouring pixels in step with each other,
+// and the wing's thin fog beside it then shows bands
+const TIP_APPROACH_M = 2;
 
 // What one station's loading is held within, in a roll or a sideslip, as on
 // the CPU
@@ -401,14 +409,6 @@ const tip_side = (
   );
 };
 
-/**
- * How many straight stretches each trail is bounded by, and how many of its
- * points apart they start. The point that starts one carries how far the
- * trail bends off it, in its texel's fourth channel.
- */
-export const TRAIL_STRETCHES = 3;
-export const TRAIL_STRETCH_POINTS = (TRAIL_POINTS - 1) / TRAIL_STRETCHES;
-
 /** A stretch of a ray: where it starts and ends, in metres along it */
 type Span = { enter: F; leave: F };
 
@@ -418,7 +418,7 @@ type Span = { enter: F; leave: F };
  */
 export type VaporSpans = {
   /** The tips' of the +z side, the wing's and the second's, then the -z's */
-  tips?: [Span, Span];
+  tips: [Span, Span];
 
   /** Every part's together: past it the ray is in clear air to the end */
   enter: F;
@@ -426,14 +426,21 @@ export type VaporSpans = {
 };
 
 /**
- * Where two of the parts fog, as nodes: the straight line under the edge
- * vortex over the wing and how far the vortex bends off it, for the +z wing,
- * and the box round both wings' surfaces.
+ * What a ray is tested against before it is marched, as nodes: the tubes, as
+ * `write_tube` writes them, and the box round both wings' surfaces.
  */
 export type VaporBoundNodes = {
-  edgeStart: V3;
-  edgeEnd: V3;
-  edgeBend: F;
+  tubes: { element: (index: Node<"int">) => V4 };
+
+  /**
+   * Where in them the +z tips' end, the -z tips' and the rest's. A last below
+   * zero is for bounds not written: every ray is then marched whole
+   */
+  positiveEnd: Node<"int">;
+  negativeEnd: Node<"int">;
+  end: Node<"int">;
+
+  /** The wing's box, of no size when it cannot fog */
   wingMin: V3;
   wingMax: V3;
 };
@@ -476,218 +483,101 @@ const hit_span = (enter: F, leave: F, hit: Node<"bool">): Span => {
 };
 
 /**
- * Where a ray is within a distance of a straight line's stretch, or a little
- * more: the cylinder round it, cut square past its ends.
- * @param origin The ray's start
- * @param direction Which way it runs, unit length
- * @param from The stretch's start
- * @param to Its end
- * @param radius How far from it
- * @param past How far past its ends: the radius, left out
+ * Where a ray from the camera is inside one tube, cut square at its ends.
+ * @param tubes The tubes
+ * @param index Which one
+ * @param direction Which way the ray runs, unit length
  * @returns The stretch, empty when the ray misses
  */
 const tube_span = (
-  origin: V3,
+  tubes: VaporBoundNodes["tubes"],
+  index: Node<"int">,
   direction: V3,
-  from: V3,
-  to: V3,
-  radius: F,
-  past: F = radius,
 ): Span => {
-  const run = to.sub(from);
-  const run_m = max(length(run), 1e-4);
-  const axis = run.div(run_m);
-  const start = origin.sub(from);
+  const at = index.mul(TUBE_VECTORS);
+  const axis = tubes.element(at).toVar();
+  const off = tubes.element(at.add(1)).toVar();
+  const ends = tubes.element(at.add(2));
 
-  const start_along = start.dot(axis);
-  const along = direction.dot(axis);
-  const start_off = start.sub(axis.mul(start_along));
-  const off = direction.sub(axis.mul(along));
-
-  // Within the radius of the line
-  const a = max(off.dot(off), 1e-8);
-  const b = start_off.dot(off);
-  const c = start_off.dot(start_off).sub(radius.mul(radius));
-  const discriminant = b.mul(b).sub(a.mul(c));
-  const half = sqrt(max(discriminant, 0));
+  // Within the radius of its line: only the ray's part across it counts
+  const along = direction.dot(axis.xyz).toVar();
+  const a = max(along.mul(along).oneMinus(), 1e-6).toVar();
+  const b = direction.dot(off.xyz).toVar();
+  const discriminant = b.mul(b).sub(a.mul(off.w)).toVar();
+  const half = sqrt(max(discriminant, 0)).toVar();
 
   // And between its ends
-  const slope = select(abs(along).lessThan(1e-6), float(1e-6), along);
-  const one = past.negate().sub(start_along).div(slope);
-  const other = run_m.add(past).sub(start_along).div(slope);
+  const slope = select(abs(along).lessThan(1e-6), float(1e-6), along).toVar();
+  const one = ends.x.sub(axis.w).div(slope).toVar();
+  const other = ends.y.sub(axis.w).div(slope).toVar();
 
-  const enter = max(b.negate().sub(half).div(a), min(one, other));
-  const leave = min(b.negate().add(half).div(a), max(one, other));
-
-  return hit_span(enter, leave, discriminant.greaterThan(0));
+  return hit_span(
+    max(b.negate().sub(half).div(a), min(one, other)).toVar(),
+    min(b.negate().add(half).div(a), max(one, other)).toVar(),
+    discriminant.greaterThan(0),
+  );
 };
 
 /**
- * Widen a stretch of a ray to hold others, where there is anything there.
- * @param span The stretch, as variables
- * @param on Whether there is: when not, none is worked out
- * @param make The others
- */
-const widen = (
-  span: { enter: Variable; leave: Variable },
-  on: Node<"bool">,
-  make: () => Span[],
-) => {
-  If(on, () => {
-    for (const other of make()) {
-      span.enter.assign(min(span.enter, other.enter));
-      span.leave.assign(max(span.leave, other.leave));
-    }
-  });
-};
-
-/** A stretch nothing is in yet, as variables */
-const no_span = () => ({
-  enter: float(FAR).toVar(),
-  leave: float(-FAR).toVar(),
-});
-
-type Variable = ReturnType<typeof no_span>["enter"];
-
-/**
- * Where along a ray each part of the field can fog.
- * @param f The field
- * @param bounds Where the edge vortices and the wing's surface fog
- * @param trails The trails' texture
- * @param origin The ray's start
+ * Where along a ray from the camera each part of the field can fog.
+ * @param bounds What to test it against
+ * @param origin The camera
  * @param direction Which way it runs, unit length
- * @param effects Which parts are compiled in
  * @returns The stretches
  */
 export const vapor_spans = (
-  f: VaporFieldNodes,
   bounds: VaporBoundNodes,
-  trails: Texture,
   origin: V3,
   direction: V3,
-  effects: Pick<
-    VaporEffects,
-    "tipVortices" | "leadingEdgeVortices" | "wing" | "cone"
-  >,
 ): VaporSpans => {
-  // One pair of variables for all but the tips: the march holds every one of
-  // them through its loop, and only the tips' are worth asking for again
-  const whole = no_span();
+  // The tubes from one index to another, in one stretch
+  const among = (from: Node<"int">, to: Node<"int">) => {
+    const enter = float(FAR).toVar();
+    const leave = float(-FAR).toVar();
 
-  const steady = (component: F) =>
-    select(abs(component).lessThan(1e-6), float(1e-6), component);
-  const inverse = vec3(1).div(
-    vec3(steady(direction.x), steady(direction.y), steady(direction.z)),
-  );
+    Loop(
+      { start: from, end: to, type: "int", condition: "<" },
+      ({ i }: { i: Node<"int"> }) => {
+        const span = tube_span(bounds.tubes, i, direction);
 
-  if (effects.leadingEdgeVortices) {
-    widen(whole, f.edgeBoundM.greaterThan(0), () =>
-      [1, -1].flatMap((side) => {
-        const mirror = vec3(1, 1, side);
-        const start = bounds.edgeStart.mul(mirror);
-        const end = bounds.edgeEnd.mul(mirror);
-
-        // Past the edge's end it runs on along the stream, as `edge_part` has
-        // it, and fogs for six tenths of its length
-        const run_on = f.edgeLengthM.mul(0.6);
-        const last = end.add(
-          vec3(run_on, run_on.mul(f.sinAlpha.div(max(f.cosAlpha, 0.1))), 0),
-        );
-
-        return [
-          tube_span(
-            origin,
-            direction,
-            start,
-            end,
-            f.edgeBoundM.add(bounds.edgeBend),
-          ),
-          tube_span(origin, direction, end, last, f.edgeBoundM),
-        ];
-      }),
+        enter.assign(min(enter, span.enter));
+        leave.assign(max(leave, span.leave));
+      },
     );
-  }
 
-  if (effects.wing) {
-    widen(whole, f.wingBoundM.greaterThan(0), () => [
-      box_span(bounds.wingMin.sub(origin), bounds.wingMax.sub(origin), inverse),
-    ]);
-  }
-
-  if (effects.cone) {
-    // The shock leans back, so its furthest is at the cylinder's wall
-    const shock_x = f.coneShock
-      .add(f.coneShockWidth)
-      .add(0.02)
-      .mul(f.bodyLengthM)
-      .add(f.coneBoundM.mul(CONE_SHOCK_LEAN))
-      .sub(f.noseM);
-
-    widen(whole, f.coneBoundM.greaterThan(0), () => [
-      tube_span(
-        origin,
-        direction,
-        vec3(f.noseM.negate(), f.bodyHeightM, 0),
-        vec3(shock_x, f.bodyHeightM, 0),
-        f.coneBoundM,
-        float(0),
-      ),
-    ]);
-  }
-
-  if (!effects.tipVortices) {
-    return whole;
-  }
-
-  const of_side = (side: 1 | -1): Span => {
-    const span = no_span();
-
-    for (const which of ["wing", "second"] as const) {
-      const tip = tip_nodes(f, which);
-      const row = tip.row + (side > 0 ? 0 : 1);
-      const z = tip.semispan.mul(side);
-
-      widen(span, tip.bound.greaterThan(0), () => {
-        const points = Array.from({ length: TRAIL_STRETCHES + 1 }, (_, at) =>
-          textureLoad(
-            trails,
-            ivec2(int(at * TRAIL_STRETCH_POINTS), int(row)),
-          ).toVar(),
-        );
-
-        // Forming along the tip's chord, then down the trail
-        return [
-          tube_span(
-            origin,
-            direction,
-            vec3(tip.leading, tip.height, z),
-            vec3(tip.leading.add(tip.chord), tip.height, z),
-            tip.bound,
-          ),
-          ...points
-            .slice(1)
-            .map((to, at) =>
-              tube_span(
-                origin,
-                direction,
-                points[at].xyz as unknown as V3,
-                to.xyz as unknown as V3,
-                tip.bound.add(points[at].w),
-              ),
-            ),
-        ];
-      });
-    }
-
-    return span;
+    return { enter, leave };
   };
 
-  const tips: [Span, Span] = [of_side(1), of_side(-1)];
+  const positive = among(int(0), bounds.positiveEnd);
+  const negative = among(bounds.positiveEnd, bounds.negativeEnd);
+  const rest = among(bounds.negativeEnd, bounds.end);
+
+  If(bounds.wingMax.x.greaterThan(bounds.wingMin.x), () => {
+    const steady = (component: F) =>
+      select(abs(component).lessThan(1e-6), float(1e-6), component);
+    const wing = box_span(
+      bounds.wingMin.sub(origin),
+      bounds.wingMax.sub(origin),
+      vec3(1).div(
+        vec3(steady(direction.x), steady(direction.y), steady(direction.z)),
+      ),
+    );
+
+    rest.enter.assign(min(rest.enter, wing.enter));
+    rest.leave.assign(max(rest.leave, wing.leave));
+  });
+
+  If(bounds.end.lessThan(0), () => {
+    for (const span of [positive, negative]) {
+      span.enter.assign(0);
+      span.leave.assign(FAR);
+    }
+  });
 
   return {
-    tips,
-    enter: min(whole.enter, min(tips[0].enter, tips[1].enter)),
-    leave: max(whole.leave, max(tips[0].leave, tips[1].leave)),
+    tips: [positive, negative],
+    enter: min(rest.enter, min(positive.enter, negative.enter)),
+    leave: max(rest.leave, max(positive.leave, negative.leave)),
   };
 };
 
@@ -965,11 +855,12 @@ const wing_part = (
     at_surface.mul(exp(height.negate().div(reach))),
   );
 
-  // The layer over the planform, as far up as it can fog
+  // The layer over the planform, as far up as it can fog. Its edges are
+  // swept, so they are nearer than they are along the stream
   const outside = max(
     max(
       max(height.negate(), height.sub(f.wingBoundM)),
-      max(xi.negate(), xi.sub(1.06)).mul(chord),
+      max(xi.negate(), xi.sub(1.06)).mul(chord).mul(f.edgeCos),
     ),
     max(f.rootSpanM.sub(span), span.sub(f.semispanM)),
   ).mul(BOUND_SAFETY);
@@ -1140,21 +1031,21 @@ export const vapor_field_parts = (
       parts.push({ deficit: tip.x, outside: tip.y, step: tip.z });
     };
 
-    if (ray?.spans.tips) {
+    if (ray) {
       const { t, spans } = ray;
       const inside = untipped.lessThanEqual(0);
 
       // The two sides' trails are a span apart, and past its own tube a tip
       // only matters to what another part makes
-      spans.tips?.forEach((span, index) => {
+      spans.tips.forEach((span, index) => {
         const tip = vec3(
           0,
           select(t.lessThan(span.enter), span.enter.sub(t), float(FAR)),
           FAR,
         ).toVar();
         const near = t
-          .greaterThanEqual(span.enter)
-          .and(t.lessThanEqual(span.leave));
+          .greaterThanEqual(span.enter.sub(TIP_APPROACH_M))
+          .and(t.lessThanEqual(span.leave.add(TIP_APPROACH_M)));
 
         If(near.or(inside), () => {
           tip.assign(tip_vortices(f, trails, point, [index === 0 ? 1 : -1]));

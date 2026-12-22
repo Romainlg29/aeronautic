@@ -8,6 +8,7 @@ import {
   NearestFilter,
   RGBAFormat,
   Vector3,
+  Vector4,
 } from "three";
 import {
   BackSide,
@@ -49,6 +50,7 @@ import {
   select,
   texture,
   uniform,
+  uniformArray,
   varying,
   vec2,
   vec3,
@@ -58,17 +60,16 @@ import {
 import { CONDENSATION_MIN_RATIO, CONDENSATION_TEXELS } from "./condensation";
 import {
   SHAPE_ROWS,
-  TRAIL_STRETCHES,
-  TRAIL_STRETCH_POINTS,
   vapor_field_parts,
   vapor_spans,
   type VaporBoundNodes,
   type VaporFieldNodes,
 } from "./tsl/field";
 import { patchiness } from "./tsl/noise";
+import { MAX_TUBES, TUBE_VECTORS, type VaporTubes, write_tube } from "./tubes";
 import type { VaporEffects } from "./types";
 import type { EdgePath, VaporConstants, VaporField } from "./vapor-field";
-import { path_bend, TRAIL_POINTS, type TrailPaths } from "./trails";
+import { TRAIL_POINTS, type TrailPaths } from "./trails";
 import { SHAPE_STATIONS, type WingShape } from "./wing-shape";
 
 // The vapour, drawn as one box round everything that can fog
@@ -115,9 +116,6 @@ const MULTIPLE_SHADE = 0.25;
 // The least step, in metres per metre of distance from the camera: a pixel
 const PIXEL_STEP = 0.0015;
 
-// Further than any part of the vapour reaches
-const UNBOUNDED_M = 1e4;
-
 /**
  * The names of every uniform the field reads, from the CPU's field and its
  * constants.
@@ -141,6 +139,7 @@ const FIELD_KEYS: (keyof (VaporField & VaporConstants))[] = [
   "reachChordM",
   "separation",
   "cos2Sweep",
+  "edgeCos",
   "normalMach",
   "tipCirculation",
   "tipCore2M2",
@@ -210,14 +209,12 @@ export type VaporUniforms = {
   boxMin: Vec3Uniform;
   boxMax: Vec3Uniform;
 
-  /**
-   * Inside it: the +z edge vortex's straight line over the wing and how far it
-   * bends off it, and the box the wing's surface fogs in
-   */
+  /** Inside it: what each ray is tested against, by `write_vapor_bounds` */
   bounds: {
-    edgeStart: Vec3Uniform;
-    edgeEnd: Vec3Uniform;
-    edgeBend: FloatUniform;
+    tubes: { array: unknown[] };
+    positiveEnd: UniformNode<"int", number>;
+    negativeEnd: UniformNode<"int", number>;
+    end: UniformNode<"int", number>;
     wingMin: Vec3Uniform;
     wingMax: Vec3Uniform;
   };
@@ -278,8 +275,11 @@ export const create_vapor_uniforms = (): VaporUniforms => {
     field[key] = uniform(0).setName(`wing_vapor_${key}`) as FloatUniform;
   }
 
-  const vector = (name: string, value = 0) =>
-    uniform(new Vector3(value, value, value)).setName(
+  const count = (value: number) =>
+    uniform(value, "int") as UniformNode<"int", number>;
+
+  const vector = (name: string) =>
+    uniform(new Vector3()).setName(
       `wing_vapor_${name}`,
     ) as unknown as Vec3Uniform;
 
@@ -287,15 +287,17 @@ export const create_vapor_uniforms = (): VaporUniforms => {
     field,
     boxMin: vector("boxMin"),
     boxMax: vector("boxMax"),
-    // Unwritten, as wide as anything: a ray is then never dropped
+    // Not written yet, so no ray is dropped
     bounds: {
-      edgeStart: vector("edgeStart"),
-      edgeEnd: vector("edgeEnd"),
-      edgeBend: uniform(UNBOUNDED_M).setName(
-        "wing_vapor_edgeBend",
-      ) as FloatUniform,
-      wingMin: vector("wingMin", -UNBOUNDED_M),
-      wingMax: vector("wingMax", UNBOUNDED_M),
+      tubes: uniformArray(
+        Array.from({ length: MAX_TUBES * TUBE_VECTORS }, () => new Vector4()),
+        "vec4",
+      ).setName("wing_vapor_tubes") as unknown as { array: unknown[] },
+      positiveEnd: count(0),
+      negativeEnd: count(0),
+      end: count(-1),
+      wingMin: vector("wingMin"),
+      wingMax: vector("wingMax"),
     },
     camera: vector("camera"),
     sunDirection: vector("sunDirection"),
@@ -331,6 +333,29 @@ export const write_vapor_field = (
   for (const key of FIELD_KEYS) {
     uniforms.field[key].value = all[key];
   }
+};
+
+/**
+ * Write what each ray is tested against, for the camera about to draw it.
+ * @param uniforms The uniforms, their camera written
+ * @param tubes The tubes round the vapour, from `vapor_tubes`
+ */
+export const write_vapor_bounds = (
+  uniforms: VaporUniforms,
+  tubes: VaporTubes,
+) => {
+  const { bounds, camera } = uniforms;
+  const target = bounds.tubes.array as Vector4[];
+  let count = 0;
+
+  for (const tube of [...tubes.positive, ...tubes.negative, ...tubes.rest]) {
+    write_tube(tube, camera.value, target, count * TUBE_VECTORS);
+    count++;
+  }
+
+  bounds.positiveEnd.value = tubes.positive.length;
+  bounds.negativeEnd.value = tubes.positive.length + tubes.negative.length;
+  bounds.end.value = count;
 };
 
 /**
@@ -465,8 +490,7 @@ export const create_trail_texture = (): DataTexture => {
 
 /**
  * Write every trail into their texture: the wing's two, then a canard's or a
- * tailplane's. A point that starts a stretch, as `vapor_spans` takes them,
- * carries how far the stretch bends in its fourth channel.
+ * tailplane's.
  * @param texture The texture
  * @param trails The wing's trails
  * @param second The second surface's
@@ -486,16 +510,6 @@ export const write_trail_texture = (
         data[offset] = points[index * 3];
         data[offset + 1] = points[index * 3 + 1];
         data[offset + 2] = points[index * 3 + 2];
-      }
-
-      for (let stretch = 0; stretch < TRAIL_STRETCHES; stretch++) {
-        const first = stretch * TRAIL_STRETCH_POINTS;
-
-        data[(row * TRAIL_POINTS + first) * 4 + 3] = path_bend(
-          points,
-          first,
-          first + TRAIL_STRETCH_POINTS,
-        );
       }
     },
   );
@@ -653,12 +667,9 @@ export const create_vapor_material = (
     // Where along the ray each part can fog at all: what the march skips to,
     // and most of the box's pixels cross none
     const spans = vapor_spans(
-      f,
       u.bounds as unknown as VaporBoundNodes,
-      trails,
       camera,
       direction,
-      effects,
     );
     const last = min(leave, spans.leave).toVar();
     const t = max(enter, spans.enter).toVar();
@@ -707,7 +718,7 @@ export const create_vapor_material = (
         // finer than a pixel
         const here = min(
           max(sample.step.mul(u.stepScale as unknown as F), footprint),
-          last.sub(t).add(1e-3),
+          leave.sub(t).add(1e-3),
         ).toVar();
 
         If(inside.lessThan(0.5), () => {

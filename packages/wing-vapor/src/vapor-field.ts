@@ -24,6 +24,7 @@ import {
 } from "./trails";
 import type { VaporAir, VaporAirframe, VaporFlight, VaporLook } from "./types";
 import {
+  least_edge_cos,
   SHAPE_STATIONS,
   shape_station,
   station_span,
@@ -253,6 +254,12 @@ export type VaporField = {
 
   /** cos² of the mid-chord sweep, and the Mach number normal to it */
   cos2Sweep: number;
+
+  /**
+   * What a distance along the stream to the wing's edges is worth across
+   * them, where they are swept the most: how far a ray can safely skip
+   */
+  edgeCos: number;
   normalMach: number;
 
   /**
@@ -1407,6 +1414,7 @@ export const vapor_state = (
       Math.max(state.potentialLiftCoefficient, 0) * (area_m2 / span),
     reachChordM: Math.max(area_m2 / span, 0.05),
     cos2Sweep: Math.max(effective_cos, 0.05),
+    edgeCos: least_edge_cos(shape),
     normalMach: state.mach * Math.sqrt(effective_cos),
 
     tipCirculation: tip_circulation,
