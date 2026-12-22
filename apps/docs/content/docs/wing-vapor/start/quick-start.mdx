@@ -18,16 +18,16 @@ const Jet = () => (
     <WingVapor
       // The model flies along its local -Z, with +Y up (the defaults)
       forward={[0, 0, -1]}
-      airframe={{
-        spanMeters: 14,
-        rootChordMeters: 9.2,
-        tipChordMeters: 1.6,
-        leadingEdgeSweepRadians: (55 * Math.PI) / 180,
-        apexMeters: -5.66, // the leading edge meets the centreline 5.66 m ahead
-      }}
-      flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
-      air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
-      look={{ sunDirection: [5, 10, 5] }}
+      spanMeters={14}
+      rootChordMeters={9.2}
+      tipChordMeters={1.6}
+      leadingEdgeSweepRadians={(55 * Math.PI) / 180}
+      apexMeters={-5.66} // the leading edge meets the centreline 5.66 m ahead
+      airspeedMetersPerSecond={170}
+      angleOfAttackRadians={0.35}
+      altitudeMeters={300}
+      relativeHumidity={0.9}
+      sunDirection={[5, 10, 5]}
     />
   </group>
 );
@@ -40,7 +40,7 @@ export const App = () => (
 ```
 
 The vapor reads the scene's depth, so it stops at the wing it sits on. Give
-`look.sunDirection` the same direction as your scene's sun, so the cloud is
+`sunDirection` the same direction as your scene's sun, so the cloud is
 lit as the skin is.
 
 ## Rather than typing the planform
@@ -52,13 +52,14 @@ const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
 <group>
   <primitive object={scene} />
-  <WingVapor
-    capture={scene}
-    // Not the shape the air flies round
-    captureFilter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
-    flight={flight}
-    air={air}
-  />
+  <WingVapor airspeedMetersPerSecond={170} relativeHumidity={0.9}>
+    <WingVaporCapture
+      object={scene}
+      // Not the shape the air flies round
+      filter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
+    />
+    <WingVaporDefaults />
+  </WingVapor>
 </group>;
 ```
 
@@ -66,20 +67,18 @@ See [Any shape](../../guides/any-shape/).
 
 ## Every frame
 
-The flight changes every frame in a real scene. Write it through the ref,
-which costs no React render:
+The flight changes every frame in a real scene. Give it a
+[`Flight`](../../../core/guides/one-flight/), read as it is drawn, which costs
+no React render:
 
 ```tsx
-const vapor = useRef<WingVaporHandle>(null);
+const flight = useInstance(() => new Flight({ relativeHumidity: 0.9 }), []);
 
 useFrame(() => {
-  vapor.current?.updateFlight({
-    airspeedMetersPerSecond: airspeedMetersPerSecond,
-    angleOfAttackRadians: angleOfAttackRadians,
-  });
+  flight.set({ airspeedMetersPerSecond, angleOfAttackRadians });
 });
 
-<WingVapor ref={vapor} airframe={airframe} />;
+<WingVapor flight={flight} />;
 ```
 
 Next, [fly it](../../guides/flying-it/), or see it

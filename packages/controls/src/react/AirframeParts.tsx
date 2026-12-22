@@ -1,6 +1,6 @@
 import { devWarn } from "@aeronautic/core";
 import { useRef, useState, useLayoutEffect, type FC } from "react";
-import type { ControlRig } from "../ControlRig";
+import type { Airframe } from "../Airframe";
 import type {
   ControlDrive,
   DriveOptions,
@@ -26,7 +26,7 @@ import {
   type GearOptions,
   gear,
 } from "../parts";
-import { useAirframe } from "./Airframe";
+import { useParentAirframe } from "./airframeStore";
 
 /**
  * Props kept in one object for the life of a component, its fields brought
@@ -61,26 +61,25 @@ const selectionKey = (props: {
 
 /**
  * Add a drive while mounted, adding it again only when its parts change.
+ * @param part The component's name, for its errors
  * @param install Adds it to a rig
  * @param props Its props, read in place
- * @param key What makes it take other parts
- * @param filter Its filter, which does too
+ * @param key What makes it take other parts. Its filter does too
  * @returns The drive, once added
  */
 const useDrive = <Props extends object>(
-  install: (rig: ControlRig, props: Props) => ControlDrive,
+  part: string,
+  install: (airframe: Airframe, props: Props) => ControlDrive,
   props: Props,
   key: string,
-  filter?: unknown,
 ): ControlDrive | null => {
-  const rig = useAirframe();
+  const airframe = useParentAirframe(part);
   const live = useLive(props);
+  const { filter } = props as { filter?: unknown };
   const [drive, setDrive] = useState<ControlDrive | null>(null);
 
   useLayoutEffect(() => {
-    if (!rig) return;
-
-    const added = install(rig, live);
+    const added = install(airframe, live);
 
     setDrive(added);
 
@@ -90,7 +89,7 @@ const useDrive = <Props extends object>(
       devWarn(
         `drive:${asked.join(",")}`,
         `No part of the model is named ${asked.map((name) => `"${name}"`).join(" or ")}. ` +
-          `Its parts are: ${rig.surfaces.map((part) => part.name).join(", ") || "none"}.`,
+          `Its parts are: ${airframe.surfaces.map((part) => part.name).join(", ") || "none"}.`,
       );
     }
 
@@ -100,7 +99,7 @@ const useDrive = <Props extends object>(
     };
     // The selection by value
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rig, key, filter]);
+  }, [airframe, key, filter]);
 
   // Any other change is read in place, at the next frame
   useLayoutEffect(() => {
@@ -116,10 +115,11 @@ const useDrive = <Props extends object>(
  * @returns The component
  */
 const partComponent = <Props extends PartOptions>(
-  install: (rig: ControlRig, options: Props) => ControlDrive,
+  name: string,
+  install: (airframe: Airframe, options: Props) => ControlDrive,
 ): FC<Props> => {
   const Part: FC<Props> = (props) => {
-    useDrive(install, props, selectionKey(props), props.filter);
+    useDrive(name, install, props, selectionKey(props));
 
     return null;
   };
@@ -128,41 +128,73 @@ const partComponent = <Props extends PartOptions>(
 };
 
 /** Ailerons, with the stick's roll. `from` gives a share of throw */
-export const Ailerons = partComponent<PartOptions>(ailerons);
+export const AirframeAilerons = partComponent<PartOptions>(
+  "AirframeAilerons",
+  ailerons,
+);
 
 /** Elevators, with the stick's pitch. `from` gives a share of throw */
-export const Elevators = partComponent<PartOptions>(elevators);
+export const AirframeElevators = partComponent<PartOptions>(
+  "AirframeElevators",
+  elevators,
+);
 
 /** Elevons, pitching and rolling. `from` gives a share of throw */
-export const Elevons = partComponent<TailOptions>(elevons);
+export const AirframeElevons = partComponent<TailOptions>(
+  "AirframeElevons",
+  elevons,
+);
 
 /** All-moving tailplanes, pitching and rolling. `from` gives a share of throw */
-export const Stabilators = partComponent<TailOptions>(stabilators);
+export const AirframeStabilators = partComponent<TailOptions>(
+  "AirframeStabilators",
+  stabilators,
+);
 
 /** Canards, with the stick's pitch. `from` gives a share of throw */
-export const Canards = partComponent<PartOptions>(canards);
+export const AirframeCanards = partComponent<PartOptions>(
+  "AirframeCanards",
+  canards,
+);
 
 /** Rudders, with the pedals. `from` gives a share of throw */
-export const Rudders = partComponent<PartOptions>(rudders);
+export const AirframeRudders = partComponent<PartOptions>(
+  "AirframeRudders",
+  rudders,
+);
 
 /** Trailing-edge flaps. `from` gives a share of travel */
-export const Flaps = partComponent<PartOptions>(flaps);
+export const AirframeFlaps = partComponent<PartOptions>("AirframeFlaps", flaps);
 
 /** Leading-edge flaps, with the angle of attack. `from` gives degrees */
-export const LeadingEdgeFlaps =
-  partComponent<LeadingEdgeFlapOptions>(leadingEdgeFlaps);
+export const AirframeLeadingEdgeFlaps = partComponent<LeadingEdgeFlapOptions>(
+  "AirframeLeadingEdgeFlaps",
+  leadingEdgeFlaps,
+);
 
 /** Air brakes. `from` gives a share of travel */
-export const Airbrakes = partComponent<PartOptions>(airbrakes);
+export const AirframeAirbrakes = partComponent<PartOptions>(
+  "AirframeAirbrakes",
+  airbrakes,
+);
 
 /** Spoilers, with the air brake. `from` gives a share of travel */
-export const Spoilers = partComponent<PartOptions>(spoilers);
+export const AirframeSpoilers = partComponent<PartOptions>(
+  "AirframeSpoilers",
+  spoilers,
+);
 
 /** Split drag rudders, braking and yawing. `from` gives a share of travel */
-export const DragRudders = partComponent<PartOptions>(dragRudders);
+export const AirframeDragRudders = partComponent<PartOptions>(
+  "AirframeDragRudders",
+  dragRudders,
+);
 
 /** The stick, the pedals and the throttle lever */
-export const Cockpit = partComponent<CockpitOptions>(cockpit);
+export const AirframeCockpit = partComponent<CockpitOptions>(
+  "AirframeCockpit",
+  cockpit,
+);
 
 /**
  * The landing gear: legs, doors and lever, or the model's retraction clip.
@@ -171,18 +203,23 @@ export const Cockpit = partComponent<CockpitOptions>(cockpit);
  * @returns Nothing
  * @example
  * ```tsx
- * import { Airframe, Gear } from "@aeronautic/controls/react";
+ * import { Airframe, AirframeGear } from "@aeronautic/controls/react";
  * import type { Object3D } from "three";
  *
  * export const Jet = ({ model }: { model: Object3D }) => (
  *   <Airframe object={model}>
- *     <Gear />
+ *     <AirframeGear />
  *   </Airframe>
  * );
  * ```
  */
-export const Gear: FC<GearOptions> = (props) => {
-  useDrive(gear, props, JSON.stringify([props.side, String(props.clip)]));
+export const AirframeGear: FC<GearOptions> = (props) => {
+  useDrive(
+    "AirframeGear",
+    gear,
+    props,
+    JSON.stringify([props.side, String(props.clip)]),
+  );
 
   return null;
 };
@@ -194,22 +231,22 @@ export const Gear: FC<GearOptions> = (props) => {
  * @returns Nothing
  * @example
  * ```tsx
- * import { Airframe, Drive } from "@aeronautic/controls/react";
+ * import { Airframe, AirframeDrive } from "@aeronautic/controls/react";
  * import type { Object3D } from "three";
  *
  * export const Jet = ({ model }: { model: Object3D }) => (
  *   <Airframe object={model}>
- *     <Drive parts={["Radar_Dish"]} from={() => 0.5} />
+ *     <AirframeDrive parts={["Radar_Dish"]} from={() => 0.5} />
  *   </Airframe>
  * );
  * ```
  */
-export const Drive: FC<DriveOptions> = (props) => {
+export const AirframeDrive: FC<DriveOptions> = (props) => {
   useDrive(
-    (rig, options: DriveOptions) => rig.drive(options),
+    "AirframeDrive",
+    (airframe, options: DriveOptions) => airframe.drive(options),
     props,
     selectionKey(props),
-    props.filter,
   );
 
   return null;
@@ -222,19 +259,20 @@ export const Drive: FC<DriveOptions> = (props) => {
  * @returns Nothing
  * @example
  * ```tsx
- * import { Airframe, Clip } from "@aeronautic/controls/react";
+ * import { Airframe, AirframeClip } from "@aeronautic/controls/react";
  * import type { Object3D } from "three";
  *
  * export const Jet = ({ model }: { model: Object3D }) => (
  *   <Airframe object={model}>
- *     <Clip clip="Canopy" from={() => 0} />
+ *     <AirframeClip clip="Canopy" from={() => 0} />
  *   </Airframe>
  * );
  * ```
  */
-export const Clip: FC<ClipDriveOptions> = (props) => {
+export const AirframeClip: FC<ClipDriveOptions> = (props) => {
   useDrive(
-    (rig, options: ClipDriveOptions) => rig.driveClip(options),
+    "AirframeClip",
+    (airframe, options: ClipDriveOptions) => airframe.driveClip(options),
     props,
     JSON.stringify([String(props.clip), props.side]),
   );

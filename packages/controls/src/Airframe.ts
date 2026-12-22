@@ -77,12 +77,12 @@ export const defaultControlRates = (): ControlRates => ({
 /**
  * How a rig is made.
  */
-export type ControlRigOptions = FindSurfacesOptions & {
+export type AirframeOptions = FindSurfacesOptions & {
   /** The model's clips, scrubbed by `driveClip` or `setClip` */
   animations?: readonly AnimationClip[];
 
   /** The flight its drives read. null moves only what is set by hand */
-  source?: Flight | null;
+  flight?: Flight | null;
 
   /** How fast each kind moves, over the defaults */
   rates?: Partial<ControlRates>;
@@ -99,19 +99,19 @@ export type ControlRigOptions = FindSurfacesOptions & {
  * @example
  * ```tsx
  * import { Flight } from "@aeronautic/core";
- * import { ControlRig, ailerons, rudders } from "@aeronautic/controls";
+ * import { Airframe, ailerons, rudders } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model, { source: new Flight({ throttle: 1 }) });
+ * const rig = new Airframe(model, { flight: new Flight({ throttle: 1 }) });
  *
  * ailerons(rig);
  * rudders(rig);
  * rig.update(1 / 60);
  * ```
  */
-export class ControlRig {
+export class Airframe {
   /** The model */
   readonly root: Object3D;
 
@@ -125,7 +125,7 @@ export class ControlRig {
   readonly clips: ReadonlyMap<string, ControlClip>;
 
   /** The flight the drives read. null moves only what is set by hand */
-  source: Flight | null;
+  flight: Flight | null;
 
   /** How fast each kind moves. Call `refresh` after changing it */
   readonly rates: ControlRates;
@@ -174,10 +174,10 @@ export class ControlRig {
   /** @internal */
   _dirty = true;
 
-  constructor(root: Object3D, options: ControlRigOptions = {}) {
+  constructor(root: Object3D, options: AirframeOptions = {}) {
     this.root = root;
     this.frame = { forward: options.forward, up: options.up };
-    this.source = options.source ?? null;
+    this.flight = options.flight ?? null;
     this._settle = options.settle ?? true;
     this.rates = { ...defaultControlRates(), ...options.rates };
     this._surfaces = findSurfaces(root, options);
@@ -439,10 +439,10 @@ export class ControlRig {
    * @param deltaSeconds How long the frame was, in seconds
    */
   update(deltaSeconds: number) {
-    const source = this.source;
+    const { flight } = this;
     const changed =
-      source !== null &&
-      (source !== this._readFrom || source.version !== this._readVersion);
+      flight !== null &&
+      (flight !== this._readFrom || flight.version !== this._readVersion);
 
     if (changed || this._dirty) {
       retarget(this);
@@ -451,8 +451,8 @@ export class ControlRig {
     const settle = changed && this._settle;
 
     if (changed) {
-      this._readFrom = source;
-      this._readVersion = source!.version;
+      this._readFrom = flight;
+      this._readVersion = flight!.version;
       this._settle = false;
     }
 

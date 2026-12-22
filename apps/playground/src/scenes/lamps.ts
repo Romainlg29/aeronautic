@@ -7,24 +7,21 @@ import type { BuildScene } from "./types";
 export const lights: BuildScene = ({ scene, camera }) => {
   const jet = buildJet();
   const lamps = new Lights({
-    airframe: {
-      navigation: [
-        { side: "left", at: [-6, 0, 1] },
-        { side: "right", at: [6, 0, 1] },
-        { side: "aft", at: [0, 2.5, 5] },
-      ],
-      anticollision: [
-        { at: [0, 2.7, 3.2], color: "red" },
-        { at: [0, -0.9, 0], color: "white" },
-      ],
-      beams: [
-        { at: [-1, -0.8, -4], lamp: "landing" },
-        { at: [1, -0.8, -4], lamp: "taxi" },
-      ],
-    },
-    air: { visibilityMeters: 2000 },
-    look: { exposure: 1 },
-    switches: { landing: true, taxi: true },
+    navigationLights: [
+      { side: "left", at: [-6, 0, 1] },
+      { side: "right", at: [6, 0, 1] },
+      { side: "aft", at: [0, 2.5, 5] },
+    ],
+    antiCollisionLights: [
+      { at: [0, 2.7, 3.2], color: "red" },
+      { at: [0, -0.9, 0], color: "white" },
+    ],
+    landingLights: [
+      { at: [-1, -0.8, -4], lamp: "landing" },
+      { at: [1, -0.8, -4], lamp: "taxi" },
+    ],
+    visibilityMeters: 2000,
+    exposure: 1,
   });
 
   jet.add(lamps.group);
@@ -39,9 +36,9 @@ export const lights: BuildScene = ({ scene, camera }) => {
 export const countermeasures: BuildScene = ({ scene, camera }) => {
   const jet = buildJet();
   const dispensers = new Countermeasures({
-    airframe: { dispensers: [{ at: [-1, -0.6, 4] }, { at: [1, -0.6, 4] }] },
-    flight: { airspeedMetersPerSecond: 200 },
-    look: { exposure: 1 / 100 },
+    dispensers: [{ at: [-1, -0.6, 4] }, { at: [1, -0.6, 4] }],
+    airspeedMetersPerSecond: 200,
+    exposure: 1 / 100,
   });
 
   jet.add(dispensers.group);

@@ -117,7 +117,7 @@ export type VaporFlight = {
 
   /**
    * How fast it rolls about its flight path, in radians per second, +z wing
-   * going down. Left out, `WingVaporCore` measures it from the attitude of
+   * going down. Left out, `WingVapor` measures it from the attitude of
    * what it follows, frame by frame
    */
   rollRateRadiansPerSecond?: number;
@@ -221,7 +221,7 @@ export type VaporEffects = {
    * The sheet over the wing's upper surface in a pull, and its hard aft edge
    * where a transonic shock stands on it
    */
-  wing: boolean;
+  wingSheet: boolean;
 
   /** The bell round the whole aircraft near the speed of sound */
   cone: boolean;
@@ -240,7 +240,7 @@ export type VaporEffects = {
  * ```tsx
  * import { WingVapor, defaultVaporAirframe } from "@aeronautic/wing-vapor";
  *
- * new WingVapor({ airframe: { ...defaultVaporAirframe(), spanMeters: 13 } });
+ * new WingVapor({ ...defaultVaporAirframe(), spanMeters: 13 });
  * ```
  */
 export const defaultVaporAirframe = (): VaporAirframe => ({
@@ -278,7 +278,7 @@ export const defaultVaporAirframe = (): VaporAirframe => ({
  * ```tsx
  * import { WingVapor, defaultVaporFlight } from "@aeronautic/wing-vapor";
  *
- * new WingVapor({ flight: { ...defaultVaporFlight(), angleOfAttackRadians: 0.4 } });
+ * new WingVapor({ ...defaultVaporFlight(), angleOfAttackRadians: 0.4 });
  * ```
  */
 export const defaultVaporFlight = (): VaporFlight => ({
@@ -293,7 +293,7 @@ export const defaultVaporFlight = (): VaporFlight => ({
  * ```tsx
  * import { WingVapor, defaultVaporAir } from "@aeronautic/wing-vapor";
  *
- * new WingVapor({ air: { ...defaultVaporAir(), relativeHumidity: 0.9 } });
+ * new WingVapor({ ...defaultVaporAir(), relativeHumidity: 0.9 });
  * ```
  */
 export const defaultVaporAir = (): VaporAir => ({
@@ -309,7 +309,7 @@ export const defaultVaporAir = (): VaporAir => ({
  * ```tsx
  * import { WingVapor, defaultVaporLook } from "@aeronautic/wing-vapor";
  *
- * new WingVapor({ look: { ...defaultVaporLook(), exposure: 0.5 } });
+ * new WingVapor({ ...defaultVaporLook(), exposure: 0.5 });
  * ```
  */
 export const defaultVaporLook = (): VaporLook => ({
@@ -333,13 +333,13 @@ export const defaultVaporLook = (): VaporLook => ({
  * ```tsx
  * import { WingVapor, defaultVaporEffects } from "@aeronautic/wing-vapor";
  *
- * new WingVapor({ effects: { ...defaultVaporEffects(), cone: false } });
+ * new WingVapor({ ...defaultVaporEffects(), cone: false });
  * ```
  */
 export const defaultVaporEffects = (): VaporEffects => ({
   tipVortices: true,
   leadingEdgeVortices: true,
-  wing: true,
+  wingSheet: true,
   cone: true,
   selfShadow: true,
 });

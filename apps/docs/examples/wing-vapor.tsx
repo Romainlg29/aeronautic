@@ -1,15 +1,20 @@
 import { degreesToRadians } from "@aeronautic/core";
-import { WingVapor, type WingVaporHandle } from "@aeronautic/wing-vapor/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+  type WingVaporHandle,
+} from "@aeronautic/wing-vapor/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef } from "react";
 import type { Group, Vector3Tuple } from "three";
 import { Choice, Controls, Note, Range, useSettings } from "./shared/controls";
 import { airframeOnly, useFlyingFighter } from "./shared/fighter";
-import { pull, useSummerAir } from "./shared/pull";
+import { pull, useSummerFlight } from "./shared/pull";
 import { useReadout, written } from "./shared/readout";
 import { Stage } from "./shared/stage";
 
-const SUN_LOOK: { sunDirection: Vector3Tuple } = { sunDirection: [5, 10, 5] };
+const SUN_DIRECTION: Vector3Tuple = [5, 10, 5];
 const FORWARD: Vector3Tuple = [0, 0, -1];
 
 /** Ways to make a wing fog, each a different part of the physics. */
@@ -64,7 +69,7 @@ const Fighter: FC<{
   const roll = useRef<Group>(null);
   const body = useRef<Group>(null);
   const vapor = useRef<WingVaporHandle>(null);
-  const { day, air } = useSummerAir(humidity);
+  const flight = useSummerFlight(humidity);
 
   useFrame(({ elapsed }, deltaSeconds) => {
     if (!vapor.current || !body.current || !roll.current) return;
@@ -75,8 +80,8 @@ const Fighter: FC<{
     const breath = 1 + 0.04 * Math.sin(elapsed * 0.9);
 
     body.current.rotation.x = pull(
-      vapor.current,
-      air,
+      flight,
+      vapor.current.airframe,
       mach,
       loadFactor * breath,
     );
@@ -89,11 +94,12 @@ const Fighter: FC<{
   useReadout(line, () => {
     if (!vapor.current || !body.current) return;
 
-    const { flight, air: around } = vapor.current.state;
-    const spread = around.temperatureKelvin - around.dewPointKelvin;
+    const { mach, loadFactor } = vapor.current.state.flight;
+    const spread =
+      flight.values.temperatureKelvin - flight.values.dewPointKelvin;
 
     return (
-      `Mach ${flight.mach.toFixed(2)} · ${flight.loadFactor.toFixed(1)} g · ` +
+      `Mach ${mach.toFixed(2)} · ${loadFactor.toFixed(1)} g · ` +
       `α ${written.degrees(body.current.rotation.x)} · ` +
       `dew point ${spread.toFixed(1)} K below the air`
     );
@@ -103,15 +109,16 @@ const Fighter: FC<{
     <group ref={roll}>
       <group ref={body}>
         <primitive object={scene} />
-        {/* The wing and body are measured off the model by six depth views */}
         <WingVapor
           ref={vapor}
-          capture={scene}
-          captureFilter={airframeOnly}
-          air={day}
-          look={SUN_LOOK}
+          flight={flight}
+          sunDirection={SUN_DIRECTION}
           forward={FORWARD}
-        />
+        >
+          {/* Its wing and body, measured off the model by six depth views */}
+          <WingVaporCapture object={scene} filter={airframeOnly} />
+          <WingVaporDefaults />
+        </WingVapor>
       </group>
     </group>
   );

@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { Object3D } from "three";
 import { Flight, type FlightTrackOptions, type FlightInput } from "../Flight";
+import { useWarnWhenInitialPropChanges } from "./initialProps";
 import { useInstance } from "./useInstance";
 import { useFrameOrder } from "./frameOrder";
 import { sharedContext } from "./sharedContext";
@@ -19,20 +20,11 @@ import { sharedContext } from "./sharedContext";
 const FlightContext = sharedContext<Flight | null>("flight", null);
 
 /**
- * The flight the nearest `<FlightProvider>` holds.
+ * The flight the nearest `<FlightProvider>` holds, for what flies without one.
  * @returns The flight, or null outside one
- * @example
- * ```tsx
- * import { useFlightStore } from "@aeronautic/core/react";
- *
- * export const Altimeter = () => {
- *   const flight = useFlightStore();
- *
- *   return <span>{flight?.values.altitudeMeters ?? 0} m</span>;
- * };
- * ```
+ * @internal
  */
-export const useFlightStore = (): Flight | null => useContext(FlightContext);
+export const useProvidedFlight = (): Flight | null => useContext(FlightContext);
 
 /**
  * Props for `<FlightProvider>`.
@@ -41,8 +33,8 @@ export type FlightProviderProps = FlightTrackOptions & {
   /** A flight made elsewhere, to share. Left out, the provider makes one */
   flight?: Flight;
 
-  /** What the provider's own flight starts with */
-  initial?: Partial<FlightInput>;
+  /** What the provider's own flight starts with. Write to it after */
+  initialValues?: Partial<FlightInput>;
 
   /**
    * An object to track every frame: the airspeed, the angles, the load
@@ -103,7 +95,7 @@ const FlightTracker: FC<{
  * import type { ReactNode } from "react";
  *
  * export const Jet = ({ children }: { children: ReactNode }) => (
- *   <FlightProvider initial={{ altitudeMeters: 9000, throttle: 0.8 }}>
+ *   <FlightProvider initialValues={{ altitudeMeters: 9000, throttle: 0.8 }}>
  *     {children}
  *   </FlightProvider>
  * );
@@ -111,17 +103,23 @@ const FlightTracker: FC<{
  */
 export const FlightProvider: FC<FlightProviderProps> = ({
   flight,
-  initial,
+  initialValues,
   track,
   forward,
   up,
   seaLevelY,
-  wind,
+  windMetersPerSecond,
   worldUp,
   children,
 }) => {
-  const own = useInstance(() => new Flight(initial), []);
+  const own = useInstance(() => new Flight(initialValues), []);
   const store = flight ?? own;
+
+  useWarnWhenInitialPropChanges(
+    "FlightProvider",
+    "initialValues",
+    initialValues,
+  );
 
   // Read in the frame, so options written inline don't resubscribe it
   const options = useRef<FlightTrackOptions>({});
@@ -130,7 +128,7 @@ export const FlightProvider: FC<FlightProviderProps> = ({
     forward,
     up,
     seaLevelY,
-    wind,
+    windMetersPerSecond,
     worldUp,
   };
 

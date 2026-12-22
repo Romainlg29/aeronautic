@@ -1,4 +1,9 @@
-import type { Flight, FlightInput } from "@aeronautic/core";
+import {
+  pickSettings,
+  takeSettings,
+  type Flight,
+  type FlightInput,
+} from "@aeronautic/core";
 import { type Object3D, Quaternion, Vector3 } from "three";
 import {
   CONTROL,
@@ -44,13 +49,16 @@ export type Placed = {
 };
 
 /**
+ * The day they fly in. Each one left out is at its default: a standard, still
+ * one, with sea level at the world's y = 0.
+ */
+export type FlightModelSettings = Partial<Air>;
+
+/**
  * How to fly them.
  */
-export type SimulationOptions = {
+export type FlightModelOptions = FlightModelSettings & {
   aircraft: Aircraft | readonly Aircraft[];
-
-  /** The day. Standard, still, with sea level at the world's y = 0 */
-  air?: Partial<Air>;
 
   /** Steps a second. 240 by default */
   stepHertz?: number;
@@ -58,7 +66,7 @@ export type SimulationOptions = {
   /**
    * A worker to fly them in: a file of yours that imports
    * `@aeronautic/flight-model/worker`. Left out, they fly on the page's
-   * thread. The simulation ends it when disposed of
+   * thread. The model ends it when disposed of
    */
   worker?: Worker | (() => Worker);
 };
@@ -86,24 +94,42 @@ const numbers = (length: number, shared: boolean): Float64Array =>
     : new Float64Array(length);
 
 /**
+ * Every setting at its default.
+ * @returns A new object
+ * @example
+ * ```tsx
+ * import { defaultFlightModelSettings } from "@aeronautic/flight-model";
+ *
+ * console.log(defaultFlightModelSettings().seaLevelY); // 0
+ * ```
+ */
+export const defaultFlightModelSettings = (): Air => ({
+  temperatureOffsetKelvin: 0,
+  windMetersPerSecond: [0, 0, 0],
+  seaLevelY: 0,
+});
+
+/**
  * Aircraft in flight.
  * @example
  * ```tsx
- * import { type Aircraft, Simulation } from "@aeronautic/flight-model";
+ * import { type Aircraft, FlightModel } from "@aeronautic/flight-model";
  *
  * declare const aircraft: Aircraft;
  *
- * const simulation = new Simulation({ aircraft });
+ * const model = new FlightModel({ aircraft });
  *
- * simulation.input({ throttle: 1, pitch: 0.2 });
- * simulation.update(1 / 60);
+ * model.input({ throttle: 1, pitch: 0.2 });
+ * model.update(1 / 60);
  * ```
  */
-export class Simulation {
+export class FlightModel {
   readonly aircraft: readonly Aircraft[];
 
-  /** The day: write it, and the next frame flies in it */
-  readonly air: Air;
+  protected _settings: FlightModelSettings;
+
+  /** The day it flies in, every setting filled in. `setSettings` changes it */
+  readonly air: Readonly<Air>;
 
   /** Whether the worker's buffers are shared rather than handed over */
   readonly shared: boolean;
@@ -122,7 +148,7 @@ export class Simulation {
   protected _across: { controls: Float64Array; output: Float64Array } | null =
     null;
 
-  constructor(options: SimulationOptions) {
+  constructor(options: FlightModelOptions) {
     const { aircraft, worker } = options;
     const list = Array.isArray(aircraft)
       ? [...(aircraft as readonly Aircraft[])]
@@ -131,12 +157,8 @@ export class Simulation {
     const stepHertz = Math.max(options.stepHertz ?? 240, 30);
 
     this.aircraft = list;
-    this.air = {
-      temperatureOffsetKelvin: 0,
-      wind: [0, 0, 0],
-      seaLevelY: 0,
-      ...options.air,
-    };
+    this.air = takeSettings(defaultFlightModelSettings(), options);
+    this._settings = pickSettings(this.air, options);
 
     this._inputs = new Float64Array(count * CONTROL_STRIDE);
     this._output = new Float64Array(count * OUTPUT_STRIDE);
@@ -164,6 +186,26 @@ export class Simulation {
     }
 
     for (let index = 0; index < count; index++) this.place({}, index);
+  }
+
+  /** The settings as given, to the constructor or `setSettings` */
+  get settings(): Readonly<FlightModelSettings> {
+    return this._settings;
+  }
+
+  /**
+   * Change the day, from the next step. It replaces every setting: one left
+   * out goes back to its default.
+   * @param settings The settings
+   */
+  setSettings(settings: FlightModelSettings) {
+    this._settings = pickSettings(this.air, settings);
+
+    // In place: the fleet flies in this very object
+    Object.assign(
+      this.air,
+      takeSettings(defaultFlightModelSettings(), settings),
+    );
   }
 
   /**
@@ -204,7 +246,7 @@ export class Simulation {
     scratchOffset.toArray(state, STATE.velocity);
 
     for (let axis = 0; axis < 3; axis++) {
-      state[STATE.velocity + axis] += this.air.wind[axis];
+      state[STATE.velocity + axis] += this.air.windMetersPerSecond[axis];
     }
 
     state[STATE.throttle] = throttle;

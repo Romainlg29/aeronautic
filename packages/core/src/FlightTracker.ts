@@ -102,7 +102,7 @@ export class FlightTracker {
       return false;
     }
 
-    this.readMotion(deltaSeconds, options.wind);
+    this.readMotion(deltaSeconds, options.windMetersPerSecond);
     this.readRates(deltaSeconds);
     this.write(options);
 
@@ -148,7 +148,10 @@ export class FlightTracker {
    * and how that changes.
    * @hot
    */
-  protected readMotion(deltaSeconds: number, wind: FlightTrackOptions["wind"]) {
+  protected readMotion(
+    deltaSeconds: number,
+    wind: FlightTrackOptions["windMetersPerSecond"],
+  ) {
     change.subVectors(position, this._lastPosition).divideScalar(deltaSeconds);
 
     if (wind) {

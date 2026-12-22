@@ -37,7 +37,7 @@ import type { ReactNode } from "react";
 export const Sky = ({ children }: { children: ReactNode }) => (
   <Canvas gl={webgpuGl()}>
     <FlightProvider
-      initial={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
+      initialValues={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
     >
       {children}
     </FlightProvider>
@@ -54,17 +54,17 @@ On React Three Fiber 10 the prop is `renderer={webgpuGl()}`.
 A write is a few property assignments: do it every frame, in `useFrame`, never through React state.
 
 ```tsx
-import { useFlightStore } from "@aeronautic/core/react";
+import { useFlight } from "@aeronautic/core/react";
 import { useFrame } from "@react-three/fiber";
 
 declare const model: { speed: number; alpha: number; load: number };
 declare const stick: { x: number; y: number; throttle: number };
 
 export const Pilot = () => {
-  const flight = useFlightStore();
+  const flight = useFlight();
 
   useFrame(() => {
-    flight?.set({
+    flight.set({
       airspeedMetersPerSecond: model.speed,
       angleOfAttackRadians: model.alpha,
       loadFactor: model.load,
@@ -92,7 +92,7 @@ export const Tracked = () => {
   const jet = useRef<Group>(null);
 
   return (
-    <FlightProvider track={jet} seaLevelY={0} wind={[5, 0, 0]}>
+    <FlightProvider track={jet} seaLevelY={0} windMetersPerSecond={[5, 0, 0]}>
       <group ref={jet} />
     </FlightProvider>
   );
@@ -101,11 +101,11 @@ export const Tracked = () => {
 
 ### Read it
 
-| For                          | Use                                                           | Renders                                |
-| ---------------------------- | ------------------------------------------------------------- | -------------------------------------- |
-| An effect, a camera, a sound | `useFlightFrame((values, delta) => …)`                        | never                                  |
-| A class of your own          | `useFlightStore()`, then `flight.values` and `flight.version` | never                                  |
-| A HUD                        | `useFlight((values) => values.mach, { hz: 10 })`              | when it changes, at most `hz` a second |
+| For                          | Use                                                        | Renders                             |
+| ---------------------------- | ---------------------------------------------------------- | ----------------------------------- |
+| An effect, a camera, a sound | `useFlightFrame((values, delta) => …)`                     | never                               |
+| A class of your own          | `useFlight()`, then `flight.values` and `flight.version`   | never                               |
+| A HUD                        | `useFlight((values) => values.mach, { maximumHertz: 10 })` | when it changes, at most that often |
 
 ### Units and signs
 
@@ -129,13 +129,13 @@ console.log(standardAtmosphere(11_000).temperatureKelvin);
 console.log(moistAir(3000, 0.8).dewPointKelvin);
 ```
 
-Give the same `flight` to each effect as its `source`.
+Give the same `flight` to each effect as its `flight`.
 
 ## Common Mistakes
 
-- **Writing the flight through state or props.** `initial` is read once. Write with `flight.set` in the frame.
+- **Writing the flight through state or props.** `initialValues` is read once. Write with `flight.set` in the frame.
 - **Keeping a copy of `values`.** It is one object, written in place: hold on to it and read it in the frame.
-- **`useFlight` with a selector that returns a new object.** Pass `equal`, `shallowEqual` for one, or it renders on every write.
+- **`useFlight` on a value that moves every frame, with no `maximumHertz`.** It renders every frame: cap it, or round it.
 - **A tracking provider outside the `<Canvas>`.** `track` needs the frame loop: put it inside. Without `track` it can wrap the page's HUD too.
 - **Two aircraft in one provider.** Give each its own.
 - **A model that flies along another axis.** Say so with `forward` and `up`, on the provider and on each effect.

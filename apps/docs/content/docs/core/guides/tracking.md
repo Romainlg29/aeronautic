@@ -46,14 +46,14 @@ model built another way says so:
 
 ## Options
 
-| prop        | default      | meaning                                                                            |
-| ----------- | ------------ | ---------------------------------------------------------------------------------- |
-| `track`     | none         | an `Object3D`, or a ref to one                                                     |
-| `forward`   | `[0, 0, -1]` | which way the object flies, in its own frame                                       |
-| `up`        | `[0, 1, 0]`  | which way is its up, in its own frame                                              |
-| `seaLevelY` | none         | the world height of sea level, in metres. Left out, the altitude is not tracked    |
-| `wind`      | none         | the wind in world space, m/s: the airspeed is through the air, not over the ground |
-| `worldUp`   | `[0, 1, 0]`  | which way is up in the world, for gravity                                          |
+| prop                  | default      | meaning                                                                            |
+| --------------------- | ------------ | ---------------------------------------------------------------------------------- |
+| `track`               | none         | an `Object3D`, or a ref to one                                                     |
+| `forward`             | `[0, 0, -1]` | which way the object flies, in its own frame                                       |
+| `up`                  | `[0, 1, 0]`  | which way is its up, in its own frame                                              |
+| `seaLevelY`           | none         | the world height of sea level, in metres. Left out, the altitude is not tracked    |
+| `windMetersPerSecond` | none         | the wind in world space, m/s: the airspeed is through the air, not over the ground |
+| `worldUp`             | `[0, 1, 0]`  | which way is up in the world, for gravity                                          |
 
 Options written inline are fine: they are read in the frame, and compared by
 value.

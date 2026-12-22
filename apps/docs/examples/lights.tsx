@@ -1,21 +1,17 @@
 import { exposureEv100 } from "@aeronautic/lights/physics";
 import { Lights, type LightsHandle } from "@aeronautic/lights/react";
 import { useFrame } from "@react-three/fiber";
-import { type FC, type RefObject, useEffect, useMemo, useRef } from "react";
+import { type FC, type RefObject, useEffect, useRef } from "react";
 import type { AnimationAction } from "three";
 import { Apron } from "./parts/apron";
 import {
   LightsControls,
-  type LightsSettings,
+  type LightsChoices,
   START_SETTINGS,
 } from "./parts/lights-controls";
 import { Note, useSettings } from "./shared/controls";
-import {
-  playOnce,
-  useFighter,
-  useLamps,
-  useLensesUnlit,
-} from "./shared/fighter";
+import { playOnce, useFighter, useLensesUnlit } from "./shared/fighter";
+import { FighterLights } from "./shared/fighter-lights";
 import { useClips } from "./shared/model";
 import { useReadout, written } from "./shared/readout";
 import { Stage } from "./shared/stage";
@@ -27,7 +23,7 @@ const gearDown = (retract?: AnimationAction) =>
 /** Plays the retraction for up, and plays it back for down. */
 const useGear = (
   retract: AnimationAction | undefined,
-  gear: LightsSettings["gear"],
+  gear: LightsChoices["gear"],
 ) =>
   useEffect(() => {
     if (!retract) return;
@@ -55,15 +51,13 @@ const describe = (lights: LightsHandle, gear: number) => {
 
 /** The fighter on its wheels, its lights on its own nodes. */
 const LitFighter: FC<{
-  settings: LightsSettings;
+  settings: LightsChoices;
   line: RefObject<HTMLSpanElement | null>;
 }> = ({ settings, line }) => {
   const { scene, nodes, animations } = useFighter();
-  const lamps = useLamps(nodes);
   const lights = useRef<LightsHandle>(null);
   const retract = useClips(animations, scene).get("ANIM_Gear_Retract");
   const exposure = exposureEv100(settings.ev100);
-  const look = useMemo(() => ({ exposure }), [exposure]);
 
   useLensesUnlit(scene);
   useGear(retract, settings.gear);
@@ -79,11 +73,11 @@ const LitFighter: FC<{
         ref={lights}
         // At full resolution: a lamp far off is a pixel or two
         pass={null}
-        airframe={lamps}
-        switches={settings.switches}
-        air={{ visibilityMeters: settings.visibilityMeters }}
-        look={look}
-      />
+        visibilityMeters={settings.visibilityMeters}
+        exposure={exposure}
+      >
+        <FighterLights nodes={nodes} switches={settings.switches} />
+      </Lights>
       <Apron model={scene} exposure={exposure} />
     </>
   );

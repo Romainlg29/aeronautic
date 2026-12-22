@@ -1,7 +1,7 @@
 import type { FlightValues } from "@aeronautic/core";
 import { deflect, dragRudderShare, leverShare, rollSense, travel } from "./mix";
 import type { ControlDrive, DriveSelect } from "./driveOptions";
-import type { ControlRig } from "./ControlRig";
+import type { Airframe } from "./Airframe";
 import type { ControlSurface, SurfaceKind, SurfaceSide } from "./surfaceTypes";
 
 // The parts of an aircraft, each a drive of its own
@@ -52,7 +52,7 @@ type PartDefaults = {
  * @returns The drive
  */
 const install = (
-  rig: ControlRig,
+  rig: Airframe,
   options: PartOptions,
   defaults: PartDefaults,
 ): ControlDrive => {
@@ -84,12 +84,12 @@ const install = (
  * @returns One that refreshes and disposes of them all
  * @example
  * ```tsx
- * import { ControlRig, combineDrives, elevators, rudders } from "@aeronautic/controls";
+ * import { Airframe, combineDrives, elevators, rudders } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * combineDrives([elevators(rig), rudders(rig)]);
  * ```
@@ -116,17 +116,17 @@ export const combineDrives = (
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, ailerons } from "@aeronautic/controls";
+ * import { Airframe, ailerons } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * ailerons(rig);
  * ```
  */
-export const ailerons = (rig: ControlRig, options: PartOptions = {}) =>
+export const ailerons = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["aileron"],
     from: (values, part) => values.roll * rollSense(part),
@@ -141,17 +141,17 @@ export const ailerons = (rig: ControlRig, options: PartOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, elevators } from "@aeronautic/controls";
+ * import { Airframe, elevators } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * elevators(rig);
  * ```
  */
-export const elevators = (rig: ControlRig, options: PartOptions = {}) =>
+export const elevators = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["elevator"],
     from: (values) => -values.pitch,
@@ -173,11 +173,7 @@ export type TailOptions = PartOptions & {
  * @param options How it is driven
  * @returns The drive
  */
-const pitchAndRoll = (
-  rig: ControlRig,
-  kind: SurfaceKind,
-  options: TailOptions,
-) =>
+const pitchAndRoll = (rig: Airframe, kind: SurfaceKind, options: TailOptions) =>
   install(rig, options, {
     kinds: [kind],
     from: (values, part) => {
@@ -198,17 +194,17 @@ const pitchAndRoll = (
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, elevons } from "@aeronautic/controls";
+ * import { Airframe, elevons } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * elevons(rig);
  * ```
  */
-export const elevons = (rig: ControlRig, options: TailOptions = {}) =>
+export const elevons = (rig: Airframe, options: TailOptions = {}) =>
   pitchAndRoll(rig, "elevon", options);
 
 /**
@@ -219,17 +215,17 @@ export const elevons = (rig: ControlRig, options: TailOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, stabilators } from "@aeronautic/controls";
+ * import { Airframe, stabilators } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * stabilators(rig);
  * ```
  */
-export const stabilators = (rig: ControlRig, options: TailOptions = {}) =>
+export const stabilators = (rig: Airframe, options: TailOptions = {}) =>
   pitchAndRoll(rig, "stabilator", options);
 
 /**
@@ -240,17 +236,17 @@ export const stabilators = (rig: ControlRig, options: TailOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, canards } from "@aeronautic/controls";
+ * import { Airframe, canards } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * canards(rig);
  * ```
  */
-export const canards = (rig: ControlRig, options: PartOptions = {}) =>
+export const canards = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["canard"],
     from: (values) => values.pitch,
@@ -265,17 +261,17 @@ export const canards = (rig: ControlRig, options: PartOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, rudders } from "@aeronautic/controls";
+ * import { Airframe, rudders } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * rudders(rig);
  * ```
  */
-export const rudders = (rig: ControlRig, options: PartOptions = {}) =>
+export const rudders = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["rudder"],
     from: (values) => values.yaw,
@@ -289,17 +285,17 @@ export const rudders = (rig: ControlRig, options: PartOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, flaps } from "@aeronautic/controls";
+ * import { Airframe, flaps } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * flaps(rig);
  * ```
  */
-export const flaps = (rig: ControlRig, options: PartOptions = {}) =>
+export const flaps = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["flap"],
     from: (values) => values.flaps,
@@ -325,18 +321,18 @@ export type LeadingEdgeFlapOptions = PartOptions & {
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, leadingEdgeFlaps } from "@aeronautic/controls";
+ * import { Airframe, leadingEdgeFlaps } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * leadingEdgeFlaps(rig);
  * ```
  */
 export const leadingEdgeFlaps = (
-  rig: ControlRig,
+  rig: Airframe,
   options: LeadingEdgeFlapOptions = {},
 ) =>
   install(rig, options, {
@@ -359,17 +355,17 @@ export const leadingEdgeFlaps = (
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, airbrakes } from "@aeronautic/controls";
+ * import { Airframe, airbrakes } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * airbrakes(rig);
  * ```
  */
-export const airbrakes = (rig: ControlRig, options: PartOptions = {}) =>
+export const airbrakes = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["airbrake"],
     from: (values) => values.airbrake,
@@ -383,17 +379,17 @@ export const airbrakes = (rig: ControlRig, options: PartOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, spoilers } from "@aeronautic/controls";
+ * import { Airframe, spoilers } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * spoilers(rig);
  * ```
  */
-export const spoilers = (rig: ControlRig, options: PartOptions = {}) =>
+export const spoilers = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["spoiler"],
     from: (values) => values.airbrake,
@@ -408,17 +404,17 @@ export const spoilers = (rig: ControlRig, options: PartOptions = {}) =>
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, dragRudders } from "@aeronautic/controls";
+ * import { Airframe, dragRudders } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * dragRudders(rig);
  * ```
  */
-export const dragRudders = (rig: ControlRig, options: PartOptions = {}) =>
+export const dragRudders = (rig: Airframe, options: PartOptions = {}) =>
   install(rig, options, {
     kinds: ["dragRudder"],
     from: (values, part) => dragRudderShare(part, values),
@@ -460,17 +456,17 @@ const GEAR_CLIP = /gear.*(retract|stow|up)|(retract|stow|up).*gear/i;
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, gear } from "@aeronautic/controls";
+ * import { Airframe, gear } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * gear(rig);
  * ```
  */
-export const gear = (rig: ControlRig, options: GearOptions = {}) => {
+export const gear = (rig: Airframe, options: GearOptions = {}) => {
   const down = (values: Readonly<FlightValues>) =>
     Math.min(Math.max(options.from ? options.from(values) : values.gear, 0), 1);
 
@@ -538,17 +534,17 @@ export type CockpitOptions = PartOptions & {
  * @returns The drive
  * @example
  * ```tsx
- * import { ControlRig, cockpit } from "@aeronautic/controls";
+ * import { Airframe, cockpit } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
  * cockpit(rig);
  * ```
  */
-export const cockpit = (rig: ControlRig, options: CockpitOptions = {}) =>
+export const cockpit = (rig: Airframe, options: CockpitOptions = {}) =>
   install(rig, options, {
     kinds: ["stickPitch", "stickRoll", "pedal", "throttleLever"],
     from: (values, part) => {

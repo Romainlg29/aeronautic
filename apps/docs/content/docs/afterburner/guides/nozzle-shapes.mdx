@@ -7,21 +7,19 @@ description: "Oval, flat, square or any outline you draw: plumes from nozzles th
 
 Not every nozzle is round. A fighter's petals often close to an oval. A flat
 vectoring nozzle is a slot several times wider than it is tall. A lobed mixer
-has a scalloped rim. Four params set the exit's outline, and a hook takes any
+has a scalloped rim. Four settings set the exit's outline, and a hook takes any
 other shape.
 
-## The outline params
+## The outline settings
 
 ```tsx
 <Afterburner
   preset="afterburner"
-  params={{
-    nozzleRadiusMeters: 0.27,
-    nozzleAspect: 1.4, // width over height
-    nozzleSquareness: 2, // 2 an ellipse, higher squarer
-    nozzleRoll: 0, // radians about the plume's axis
-    nozzleOutlineLength: 1, // in potential core lengths
-  }}
+  nozzleRadiusMeters={0.27}
+  nozzleAspect={1.4} // width over height
+  nozzleSquareness={2} // 2 an ellipse, higher squarer
+  nozzleRoll={0} // radians about the plume's axis
+  nozzleOutlineLength={1} // in potential core lengths
 />
 ```
 

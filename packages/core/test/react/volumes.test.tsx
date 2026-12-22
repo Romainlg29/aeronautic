@@ -1,9 +1,10 @@
-import { createRoot, type ReconcilerRoot } from "@react-three/fiber";
+import type { ReconcilerRoot } from "@react-three/fiber";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Node, RenderPipeline, WebGPURenderer } from "three/webgpu";
+import { type Node, RenderPipeline } from "three/webgpu";
 import type { VolumePass } from "../../src/volumePass";
 import { useVolumePass, Volumes, type VolumesProps } from "../../src/react";
+import { createTestRoot } from "./createTestRoot";
 
 // Mounted by React Three Fiber on a canvas that draws nothing: what is tested
 // is what the effects are handed, and what the frame is drawn through
@@ -45,21 +46,7 @@ beforeEach(async () => {
     .spyOn(RenderPipeline.prototype, "render")
     .mockImplementation(() => {});
 
-  const canvas = {
-    style: {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  } as unknown as HTMLCanvasElement;
-  const renderer = new WebGPURenderer({ canvas });
-
-  vi.spyOn(renderer, "init").mockResolvedValue(renderer);
-
-  root = createRoot(canvas);
-  await root.configure({
-    renderer: () => renderer,
-    frameloop: "never",
-    size: { width: 64, height: 64, top: 0, left: 0 },
-  } as never);
+  root = await createTestRoot();
 });
 
 afterEach(async () => {
@@ -86,13 +73,15 @@ describe("Volumes", () => {
   });
 
   it("builds the frame from the pass, once, however often it renders", async () => {
-    const outputNode = vi.fn<(pass: VolumePass) => Node>((pass) => pass.output);
+    const initialOutputNode = vi.fn<(pass: VolumePass) => Node>(
+      (pass) => pass.output,
+    );
 
-    await mount({ outputNode: (pass) => outputNode(pass) });
-    await mount({ outputNode: (pass) => outputNode(pass) });
+    await mount({ initialOutputNode: (pass) => initialOutputNode(pass) });
+    await mount({ initialOutputNode: (pass) => initialOutputNode(pass) });
 
-    expect(outputNode).toHaveBeenCalledTimes(1);
-    expect(outputNode).toHaveBeenCalledWith(lastPass());
+    expect(initialOutputNode).toHaveBeenCalledTimes(1);
+    expect(initialOutputNode).toHaveBeenCalledWith(lastPass());
   });
 
   it("draws the frame in place of the canvas", async () => {

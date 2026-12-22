@@ -50,40 +50,34 @@ React Three Fiber 10).
 ## Quick start
 
 `<Lights>` is a group where the aircraft's reference point sits. Put it
-inside the model, and say where the lights are:
+inside the model, with a component for each light:
 
 ```tsx
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { LightsAirframe } from "@aeronautic/lights";
-import { Lights } from "@aeronautic/lights/react";
-import { useMemo } from "react";
+import {
+  AntiCollisionLight,
+  LandingLight,
+  Lights,
+  NavigationLight,
+} from "@aeronautic/lights/react";
 
 export const Jet = () => {
   const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
 
-  // Nodes of the model, read every frame, or positions in metres. A lamp
-  // points along its node's -Z
-  const airframe = useMemo<LightsAirframe>(
-    () => ({
-      navigation: [
-        { side: "left", at: nodes.Nav_L },
-        { side: "right", at: nodes.Nav_R },
-        { side: "aft", at: nodes.Nav_Tail },
-      ],
-      anticollision: [
-        { at: nodes.Strobe_Top, color: "white" },
-        { at: nodes.Beacon_Bottom, color: "red", phaseSeconds: 0.5 },
-      ],
-      beams: [{ at: nodes.Landing, lamp: "landing", onGear: true }],
-    }),
-    [nodes],
-  );
-
+  // Each on a node of the model, or at a `position` in metres. A lamp points
+  // along its node's -Z
   return (
     <group>
       <primitive object={scene} />
-      <Lights airframe={airframe} air={{ visibilityMeters: 4000 }} />
+      <Lights visibilityMeters={4000}>
+        <NavigationLight side="left" target={nodes.Nav_L} />
+        <NavigationLight side="right" target={nodes.Nav_R} />
+        <NavigationLight side="aft" target={nodes.Nav_Tail} />
+        <AntiCollisionLight color="white" target={nodes.Strobe_Top} />
+        <AntiCollisionLight phaseSeconds={0.5} target={nodes.Beacon_Bottom} />
+        <LandingLight onGear target={nodes.Landing} />
+      </Lights>
     </group>
   );
 };
@@ -92,32 +86,39 @@ export const Jet = () => {
 `onGear` holds a lamp off until the gear is down: give `gear`, 0 up to 1
 down, or let a `<FlightProvider>` from `@aeronautic/core` give it.
 
-The lights are in candela and the scene's light in cd/m²: `look.exposure` is
+The lights are in candela and the scene's light in cd/m²: `exposure` is
 the number one cd/m² is drawn as. By default it is EV100 3, a floodlit apron
 at night; `exposureEv100` from `@aeronautic/lights/physics` gives it for
 another.
 
 ## The dials
 
-Each is a physical quantity in SI units:
+Each is a physical quantity in SI units, and a prop of its own. `<Lights>`
+takes what every light shares:
 
-- **`airframe`**: where the navigation, anti-collision and beam lights are,
-  and which lamp each beam is.
-- **`switches`**: `navigation`, `anticollision`, `landing` and `taxi`.
-- **`navigation`**: how many times the rule's minimum the lights give, how
-  much spill past their arcs, and their colours.
-- **`anticollision`**: the effective intensity, the flash rate and the
-  flash's shape.
-- **`air`**: `altitudeMeters` and `visibilityMeters`.
-- **`look`**: the exposure, the observer's age and eyes, and whether a flash
-  is seen by an eye or a camera.
-- **`illuminate`**: which lights also light the scene, as three lights.
+- **`altitudeMeters`** and **`visibilityMeters`**: the air.
+- **`exposure`**, **`ageYears`**, **`pigmentation`** and **`perception`**: the
+  scene's exposure, the observer's eyes, and whether a flash is seen by an eye
+  or a camera.
+- **`gear`**: 0 up to 1 down.
+
+Each light takes its own, and `on`, `illuminates` and `chromaticity`:
+
+- **`<NavigationLight>`**: its `side`, how many times the rule's minimum it
+  gives (`intensityScale`), and its `spill` past its arc.
+- **`<AntiCollisionLight>`**: its `color`, `phaseSeconds`,
+  `effectiveCandelas`, `flashesPerMinute` and the flash's `pulse`.
+- **`<LandingLight>`**: its `lamp`, `direction`, and whether it waits for the
+  gear (`onGear`).
+
+`useLights()` inside gives the `Lights` class, and
+`useLights((lights) => lights.lit)` how many are lit.
 
 ## How it works
 
 - **The rule.** Each navigation light's intensity is the minimum CS/FAR 25
   sets for the direction it is seen from, in the aircraft's axes, times
-  `scale`. Past its arc it falls to the overlap the rule allows. The colours
+  `intensityScale`. Past its arc it falls to the overlap the rule allows. The colours
   are inside the rule's chromaticity boxes.
 - **Flashes.** A flash's effective intensity is Blondel and Rey's
   ∫ I dt / (0.2 + t₂ − t₁), over the window that makes it largest. 400 cd

@@ -10,11 +10,13 @@ export {
   type MeasureOptions,
 } from "./aircraftOptions";
 export {
-  Simulation,
+  defaultFlightModelSettings,
+  FlightModel,
   type PilotInput,
   type Placed,
-  type SimulationOptions,
-} from "./Simulation";
+  type FlightModelOptions,
+  type FlightModelSettings,
+} from "./FlightModel";
 export type { Air } from "./stateLayout";
 export type {
   BodyShape,

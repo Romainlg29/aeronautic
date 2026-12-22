@@ -197,9 +197,8 @@ on the CPU a few cross-sections at a time
 
 ## The dials split the way the physics does
 
-`CountermeasuresAirframe` is where the dispensers are and which way they
-throw. The flare is its make: its grain, its composition and its
-cartridge. `CountermeasuresFlight` is how the aircraft moves through the
+A dispenser is where it is and which way it throws. The flare is its make: its grain, its composition and its
+cartridge. The flight is how the aircraft moves through the
 air when one leaves, which the flare starts from; the air is the day the
 flares burn in, thin or thick, clear or hazy. The look is the eye: the
 exposure and whose glare

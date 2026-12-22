@@ -1,5 +1,9 @@
 export { Afterburner } from "./Afterburner";
-export { AfterburnerBatch, useAfterburnerBatch } from "./AfterburnerBatch";
+export { AfterburnerBatch } from "./AfterburnerBatch";
+export {
+  useAfterburnerBatch,
+  type AfterburnerBatchStoreState,
+} from "./afterburnerBatchStore";
 export type {
   AfterburnerBatchHandle,
   AfterburnerBatchProps,

@@ -12,10 +12,10 @@ metadata:
   library_version: "0.4.0"
 sources:
   - "Romainlg29/aeronautic:packages/wing-vapor/src/WingVapor.ts"
-  - "Romainlg29/aeronautic:packages/wing-vapor/src/types.ts"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/wingVaporOptions.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/measure.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVapor.tsx"
-  - "Romainlg29/aeronautic:packages/wing-vapor/src/react/VaporParts.tsx"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVaporParts.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
   - "@aeronautic/core#draw-volumes"
@@ -35,28 +35,37 @@ pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).
 
 ```tsx
-import { WingVapor } from "@aeronautic/wing-vapor/react";
-import type { Object3D } from "three";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
+import type { Mesh, Object3D } from "three";
+
+const airframeOnly = (mesh: Mesh) => !/Gear|Pylon|Missile/.test(mesh.name);
 
 export const Vapor = ({ model }: { model: Object3D }) => (
   <WingVapor
-    capture={model}
-    captureFilter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
-    flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
-    air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
-  />
+    airspeedMetersPerSecond={170}
+    angleOfAttackRadians={0.35}
+    altitudeMeters={300}
+    relativeHumidity={0.9}
+  >
+    <WingVaporCapture object={model} filter={airframeOnly} />
+    <WingVaporDefaults />
+  </WingVapor>
 );
 ```
 
-Put it inside the aircraft's group, beside the model. `capture` measures the wing, the body and a canard or tailplane
-from six depth views, a few milliseconds a frame until it is done.
+Put it inside the aircraft's group, beside the model. `<WingVaporCapture>` measures the wing, the body and a canard or
+tailplane from six depth views, a few milliseconds a frame until it is done. `<WingVaporDefaults>` draws every phenomenon.
 
 ## Core Patterns
 
 ### Follow the flight
 
-Inside a `<FlightProvider>` it reads the airspeed, the angles, the altitude and the day itself: drop `flight`. Outside
-one, write them through the ref each frame with `updateFlight`, not through props.
+Inside a `<FlightProvider>` it reads the airspeed, the angles, the altitude and the day itself, over the
+props. Outside one, give a `Flight` as `flight` and `set` it each frame, rather than rendering new props.
 
 ### When does it fog?
 
@@ -78,21 +87,36 @@ console.log(angleOfAttackForLoad(defaultVaporAirframe(), 6, 170, air));
 
 ```tsx
 import {
-  TipVortices,
-  VaporCone,
   WingVapor,
+  WingVaporCone,
+  WingVaporTipVortices,
 } from "@aeronautic/wing-vapor/react";
 
 export const TipsAndCone = () => (
   <WingVapor>
-    <TipVortices />
-    <VaporCone />
+    <WingVaporTipVortices />
+    <WingVaporCone />
   </WingVapor>
 );
 ```
 
-The others are `<LeadingEdgeVortices>` and `<WingSheet>`. With no part inside, all four are drawn. Mounting or unmounting
-one recompiles the shader.
+The others are `<WingVaporLeadingEdgeVortices>`, `<WingVaporSheet>` and `<WingVaporSelfShadow>`. Without children, all are
+drawn; with any, a capture included, only those inside. Mounting or unmounting one recompiles the shader.
+
+### Read what the physics made
+
+```tsx
+import { useWingVapor } from "@aeronautic/wing-vapor/react";
+
+// A child of <WingVapor>: it renders when what it selects changes
+export const LoadFactorLog = () => {
+  const load = useWingVapor((vapor) => vapor.flight.loadFactor.toFixed(1));
+
+  console.log(load);
+
+  return null;
+};
+```
 
 ### Measure once, at build time
 
@@ -111,7 +135,7 @@ export const bake = (model: Object3D) =>
 export const unbake = (baked: string) => deserializeCapture(JSON.parse(baked));
 ```
 
-Give the result to `<WingVapor measured={…}>`.
+Give the result to `<WingVaporCapture measured={…} />`.
 
 ### Without React
 
@@ -120,7 +144,7 @@ import { WingVapor } from "@aeronautic/wing-vapor";
 import type { Object3D, Scene } from "three";
 
 export const addVapor = (scene: Scene, jet: Object3D) => {
-  const vapor = new WingVapor({ object: jet, air: { relativeHumidity: 0.9 } });
+  const vapor = new WingVapor({ object: jet, relativeHumidity: 0.9 });
 
   vapor.capture(jet);
   scene.add(vapor.mesh);
@@ -132,9 +156,10 @@ export const addVapor = (scene: Scene, jet: Object3D) => {
 ## Common Mistakes
 
 - **No vapor at all.** Read `ref.current.state`: a dry day or a low angle of attack, most often. It is physics, not a switch.
-- **Vapor off the wing.** The model flies along another axis: give `forward` and `up`. Or stores and gear were measured: use `captureFilter`.
+- **A capture, and no vapor.** A child takes the defaults off: put `<WingVaporDefaults />` beside it.
+- **Vapor off the wing.** The model flies along another axis: give `forward` and `up`. Or stores and gear were measured: use the capture's `filter`.
 - **Degrees for the angle of attack.** It is radians: 0.35 is 20°.
-- **Changing `air` every frame.** It rewrites a table: change it when the day or the altitude does.
+- **Changing the humidity every frame.** It rewrites a table: change it when the day or the altitude does.
 - **A model not in metres.** The physics is: scale the model to its real size.
 
 ## Completion

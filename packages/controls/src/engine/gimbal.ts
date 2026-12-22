@@ -1,8 +1,12 @@
 import { Group, Vector3, type Object3D } from "three";
-import type { ControlRig } from "../ControlRig";
+import type { Airframe } from "../Airframe";
 import { insertPivot, intoFrame } from "../hinges";
 import type { ControlSurface, SurfaceSide } from "../surfaceTypes";
-import type { EngineOptions, Vectoring, VectoringLimit } from "./engineOptions";
+import type {
+  AirframeEngineOptions,
+  Vectoring,
+  VectoringLimit,
+} from "./engineOptions";
 import type { EngineParts } from "./engineParts";
 
 /** How far a gimbal put in by code turns, unless told */
@@ -59,7 +63,7 @@ const AXES = {
 
 /** One axis of a gimbal, put in round a mount at the exhaust */
 const addAxis = (
-  rig: ControlRig,
+  rig: Airframe,
   mount: Object3D,
   exhaust: Object3D,
   {
@@ -105,7 +109,7 @@ const addAxis = (
 
 /** A gimbal put in at the exhaust, for a model with none */
 const addGimbal = (
-  rig: ControlRig,
+  rig: Airframe,
   exhaust: Object3D,
   side: SurfaceSide,
   caps: Caps,
@@ -150,9 +154,9 @@ const addGimbal = (
  * @internal
  */
 export const resolveGimbal = (
-  rig: ControlRig,
+  rig: Airframe,
   parts: EngineParts,
-  { side, vectoring }: EngineOptions,
+  { side, vectoring }: AirframeEngineOptions,
 ): Gimbal => {
   const { pitch, yaw, exhaust, anchor } = parts;
   const rigged = [...pitch, ...yaw];

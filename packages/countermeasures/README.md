@@ -65,53 +65,57 @@ React Three Fiber 10).
 ## Quick start
 
 `<Countermeasures>` is a group where the aircraft's reference point sits. Put
-it inside the model, say where the dispensers are, and fire it:
+it inside the model, with a component for each dispenser, and fire it:
 
 ```tsx
-import { Countermeasures } from "@aeronautic/countermeasures/react";
+import {
+  Countermeasures,
+  CountermeasuresDispenser,
+  type CountermeasuresHandle,
+} from "@aeronautic/countermeasures/react";
+import type { Ref } from "react";
 
 // Positions in the model's frame, metres. Each throws down unless told
-const AIRFRAME = {
-  dispensers: [{ at: [-1, -0.57, 5] }, { at: [1, -0.57, 5] }],
-} as const;
-
-export const Jet = ({ fired }: { fired: number }) => (
+export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
   <group>
     <JetModel />
-    <Countermeasures
-      airframe={AIRFRAME}
-      flight={{ airspeedMetersPerSecond: 250 }}
-      fire={fired}
-    />
+    <Countermeasures ref={flares} airspeedMetersPerSecond={250}>
+      <CountermeasuresDispenser position={[-1, -0.57, 5]} />
+      <CountermeasuresDispenser position={[1, -0.57, 5]} />
+    </Countermeasures>
   </group>
 );
 ```
 
-`fire` lets the program go each time it changes. The ref holds the
-countermeasures themselves: `fire()`, `release(dispenser, payload)`, `stop()`,
-`clear()`. Inside a `<FlightProvider>` from `@aeronautic/core` the airspeed,
-the angles, the altitude and the air's density are the shared flight's.
+`flares.current?.fire()` lets the program go. A child of `<Countermeasures>`
+has the same from the hook, `useCountermeasures((flares) => flares.fire)`, with
+`release(dispenser, payload)`, `stop()` and `clear()`. Inside a
+`<FlightProvider>` from `@aeronautic/core` the airspeed, the angles, the
+altitude and the air's density are the shared flight's.
 
-The flames are in candela and the scene's light in cd/m²: `look.exposure` is
+The flames are in candela and the scene's light in cd/m²: `exposure` is
 the number one cd/m² is drawn as, EV100 8 by default.
 
 ## The dials
 
-Each is a physical quantity in SI units:
+Each is a physical quantity in SI units, and a prop of its own:
 
-- **`airframe`**: the dispensers, positions or the model's nodes, and which
-  way each throws.
 - **`flare`**: the grain's size, mass, density and burn rate, the energy it
   radiates per kilogram, the flame's temperature and emissivity, its drag
   and its ejection speed.
 - **`chaff`**: the dipoles' total length, diameter, cut and density, their
   reflectance, the throw and the bloom.
-- **`program`**: `burst`, `burstIntervalSeconds`, `salvo`, `salvoIntervalSeconds`,
-  `alternate`, `payload`: `"flare"` or `"chaff"`.
-- **`flight`**: `airspeedMetersPerSecond`, `angleOfAttackRadians`, `sideslipRadians`.
-- **`air`**: `altitudeMeters`, `visibilityMeters` and `turbulenceSquareMetersPerCubicSecond`.
-- **`look`**: the exposure, the observer's age and eyes, and the sun
-  and sky that light the smoke.
+- **The program**: `burst`, `burstIntervalSeconds`, `salvo`,
+  `salvoIntervalSeconds`, `alternate`, `payload`: `"flare"` or `"chaff"`.
+- **The flight**: `airspeedMetersPerSecond`, `angleOfAttackRadians`,
+  `sideslipRadians`.
+- **The air**: `altitudeMeters`, `visibilityMeters` and
+  `turbulenceSquareMetersPerCubicSecond`.
+- **The light**: `exposure`, the observer's age and eyes, and the sun and sky
+  that light the smoke.
+
+`<CountermeasuresDispenser>` takes a `<group>`'s props, a `target` node of the
+model, and the `direction` it throws in.
 
 ## How it works
 

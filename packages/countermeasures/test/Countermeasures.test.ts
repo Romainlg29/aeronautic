@@ -73,14 +73,14 @@ describe("Countermeasures let go", () => {
     expect(countermeasures.fire()).toBe(8);
 
     render(countermeasures, 1 / 60);
-    expect(countermeasures.burning).toBe(1);
+    expect(countermeasures.state.burning).toBe(1);
 
     fly(countermeasures, 1.3);
-    expect(countermeasures.burning).toBe(4);
-    expect(countermeasures.pending).toBe(4);
+    expect(countermeasures.state.burning).toBe(4);
+    expect(countermeasures.state.pending).toBe(4);
 
     countermeasures.stop();
-    expect(countermeasures.pending).toBe(0);
+    expect(countermeasures.state.pending).toBe(0);
   });
 
   it("burns them out", () => {
@@ -94,10 +94,10 @@ describe("Countermeasures let go", () => {
       countermeasures.burnTimeSeconds;
 
     fly(countermeasures, outSeconds - 0.1);
-    expect(countermeasures.burning).toBe(1);
+    expect(countermeasures.state.burning).toBe(1);
 
     fly(countermeasures, 0.2);
-    expect(countermeasures.burning).toBe(0);
+    expect(countermeasures.state.burning).toBe(0);
   });
 
   it("lets go when pressed, long after the last frame", () => {
@@ -111,7 +111,37 @@ describe("Countermeasures let go", () => {
     countermeasures.release();
 
     render(countermeasures, 1 / 60);
-    expect(countermeasures.burning).toBe(1);
+    expect(countermeasures.state.burning).toBe(1);
+  });
+});
+
+describe("Countermeasures' state", () => {
+  it("says so when what is in the air changes, and only then", () => {
+    const countermeasures = new Countermeasures({ salvo: 1, burst: 1 });
+    const listener = vi.fn<() => void>();
+
+    render(countermeasures, 0);
+    countermeasures.subscribe(listener);
+    render(countermeasures, 1 / 60);
+    expect(listener).not.toHaveBeenCalled();
+
+    countermeasures.fire();
+    expect(countermeasures.state.pending).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    render(countermeasures, 1 / 60);
+    expect(countermeasures.state).toMatchObject({ burning: 1, pending: 0 });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("has nothing to let go once its dispensers are off", () => {
+    const countermeasures = new Countermeasures({ dispensers: [] });
+    const remove = countermeasures.addDispenser({ at: [0, 0, 5] });
+
+    expect(countermeasures.fire()).toBe(8);
+
+    remove();
+    expect(countermeasures.fire()).toBe(0);
   });
 });
 
@@ -136,7 +166,7 @@ describe("Countermeasures in flight", () => {
 
   it("flies with a shared flight", () => {
     const flight = new Flight();
-    const countermeasures = new Countermeasures({ source: flight });
+    const countermeasures = new Countermeasures({ flight });
 
     flight.set({ airspeedMetersPerSecond: 0 });
     render(countermeasures, 0);
@@ -221,8 +251,8 @@ describe("Countermeasures' flares", () => {
   });
 
   it("burns longer high up, in thinner air", () => {
-    const low = new Countermeasures({ air: { altitudeMeters: 0 } });
-    const high = new Countermeasures({ air: { altitudeMeters: 12_000 } });
+    const low = new Countermeasures({ altitudeMeters: 0 });
+    const high = new Countermeasures({ altitudeMeters: 12_000 });
 
     // MTV's rate goes with the pressure to the 0.094: a fifth of sea
     // level's at 12 km burns 14 % slower
@@ -260,7 +290,7 @@ describe("Countermeasures' smoke", () => {
       );
 
     draw();
-    expect(countermeasures.smoking).toBe(1);
+    expect(countermeasures.state.smoking).toBe(1);
 
     const geometry = countermeasures.smoke.geometry;
     const depths = geometry.getAttribute("smoke");
@@ -273,18 +303,19 @@ describe("Countermeasures' smoke", () => {
     expect(colors.getX(0)).toBeGreaterThan(0);
 
     fly(countermeasures, countermeasures.burnTimeSeconds);
-    expect(countermeasures.burning).toBe(0);
-    expect(countermeasures.smoking).toBe(1);
+    expect(countermeasures.state.burning).toBe(0);
+    expect(countermeasures.state.smoking).toBe(1);
 
     countermeasures.clear();
-    expect(countermeasures.smoking).toBe(0);
+    expect(countermeasures.state.smoking).toBe(0);
   });
 });
 
 describe("Countermeasures' chaff", () => {
   it("lays chaff where it left, sinking, until it spreads too thin", () => {
     const countermeasures = new Countermeasures({
-      look: { sunIntensity: 3, skyIntensity: 0.1 },
+      sunIntensity: 3,
+      skyIntensity: 0.1,
     });
     const camera = new PerspectiveCamera(50, 1, 0.1, 10_000);
 
@@ -294,8 +325,8 @@ describe("Countermeasures' chaff", () => {
     countermeasures.fire({ payload: "chaff", burst: 1, salvo: 1 });
     fly(countermeasures, 1);
 
-    expect(countermeasures.burning).toBe(0);
-    expect(countermeasures.chaffClouds).toBe(1);
+    expect(countermeasures.state.burning).toBe(0);
+    expect(countermeasures.state.chaffClouds).toBe(1);
 
     const draw = () =>
       countermeasures.clouds.onBeforeRender(
@@ -336,14 +367,15 @@ describe("Countermeasures' chaff", () => {
 
     // Spread by the turbulence past seeing, within a minute
     fly(countermeasures, 60);
-    expect(countermeasures.chaffClouds).toBe(0);
+    expect(countermeasures.state.chaffClouds).toBe(0);
   });
 });
 
 describe("Countermeasures' glints", () => {
   it("flashes at the sun's reflection once its fibres level out", () => {
     const countermeasures = new Countermeasures({
-      look: { sunIntensity: 3, sunDirection: [0, 1, 0] },
+      sunIntensity: 3,
+      sunDirection: [0, 1, 0],
     });
 
     render(countermeasures, 0);

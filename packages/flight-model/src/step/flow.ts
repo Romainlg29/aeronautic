@@ -120,9 +120,9 @@ export const readFlow = (state: Float64Array, at: number, air: Air) => {
 
   readAxes(state, at);
 
-  const x = air.wind[0] - state[at + STATE.velocity];
-  const y = air.wind[1] - state[at + STATE.velocity + 1];
-  const z = air.wind[2] - state[at + STATE.velocity + 2];
+  const x = air.windMetersPerSecond[0] - state[at + STATE.velocity];
+  const y = air.windMetersPerSecond[1] - state[at + STATE.velocity + 1];
+  const z = air.windMetersPerSecond[2] - state[at + STATE.velocity + 2];
 
   flow.right = x * axes[0] + y * axes[1] + z * axes[2];
   flow.up = x * axes[3] + y * axes[4] + z * axes[5];

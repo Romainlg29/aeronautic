@@ -5,7 +5,7 @@ description: >
   fall, light the scene and trail smoke, clouds of glinting chaff, bursts and salvos on a button press, from several
   dispensers in turn.
 metadata:
-  purpose: "Documents @aeronautic/countermeasures: <Countermeasures> and <Dispenser>, firing by prop or ref, programs, flares and chaff, exposure, how many are drawn, and the vanilla class."
+  purpose: "Documents @aeronautic/countermeasures: <Countermeasures> and <CountermeasuresDispenser>, firing by hook or ref, programs, flares and chaff, exposure, how many are drawn, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/countermeasures"
@@ -14,7 +14,7 @@ sources:
   - "Romainlg29/aeronautic:packages/countermeasures/src/Countermeasures.ts"
   - "Romainlg29/aeronautic:packages/countermeasures/src/program.ts"
   - "Romainlg29/aeronautic:packages/countermeasures/src/react/Countermeasures.tsx"
-  - "Romainlg29/aeronautic:packages/countermeasures/src/react/Dispenser.tsx"
+  - "Romainlg29/aeronautic:packages/countermeasures/src/react/CountermeasuresDispenser.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
 ---
@@ -33,17 +33,39 @@ pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.187
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).
 
 ```tsx
-import { Countermeasures, Dispenser } from "@aeronautic/countermeasures/react";
+import {
+  Countermeasures,
+  CountermeasuresDispenser,
+  useCountermeasures,
+} from "@aeronautic/countermeasures/react";
+import { useEffect } from "react";
 
-export const Dispensers = ({ presses }: { presses: number }) => (
-  <Countermeasures fire={presses} flight={{ airspeedMetersPerSecond: 250 }}>
-    <Dispenser position={[-1, -0.57, 5]} />
-    <Dispenser position={[1, -0.57, 5]} />
+const FireKey = () => {
+  const fire = useCountermeasures((countermeasures) => countermeasures.fire);
+
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key === "f" && !event.repeat) fire();
+    };
+
+    window.addEventListener("keydown", press);
+
+    return () => window.removeEventListener("keydown", press);
+  }, [fire]);
+
+  return null;
+};
+
+export const Dispensers = () => (
+  <Countermeasures airspeedMetersPerSecond={250}>
+    <CountermeasuresDispenser position={[-1, -0.57, 5]} />
+    <CountermeasuresDispenser position={[1, -0.57, 5]} />
+    <FireKey />
   </Countermeasures>
 );
 ```
 
-It fires each time `fire` changes: count the presses. Put it inside the aircraft; what it releases stays in the air.
+Put it inside the aircraft; what it releases stays in the air. `target={node}` puts a dispenser on a node of the model.
 
 ## Core Patterns
 
@@ -66,16 +88,17 @@ export const Armed = () => {
 };
 ```
 
-`release(dispenser, payload)` lets one go now, `stop()` drops what a program has still to fire, `clear()` puts all out.
+The hook and the ref both have `release(dispenser, payload)`, one now, `stop()`, which drops what a program has still to
+fire, and `clear()`, which puts all out. `useCountermeasures((flares) => flares.burning)` renders with how many burn.
 
 ### The program
 
-`program={{ burst, burstIntervalSeconds, salvo, salvoIntervalSeconds, alternate, payload }}`: by default eight flares
+`burst`, `burstIntervalSeconds`, `salvo`, `salvoIntervalSeconds`, `alternate` and `payload` are props. By default eight flares
 over three and a quarter seconds, the dispensers taking turns.
 
 ### The exposure
 
-A flare is hundreds of thousands of candela. `look.exposure` is the number one cd/m² is drawn as, EV100 8 by default:
+A flare is hundreds of thousands of candela. `exposure` is the number one cd/m² is drawn as, EV100 8 by default:
 match it to the scene's light, or the flare burns out the frame, or shows as a dot.
 
 ### Without React
@@ -86,7 +109,7 @@ import type { Object3D } from "three";
 
 export const addDispensers = (jet: Object3D) => {
   const countermeasures = new Countermeasures({
-    airframe: { dispensers: [{ at: [-1, -0.57, 5] }] },
+    dispensers: [{ at: [-1, -0.57, 5] }],
   });
 
   jet.add(countermeasures.group);
@@ -97,10 +120,10 @@ export const addDispensers = (jet: Object3D) => {
 
 ## Common Mistakes
 
-- **`fire={true}`.** It fires when the value changes: pass a count, not a flag that stays on.
-- **Flares that keep up with the aircraft.** The airspeed is 0: give `flight`, or a `<FlightProvider>`.
+- **Firing in a render.** It is an action: call `fire()` in an event or an effect.
+- **Your button inside takes the default dispensers off.** Any child does: put `<CountermeasuresDefaults />` beside it.
+- **Flares that keep up with the aircraft.** The airspeed is 0: give `airspeedMetersPerSecond`, or a `<FlightProvider>`.
 - **Old flares vanishing in a long program.** `quality` caps how many are drawn, the oldest dropped first: 64 at `"high"`.
-- **An airframe written inline.** Dispensers rebuild when they change: a module constant, or `<Dispenser>` children.
 
 ## Completion
 

@@ -57,7 +57,9 @@ the vapor are laid over the result, refracting it where they are hot.
 import { Volumes } from "@aeronautic/core/react";
 import { aerialPerspective } from "@takram/three-atmosphere/webgpu";
 
-<Volumes backdropNode={({ color, depth }) => aerialPerspective(color, depth)}>
+<Volumes
+  initialBackdropNode={({ color, depth }) => aerialPerspective(color, depth)}
+>
   <Jet />
 </Volumes>;
 ```

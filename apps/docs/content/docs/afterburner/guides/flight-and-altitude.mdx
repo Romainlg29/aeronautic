@@ -3,8 +3,7 @@ title: Flight and altitude
 description: "What altitude, airspeed and the day do to a plume, and how to fly one."
 ---
 
-The **profile** puts the engines in the air. Three of its fields describe
-flight:
+The batch puts its engines in the air. Three of its settings describe flight:
 
 | field                     | default | what it is                                        |
 | ------------------------- | ------- | ------------------------------------------------- |
@@ -59,7 +58,7 @@ fixed, so as the air thins the pressure ratio climbs and the plume balloons
 wide and thin. The fuel left in its exhaust also stops burning once there is
 too little oxygen, so a kerosene rocket's bright sheath fades as it climbs.
 
-Whether an engine "breathes" comes out of its own params. An engine whose
+Whether an engine "breathes" comes out of its own settings. An engine whose
 `dryTemperatureKelvin` is well below its `exitTemperatureKelvin` has a burner, so it
 is treated as a jet. Equal temperatures mean a rocket.
 
@@ -106,7 +105,7 @@ reads the flight's altitude, airspeed and temperature offset whenever it
 changes, and every plume left without a `throttle` runs at the flight's:
 
 ```tsx
-const flight = useFlightStore();
+const flight = useFlight();
 
 useFrame(() => {
   flight.set({
@@ -120,36 +119,34 @@ useFrame(() => {
 <Afterburner target={rightEngine} />
 ```
 
-The flight wins over `profile` for the fields it holds. Inside an
-[`<Engine>`](../../../controls/guides/engines/), each plume runs at that
+The flight wins over the batch's own settings for what it holds. Inside an
+[`<AirframeEngine>`](../../../controls/guides/engines/), each plume runs at that
 engine's throttle instead, and sits on its exhaust.
 
-### Without a flight
+### Without a provider
 
-The profile belongs to the batch. Write it every frame through a batch ref:
+A `Flight` is a plain object. Make one, give it to the batch and write to it:
 
 ```tsx
-const batch = useRef<AfterburnerBatchHandle>(null);
+const [flight] = useState(() => new Flight());
 
 useFrame(() => {
-  batch.current?.updateProfile({
+  flight.set({
     altitudeMeters: aircraft.position.y,
     airspeedMetersPerSecond: aircraft.velocity.length(),
   });
 });
 
-<AfterburnerBatch ref={batch} preset="afterburner">
+<AfterburnerBatch flight={flight} preset="afterburner">
   <Afterburner target={leftEngine} />
   <Afterburner target={rightEngine} />
 </AfterburnerBatch>;
 ```
 
-`updateProfile` only writes uniforms. Calling it every frame is cheap.
-
-For a fixed altitude, use the prop:
+For a fixed altitude, use the props:
 
 ```tsx
-<AfterburnerBatch preset="afterburner" profile={{ altitudeMeters: 9000, airspeedMetersPerSecond: 250 }}>
+<AfterburnerBatch preset="afterburner" altitudeMeters={9000} airspeedMetersPerSecond={250}>
 ```
 
 ## Engines that go the other way
@@ -159,7 +156,7 @@ cleaner at the ground and smokier up high: blue on the runway, orange at
 altitude. That depends on how the engine schedules its fuel, which the air
 alone can't tell.
 
-To draw one, schedule the engine's own soot with altitude. `updateParams`
+To draw one, schedule the engine's own soot with altitude. `setSettings`
 rewrites one instance, so call it when the value has moved enough to matter,
 not every frame:
 
@@ -176,7 +173,7 @@ useFrame(() => {
   // Clean at the ground, sootier with height. Counters the thinning air,
   // which on its own takes soot away
   const height = Math.min(altitudeMeters / 11000, 1);
-  engine.current?.updateParams({ sootPerMeter: 0.15 + 4 * height });
+  engine.current?.setSettings({ sootPerMeter: 0.15 + 4 * height });
 });
 ```
 

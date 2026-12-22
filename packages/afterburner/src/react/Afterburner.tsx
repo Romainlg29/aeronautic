@@ -1,53 +1,42 @@
 import type { FlightValues } from "@aeronautic/core";
 import {
   EffectGroup,
-  useAppliedProp,
+  useEffectFlight,
   useEffectScene,
-  useFlightSource,
   useInstance,
+  splitSettings,
+  useSettings,
   useThrust,
 } from "@aeronautic/core/react";
-import {
-  useContext,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  type FC,
-} from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, type FC } from "react";
 import type { Group } from "three";
 import { AFTERBURNER_MAX_THROTTLE } from "../plumeProfile";
-import { BatchContext } from "./AfterburnerBatch";
+import { AFTERBURNER_SETTINGS } from "../presets";
+import { useProvidedBatch } from "./afterburnerBatchStore";
 import { NozzleControl } from "./NozzleControl";
 import type { AfterburnerProps } from "./afterburnerProps";
 import { acquireShared } from "./sharedBatches";
 
 const flightThrottle = (values: Readonly<FlightValues>) => values.throttle;
 
-const NO_PARAMS: NonNullable<AfterburnerProps["params"]> = {};
-
-const applyParams = (
-  control: NozzleControl,
-  params: NonNullable<AfterburnerProps["params"]>,
-) => control.setParams(params);
-
 /**
  * Run the nozzle at a number, or at what a function reads from the flight: its
  * own, its engine's or the flight's throttle.
  * @param control The nozzle's control
  * @param throttle The component's `throttle`
- * @param source The component's `source`
+ * @param given The component's `flight`
  */
 const useThrottle = (
   control: NozzleControl,
   throttle: AfterburnerProps["throttle"],
-  source: AfterburnerProps["source"],
+  given: AfterburnerProps["flight"],
 ) => {
-  const flight = useFlightSource(source);
+  const flight = useEffectFlight(given);
   const thrust = useThrust();
-  const given = throttle ?? thrust?.throttle ?? flightThrottle;
-  const from = typeof given === "function" && flight ? given : null;
+  const asked = throttle ?? thrust?.throttle ?? flightThrottle;
+  const from = typeof asked === "function" && flight ? asked : null;
 
-  const held = typeof given === "number" ? given : AFTERBURNER_MAX_THROTTLE;
+  const held = typeof asked === "number" ? asked : AFTERBURNER_MAX_THROTTLE;
 
   // Taken up at once, rather than at the flight's next change
   useLayoutEffect(() => {
@@ -63,11 +52,11 @@ const useThrottle = (
  */
 const useNozzle = (
   control: NozzleControl,
-  { batch: given, preset, source, target }: AfterburnerProps,
+  { batch: given, preset, flight: givenFlight, target }: AfterburnerProps,
 ) => {
   const { scene, backdrop } = useEffectScene("<Afterburner>");
-  const above = useContext(BatchContext);
-  const flight = useFlightSource(source);
+  const above = useProvidedBatch();
+  const flight = useEffectFlight(givenFlight);
 
   useLayoutEffect(() => {
     const { object } = control;
@@ -101,6 +90,7 @@ const useNozzle = (
  *   <Afterburner
  *     preset="afterburner"
  *     position={[0, 0, 5]}
+ *     exitMach={1.6}
  *     throttle={throttle}
  *   />
  * );
@@ -109,16 +99,17 @@ const useNozzle = (
 export const Afterburner: FC<AfterburnerProps> = (props) => {
   const {
     preset: _preset,
-    params = NO_PARAMS,
     throttle,
-    source,
+    flight,
     batch: _batch,
     target: givenTarget,
     direction,
     ref,
     children,
-    ...groupProps
+    ...rest
   } = props;
+
+  const [settings, groupProps] = splitSettings(AFTERBURNER_SETTINGS, rest);
 
   const thrust = useThrust();
   const target = givenTarget === undefined ? thrust?.anchor : givenTarget;
@@ -137,8 +128,8 @@ export const Afterburner: FC<AfterburnerProps> = (props) => {
     if (aimed) control.setDirection([x, y, z]);
   }, [control, aimed, x, y, z, target]);
 
-  useThrottle(control, throttle, source);
-  useAppliedProp(control, params, applyParams);
+  useThrottle(control, throttle, flight);
+  useSettings(control, settings);
   useNozzle(control, { ...props, target });
   useImperativeHandle(ref, () => control, [control]);
 

@@ -181,18 +181,7 @@ export type ContrailLook = {
 /**
  * A twin-engined, tailless delta fighter: the docs' one.
  * @returns A fresh airframe, safe to mutate
- * @example
- * ```tsx
- * import { defaultContrailAirframe, Contrails } from "@aeronautic/contrails";
- *
- * const airliner = {
- *   ...defaultContrailAirframe(),
- *   spanMeters: 60,
- *   massKilograms: 200_000,
- * };
- *
- * new Contrails({ airframe: airliner });
- * ```
+ * @internal
  */
 export const defaultContrailAirframe = (): ContrailAirframe => ({
   // As wing-vapor's: a heavy fighter with a combat load, measured off the
@@ -222,14 +211,7 @@ export const defaultContrailAirframe = (): ContrailAirframe => ({
 /**
  * Cruising level, dry.
  * @returns A fresh flight state
- * @example
- * ```tsx
- * import { defaultContrailFlight, Contrails } from "@aeronautic/contrails";
- *
- * const climbing = { ...defaultContrailFlight(), throttle: 1 };
- *
- * new Contrails({ flight: climbing });
- * ```
+ * @internal
  */
 export const defaultContrailFlight = (): ContrailFlight => ({
   airspeedMetersPerSecond: 250,
@@ -243,14 +225,7 @@ export const defaultContrailFlight = (): ContrailFlight => ({
  * A standard day at 11 km, the tropopause, in air just supersaturated over
  * ice: 66 % over water at -56.5 °C is 112 % over ice, so the contrail lasts.
  * @returns A fresh air state
- * @example
- * ```tsx
- * import { defaultContrailAir, Contrails } from "@aeronautic/contrails";
- *
- * const humid = { ...defaultContrailAir(), relativeHumidity: 0.7 };
- *
- * new Contrails({ air: humid });
- * ```
+ * @internal
  */
 export const defaultContrailAir = (): ContrailAir => ({
   altitudeMeters: 11_000,
@@ -261,14 +236,7 @@ export const defaultContrailAir = (): ContrailAir => ({
 /**
  * A bright day, as wing-vapor's.
  * @returns A fresh look
- * @example
- * ```tsx
- * import { defaultContrailLook, Contrails } from "@aeronautic/contrails";
- *
- * const dim = { ...defaultContrailLook(), exposure: 0.5 };
- *
- * new Contrails({ look: dim });
- * ```
+ * @internal
  */
 export const defaultContrailLook = (): ContrailLook => ({
   sunDirection: [0.4, 0.8, 0.3],

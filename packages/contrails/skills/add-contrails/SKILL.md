@@ -38,10 +38,12 @@ import { ContrailEngine, Contrails } from "@aeronautic/contrails/react";
 
 export const Trails = () => (
   <Contrails
-    airframe={{ massKilograms: 20_000, spanMeters: 14 }}
-    flight={{ airspeedMetersPerSecond: 250 }}
+    massKilograms={20_000}
+    spanMeters={14}
+    airspeedMetersPerSecond={250}
     // The tropopause, 112 % over ice: the trails persist
-    air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
+    altitudeMeters={11_000}
+    relativeHumidity={0.66}
   >
     <ContrailEngine position={[-0.6, 0, 7]} />
     <ContrailEngine position={[0.6, 0, 7]} />
@@ -68,6 +70,27 @@ import { humidityOverWater } from "@aeronautic/contrails/physics";
 console.log(humidityOverWater(1.1, 217));
 ```
 
+### On a model's nozzles
+
+`<ContrailEngine target={nodes.Exhaust_L} />` starts a trail at a node of the loaded model. Without children `<Contrails>`
+has a twin fighter's two engines, `<ContrailsDefaults>`; any child replaces them.
+
+### Start again after a jump
+
+```tsx
+import { useContrails } from "@aeronautic/contrails/react";
+import { useEffect } from "react";
+
+// A child of <Contrails>: a teleport is no path to lay a trail along
+export const ResetOnRespawn = ({ life }: { life: number }) => {
+  const reset = useContrails((contrails) => contrails.reset);
+
+  useEffect(() => reset(), [reset, life]);
+
+  return null;
+};
+```
+
 ### Its length
 
 `lengthSeconds` is how much of the flight is drawn, a minute by default.
@@ -79,7 +102,7 @@ import { Contrails } from "@aeronautic/contrails";
 import type { Object3D, Scene } from "three";
 
 export const addTrails = (scene: Scene, jet: Object3D) => {
-  const contrails = new Contrails({ air: { altitudeMeters: 11_000 } });
+  const contrails = new Contrails({ altitudeMeters: 11_000 });
 
   contrails.object = jet;
   scene.add(contrails.mesh);

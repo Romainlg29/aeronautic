@@ -1,27 +1,30 @@
-import { moistAir } from "@aeronautic/core";
+import type { Flight } from "@aeronautic/core";
+import type { VaporAirframe } from "@aeronautic/wing-vapor";
 import { angleOfAttackForLoad } from "@aeronautic/wing-vapor/physics";
-import type { WingVaporHandle } from "@aeronautic/wing-vapor/react";
-import { useMemo } from "react";
+import { useEffect } from "react";
+import { useNewFlight } from "./flights";
 
-/** Written in place each frame: the vapour keeps the numbers, not the object. */
-const flight = { airspeedMetersPerSecond: 0, angleOfAttackRadians: 0 };
+/** Written in place each frame: the flight keeps the numbers, not the object. */
+const pulling = {
+  airspeedMetersPerSecond: 0,
+  angleOfAttackRadians: 0,
+  loadFactor: 1,
+};
 
-/** A humid summer day, low over the sea. */
-const SUMMER = { altitudeMeters: 300, temperatureOffsetKelvin: 10 };
+/** A flight on a humid summer day, low over the sea. */
+export const useSummerFlight = (relativeHumidity: number) => {
+  const flight = useNewFlight({
+    altitudeMeters: 300,
+    temperatureOffsetKelvin: 10,
+    relativeHumidity,
+  });
 
-/** That day at a humidity: as the vapour takes it, and what it comes to. */
-export const useSummerAir = (relativeHumidity: number) =>
-  useMemo(
-    () => ({
-      day: { ...SUMMER, relativeHumidity },
-      air: moistAir(
-        SUMMER.altitudeMeters,
-        relativeHumidity,
-        SUMMER.temperatureOffsetKelvin,
-      ),
-    }),
-    [relativeHumidity],
-  );
+  useEffect(() => {
+    flight.set({ relativeHumidity });
+  }, [flight, relativeHumidity]);
+
+  return flight;
+};
 
 /**
  * Flies a wing at a load: a flight model knows the g, and the vapour wants the
@@ -30,19 +33,20 @@ export const useSummerAir = (relativeHumidity: number) =>
  * @hot
  */
 export const pull = (
-  vapor: WingVaporHandle,
-  air: ReturnType<typeof moistAir>,
+  flight: Flight,
+  airframe: VaporAirframe,
   mach: number,
   loadFactor: number,
 ) => {
-  flight.airspeedMetersPerSecond = mach * air.soundMetersPerSecond;
-  flight.angleOfAttackRadians = angleOfAttackForLoad(
-    vapor.airframe,
+  pulling.airspeedMetersPerSecond = mach * flight.values.soundMetersPerSecond;
+  pulling.loadFactor = loadFactor;
+  pulling.angleOfAttackRadians = angleOfAttackForLoad(
+    airframe,
     loadFactor,
-    flight.airspeedMetersPerSecond,
-    air,
+    pulling.airspeedMetersPerSecond,
+    flight.air,
   );
-  vapor.updateFlight(flight);
+  flight.set(pulling);
 
-  return flight.angleOfAttackRadians;
+  return pulling.angleOfAttackRadians;
 };

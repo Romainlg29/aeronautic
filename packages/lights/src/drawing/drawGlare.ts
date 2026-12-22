@@ -52,7 +52,7 @@ const beamTowards = (
   beam: PlacedBeam,
   direction: Vector3,
 ): number => {
-  if (!beam.on) return 0;
+  if (!beam.isLit) return 0;
 
   placeBeam(lights, beam);
 
@@ -90,20 +90,19 @@ const intensityTowards = (
   takeBearing(lights, direction);
 
   if (index >= navigation) {
+    const flash = lights._flashLights[index - navigation];
+
     return (
-      lights._anticollision.effectiveCandelas *
+      flash.effectiveCandelas *
       piecewise(ANTICOLLISION_VERTICAL, Math.abs(bearing.elevation)) *
-      lights._flashLights[index - navigation].level
+      flash.level
     );
   }
 
-  return lights._switches.navigation
-    ? navigationIntensity(
-        lights._navigationLights[index].side,
-        bearing.azimuth,
-        bearing.elevation,
-        lights._navigation,
-      )
+  const light = lights._navigationLights[index];
+
+  return light.on
+    ? navigationIntensity(light.side, bearing.azimuth, bearing.elevation, light)
     : 0;
 };
 

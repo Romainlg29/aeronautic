@@ -25,7 +25,7 @@ given to both.
 The readout is a `useFlight` per number, at 10 Hz for the ones that move, so
 the overlay renders a few times a second however fast the scene draws.
 
-The fighter carries `<ControlSurfaces exhaust={<Exhaust />} />`, which puts an
-`<Engine>` on each of its nozzles and the plume inside each. See
+The fighter carries an `<Airframe>` with an `<AirframeDefaults>` round its exhaust, which puts an
+`<AirframeEngine>` on each of its nozzles and the plume inside each. See
 [the controls](../../../controls/examples/the-controls/) for every part on
 its own slider.

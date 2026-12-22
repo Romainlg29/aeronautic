@@ -91,8 +91,8 @@ describe("AfterburnerBatch slots", () => {
   it("moves the last nozzle into a removed one's slot", () => {
     const batch = new AfterburnerBatch();
 
-    const first = batch.add({ params: { nozzleRadiusMeters: 1 } });
-    const last = batch.add({ params: { nozzleRadiusMeters: 2 } });
+    const first = batch.add({ nozzleRadiusMeters: 1 });
+    const last = batch.add({ nozzleRadiusMeters: 2 });
 
     first.remove();
 
@@ -104,7 +104,7 @@ describe("AfterburnerBatch slots", () => {
     const batch = new AfterburnerBatch({ capacity: 2 });
 
     for (let index = 0; index < 5; index++) {
-      batch.add({ params: { nozzleRadiusMeters: index + 1 } });
+      batch.add({ nozzleRadiusMeters: index + 1 });
     }
 
     expect(batch.mesh.geometry.instanceCount).toBe(5);
@@ -141,7 +141,7 @@ describe("AfterburnerBatch slots", () => {
     object.scale.setScalar(2);
     object.updateMatrixWorld();
 
-    batch.add({ object, params: { nozzleRadiusMeters: 0.5 } });
+    batch.add({ object, nozzleRadiusMeters: 0.5 });
     render(batch, 1);
 
     expect(slotOf(batch, AFTERBURNER_ATTRIBUTES.shape, 0)[0]).toBe(1);
@@ -153,10 +153,10 @@ describe("AfterburnerBatch frames", () => {
     const batch = new AfterburnerBatch();
     const clear = batch.mesh.material;
 
-    batch.add({ params: { refractionMeters: 0 } });
+    batch.add({ refractionMeters: 0 });
     expect(batch.mesh.material).toBe(clear);
 
-    batch.add({ params: { refractionMeters: 0.1 } });
+    batch.add({ refractionMeters: 0.1 });
     expect(batch.mesh.material).not.toBe(clear);
   });
 
@@ -173,8 +173,8 @@ describe("AfterburnerBatch frames", () => {
     // Across the view, so each is as far as its nozzle
     const offset = { direction: [1, 0, 0] } as const;
 
-    batch.add({ object: near, offset, params: { nozzleRadiusMeters: 1 } });
-    batch.add({ object: far, offset, params: { nozzleRadiusMeters: 2 } });
+    batch.add({ object: near, offset, nozzleRadiusMeters: 1 });
+    batch.add({ object: far, offset, nozzleRadiusMeters: 2 });
     render(batch, 1);
 
     expect(slotOf(batch, AFTERBURNER_ATTRIBUTES.shape, 0)[0]).toBe(2);
@@ -281,20 +281,20 @@ describe("AfterburnerNozzle updates", () => {
 
   it("changes some params and keeps the rest", () => {
     const batch = new AfterburnerBatch();
-    const nozzle = batch.add({ params: { nozzleRadiusMeters: 0.7 } });
+    const nozzle = batch.add({ nozzleRadiusMeters: 0.7 });
 
-    nozzle.updateParams({ exitMach: 1.8 });
+    nozzle.setSettings({ ...nozzle.settings, exitMach: 1.8 });
 
-    expect(nozzle.params.exitMach).toBe(1.8);
-    expect(nozzle.params.nozzleRadiusMeters).toBe(0.7);
+    expect(nozzle.state.exitMach).toBe(1.8);
+    expect(nozzle.state.nozzleRadiusMeters).toBe(0.7);
   });
 
   it("changes some of the profile and keeps the rest", () => {
     const batch = new AfterburnerBatch({
-      profile: { airspeedMetersPerSecond: 200 },
+      airspeedMetersPerSecond: 200,
     });
 
-    batch.updateProfile({ altitudeMeters: 9000 });
+    batch.setSettings({ ...batch.settings, altitudeMeters: 9000 });
 
     expect(batch.profile.altitudeMeters).toBe(9000);
     expect(batch.profile.airspeedMetersPerSecond).toBe(200);
@@ -307,7 +307,7 @@ describe("AfterburnerBatch with a source", () => {
       altitudeMeters: 0,
       airspeedMetersPerSecond: 0,
     });
-    const batch = new AfterburnerBatch({ source: flight });
+    const batch = new AfterburnerBatch({ flight });
 
     batch.add();
     render(batch, 1);
@@ -328,7 +328,7 @@ describe("AfterburnerBatch with a source", () => {
 
   it("runs only the nozzles that follow at the source's throttle", () => {
     const flight = new Flight({ throttle: 1 });
-    const batch = new AfterburnerBatch({ source: flight, responseSeconds: 0 });
+    const batch = new AfterburnerBatch({ flight, responseSeconds: 0 });
 
     const following = batch.add({
       throttle: 1,
@@ -349,7 +349,7 @@ describe("AfterburnerBatch with a source", () => {
   });
 
   it("is left alone with no source", () => {
-    const batch = new AfterburnerBatch({ profile: { altitudeMeters: 1200 } });
+    const batch = new AfterburnerBatch({ altitudeMeters: 1200 });
 
     batch.add();
     render(batch, 1);

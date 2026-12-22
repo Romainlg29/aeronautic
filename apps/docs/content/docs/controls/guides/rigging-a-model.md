@@ -67,7 +67,7 @@ words it looks for, the specific before the general:
 | `stickPitch`, `stickRoll`, `pedal`, `throttleLever` | `stick pitch`, `stick roll`, `pedal`, `throttle`        |
 
 Wheels and steering are `other`, as is anything unmatched: still a part, to
-drive with `<Drive>` or by hand.
+drive with `<AirframeDrive>` or by hand.
 
 ### Its sense
 
@@ -118,6 +118,6 @@ nodes out with `filter`.
 
 The hinges are fitted, and the sides placed, in the aircraft's frame. A model
 that does not fly along −Z with +Y up says so with `forward` and `up`, on the
-`<Airframe>` or `<ControlSurfaces>`.
+`<Airframe>`.
 
 Next, [without React](../without-react/).

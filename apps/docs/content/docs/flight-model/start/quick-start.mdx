@@ -34,7 +34,10 @@ export const Jet = () => {
     <FlightProvider>
       <FlightModel
         aircraft={aircraft}
-        initial={{ position: [0, 2000, 0], airspeedMetersPerSecond: 200 }}
+        initialPlacement={{
+          position: [0, 2000, 0],
+          airspeedMetersPerSecond: 200,
+        }}
         input={() => pilot.current}
       >
         <primitive object={scene} />
@@ -46,7 +49,7 @@ export const Jet = () => {
 
 Write `pilot.current` from your keys or gamepad. Anything inside the provider
 that reads the flight, `<Afterburner>`, `<WingVapor>`, `<Contrails>` or
-`<ControlSurfaces>`, follows by itself.
+`<Airframe>`, follows by itself.
 
 The model must be in metres. Its own origin is taken as its centre of mass:
 give `centreOfMass` if it isn't. A few centimetres matter less than half a

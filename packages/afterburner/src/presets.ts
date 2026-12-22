@@ -1,3 +1,4 @@
+import { pickSettings } from "@aeronautic/core";
 import { Color, type ColorRepresentation } from "three";
 import { propellantParams, type Propellant } from "./propellant";
 import {
@@ -19,7 +20,7 @@ type ColorKey = (typeof COLOR_KEYS)[number];
 /**
  * An engine, every field optional and the colour in any form three takes.
  */
-export type AfterburnerParamsInput = Partial<
+export type AfterburnerSettings = Partial<
   Omit<AfterburnerParams, ColorKey> & Record<ColorKey, ColorRepresentation>
 > & {
   /**
@@ -37,7 +38,7 @@ export type AfterburnerPreset = {
   /** What the engine burns at the params given, for a new mix to scale from */
   propellant?: Propellant;
 
-  params: AfterburnerParamsInput;
+  params: AfterburnerSettings;
   profile: Partial<AfterburnerProfile>;
 };
 
@@ -246,6 +247,23 @@ export const getAfterburnerPreset = (
       ? AFTERBURNER_PRESETS[preset]
       : preset;
 
+/** Every setting a nozzle has, for telling them from its other props. @internal */
+export const AFTERBURNER_SETTINGS: AfterburnerSettings = {
+  ...defaultAfterburnerParams(),
+  propellant: undefined,
+};
+
+/**
+ * A nozzle's settings among its options, or a component's props.
+ * @param given The options
+ * @returns A new object with the ones given
+ * @internal
+ */
+export const pickAfterburnerSettings = (
+  given: AfterburnerSettings,
+): AfterburnerSettings =>
+  pickSettings<AfterburnerSettings>(AFTERBURNER_SETTINGS, given);
+
 /**
  * Fill a partial set of params in, over a preset and the defaults.
  *
@@ -264,7 +282,7 @@ export const getAfterburnerPreset = (
  * ```
  */
 export const resolveAfterburnerParams = (
-  input?: AfterburnerParamsInput,
+  input?: AfterburnerSettings,
   preset?: AfterburnerPresetName | AfterburnerPreset,
 ): AfterburnerParams => {
   const params = defaultAfterburnerParams();
@@ -321,9 +339,9 @@ export const resolveAfterburnerParams = (
  */
 const assignParams = (
   params: AfterburnerParams,
-  input: AfterburnerParamsInput,
+  input: AfterburnerSettings,
 ) => {
-  for (const key of Object.keys(input) as (keyof AfterburnerParamsInput)[]) {
+  for (const key of Object.keys(input) as (keyof AfterburnerSettings)[]) {
     const value = input[key];
 
     if (value === undefined) {
@@ -349,7 +367,7 @@ const assignParams = (
  *
  * const profile = resolveAfterburnerProfile({ altitudeMeters: 12_000 });
  *
- * new AfterburnerBatch({ profile });
+ * new AfterburnerBatch(profile);
  * ```
  */
 export const resolveAfterburnerProfile = (

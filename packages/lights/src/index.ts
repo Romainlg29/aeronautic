@@ -3,32 +3,26 @@
 // `@aeronautic/lights/physics`
 
 export { Lights } from "./Lights";
-export type {
-  LightsAirframe,
-  LightsFrame,
-  LightsOptions,
+export {
+  defaultLightsSettings,
+  type LightsFrame,
+  type LightsOptions,
+  type LightsSettings,
+  type LightsState,
 } from "./lightsOptions";
 export {
-  defaultAnticollision,
-  defaultLightSwitches,
-  defaultLightsAir,
-  defaultLightsIlluminate,
-  defaultLightsLook,
-  defaultNavigation,
   LIGHTS_QUALITY,
   resolveLightsQuality,
-  type AntiCollisionDials,
-  type AntiCollisionLight,
-  type BeamLight,
+  type AntiCollisionLightOptions,
+  type LandingLightOptions,
   type LightMount,
+  type LightOptions,
   type LightsAir,
-  type LightsIlluminate,
   type LightsLook,
   type LightsQuality,
   type LightsQualityName,
-  type LightsSwitches,
-  type NavigationDials,
-  type NavigationLight,
+  type MountedLight,
+  type NavigationLightOptions,
 } from "./types";
 export { LAMP, type Lamp, type LampName } from "./beam";
 export { exposureEv100 } from "@aeronautic/core";

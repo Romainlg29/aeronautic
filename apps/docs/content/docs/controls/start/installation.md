@@ -26,10 +26,10 @@ pnpm add @react-three/fiber react react-dom
 
 ## Two entry points
 
-| import                       | what's in it                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `@aeronautic/controls`       | `ControlRig`, the parts, `Engine` and the helpers. Plain three.js, no React.            |
-| `@aeronautic/controls/react` | `<ControlSurfaces>`, `<Airframe>`, a component for each part, `<Engine>` and the hooks. |
+| import                       | what's in it                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `@aeronautic/controls`       | `Airframe`, the parts, `AirframeEngine` and the helpers. Plain three.js, no React. |
+| `@aeronautic/controls/react` | `<Airframe>`, a component for each part, `<AirframeEngine>` and the hooks.         |
 
 It needs no renderer of its own: it only moves nodes, so it works with WebGL as
 well as WebGPU.

@@ -1,12 +1,24 @@
-import { clearLights, rebuild } from "./rebuild";
-import { writeAir, writeColors, writeLook } from "./conditions";
-import type {
-  LightsAirframe,
-  LightsFrame,
-  LightsOptions,
+import {
+  clearLights,
+  mount,
+  placeFlash,
+  placeLanding,
+  placeNavigation,
+  remakeBeams,
+} from "./mountLights";
+import { writeAir, writeLook } from "./conditions";
+import {
+  defaultLightsSettings,
+  type LightsFrame,
+  type LightsOptions,
+  type LightsSettings,
+  type LightsState,
 } from "./lightsOptions";
 import {
   isUnchanged,
+  pickSettings,
+  StatefulEffect,
+  takeSettings,
   type SceneBackdrop,
   type Flight,
   type GlareUniforms,
@@ -36,20 +48,16 @@ import type {
   Renderer,
 } from "./placed";
 import {
-  type LightsSwitches,
-  type NavigationDials,
-  type AntiCollisionDials,
+  type AntiCollisionLightOptions,
+  type LandingLightOptions,
   type LightsAir,
   type LightsLook,
-  type LightsIlluminate,
   type LightsQualityName,
   type LightsQuality,
-  defaultLightSwitches,
-  defaultNavigation,
-  defaultAnticollision,
+  type MountedLight,
+  type NavigationLightOptions,
   defaultLightsAir,
   defaultLightsLook,
-  defaultLightsIlluminate,
   resolveLightsQuality,
 } from "./types";
 
@@ -67,13 +75,14 @@ import {
  *
  * const scene = new Scene();
  * const jet = new Group();
- * const lights = new Lights({ switches: { landing: true } });
+ * const lights = new Lights({ visibilityMeters: 10_000 });
  *
+ * lights.addNavigationLight({ side: "left", at: [-7, 0, 1] });
  * jet.add(lights.group);
  * scene.add(jet, lights.volumes);
  * ```
  */
-export class Lights {
+export class Lights extends StatefulEffect<LightsState> {
   /** Goes in the aircraft: the glare, and the lights lighting the scene */
   readonly group: Group;
 
@@ -86,27 +95,20 @@ export class Lights {
   /** How fast its clock runs, one being real time */
   timeScale = 1;
 
-  /** A shared flight, read every frame. null lights only what is written */
-  source: Flight | null;
+  /** The flight read every frame. null reads only the settings */
+  flight: Flight | null;
+
+  protected _settings!: LightsSettings;
+  protected _state: LightsState = { lit: 0, isGearDown: true };
 
   /** @internal */
-  _airframe: LightsAirframe;
+  _air!: LightsAir;
   /** @internal */
-  _switches: LightsSwitches;
+  _look!: LightsLook;
   /** @internal */
-  _navigation: NavigationDials;
-  /** @internal */
-  _anticollision: AntiCollisionDials;
-  /** @internal */
-  _air: LightsAir;
-  /** @internal */
-  _look: LightsLook;
-  /** @internal */
-  _illuminate: LightsIlluminate;
+  _gear!: number;
   /** @internal */
   _quality: LightsQuality;
-  /** @internal */
-  _gear: number;
 
   /** @internal */
   readonly _frame = new Matrix4();
@@ -122,11 +124,11 @@ export class Lights {
   readonly _beamGeometry = createBeamGeometry();
 
   /** @internal */
-  _navigationLights: PlacedNavigation[] = [];
+  readonly _navigationLights: PlacedNavigation[] = [];
   /** @internal */
-  _flashLights: PlacedFlash[] = [];
+  readonly _flashLights: PlacedFlash[] = [];
   /** @internal */
-  _beamLights: PlacedBeam[] = [];
+  readonly _beamLights: PlacedBeam[] = [];
 
   // All of them, in the order their glare is laid in
   /** @internal */
@@ -165,28 +167,11 @@ export class Lights {
   _readVersion = -1;
 
   constructor(options: LightsOptions = {}) {
-    this._airframe = {
-      navigation: [],
-      anticollision: [],
-      beams: [],
-      ...options.airframe,
-    };
-    this._switches = { ...defaultLightSwitches(), ...options.switches };
-    this._navigation = { ...defaultNavigation(), ...options.navigation };
-    this._anticollision = {
-      ...defaultAnticollision(),
-      ...options.anticollision,
-    };
-    this._air = { ...defaultLightsAir(), ...options.air };
-    this._look = { ...defaultLightsLook(), ...options.look };
-    this._illuminate = {
-      ...defaultLightsIlluminate(),
-      ...options.illuminate,
-    };
+    super();
+    this.readSettings(options);
     this._quality = resolveLightsQuality(options.quality);
-    this._gear = options.gear ?? 1;
 
-    this.source = options.source ?? null;
+    this.flight = options.flight ?? null;
     this._backdrop = options.backdrop;
 
     this.group = new Group();
@@ -225,35 +210,33 @@ export class Lights {
     this.setFrame(options.frame ?? {});
     writeLook(this);
     writeAir(this);
-    rebuild(this);
+
+    for (const light of options.navigationLights ?? []) {
+      this.addNavigationLight(light);
+    }
+
+    for (const light of options.antiCollisionLights ?? []) {
+      this.addAntiCollisionLight(light);
+    }
+
+    for (const light of options.landingLights ?? []) {
+      this.addLandingLight(light);
+    }
   }
 
-  get airframe(): Readonly<LightsAirframe> {
-    return this._airframe;
+  /** The settings as given, to the constructor or `setSettings` */
+  get settings(): Readonly<LightsSettings> {
+    return this._settings;
   }
 
-  get switches(): Readonly<LightsSwitches> {
-    return this._switches;
+  get state(): Readonly<LightsState> {
+    return this._state;
   }
 
-  get navigation(): Readonly<NavigationDials> {
-    return this._navigation;
-  }
-
-  get anticollision(): Readonly<AntiCollisionDials> {
-    return this._anticollision;
-  }
-
-  get air(): Readonly<LightsAir> {
-    return this._air;
-  }
-
-  get look(): Readonly<LightsLook> {
-    return this._look;
-  }
-
-  get illuminate(): Readonly<LightsIlluminate> {
-    return this._illuminate;
+  /** @internal */
+  _setState(lit: number, isGearDown: boolean) {
+    this._state = { lit, isGearDown };
+    this._notify();
   }
 
   /** The landing gear, 0 up to 1 down */
@@ -267,80 +250,46 @@ export class Lights {
   }
 
   /**
-   * Change where the lights are, and keep the rest. Rebuilds them.
-   * @param airframe What to change
+   * Change the settings. It replaces them all: one left out goes back to its
+   * default. To change one, spread the others:
+   * `setSettings({ ...lights.settings, visibilityMeters: 5000 })`.
+   * @param settings The settings
    */
-  updateAirframe(airframe: Partial<LightsAirframe>) {
-    if (isUnchanged(this._airframe, airframe)) return;
+  setSettings(settings: LightsSettings) {
+    this.readSettings(settings);
 
-    this._airframe = { ...this._airframe, ...airframe };
-    rebuild(this);
-  }
+    // What the flight gives wins again, from the next frame
+    this._readVersion = -1;
 
-  /**
-   * Turn lights on or off.
-   * @param switches What to change
-   */
-  updateSwitches(switches: Partial<LightsSwitches>) {
-    if (isUnchanged(this._switches, switches)) return;
-
-    this._switches = { ...this._switches, ...switches };
-  }
-
-  /**
-   * Change some of the position lights' dials.
-   * @param navigation What to change
-   */
-  updateNavigation(navigation: Partial<NavigationDials>) {
-    if (isUnchanged(this._navigation, navigation)) return;
-
-    this._navigation = { ...this._navigation, ...navigation };
-    writeColors(this);
-  }
-
-  /**
-   * Change some of the anti-collision lights' dials.
-   * @param anticollision What to change
-   */
-  updateAntiCollision(anticollision: Partial<AntiCollisionDials>) {
-    if (isUnchanged(this._anticollision, anticollision)) return;
-
-    this._anticollision = { ...this._anticollision, ...anticollision };
-    writeColors(this);
-  }
-
-  /**
-   * Change some of the day and keep the rest.
-   * @param air What to change
-   */
-  updateAir(air: Partial<LightsAir>) {
-    if (isUnchanged(this._air, air)) return;
-
-    this._air = { ...this._air, ...air };
-    writeAir(this);
-  }
-
-  /**
-   * Change some of the look and keep the rest.
-   * @param look What to change
-   */
-  updateLook(look: Partial<LightsLook>) {
-    if (isUnchanged(this._look, look)) return;
-
-    this._look = { ...this._look, ...look };
     writeLook(this);
     writeAir(this);
   }
 
   /**
-   * Change which lights light the scene. Rebuilds three's lights.
-   * @param illuminate What to change
+   * Add a position light.
+   * @param light Which side, where, and how strong
+   * @returns Its switch, and how to take it off
    */
-  updateIlluminate(illuminate: Partial<LightsIlluminate>) {
-    if (isUnchanged(this._illuminate, illuminate)) return;
+  addNavigationLight(light: NavigationLightOptions): MountedLight {
+    return mount(this, this._navigationLights, placeNavigation(this, light));
+  }
 
-    this._illuminate = { ...this._illuminate, ...illuminate };
-    rebuild(this);
+  /**
+   * Add a beacon or a strobe.
+   * @param light Where, and how it flashes
+   * @returns Its switch, and how to take it off
+   */
+  addAntiCollisionLight(light: AntiCollisionLightOptions): MountedLight {
+    return mount(this, this._flashLights, placeFlash(this, light));
+  }
+
+  /**
+   * Add a landing or a taxi light.
+   * @param light Where, its lamp and what it is on
+   * @returns Its switch, and how to take it off
+   */
+  addLandingLight(light: LandingLightOptions): MountedLight {
+    return mount(this, this._beamLights, placeLanding(this, light));
   }
 
   /**
@@ -361,7 +310,7 @@ export class Lights {
     if (isUnchanged(this._quality, next)) return;
 
     this._quality = next;
-    rebuild(this);
+    remakeBeams(this);
   }
 
   /**
@@ -387,5 +336,13 @@ export class Lights {
     this.glare.geometry.dispose();
     this.glare.material.dispose();
     this._beamGeometry.dispose();
+  }
+
+  protected readSettings(settings: LightsSettings) {
+    this._settings = pickSettings(defaultLightsSettings(), settings);
+    this._air = takeSettings(defaultLightsAir(), settings);
+    this._look = takeSettings(defaultLightsLook(), settings);
+    this._gear = settings.gear ?? 1;
+    this.timeScale = settings.timeScale ?? 1;
   }
 }

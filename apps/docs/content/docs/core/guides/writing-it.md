@@ -4,13 +4,13 @@ description: "Set the flight from a flight model, a control, or a slider."
 ---
 
 A flight is written with `set`, which changes the fields given and keeps the
-rest. Get it with `useFlightStore` inside a provider:
+rest. Get it with `useFlight` inside a provider:
 
 ```tsx
-const flight = useFlightStore();
+const flight = useFlight();
 
 useFrame(() => {
-  flight?.set({
+  flight.set({
     airspeedMetersPerSecond: model.speed,
     angleOfAttackRadians: model.alpha,
     loadFactor: model.g,
@@ -43,7 +43,7 @@ useFrame(() => {
 
 A new flight starts as `defaultFlightInput()`: at rest at sea level, at
 military power, gear up, on a standard day at 60 % humidity. Give
-`<FlightProvider initial={…}>` or `new Flight({…})` what differs.
+`<FlightProvider initialValues={…}>` or `new Flight({…})` what differs.
 
 ## Cheap enough for every frame
 

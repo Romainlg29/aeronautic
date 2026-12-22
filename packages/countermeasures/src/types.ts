@@ -27,13 +27,6 @@ export type Dispenser = {
 };
 
 /**
- * Where the dispensers are.
- */
-export type CountermeasuresAirframe = {
-  dispensers: readonly Dispenser[];
-};
-
-/**
  * How the aircraft moves through the air.
  */
 export type CountermeasuresFlight = {
@@ -101,37 +94,18 @@ export type CountermeasuresLook = {
 /**
  * The docs' fighter's two dispensers, measured off its model: where the
  * lower aft body turns up to its sides, ahead of the nozzles, throwing down.
- * @returns A fresh airframe
- * @example
- * ```tsx
- * import { defaultCountermeasuresAirframe, Countermeasures } from "@aeronautic/countermeasures";
- *
- * const airframe = defaultCountermeasuresAirframe();
- *
- * new Countermeasures({ airframe });
- * ```
+ * @returns A new list
+ * @internal
  */
-export const defaultCountermeasuresAirframe = (): CountermeasuresAirframe => ({
-  dispensers: [
-    { at: [-1, -0.57, 5], direction: [0, -1, 0] },
-    { at: [1, -0.57, 5], direction: [0, -1, 0] },
-  ],
-});
+export const defaultDispensers = (): Dispenser[] => [
+  { at: [-1, -0.57, 5], direction: [0, -1, 0] },
+  { at: [1, -0.57, 5], direction: [0, -1, 0] },
+];
 
 /**
  * Cruising at low level.
  * @returns A fresh flight
- * @example
- * ```tsx
- * import { defaultCountermeasuresFlight, Countermeasures } from "@aeronautic/countermeasures";
- *
- * const diving = {
- *   ...defaultCountermeasuresFlight(),
- *   airspeedMetersPerSecond: 280,
- * };
- *
- * new Countermeasures({ flight: diving });
- * ```
+ * @internal
  */
 export const defaultCountermeasuresFlight = (): CountermeasuresFlight => ({
   airspeedMetersPerSecond: 250,
@@ -145,14 +119,7 @@ export const defaultCountermeasuresFlight = (): CountermeasuresFlight => ({
  * 10⁻³ m²/s³: the free troposphere's is nearer 10⁻⁴, a convective
  * afternoon's near the ground 10⁻². An estimate of a typical day.
  * @returns A fresh air
- * @example
- * ```tsx
- * import { defaultCountermeasuresAir, Countermeasures } from "@aeronautic/countermeasures";
- *
- * const hazy = { ...defaultCountermeasuresAir(), visibilityMeters: 8000 };
- *
- * new Countermeasures({ air: hazy });
- * ```
+ * @internal
  */
 export const defaultCountermeasuresAir = (): CountermeasuresAir => ({
   altitudeMeters: 1_000,
@@ -165,14 +132,7 @@ export const defaultCountermeasuresAir = (): CountermeasuresAir => ({
  * brown-eyed observer. No sun or sky lights the smoke: only the flares,
  * as at night. Contrails' daylight is a sun of 3 and a sky of 1.
  * @returns A fresh look
- * @example
- * ```tsx
- * import { defaultCountermeasuresLook, Countermeasures } from "@aeronautic/countermeasures";
- *
- * const night = { ...defaultCountermeasuresLook(), exposure: 2 };
- *
- * new Countermeasures({ look: night });
- * ```
+ * @internal
  */
 export const defaultCountermeasuresLook = (): CountermeasuresLook => ({
   exposure: exposureEv100(8),

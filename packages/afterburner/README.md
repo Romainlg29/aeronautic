@@ -61,7 +61,7 @@ const Jet = () => (
     <Afterburner
       preset="afterburner"
       position={[0, 0, 14]}
-      params={{ nozzleRadiusMeters: 0.55 }}
+      nozzleRadiusMeters={0.55}
     />
   </group>
 );
@@ -89,8 +89,8 @@ in metres.
 | `solid-booster`         | An APCP booster: huge, white-yellow, dense and ragged.                       |
 | `plasma`                | A cyan, laminar, sci-fi drive.                                               |
 
-A preset sets both the per-nozzle `params` and the batch's shared `profile`.
-The params are physical quantities in SI units: nozzle radius, exit Mach,
+A preset sets both how each nozzle looks and what its batch shares, the air and
+the camera's exposure. An `<Afterburner>`'s settings are physical quantities in SI units: nozzle radius, exit Mach,
 exit pressure ratio, exit temperature, gamma, molar mass, soot and particles.
 The plume's length, width and shock spacing are not dials; they come out of the
 jet those numbers make, so `{ nozzleRadiusMeters: 2 }` on a rocket preset gives a
@@ -106,13 +106,11 @@ downstream:
 ```tsx
 <Afterburner
   preset="afterburner"
-  params={{
-    nozzleRadiusMeters: 0.27, // the round exit of the same area
-    nozzleAspect: 1.4, // width over height
-    nozzleSquareness: 2, // 1 a diamond, 2 an ellipse, 4+ a rounded rectangle
-    nozzleRoll: 0, // radians about the plume's axis
-    nozzleOutlineLength: 1, // how long the shape lasts, in core lengths
-  }}
+  nozzleRadiusMeters={0.27} // the round exit of the same area
+  nozzleAspect={1.4} // width over height
+  nozzleSquareness={2} // 1 a diamond, 2 an ellipse, 4+ a rounded rectangle
+  nozzleRoll={0} // radians about the plume's axis
+  nozzleOutlineLength={1} // how long the shape lasts, in core lengths
 />
 ```
 
@@ -120,7 +118,8 @@ Any other outline is the `outline` hook, below.
 
 ### Flight and propellant
 
-The profile puts the engines in the air:
+The batch puts the engines in the air. These are settings of
+`<AfterburnerBatch>`, or come from the flight:
 
 - `altitudeMeters` and `temperatureOffsetKelvin` give the International Standard
   Atmosphere's pressure, temperature and density. A rocket's plume balloons
@@ -136,7 +135,7 @@ exhaust temperatures:
 ```tsx
 <Afterburner
   preset="rocket-kerolox"
-  params={{ propellant: { fuel: "kerosene", mixtureRatio: 2.0 } }}
+  propellant={{ fuel: "kerosene", mixtureRatio: 2.0 }}
 />
 ```
 
@@ -159,16 +158,16 @@ batch's own frame update, so nothing renders:
 A number for `throttle`, or a write to the handle's `throttle`, takes over from
 the flight. A function reads the flight its own way, and is called only when
 the flight changes: `throttle={(f) => f.throttle * 0.9}` for an engine
-spooling short of the other. `source={null}` ignores the flight altogether.
+spooling short of the other. `flight={null}` ignores the flight altogether.
 
-Inside an `@aeronautic/controls` `<Engine>`, a nozzle sits on that engine's
+Inside an `@aeronautic/controls` `<AirframeEngine>`, a nozzle sits on that engine's
 exhaust and runs at its throttle. It also turns with the nozzle when the
 engine vectors:
 
 ```tsx
-<Engine side="left">
+<AirframeEngine side="left">
   <Afterburner />
-</Engine>
+</AirframeEngine>
 ```
 
 A preset can also be an object of your own, `{ params, profile }`, and
@@ -190,19 +189,27 @@ const sunsetBooster = {
 
 Takes every `<group>` prop (`position`, `rotation`, `scale`, children…), plus:
 
-| prop        | type                                         | default                  | what it does                                                                                             |
-| ----------- | -------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `preset`    | `AfterburnerPresetName \| AfterburnerPreset` | the defaults             | Which look to start from. Outside an `<AfterburnerBatch>` it also picks the batch, and so the profile.   |
-| `params`    | `AfterburnerParamsInput`                     | —                        | How this plume looks, over the preset. Colours take any `ColorRepresentation`.                           |
-| `throttle`  | `number \| (flight) => number`               | the flight's, else `1.1` | 0 to 1 is dry thrust, on to 1.1 at full reheat. A jet's burner lights past 1; a rocket's is always lit.  |
-| `source`    | `Flight \| null`                             | nearest                  | The flight it follows. `null` follows none.                                                              |
-| `batch`     | `AfterburnerBatchHandle`                     | nearest                  | Draw it with this batch rather than the nearest one.                                                     |
-| `target`    | `Object3D \| null`                           | its `<Engine>`'s exhaust | Sit on this mesh, group or bone from anywhere in the scene. `position`/`rotation` are then in its frame. |
-| `direction` | `[x, y, z]`                                  | —                        | Which way the exhaust streams, in the frame it sits in. Wins over `rotation`.                            |
-| `ref`       | `AfterburnerHandle`                          | —                        | Imperative handle, see below.                                                                            |
+| prop        | type                                         | default                          | what it does                                                                                             |
+| ----------- | -------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `preset`    | `AfterburnerPresetName \| AfterburnerPreset` | the defaults                     | Which look to start from. Outside an `<AfterburnerBatch>` it also picks the batch, and what it shares.   |
+| a setting   | see [the settings](#the-settings)            | its preset's                     | How this plume looks: `nozzleRadiusMeters`, `exitMach`, `turbulence`…                                    |
+| `throttle`  | `number \| (flight) => number`               | the flight's, else `1.1`         | 0 to 1 is dry thrust, on to 1.1 at full reheat. A jet's burner lights past 1; a rocket's is always lit.  |
+| `flight`    | `Flight \| null`                             | nearest                          | The flight it follows. `null` follows none.                                                              |
+| `batch`     | `AfterburnerBatchHandle`                     | nearest                          | Draw it with this batch rather than the nearest one.                                                     |
+| `target`    | `Object3D \| null`                           | its `<AirframeEngine>`'s exhaust | Sit on this mesh, group or bone from anywhere in the scene. `position`/`rotation` are then in its frame. |
+| `direction` | `[x, y, z]`                                  | —                                | Which way the exhaust streams, in the frame it sits in. Wins over `rotation`.                            |
+| `ref`       | `AfterburnerHandle`                          | —                                | Imperative handle, see below.                                                                            |
 
-`params` is compared field by field, so an inline object is fine. A change
-rewrites only this nozzle's instance. The group's scale scales the plume, look
+#### The settings
+
+Every one is a prop of its own, over the preset, and the same names are what
+`batch.add` and `setSettings` take: `nozzleRadiusMeters`, `exitMach`,
+`pressureRatio`, `exitTemperatureKelvin`, `sootPerMeter`, `bandColor`,
+`turbulence`, `propellant`…
+[The docs](https://romainlg29.github.io/aeronautic/docs/afterburner/guides/tuning-the-look/)
+say which to reach for.
+
+A change rewrites only this nozzle's instance. The group's scale scales the plume, look
 and all.
 
 #### `AfterburnerHandle` (ref)
@@ -213,11 +220,11 @@ batch.
 ```ts
 type AfterburnerHandle = {
   throttle: number; // cheap to write every frame; the plume eases toward it
-  setParams: (params: AfterburnerParamsInput) => void; // replaces them all
-  updateParams: (params: AfterburnerParamsInput) => void; // merges
+  setSettings: (settings: AfterburnerSettings) => void; // replaces them all
+  readonly settings: Readonly<AfterburnerSettings>; // as last given
   setOffset: (offset: AfterburnerOffset) => void; // move or turn it
   setDirection: (direction: [number, number, number]) => void;
-  readonly params: Readonly<AfterburnerParams> | null;
+  readonly state: Readonly<AfterburnerParams> | null; // every one, resolved
   readonly object: Group | null;
   readonly nozzle: AfterburnerNozzle | null;
   readonly batch: AfterburnerBatchHandle | null;
@@ -272,42 +279,47 @@ engine.current?.setOffset({
 
 #### Changing the air from code
 
-Per nozzle, `updateParams` changes the fields given and keeps the rest. The
-altitude, airspeed and the day are the batch's: `updateProfile` does the same
-for them. It only writes uniforms, so it is cheap every frame:
+The altitude, the airspeed and the day are the flight's. Write them there, every
+frame if you like: the batch hears of it, and nothing renders.
 
 ```tsx
-const batch = useRef<AfterburnerBatchHandle>(null);
+const flight = useFlight();
 
 useFrame(() => {
-  batch.current?.updateProfile({ altitudeMeters: aircraft.position.y });
+  flight.set({ altitudeMeters: aircraft.position.y });
 });
-
-<AfterburnerBatch ref={batch}>…</AfterburnerBatch>;
 ```
 
-Either one is overridden again when its prop changes.
+`setSettings`, on the handle and on the batch, replaces every setting: spread
+the last ones to change one. A prop wins again when it changes.
+
+```ts
+const nozzle = engine.current;
+
+nozzle?.setSettings({ ...nozzle.settings, exitMach: 1.6 });
+```
 
 ### `<AfterburnerBatch>`
 
 For taking control of the batch its children draw with.
 
-| prop                   | type                                                                    | default  | what it does                                                             |
-| ---------------------- | ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------ |
-| `preset`               | `AfterburnerPresetName \| AfterburnerPreset`                            | —        | The profile to start from, and the look of nozzles that name none.       |
-| `profile`              | `Partial<AfterburnerProfile>`                                           | —        | The plume shape every nozzle shares, as uniforms. Applies live.          |
-| `quality`              | `"low" \| "medium" \| "high" \| "ultra" \| Partial<AfterburnerQuality>` | `"high"` | Step counts are uniforms; only an octave change recompiles.              |
-| `haze`                 | `boolean`                                                               | `true`   | Heat haze. Compiled in only when some nozzle has `refractionMeters > 0`. |
-| `hooks`                | `AfterburnerHooks`                                                      | —        | TSL to change the field or the pixel, see below. A change recompiles.    |
-| `timeScale`            | `number`                                                                | `1`      | Seconds of flame per second.                                             |
-| `detailDistanceMeters` | `number`                                                                | `900`    | Past this, eddies are dropped.                                           |
-| `cheapDistanceMeters`  | `number`                                                                | `3000`   | Past this, a plume is a single sample.                                   |
-| `minScreenFraction`    | `number`                                                                | `0.001`  | Plumes smaller than this share of the screen height are not drawn.       |
-| `pass`                 | `VolumePass`                                                            | —        | Draw the plumes in their own pass, see below. A change rebuilds.         |
-| `source`               | `Flight \| null`                                                        | nearest  | The flight whose air and airspeed the profile follows. `null`: none.     |
-| `ref`                  | `AfterburnerBatchHandle`                                                | —        | The batch, for `stats()` or to drive it directly.                        |
+| prop                   | type                                                                    | default  | what it does                                                              |
+| ---------------------- | ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------- |
+| `preset`               | `AfterburnerPresetName \| AfterburnerPreset`                            | —        | What it shares to start from, and the look of nozzles that name none.     |
+| `altitudeMeters`…      | `AfterburnerBatchSettings`                                              | preset's | What every nozzle shares: the air, `exposure`, `coreScale`… Applies live. |
+| `quality`              | `"low" \| "medium" \| "high" \| "ultra" \| Partial<AfterburnerQuality>` | `"high"` | Step counts are uniforms; only an octave change recompiles.               |
+| `haze`                 | `boolean`                                                               | `true`   | Heat haze. Compiled in only when some nozzle has `refractionMeters > 0`.  |
+| `hooks`                | `AfterburnerHooks`                                                      | —        | TSL to change the field or the pixel, see below. A change recompiles.     |
+| `timeScale`            | `number`                                                                | `1`      | Seconds of flame per second.                                              |
+| `detailDistanceMeters` | `number`                                                                | `900`    | Past this, eddies are dropped.                                            |
+| `cheapDistanceMeters`  | `number`                                                                | `3000`   | Past this, a plume is a single sample.                                    |
+| `minScreenFraction`    | `number`                                                                | `0.001`  | Plumes smaller than this share of the screen height are not drawn.        |
+| `pass`                 | `VolumePass`                                                            | —        | Draw the plumes in their own pass, see below. A change rebuilds.          |
+| `flight`               | `Flight \| null`                                                        | nearest  | The flight whose air and airspeed it follows. `null`: none.               |
+| `ref`                  | `AfterburnerBatchHandle`                                                | —        | The batch, for `stats()` or to drive it directly.                         |
 
-`useAfterburnerBatch()` returns the nearest batch from inside one.
+`useAfterburnerBatch()` returns the nearest batch from inside one, and
+`useAfterburnerBatch((state) => state.setSettings)` one of its actions.
 
 ### Without React
 
@@ -321,7 +333,7 @@ scene.add(batch.mesh);
 
 const nozzle = batch.add({
   object: engineBell,
-  params: { nozzleRadiusMeters: 1.2 },
+  nozzleRadiusMeters: 1.2,
 });
 nozzle.throttle = 1.05; // the burner part-way in
 
@@ -332,8 +344,8 @@ const tail = batch.add({
 });
 tail.setOffset({ position: [0, 0.1, -4.2] });
 tail.attach(otherEngine); // follow something else; attach(null) holds still
-tail.updateParams({ exitMach: 1.6 });
-batch.updateProfile({ altitudeMeters: 9000 });
+tail.setSettings({ ...tail.settings, exitMach: 1.6 });
+batch.setSettings({ ...batch.settings, altitudeMeters: 9000 });
 
 batch.stats(); // { nozzles, near, mid, far, culled }
 ```
@@ -429,12 +441,14 @@ stays sharp. Close up and astern of a fighter it takes the worst case from
 ```tsx
 import { Volumes } from "@aeronautic/core/react";
 
-<Volumes outputNode={({ output }) => output.add(bloom(output, 0.45, 0.2, 1))}>
+<Volumes
+  initialOutputNode={({ output }) => output.add(bloom(output, 0.45, 0.2, 1))}
+>
   <Afterburner />
 </Volumes>;
 ```
 
-`outputNode` is optional: it takes the scene with the plumes on it. Without
+`initialOutputNode` is optional: it takes the scene with the plumes on it. Without
 React, make the pass with `createVolumePass(scene, camera)`, render its `output`,
 give `AfterburnerBatch` its `backdrop` and add the batch's mesh to its `scene`.
 

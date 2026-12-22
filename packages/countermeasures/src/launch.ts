@@ -145,7 +145,7 @@ export const launch = (
   ageSeconds: number,
   payload: Payload,
 ) => {
-  const dispenser = countermeasures._airframe.dispensers.at(index);
+  const dispenser = countermeasures._dispensers.at(index);
 
   if (!dispenser) return;
 

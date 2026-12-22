@@ -36,12 +36,15 @@ and every effect inside reads it:
 
 ```tsx
 <FlightProvider
-  initial={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
+  initialValues={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
 >
   <primitive object={gltf.scene} />
-  <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
+  <Airframe object={gltf.scene} animations={gltf.animations} />
   <Afterburner position={[0, 0, 6]} />
-  <WingVapor capture={gltf.scene} />
+  <WingVapor>
+    <WingVaporCapture object={gltf.scene} />
+    <WingVaporDefaults />
+  </WingVapor>
 </FlightProvider>
 ```
 

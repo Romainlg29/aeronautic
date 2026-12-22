@@ -12,7 +12,7 @@ export const renderRenames = (folder: string) => {
   return [
     "---",
     "title: Renamed",
-    'description: "Every name that changed with the move to camelCase, old and new."',
+    'description: "Every function, component and field that changed its name, old and new."',
     "---",
     "",
     "The [upgrade guide](../../guides/upgrading/) has a script that swaps them",

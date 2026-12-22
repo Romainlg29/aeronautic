@@ -1,23 +1,28 @@
 import { useInstance } from "@aeronautic/core/react";
-import { WingVapor, type WingVaporHandle } from "@aeronautic/wing-vapor/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+  type WingVaporHandle,
+} from "@aeronautic/wing-vapor/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef } from "react";
 import type { Group, Vector3Tuple } from "three";
 import { buildDesign, disposeDesign } from "./parts/build-design";
 import { type DesignName, DESIGNS } from "./parts/designs";
 import { Choice, Controls, Note, Range, useSettings } from "./shared/controls";
-import { pull, useSummerAir } from "./shared/pull";
+import { pull, useSummerFlight } from "./shared/pull";
 import { useReadout, written } from "./shared/readout";
 import { Stage } from "./shared/stage";
 
-// Any aircraft, measured from its own geometry: `capture` takes six depth
-// views of it, and the vapour flies the shape they show, station by station
+// Any aircraft, measured from its own geometry: `<WingVaporCapture>` takes six
+// depth views of it, and the vapour flies the shape they show, station by station
 
-const SUN_LOOK: { sunDirection: Vector3Tuple } = { sunDirection: [5, 10, 5] };
+const SUN_DIRECTION: Vector3Tuple = [5, 10, 5];
 const FORWARD: Vector3Tuple = [0, 0, -1];
 
 /** A light airframe: what the load factor is pulled against. */
-const LIGHT = { massKilograms: 12_000 };
+const LIGHT_KILOGRAMS = 12_000;
 
 const FLIGHTS = {
   pull: { label: "Pull: 5 g at Mach 0.55", mach: 0.55, loadFactor: 5 },
@@ -44,7 +49,8 @@ const START: Settings = {
 const Aircraft: FC<{
   settings: Settings;
   line: RefObject<HTMLSpanElement | null>;
-}> = ({ settings: { design, flight, humidity }, line }) => {
+}> = ({ settings, line }) => {
+  const { design, humidity } = settings;
   const model = useInstance(
     () => buildDesign(DESIGNS[design]),
     [design],
@@ -52,14 +58,19 @@ const Aircraft: FC<{
   );
   const body = useRef<Group>(null);
   const vapor = useRef<WingVaporHandle>(null);
-  const { day, air } = useSummerAir(humidity);
+  const flight = useSummerFlight(humidity);
 
   useFrame(() => {
     if (!vapor.current || !body.current) return;
 
-    const { mach, loadFactor } = FLIGHTS[flight];
+    const { mach, loadFactor } = FLIGHTS[settings.flight];
 
-    body.current.rotation.x = pull(vapor.current, air, mach, loadFactor);
+    body.current.rotation.x = pull(
+      flight,
+      vapor.current.airframe,
+      mach,
+      loadFactor,
+    );
   });
 
   useReadout(line, () => {
@@ -80,12 +91,14 @@ const Aircraft: FC<{
       <primitive object={model} />
       <WingVapor
         ref={vapor}
-        capture={model}
-        air={day}
-        airframe={LIGHT}
-        look={SUN_LOOK}
+        flight={flight}
+        massKilograms={LIGHT_KILOGRAMS}
+        sunDirection={SUN_DIRECTION}
         forward={FORWARD}
-      />
+      >
+        <WingVaporCapture object={model} />
+        <WingVaporDefaults />
+      </WingVapor>
     </group>
   );
 };

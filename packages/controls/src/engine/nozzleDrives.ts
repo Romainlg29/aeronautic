@@ -1,9 +1,9 @@
 import type { FlightValues } from "@aeronautic/core";
-import type { ControlRig } from "../ControlRig";
+import type { Airframe } from "../Airframe";
 import type { ControlDrive } from "../driveOptions";
 import { senseOf, travel } from "../mix";
 import type { ControlSurface } from "../surfaceTypes";
-import type { EngineOptions, VectoringLimit } from "./engineOptions";
+import type { AirframeEngineOptions, VectoringLimit } from "./engineOptions";
 import type { EngineParts } from "./engineParts";
 import type { Gimbal } from "./gimbal";
 
@@ -38,7 +38,7 @@ const aim = (
   values: Readonly<FlightValues>,
   axis: "pitch" | "yaw",
   isRound: boolean,
-  options: EngineOptions,
+  options: AirframeEngineOptions,
 ): number => {
   if (options.vectoring === false) return 0;
 
@@ -60,9 +60,9 @@ const aim = (
  * @internal
  */
 export const driveGimbal = (
-  rig: ControlRig,
+  rig: Airframe,
   { vectoring, pitch, yaw }: Gimbal,
-  options: EngineOptions,
+  options: AirframeEngineOptions,
   onMove: (value: number, part: ControlSurface) => void,
 ): ControlDrive => {
   const isRound = vectoring.shape === "ellipse";
@@ -98,7 +98,7 @@ export const driveGimbal = (
  * @internal
  */
 export const driveNozzle = (
-  rig: ControlRig,
+  rig: Airframe,
   { petals, clip }: EngineParts,
   opening: (values: Readonly<FlightValues>) => number,
 ): ControlDrive[] => {

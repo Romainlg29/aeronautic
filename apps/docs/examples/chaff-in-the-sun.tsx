@@ -1,4 +1,5 @@
 import { degreesToRadians } from "@aeronautic/core";
+import type { CountermeasuresHandle } from "@aeronautic/countermeasures/react";
 import { type FC, useRef, useState } from "react";
 import {
   ChaffControls,
@@ -21,7 +22,7 @@ const SunlitFighter: FC<
     degreesToRadians(elevationDegrees),
     degreesToRadians(bearingDegrees),
   );
-  const { sunDirection, sunIntensity } = daylight.look;
+  const { sunDirection, sunIntensity } = daylight.light;
 
   return (
     <>
@@ -36,6 +37,7 @@ const SunlitFighter: FC<
 const ChaffInTheSunExample: FC = () => {
   const [settings, change] = useSettings(START_SETTINGS);
   const [held, setHeld] = useState(false);
+  const countermeasures = useRef<CountermeasuresHandle>(null);
   const line = useRef<HTMLSpanElement>(null);
   const { camera, target } = VIEWS[settings.view];
 
@@ -55,7 +57,12 @@ const ChaffInTheSunExample: FC = () => {
       }
     >
       <Aim camera={camera} target={target} />
-      <SunlitFighter settings={settings} held={held} line={line} />
+      <SunlitFighter
+        countermeasures={countermeasures}
+        settings={settings}
+        held={held}
+        line={line}
+      />
     </Stage>
   );
 };

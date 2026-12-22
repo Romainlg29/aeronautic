@@ -4,12 +4,12 @@ description: "Contrails on an aircraft in a few lines."
 ---
 
 `<Contrails>` is a group where the aircraft's reference point sits, usually
-its model's origin. Put it inside the model, and give it the engines, the
-flight and the day:
+its model's origin. Put it inside the model, and give it the airframe,
+the flight and the day, with a component for each engine:
 
 ```tsx
 import { Canvas } from "@react-three/fiber";
-import { Contrails } from "@aeronautic/contrails/react";
+import { ContrailEngine, Contrails } from "@aeronautic/contrails/react";
 import { webgpuGl } from "@aeronautic/core/react";
 
 const Jet = () => (
@@ -17,20 +17,18 @@ const Jet = () => (
     <JetModel />
     <Contrails
       // The model flies along its local -Z, with +Y up (the defaults)
-      airframe={{
-        massKilograms: 20_000,
-        spanMeters: 14,
-        // Each nozzle's exit, in the model's frame, in metres
-        engines: [
-          [-0.75, 0.05, 7],
-          [0.75, 0.05, 7],
-        ],
-      }}
-      flight={{ airspeedMetersPerSecond: 250 }}
+      massKilograms={20_000}
+      spanMeters={14}
+      airspeedMetersPerSecond={250}
       // The tropopause, in air a little supersaturated over ice
-      air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
-      look={{ sunDirection: [5, 10, 5] }}
-    />
+      altitudeMeters={11_000}
+      relativeHumidity={0.66}
+      sunDirection={[5, 10, 5]}
+    >
+      {/* Each nozzle's exit, in the model's frame, in metres */}
+      <ContrailEngine position={[-0.75, 0.05, 7]} />
+      <ContrailEngine position={[0.75, 0.05, 7]} />
+    </Contrails>
   </group>
 );
 
@@ -46,19 +44,18 @@ of trail at cruise is fifteen. `lengthSeconds` draws less.
 
 ## Engines on the model
 
-An engine can be a node of the model as well as a position. Its position is
-read every frame, so a trail follows a nozzle that moves:
+Give an engine a `target` to sit it on a node of the model. It is read every
+frame, so a trail follows a nozzle that moves:
 
 ```tsx
 const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
-const airframe = useMemo(
-  () => ({ engines: [nodes.Exhaust_L, nodes.Exhaust_R] }),
-  [nodes],
-);
 
 <group>
   <primitive object={scene} />
-  <Contrails airframe={airframe} flight={flight} air={air} />
+  <Contrails altitudeMeters={11_000}>
+    <ContrailEngine target={nodes.Exhaust_L} />
+    <ContrailEngine target={nodes.Exhaust_R} />
+  </Contrails>
 </group>;
 ```
 
@@ -67,15 +64,17 @@ const airframe = useMemo(
 The trails are laid in the air the aircraft flies through, from its attitude
 and airspeed every frame: move or turn the group and they follow its path. A
 flight that changes every frame is best given by a
-[`<FlightProvider>`](../../../core/guides/one-flight/), or written through the
-ref, which costs no React render:
+[`<FlightProvider>`](../../../core/guides/one-flight/), or by the `flight` prop:
+it is read as it is drawn, which costs no React render:
 
 ```tsx
-const trails = useRef<ContrailsHandle>(null);
+const flight = useInstance(() => new Flight(), []);
 
 useFrame(() => {
-  trails.current?.updateFlight({ airspeedMetersPerSecond, loadFactor });
+  flight.set({ airspeedMetersPerSecond, loadFactor });
 });
+
+<Contrails flight={flight} />;
 ```
 
 Next, [the day](../../guides/the-day/), which decides everything.

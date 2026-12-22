@@ -1,5 +1,8 @@
 import {
   isUnchanged,
+  pickSettings,
+  StatefulEffect,
+  takeSettings,
   type SceneBackdrop,
   type Flight,
   type CaptureOptions,
@@ -47,11 +50,14 @@ import {
 import { createVaporMaterial } from "./vaporMaterial";
 import { type WingShape } from "./wingShape";
 
-import type { WingVaporFrame, WingVaporOptions } from "./wingVaporOptions";
-import { follow } from "./follow";
+import {
+  defaultWingVaporSettings,
+  type WingVaporFrame,
+  type WingVaporOptions,
+  type WingVaporSettings,
+} from "./wingVaporOptions";
+import { follow, readFlight } from "./follow";
 import { refresh, writeLook } from "./refresh";
-
-export type { WingVaporFrame, WingVaporOptions } from "./wingVaporOptions";
 
 let seeds = 0;
 
@@ -70,15 +76,15 @@ let seeds = 0;
  * const scene = new Scene();
  * const jet = new Group();
  * const vapor = new WingVapor({
- *   flight: { angleOfAttackRadians: 0.3 },
- *   air: { relativeHumidity: 0.8 },
+ *   angleOfAttackRadians: 0.3,
+ *   relativeHumidity: 0.8,
  * });
  *
  * jet.add(vapor.mesh);
  * scene.add(jet);
  * ```
  */
-export class WingVapor {
+export class WingVapor extends StatefulEffect<VaporState> {
   /**
    * The mesh to put in the scene. Its `userData.wingVapor` is this, for finding
    * every one in a scene
@@ -95,20 +101,21 @@ export class WingVapor {
   timeScale = 1;
 
   /**
-   * A shared flight, read every frame: its airspeed, angle of attack and
-   * sideslip win over `flight`, and its altitude and day over `air`. null
-   * flies only what is written
+   * The flight read every frame: its airspeed, its angles and its day win over
+   * the settings. null flies only those
    */
-  source: Flight | null;
+  flight: Flight | null;
+
+  protected _settings!: WingVaporSettings;
 
   /** @internal */
-  _airframe: VaporAirframe;
+  _airframe!: VaporAirframe;
   /** @internal */
-  _flight: VaporFlight;
+  _flight!: VaporFlight;
   /** @internal */
-  _air: VaporAir;
+  _air!: VaporAir;
   /** @internal */
-  _look: VaporLook;
+  _look!: VaporLook;
   /** @internal */
   _effects: VaporEffects;
 
@@ -135,9 +142,11 @@ export class WingVapor {
   /** @internal */
   _tableKey = "";
 
-  // The wing given as a table, if any, and the one being drawn
   /** @internal */
-  _captured: WingShape | null;
+  _capture: MeasuredAirframe | null;
+
+  // The wing being drawn, as a table
+
   /** @internal */
   _shape: WingShape | null = null;
 
@@ -164,14 +173,13 @@ export class WingVapor {
   _lastMilliseconds = -1;
 
   constructor(options: WingVaporOptions = {}) {
-    this._airframe = { ...defaultVaporAirframe(), ...options.airframe };
-    this._flight = { ...defaultVaporFlight(), ...options.flight };
-    this._air = { ...defaultVaporAir(), ...options.air };
-    this._look = { ...defaultVaporLook(), ...options.look };
-    this._effects = { ...defaultVaporEffects(), ...options.effects };
+    super();
+    this._capture = options.capture ?? null;
+    this.readSettings(options);
+    this._effects = takeSettings(defaultVaporEffects(), options);
 
     this.object = options.object ?? null;
-    this.source = options.source ?? null;
+    this.flight = options.flight ?? null;
 
     this.uniforms = createVaporUniforms();
     this.uniforms.seed.value = (seeds++ * 7.31) % 100;
@@ -180,7 +188,6 @@ export class WingVapor {
     this._table = createVaporTable();
     this._shapeTexture = createShapeTexture();
     this._trailTexture = createTrailTexture();
-    this._captured = options.shape ?? null;
     this._backdrop = options.backdrop;
 
     const mesh = new Mesh(new BoxGeometry(1, 1, 1), this.createMaterial());
@@ -217,68 +224,36 @@ export class WingVapor {
     return this._state;
   }
 
+  /** The settings as given, to the constructor or `setSettings` */
+  get settings(): Readonly<WingVaporSettings> {
+    return this._settings;
+  }
+
+  /** The wing it flies: what the settings give, over what was measured */
   get airframe(): Readonly<VaporAirframe> {
     return this._airframe;
   }
 
-  get flight(): Readonly<VaporFlight> {
-    return this._flight;
-  }
-
-  get air(): Readonly<VaporAir> {
-    return this._air;
-  }
-
-  get look(): Readonly<VaporLook> {
-    return this._look;
-  }
-
-  get effects(): Readonly<VaporEffects> {
+  /** Which phenomena it draws */
+  get phenomena(): Readonly<VaporEffects> {
     return this._effects;
   }
 
   /**
-   * Change some of the flight and keep the rest. Cheap enough for every frame.
-   * @param flight The airspeed, the angle of attack, or both
+   * Change the settings. It replaces them all: one left out goes back to its
+   * default, or to what was measured. To change one, spread the others:
+   * `setSettings({ ...vapor.settings, exposure: 2 })`.
+   * @param settings The settings
    */
-  updateFlight(flight: Partial<VaporFlight>) {
-    if (isUnchanged(this._flight, flight)) return;
+  setSettings(settings: WingVaporSettings) {
+    this.readSettings(settings);
 
-    this._flight = { ...this._flight, ...flight };
-    this._state = refresh(this);
-  }
+    // What the flight gives wins again
+    this._readVersion = -1;
+    readFlight(this);
 
-  /**
-   * Change some of the day and keep the rest. Rewrites the condensation
-   * table, a few hundred moist adiabats: fine every frame, but not free.
-   * @param air The altitude, the temperature offset or the humidity
-   */
-  updateAir(air: Partial<VaporAir>) {
-    if (isUnchanged(this._air, air)) return;
-
-    this._air = { ...this._air, ...air };
-    this._state = refresh(this);
-  }
-
-  /**
-   * Change some of the airframe and keep the rest.
-   * @param airframe What to change
-   */
-  updateAirframe(airframe: Partial<VaporAirframe>) {
-    this._airframe = { ...this._airframe, ...airframe };
-    this._shape = null;
-    this._state = refresh(this);
-  }
-
-  /**
-   * Draw the wing from a table rather than the airframe's trapezoid, or go
-   * back to the trapezoid with null.
-   * @param shape The wing, as `captureAirframe` measures it
-   */
-  setShape(shape: WingShape | null) {
-    this._captured = shape;
-    this._shape = null;
-    this._state = refresh(this);
+    writeLook(this);
+    this.refresh();
   }
 
   /** The wing being drawn, as a table */
@@ -303,7 +278,7 @@ export class WingVapor {
       captureViews(object, { ...this._frameOptions, ...options }),
     );
 
-    this.applyCapture(measured);
+    this.setCapture(measured);
 
     return measured;
   }
@@ -330,31 +305,23 @@ export class WingVapor {
     });
 
     options.signal?.throwIfAborted();
-    this.applyCapture(measured);
+    this.setCapture(measured);
 
     return measured;
   }
 
   /**
    * Fly a measured airframe: from a capture, or baked ahead of time and read
-   * back with `deserializeCapture`.
-   * @param measured The fitted dials and the wing's table
+   * back with `deserializeCapture`. The settings win over what it measured.
+   * @param capture The fitted dials and the wing's table, or null for the
+   *   settings' own trapezoid
    */
-  applyCapture(measured: MeasuredAirframe) {
-    this._airframe = { ...this._airframe, ...measured.airframe };
-    this.setShape(measured.shape);
-  }
-
-  /**
-   * Change some of the look and keep the rest.
-   * @param look What to change
-   */
-  updateLook(look: Partial<VaporLook>) {
-    if (isUnchanged(this._look, look)) return;
-
-    this._look = { ...this._look, ...look };
-    writeLook(this);
-    this._state = refresh(this);
+  setCapture(capture: MeasuredAirframe | null) {
+    this._capture = capture;
+    this._shape = null;
+    this.readSettings(this._settings);
+    this._readVersion = -1;
+    this.refresh();
   }
 
   /**
@@ -366,15 +333,14 @@ export class WingVapor {
   }
 
   /**
-   * Change which phenomena are drawn. Rebuilds the material.
-   * @param effects Which to draw, over every one on
+   * Draw a phenomenon, or stop. Rebuilds the material.
+   * @param phenomenon Which
+   * @param isDrawn Whether to draw it
    */
-  setEffects(effects: Partial<VaporEffects>) {
-    const next = { ...defaultVaporEffects(), ...effects };
+  setPhenomenon(phenomenon: keyof VaporEffects, isDrawn: boolean) {
+    if (this._effects[phenomenon] === isDrawn) return;
 
-    if (isUnchanged(this._effects, next)) return;
-
-    this._effects = next;
+    this._effects = { ...this._effects, [phenomenon]: isDrawn };
 
     const previous = this.mesh.material;
 
@@ -404,6 +370,39 @@ export class WingVapor {
     this._table.dispose();
     this._shapeTexture.dispose();
     this._trailTexture.dispose();
+  }
+
+  protected readSettings(settings: WingVaporSettings) {
+    const last = this._airframe as VaporAirframe | undefined;
+    const { sideslipRadians = 0, rollRateRadiansPerSecond } = settings;
+
+    this._settings = pickSettings(defaultWingVaporSettings(), settings);
+    this._airframe = takeSettings(
+      { ...defaultVaporAirframe(), ...this._capture?.airframe },
+      settings,
+    );
+
+    // The settings' signs are the flight's, right positive; the vapour's own
+    // are +z's, the left
+    this._flight = {
+      ...takeSettings(defaultVaporFlight(), settings),
+      sideslipRadians: 0 - sideslipRadians,
+      rollRateRadiansPerSecond:
+        rollRateRadiansPerSecond === undefined
+          ? undefined
+          : -rollRateRadiansPerSecond,
+    };
+    this._air = takeSettings(defaultVaporAir(), settings);
+    this._look = takeSettings(defaultVaporLook(), settings);
+    this.timeScale = settings.timeScale ?? 1;
+
+    // The wing's lattice is not free: only for another wing
+    if (last && !isUnchanged(last, this._airframe)) this._shape = null;
+  }
+
+  protected refresh() {
+    this._state = refresh(this);
+    this._notify();
   }
 
   protected createMaterial(): MeshBasicNodeMaterial {

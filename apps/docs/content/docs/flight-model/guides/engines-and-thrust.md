@@ -3,7 +3,7 @@ title: Engines and thrust
 description: "Thrust from the plume's own settings, a rating to meet, the mixture, and vectoring."
 ---
 
-An engine is the afterburner's params, resolved, and where its exhaust leaves:
+An engine is the afterburner's settings, resolved, and where its exhaust leaves:
 
 ```tsx
 const settings = resolveAfterburnerParams({ nozzleRadiusMeters: 0.4 });
@@ -11,7 +11,7 @@ const settings = resolveAfterburnerParams({ nozzleRadiusMeters: 0.4 });
 const engines = [{ settings, at: nodes.Exhaust }];
 ```
 
-Give `<Afterburner>` the same params and the plume and the push are one engine.
+Give `<Afterburner>` the same settings and the plume and the push are one engine.
 A bigger nozzle, a higher exit pressure or a faster exhaust all push harder.
 
 ## Meeting a rating
@@ -54,6 +54,6 @@ A jet has no mixture to set: its throttle is one. Its reheat's
 ```
 
 The nozzles move with the elevators and the rudders, in proportion, as
-[`<ControlSurfaces>`](../../../controls/guides/engines/) draws them. Both axes
+[`<Airframe>`](../../../controls/guides/engines/) draws them. Both axes
 share one round limit. Slow, they do most of the turning: the surfaces have no
 air to work with, and the thrust doesn't care.

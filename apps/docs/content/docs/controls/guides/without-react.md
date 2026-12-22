@@ -1,18 +1,18 @@
 ---
 title: Without React
-description: "A ControlRig, its drives and its engines in plain three.js."
+description: "An Airframe, its drives and its engines in plain three.js."
 ---
 
-Everything the components do is a `ControlRig` underneath.
+Everything the components do is an `Airframe` underneath.
 
 ```ts
 import { Flight } from "@aeronautic/core";
-import { ControlRig, fighterControls } from "@aeronautic/controls";
+import { Airframe, fighterControls } from "@aeronautic/controls";
 
 const flight = new Flight({ gear: 1 });
-const rig = new ControlRig(gltf.scene, {
+const rig = new Airframe(gltf.scene, {
   animations: gltf.animations,
-  source: flight,
+  flight,
 });
 
 const controls = fighterControls(rig);
@@ -26,7 +26,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-`fighterControls` is `<FighterControls>`: every part, and an engine for each
+`fighterControls` is `<AirframeDefaults>`: every part, and an engine for each
 side with a nozzle, in `controls.engines`. `controls.dispose()` takes them all
 away.
 
@@ -80,7 +80,7 @@ import { AfterburnerBatch } from "@aeronautic/afterburner";
 
 const batch = new AfterburnerBatch({
   preset: "afterburner",
-  source: flight,
+  flight,
 });
 scene.add(batch.mesh);
 
@@ -91,7 +91,7 @@ batch.add({
 });
 ```
 
-The nozzle follows the anchor, so it turns with the gimbal. With `source`
+The nozzle follows the anchor, so it turns with the gimbal. With `flight`
 set, the batch also reads the flight's altitude, airspeed and temperature
 offset.
 

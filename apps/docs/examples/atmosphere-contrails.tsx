@@ -12,12 +12,12 @@ const SUN_DEGREES = 20;
 const SUN_AZIMUTH_DEGREES = 135;
 
 /** The fighter and its trails, once there is light to draw them in. */
-const Fighter: FC<Omit<Parameters<typeof ContrailsFighter>[0], "look">> = (
+const Fighter: FC<Omit<Parameters<typeof ContrailsFighter>[0], "light">> = (
   props,
 ) => {
-  const look = useAtmosphereLook();
+  const light = useAtmosphereLook();
 
-  return look && <ContrailsFighter {...props} look={look} />;
+  return light && <ContrailsFighter {...props} light={light} />;
 };
 
 /** The fighter's contrails under takram's sky, the sun and the day yours. */

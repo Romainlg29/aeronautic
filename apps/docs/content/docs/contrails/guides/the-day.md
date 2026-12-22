@@ -47,7 +47,7 @@ air's **humidity over ice**:
 
 ## Humidity over water, humidity over ice
 
-`air.relativeHumidity` is over water, as `@aeronautic/core` and a `Flight`
+`relativeHumidity` is over water, as `@aeronautic/core` and a `Flight`
 take it. At contrail temperatures ice saturates at far less vapour than
 water: at -56.5 °C, 59 % over water is 100 % over ice. Turn one into the
 other with the helpers:
@@ -68,5 +68,5 @@ iceHumidity(moistAir(11_000, relativeHumidity, 0)); // 1.12
 ## A day from the provider
 
 Inside a [`<FlightProvider>`](../../../core/guides/one-flight/), the altitude,
-temperature offset and humidity come from its flight and win over `air`, so
+temperature offset and humidity come from its flight and win over the props, so
 every package on the aircraft flies the same day.

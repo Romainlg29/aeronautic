@@ -1,10 +1,10 @@
 import type { Object3D } from "three";
 import type { ControlAnchor } from "../anchors";
-import type { ControlRig } from "../ControlRig";
+import type { Airframe } from "../Airframe";
 import type { ControlClip } from "../driveOptions";
 import { nameSide } from "../surfaceNames";
 import type { ControlSurface, SurfaceKind, SurfaceSide } from "../surfaceTypes";
-import type { EngineOptions } from "./engineOptions";
+import type { AirframeEngineOptions } from "./engineOptions";
 
 const NOZZLE_KINDS: ReadonlySet<SurfaceKind> = new Set([
   "nozzlePitch",
@@ -25,18 +25,18 @@ const isExhaust = (anchor: ControlAnchor): boolean =>
  *   line; empty if the model has no engine
  * @example
  * ```tsx
- * import { ControlRig, engineSides, Engine } from "@aeronautic/controls";
+ * import { Airframe, engineSides, AirframeEngine } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model);
+ * const rig = new Airframe(model);
  *
- * for (const side of engineSides(rig)) new Engine(rig, { side });
+ * for (const side of engineSides(rig)) new AirframeEngine(rig, { side });
  * ```
  */
 export const engineSides = (
-  rig: ControlRig,
+  rig: Airframe,
 ): readonly (SurfaceSide | undefined)[] => {
   const sides = new Set<SurfaceSide>();
   let hasAny = false;
@@ -87,8 +87,8 @@ export type EngineParts = {
  * @internal
  */
 export const findEngineParts = (
-  rig: ControlRig,
-  { side, anchor: wanted }: EngineOptions,
+  rig: Airframe,
+  { side, anchor: wanted }: AirframeEngineOptions,
 ): EngineParts => {
   const isOnSide = (of: { side: SurfaceSide }) => !side || of.side === side;
   const parts = (kind: SurfaceKind) =>

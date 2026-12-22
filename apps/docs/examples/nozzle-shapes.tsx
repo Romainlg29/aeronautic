@@ -1,6 +1,6 @@
 import type {
   AfterburnerHooks,
-  AfterburnerParamsInput,
+  AfterburnerSettings,
 } from "@aeronautic/afterburner";
 import { Afterburner, AfterburnerBatch } from "@aeronautic/afterburner/react";
 import { type FC, useState } from "react";
@@ -35,18 +35,18 @@ type ExitProps = {
   /** Its place in the row, from the left */
   lane: number;
   outline: Outline;
-  params: AfterburnerParamsInput;
+  engine: AfterburnerSettings;
 };
 
 /** One engine: its can, and its plume through the same outline. */
-const Exit: FC<ExitProps> = ({ lane, outline, params }) => (
+const Exit: FC<ExitProps> = ({ lane, outline, engine }) => (
   <group position={[(1.5 - lane) * SPACING_METERS, 0, 0]}>
     <NozzleCan
       outline={outline}
       radiusMeters={RADIUS_METERS}
-      rollRadians={params.nozzleRoll ?? 0}
+      rollRadians={engine.nozzleRoll ?? 0}
     />
-    <Afterburner preset="afterburner" params={params} />
+    <Afterburner preset="afterburner" {...engine} />
   </group>
 );
 
@@ -63,8 +63,8 @@ const NozzleShapes: FC = () => {
     nozzleRoll,
     nozzleOutlineLength,
   };
-  const ovalParams = { ...shared, nozzleAspect: 1.6 };
-  const flatParams = { ...shared, nozzleAspect: 3, nozzleSquareness: 6 };
+  const ovalEngine = { ...shared, nozzleAspect: 1.6 };
+  const flatEngine = { ...shared, nozzleAspect: 3, nozzleSquareness: 6 };
 
   return (
     <Stage
@@ -91,13 +91,13 @@ const NozzleShapes: FC = () => {
         </Controls>
       }
     >
-      <Exit lane={0} outline={round} params={shared} />
-      <Exit lane={1} outline={oval} params={ovalParams} />
-      <Exit lane={2} outline={flat} params={flatParams} />
+      <Exit lane={0} outline={round} engine={shared} />
+      <Exit lane={1} outline={oval} engine={ovalEngine} />
+      <Exit lane={2} outline={flat} engine={flatEngine} />
 
       {/* A hook is the batch's, so the lobed exit gets a batch of its own */}
       <AfterburnerBatch hooks={LOBED}>
-        <Exit lane={3} outline={lobed} params={shared} />
+        <Exit lane={3} outline={lobed} engine={shared} />
       </AfterburnerBatch>
     </Stage>
   );

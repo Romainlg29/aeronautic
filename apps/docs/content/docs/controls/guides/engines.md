@@ -3,18 +3,18 @@ title: Engines
 description: "Nozzles that open with the throttle, thrust vectoring, and the afterburner on the exhaust."
 ---
 
-An `<Engine>` drives one engine's nozzle: its petals open and close with the
+An `<AirframeEngine>` drives one engine's nozzle: its petals open and close with the
 throttle, and its gimbal turns with the stick and the pedals. What it can do is
 read off the model.
 
 ```tsx
 <Airframe object={gltf.scene} animations={gltf.animations}>
-  <Engine side="left">
+  <AirframeEngine side="left">
     <Afterburner preset="afterburner" direction={[0, 0, -1]} />
-  </Engine>
-  <Engine side="right">
+  </AirframeEngine>
+  <AirframeEngine side="right">
     <Afterburner preset="afterburner" direction={[0, 0, -1]} />
-  </Engine>
+  </AirframeEngine>
 </Airframe>
 ```
 
@@ -23,7 +23,7 @@ for a single-engined aircraft.
 
 ## The afterburner on it
 
-An `<Afterburner>` inside an `<Engine>` sits on the engine's exhaust anchor,
+An `<Afterburner>` inside an `<AirframeEngine>` sits on the engine's exhaust anchor,
 turns with its nozzle and runs at its throttle. Its `position` and `direction`
 are then in the anchor's frame. See
 [Engines](../../../core/guides/engines/) in the core docs.
@@ -34,14 +34,15 @@ Each engine's throttle is the flight's by default. Give it its own:
 
 ```tsx
 // The left engine flamed out
-<Engine side="left" throttle={() => 0} />
+<AirframeEngine side="left" throttle={() => 0} />
 ```
 
 The petals follow a schedule: open at idle (0.45 of their travel), closed down
-at military power (0), wide open in full reheat (1). Change it with `nozzle`:
+at military power (0), wide open in full reheat (1). Change it with
+`nozzleIdle`, `nozzleMilitary` and `nozzleReheat`:
 
 ```tsx
-<Engine nozzle={{ nozzleIdle: 0.6, nozzleReheat: 0.9 }} />
+<AirframeEngine nozzleIdle={0.6} nozzleReheat={0.9} />
 ```
 
 A model that opens its nozzle with a clip, as `ANIM_Nozzle_L_Open`, has the
@@ -73,9 +74,9 @@ included, turns with them. The limits are 10° each way unless given, in one
 round limit.
 
 ```tsx
-<Engine vectoring={{ pitch: 15, yaw: 15 }}>
+<AirframeEngine vectoring={{ pitch: 15, yaw: 15 }}>
   <Afterburner />
-</Engine>
+</AirframeEngine>
 ```
 
 ## Where it points
@@ -84,27 +85,26 @@ round limit.
 points, in degrees up and right of straight aft:
 
 ```tsx
-<Engine
+<AirframeEngine
   onVector={(pitchDegrees, yawDegrees) => gauge.set(pitchDegrees, yawDegrees)}
 />
 ```
 
-`useEngine()` inside an engine gives the `Engine` itself: its parts, its
+`useAirframeEngine()` inside an engine gives the `AirframeEngine` itself: its parts, its
 anchor, its `vectoring` limits and shape, its `extras`, and `pitchDegrees` and
 `yawDegrees` as they are now.
 
-## With `<ControlSurfaces>`
+## With `<AirframeDefaults>`
 
-It makes an `<Engine>` for each side with a nozzle or an exhaust anchor. Its
-`engine` prop is given to each, and `exhaust` is put inside each:
+It makes an `<AirframeEngine>` for each side with a nozzle or an exhaust anchor. Its
+props are given to each, and its children are put inside each:
 
 ```tsx
-<ControlSurfaces
-  object={gltf.scene}
-  animations={gltf.animations}
-  engine={{ vectoring: { pitch: 3 } }}
-  exhaust={<Afterburner preset="afterburner" direction={[0, 0, -1]} />}
-/>
+<Airframe object={gltf.scene} animations={gltf.animations}>
+  <AirframeDefaults vectoring={{ pitch: 3 }}>
+    <Afterburner preset="afterburner" direction={[0, 0, -1]} />
+  </AirframeDefaults>
+</Airframe>
 ```
 
 See it on the [thrust vectoring](../../examples/thrust-vectoring/) example.

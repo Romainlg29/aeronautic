@@ -8,11 +8,8 @@ const AT_PETALS: Vector3Tuple = [0, 0, 0.08];
 /** The exhaust streams down the anchor's -Z: aft. */
 const AFT: Vector3Tuple = [0, 0, -1];
 
-/** The exit inside the petals: an oval 0.76 m by 0.45 m, as a round one. */
-const EXIT = { nozzleRadiusMeters: 0.29, nozzleAspect: 1.67 };
-
 /**
- * The plume on one of the fighter's engines. Inside an `<Engine>` it sits on
+ * The plume on one of the fighter's engines. Inside an `<AirframeEngine>` it sits on
  * its exhaust and runs at its throttle; elsewhere it takes a node to sit on.
  */
 export const Exhaust: FC<{ target?: Object3D }> = ({ target }) => (
@@ -21,6 +18,8 @@ export const Exhaust: FC<{ target?: Object3D }> = ({ target }) => (
     preset="afterburner"
     position={AT_PETALS}
     direction={AFT}
-    params={EXIT}
+    // The exit inside the petals: an oval 0.76 m by 0.45 m, as a round one
+    nozzleRadiusMeters={0.29}
+    nozzleAspect={1.67}
   />
 );

@@ -115,9 +115,11 @@ describe("navigationIntensity", () => {
   });
 
   it("scales inside, and can be told to spill nothing", () => {
-    expect(navigationIntensity("left", -30, 0, { scale: 1, spill: 0 })).toBe(0);
     expect(
-      navigationIntensity("left", 30, 0, { scale: 2, spill: 0 }),
+      navigationIntensity("left", -30, 0, { intensityScale: 1, spill: 0 }),
+    ).toBe(0);
+    expect(
+      navigationIntensity("left", 30, 0, { intensityScale: 2, spill: 0 }),
     ).toBeCloseTo(2 * navigationIntensity("left", 30, 0));
   });
 });

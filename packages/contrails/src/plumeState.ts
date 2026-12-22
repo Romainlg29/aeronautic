@@ -133,6 +133,7 @@ export const work = (contrails: Contrails) => {
   contrails._state = state;
   contrails._trailFlight = flight;
   contrails._plumeStale = true;
+  contrails._notify();
 };
 
 /**

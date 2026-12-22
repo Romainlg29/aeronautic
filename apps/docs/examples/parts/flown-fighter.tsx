@@ -1,6 +1,6 @@
 import { resolveAfterburnerParams } from "@aeronautic/afterburner";
 import { findSurfaces } from "@aeronautic/controls";
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import { degreesToRadians } from "@aeronautic/core";
 import { useFrameOrder, useInstance } from "@aeronautic/core/react";
 import {
@@ -12,7 +12,11 @@ import {
   FlightModel,
   type FlightModelHandle,
 } from "@aeronautic/flight-model/react";
-import { WingVapor } from "@aeronautic/wing-vapor/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useMemo, useRef } from "react";
 import {
@@ -142,18 +146,20 @@ export const FlownFighter: FC<FlownFighterProps> = ({
         key={start}
         ref={model}
         aircraft={aircraft}
-        initial={STARTS[start].place}
+        initialPlacement={STARTS[start].place}
         input={() => pilot.current}
-        worker={makeWorker}
+        createWorker={makeWorker}
       >
         <primitive object={scene} />
-        <ControlSurfaces
-          object={scene}
-          animations={animations}
-          engine={{ vectoring: isVectoring }}
-          exhaust={<Exhaust />}
-        />
-        <WingVapor measured={shape.wing} />
+        <Airframe object={scene} animations={animations}>
+          <AirframeDefaults vectoring={isVectoring}>
+            <Exhaust />
+          </AirframeDefaults>
+        </Airframe>
+        <WingVapor>
+          <WingVaporCapture measured={shape.wing} />
+          <WingVaporDefaults />
+        </WingVapor>
       </FlightModel>
       <gridHelper ref={grid} args={[60_000, 120, "#4f74a3", "#4f74a3"]} />
     </>

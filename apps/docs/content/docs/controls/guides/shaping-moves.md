@@ -23,14 +23,14 @@ part where it was going:
 
 ```tsx
 // Ailerons that wash out with speed, as a fly-by-wire limits them
-<Ailerons
+<AirframeAilerons
   from={(f, part) =>
     f.roll * (part.side === "left" ? 1 : -1) * Math.min(1, 150 / f.airspeedMetersPerSecond)
   }
 />
 
 // Rudders that also toe in with the air brake
-<Rudders
+<AirframeRudders
   from={(f, part) => f.yaw + f.airbrake * (part.side === "left" ? 0.3 : -0.3)}
 />
 ```
@@ -56,7 +56,7 @@ They droop with the angle of attack, from `startDegrees` (2° by default) at
 
 The throttle lever moves to its reheat detent at military power, then on to
 the stop at full reheat. Where the detent is is the lever's `ab_detent` extra,
-or 0.85 of its travel. Give `<Cockpit throttle={(f) => …}>` to show a
+or 0.85 of its travel. Give `<AirframeCockpit throttle={(f) => …}>` to show a
 throttle other than the flight's.
 
 ## `rate`
@@ -65,34 +65,33 @@ How fast the part moves, in its unit a second, over the rig's rate for its
 kind. Infinity follows at once.
 
 ```tsx
-<Flaps rate={4} />
+<AirframeFlaps rate={4} />
 ```
 
-The rig's rates are on `<Airframe rates={{ flap: 4 }}>` or
-`<ControlSurfaces rates={…}>`. See [Actuators](../../how-it-works/actuators/).
+Left out, it is the default for its kind. See [Actuators](../../how-it-works/actuators/).
 
 ## `onMove`
 
 Called in the frame a part moves, with its value in its unit:
 
 ```tsx
-<Gear onMove={(value, part) => clunk(part.name, value)} />
+<AirframeGear onMove={(value, part) => clunk(part.name, value)} />
 ```
 
 ## Any part
 
-`<Drive>` drives whatever it selects, by name, group, kind or side, with a
+`<AirframeDrive>` drives whatever it selects, by name, group, kind or side, with a
 `from` in the part's own unit:
 
 ```tsx
 // The refuelling probe, out with the gear
-<Drive parts={["CTRL_Probe"]} from={(f, part) => f.gear * part.max} />
+<AirframeDrive parts={["CTRL_Probe"]} from={(f, part) => f.gear * part.max} />
 ```
 
-And `<Clip>` scrubs a clip of the model from the flight, 0 to 1:
+And `<AirframeClip>` scrubs a clip of the model from the flight, 0 to 1:
 
 ```tsx
-<Clip clip="ANIM_Bay_Open" from={(f) => (f.airbrake > 0.5 ? 1 : 0)} />
+<AirframeClip clip="ANIM_Bay_Open" from={(f) => (f.airbrake > 0.5 ? 1 : 0)} />
 ```
 
 Next, [engines](../engines/).

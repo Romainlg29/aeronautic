@@ -63,41 +63,37 @@ const Jet = () => (
     <WingVapor
       // The model flies along its local -Z, with +Y up (the defaults)
       forward={[0, 0, -1]}
-      airframe={{
-        spanMeters: 14,
-        rootChordMeters: 9.2,
-        tipChordMeters: 1.6,
-        leadingEdgeSweepRadians: (55 * Math.PI) / 180,
-        apexMeters: -5.66, // the leading edge meets the centreline 5.66 m ahead
-      }}
-      flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
-      air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
-      look={{ sunDirection: [5, 10, 5] }}
+      spanMeters={14}
+      rootChordMeters={9.2}
+      tipChordMeters={1.6}
+      leadingEdgeSweepRadians={(55 * Math.PI) / 180}
+      apexMeters={-5.66} // the leading edge meets the centreline 5.66 m ahead
+      airspeedMetersPerSecond={170}
+      angleOfAttackRadians={0.35}
+      altitudeMeters={300}
+      relativeHumidity={0.9}
+      sunDirection={[5, 10, 5]}
     />
   </group>
 );
 ```
 
-The flight changes every frame in a real scene. Write it through the ref, which
-costs no React render:
+The flight changes every frame in a real scene. Give it a `Flight` from
+`@aeronautic/core`, read as it is drawn, which costs no React render:
 
 ```tsx
-const vapor = useRef<WingVaporHandle>(null);
+const flight = useInstance(() => new Flight({ relativeHumidity: 0.9 }), []);
 
 useFrame(() => {
-  vapor.current?.updateFlight({
-    airspeedMetersPerSecond: airspeedMetersPerSecond,
-    angleOfAttackRadians: angleOfAttackRadians,
-  });
+  flight.set({ airspeedMetersPerSecond, angleOfAttackRadians });
 });
 
-<WingVapor ref={vapor} airframe={airframe} />;
+<WingVapor flight={flight} />;
 ```
 
-Inside an `@aeronautic/core` `<FlightProvider>`, you don't need to write it at
-all. The vapour reads the airspeed, the angles, the altitude and the day from
+Inside a `<FlightProvider>`, you don't need to give it at all. The vapour reads the airspeed, the angles, the altitude and the day from
 the flight whenever it changes, inside its own frame update. Pass
-`source={null}` to ignore the flight.
+`flight={null}` to ignore the flight.
 
 A flight model usually knows the load factor, not the angle of attack.
 `angleOfAttackForLoad(airframe, g, airspeed, air)` inverts the lift curve
@@ -115,17 +111,18 @@ const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
 <group>
   <primitive object={scene} />
-  <WingVapor
-    capture={scene}
-    // Not the shape the air flies round
-    captureFilter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
-    flight={flight}
-    air={air}
-  />
+  <WingVapor airspeedMetersPerSecond={170} relativeHumidity={0.9}>
+    <WingVaporCapture
+      object={scene}
+      // Not the shape the air flies round
+      filter={(mesh) => !/Gear|Pylon|Missile/.test(mesh.name)}
+    />
+    <WingVaporDefaults />
+  </WingVapor>
 </group>;
 ```
 
-`capture` takes six orthographic depth views of the model, from above and
+`<WingVaporCapture>` takes six orthographic depth views of the model, from above and
 below, ahead and astern, and either side, at 128 pixels along its longest side.
 They're rasterised on the CPU, so they need no renderer and come out the same
 everywhere: tens of milliseconds for a few hundred thousand triangles, once.
@@ -150,7 +147,7 @@ From them it measures:
 
 The field reads the wing as that table, station by station, so the vapor sheet
 follows the real planform and the tip vortices leave from the real tips. The
-measured planform is also fitted with straight edges, into `airframe`, for the
+measured planform is also fitted with straight edges, for the
 lift and breakdown correlations. The aircraft's mass and how sharp its leading
 edge is can't be seen in depth views, so they stay as given.
 
@@ -163,8 +160,8 @@ duct changes nothing a cloud forms in.
 
 ### Off the main thread, or ahead of time
 
-`<WingVapor capture>` measures a few milliseconds a frame, so a big model
-doesn't stall the page; until it is done the vapour flies `airframe` as given.
+`<WingVaporCapture>` measures a few milliseconds a frame, so a big model
+doesn't stall the page; until it is done the vapour flies the props as given.
 Without React, `await vapor.captureAsync(model, { budgetMilliseconds, signal })`, or
 `captureAirframeAsync` for the measurement alone. `vapor.capture` and
 `captureAirframe` are the same, all at once.
@@ -179,7 +176,10 @@ writeFileSync("jet.vapor.json", JSON.stringify(baked));
 // at run time
 import baked from "./jet.vapor.json";
 
-<WingVapor measured={deserializeCapture(baked)} />;
+<WingVapor>
+  <WingVaporCapture measured={deserializeCapture(baked)} />
+  <WingVaporDefaults />
+</WingVapor>;
 ```
 
 A bake is versioned: one from a package whose table has changed is refused,
@@ -199,26 +199,29 @@ as strong as the fighter's, too weak to fog in 95 % air.
 ## The dials
 
 They split four ways, the way the physics does. Every one is a physical
-quantity in SI units.
+quantity in SI units, and a prop of its own.
 
-- **`airframe`**: the wing's planform (span, root and tip chords, leading-edge
+- **The airframe**: the wing's planform (span, root and tip chords, leading-edge
   sweep, where its apex sits, dihedral, thickness, where it meets the body), the
   fuselage as a body of revolution for the cone, and the mass, for the load
-  factor. The defaults are the docs' delta fighter. `capture` fills in all of
-  the shape for you.
-- **`flight`**: `airspeedMetersPerSecond` and `angleOfAttackRadians`, and if you have
+  factor. The defaults are the docs' delta fighter. `<WingVaporCapture>` fills in
+  all of the shape for you.
+- **The flight**: `airspeedMetersPerSecond` and `angleOfAttackRadians`, and if you have
   them `sideslipRadians` and `rollRateRadiansPerSecond`. Without a roll rate, the vapour
   measures it from how the group it follows turns.
-- **`air`**: `altitudeMeters`, `temperatureOffsetKelvin` and `relativeHumidity`.
+- **The day**: `altitudeMeters`, `temperatureOffsetKelvin` and `relativeHumidity`.
   Everything comes down to the humidity. The cooling a wing or a vortex makes
   is tens of kelvin at most, so at 30 % on a warm day nothing fogs.
-- **`look`**: the sun's direction and colour, the sky's light, the droplets'
+- **The light**: the sun's direction and colour, the sky's light, the droplets'
   size, how patchy the moisture is, and the shutter, which streaks the patches
   along the flow.
 
-`effects` switches each phenomenon on or off. It is compiled into the shader.
+Each phenomenon is a child: `<WingVaporTipVortices>`,
+`<WingVaporLeadingEdgeVortices>`, `<WingVaporSheet>`, `<WingVaporCone>` and
+`<WingVaporSelfShadow>`, or all of them, `<WingVaporDefaults>`, when there are
+none. They are compiled into the shader.
 
-`vapor.state` reports what the physics worked out: the air (dew point, density,
+`useWingVapor()` inside gives the class, and `vapor.state` reports what the physics worked out: the air (dew point, density,
 speed of sound), the flight (Mach number, lift coefficient, load factor,
 circulation) and every part of the field.
 
@@ -309,7 +312,7 @@ there. The sun's light is split as clouds' is. The droplets' forward peak is
 dimmed by e^−τ. What has scattered many times diffuses round the cloud, and is
 dimmed only by e^−τ/4. That gives a thick cone its grey underside. The shadow
 samples leave out the tip vortices: a tube a metre across shades almost
-nothing. `effects.selfShadow` turns it off.
+nothing. Leave `<WingVaporSelfShadow>` out to turn it off.
 
 ### Trails that follow the flight
 

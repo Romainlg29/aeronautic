@@ -5,13 +5,14 @@ description: "The nozzle handle and the batch ref, and which to use for what."
 
 There are two refs. Each value lives on one of them:
 
-| what changes                          | where it lives      | how to change it per frame              |
-| ------------------------------------- | ------------------- | --------------------------------------- |
-| throttle                              | the nozzle          | `handle.throttle = …`                   |
-| where it sits, which way it points    | the nozzle          | `handle.setOffset`, `setDirection`      |
-| the engine (radius, Mach, soot…)      | the nozzle's params | `handle.updateParams` (not every frame) |
-| altitude, airspeed, the day, exposure | the batch's profile | `batch.updateProfile`                   |
-| step counts                           | the batch's quality | `batch.setQuality`                      |
+| what changes                       | where it lives        | how to change it per frame             |
+| ---------------------------------- | --------------------- | -------------------------------------- |
+| throttle                           | the nozzle            | `handle.throttle = …`                  |
+| where it sits, which way it points | the nozzle            | `handle.setOffset`, `setDirection`     |
+| the engine (radius, Mach, soot…)   | the nozzle's settings | `handle.setSettings` (not every frame) |
+| altitude, airspeed, the day        | the flight            | `flight.set`                           |
+| exposure, the plume's shared shape | the batch's settings  | `batch.setSettings`                    |
+| step counts                        | the batch's quality   | `batch.setQuality`                     |
 
 ## The nozzle handle
 
@@ -29,11 +30,11 @@ const engine = useRef<AfterburnerHandle>(null);
 | member                  | what it does                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------- |
 | `throttle`              | Read or write, 0 to 1 dry, to 1.1 with reheat. Cheap enough to write every frame. |
-| `updateParams(partial)` | Merges into the current params. Rewrites this one instance.                       |
-| `setParams(params)`     | Replaces the params over the preset.                                              |
+| `setSettings(settings)` | Replaces every setting over the preset. Rewrites this one instance.               |
+| `settings`              | The settings as last given: spread them to change one.                            |
 | `setOffset(offset)`     | Moves or turns the nozzle in the frame it sits in.                                |
 | `setDirection([x,y,z])` | Points the exhaust.                                                               |
-| `params`                | The resolved params, or `null` before the nozzle is in a batch.                   |
+| `state`                 | Every setting it is drawn with, or `null` before the nozzle is in a batch.        |
 | `object`                | The nozzle's `Group`.                                                             |
 | `nozzle`                | The core `AfterburnerNozzle`, for anything else.                                  |
 | `batch`                 | The `AfterburnerBatchHandle` it draws with.                                       |
@@ -60,8 +61,11 @@ import {
 
 const batch = useRef<AfterburnerBatchHandle>(null);
 
-useFrame(() => {
-  batch.current?.updateProfile({ altitudeMeters: aircraft.position.y });
+const dim = () => {
+  const plumes = batch.current;
+
+  plumes?.setSettings({ ...plumes.settings, exposure: 60 });
+};
 });
 
 <AfterburnerBatch ref={batch} preset="afterburner">
@@ -70,18 +74,19 @@ useFrame(() => {
 </AfterburnerBatch>;
 ```
 
-`updateProfile` merges the fields you give and only writes uniforms. Calling
-it every frame is fine. `batch.stats()` returns
+`setSettings` replaces every setting, so spread the last ones to change one. It
+only writes uniforms, unless `haze` or `hooks` changed. The altitude, the
+airspeed and the day come from the [flight](../flight-and-altitude/) when there
+is one: write them there. `batch.stats()` returns
 `{ nozzles, near, mid, far, culled }`, handy for an overlay.
 
 Without an `<AfterburnerBatch>` you can still reach the shared batch through
 any nozzle's `handle.batch`. Inside one, `useAfterburnerBatch()` returns the
-nearest.
+nearest, and `useAfterburnerBatch((state) => state.setSettings)` one of its
+actions.
 
 ## Props versus refs
 
-A prop is applied when it changes, and **wins** when it does. If something
-writes `updateParams({ sootPerMeter })` and the `params` prop later changes,
-the prop's value replaces it. The same goes for `profile` and
-`updateProfile`. Let one owner set each field: props for settings, refs for
-what a simulation drives.
+A prop is applied when it changes, and **wins** when it does: the props then
+replace whatever `setSettings` wrote. Let one owner set each nozzle: props for
+settings, refs for what a simulation drives.

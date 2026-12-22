@@ -1,4 +1,3 @@
-import type { LightsSwitches } from "@aeronautic/lights";
 import type { FC } from "react";
 import {
   Choice,
@@ -7,27 +6,21 @@ import {
   Toggle,
   VisibilityRange,
 } from "../shared/controls";
+import { ALL_LIGHTS_ON, type LightSwitches } from "../shared/fighter-lights";
 
 const GEAR = { down: { label: "Down" }, up: { label: "Up" } };
 
-export const ALL_ON: LightsSwitches = {
-  navigation: true,
-  anticollision: true,
-  landing: true,
-  taxi: true,
-};
-
-const SWITCHES: [keyof LightsSwitches, string][] = [
+const SWITCHES: [keyof LightSwitches, string][] = [
   ["navigation", "position"],
-  ["anticollision", "strobes"],
+  ["antiCollision", "strobes"],
   ["landing", "landing"],
   ["taxi", "taxi"],
 ];
 
 /** A switch for each kind of light. */
 export const Switches: FC<{
-  switches: LightsSwitches;
-  onChange: (switches: LightsSwitches) => void;
+  switches: LightSwitches;
+  onChange: (switches: LightSwitches) => void;
 }> = ({ switches, onChange }) =>
   SWITCHES.map(([key, label]) => (
     <Toggle
@@ -38,25 +31,25 @@ export const Switches: FC<{
     />
   ));
 
-export type LightsSettings = {
+export type LightsChoices = {
   gear: keyof typeof GEAR;
-  switches: LightsSwitches;
+  switches: LightSwitches;
   visibilityMeters: number;
   ev100: number;
 };
 
 /** On the apron at night, every light on, in a light mist. */
-export const START_SETTINGS: LightsSettings = {
+export const START_SETTINGS: LightsChoices = {
   gear: "down",
-  switches: ALL_ON,
+  switches: ALL_LIGHTS_ON,
   visibilityMeters: 4000,
   ev100: 3,
 };
 
 /** The gear, the switches, the mist and the exposure. */
 export const LightsControls: FC<{
-  settings: LightsSettings;
-  change: (next: Partial<LightsSettings>) => void;
+  settings: LightsChoices;
+  change: (next: Partial<LightsChoices>) => void;
 }> = ({ settings, change }) => (
   <Controls>
     <Choice

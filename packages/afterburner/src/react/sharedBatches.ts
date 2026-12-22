@@ -18,14 +18,14 @@ const sharedBatches = new WeakMap<
  * Take a share of the batch for one scene and preset, making it if need be.
  * @param scene The scene
  * @param preset The preset, by name or as an object
- * @param source The flight it reads, if any
+ * @param flight The flight it reads, if any
  * @returns The batch, and how to give the share back
  * @internal
  */
 export const acquireShared = (
   scene: Object3D,
   preset: AfterburnerPresetName | AfterburnerPreset | undefined,
-  source: Flight | null,
+  flight: Flight | null,
   backdrop?: AfterburnerBackdrop,
 ): [Batch, () => void] => {
   let presets = sharedBatches.get(scene);
@@ -42,22 +42,22 @@ export const acquireShared = (
     presets.set(preset, batches);
   }
 
-  let shared = batches.get(source);
+  let shared = batches.get(flight);
 
   if (shared === undefined) {
-    const batch = new Batch({ preset, source, backdrop });
+    const batch = new Batch({ preset, flight, backdrop });
 
     scene.add(batch.mesh);
 
     shared = { batch, users: 0 };
-    batches.set(source, shared);
+    batches.set(flight, shared);
   }
 
   shared.users++;
 
   const held = shared;
   const byPreset = presets;
-  const bySource = batches;
+  const byFlight = batches;
 
   return [
     held.batch,
@@ -65,9 +65,9 @@ export const acquireShared = (
       held.users--;
 
       if (held.users === 0) {
-        bySource.delete(source);
+        byFlight.delete(flight);
 
-        if (bySource.size === 0) {
+        if (byFlight.size === 0) {
           byPreset.delete(preset);
         }
 

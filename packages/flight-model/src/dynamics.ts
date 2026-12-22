@@ -75,7 +75,7 @@ const writeResults = (results: Float64Array, to: number) => {
 
 /**
  * Fly one aircraft on by one step, a four-hundredth to a hundred-and-twentieth
- * of a second. `Simulation` cuts frames into them.
+ * of a second. `FlightModel` cuts frames into them.
  * @param aircraft The aircraft
  * @param slot Its state, what it is told and where the results go
  * @param air The day

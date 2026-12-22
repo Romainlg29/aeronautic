@@ -1,9 +1,13 @@
-import type { ContrailLook } from "@aeronautic/contrails";
+import type { ContrailsSettings } from "@aeronautic/contrails";
 import {
   ageAtDilution,
   humidityOverWater,
 } from "@aeronautic/contrails/physics";
-import { Contrails, type ContrailsHandle } from "@aeronautic/contrails/react";
+import {
+  ContrailEngine,
+  Contrails,
+  type ContrailsHandle,
+} from "@aeronautic/contrails/react";
 import {
   degreesToRadians,
   STANDARD_GRAVITY,
@@ -12,12 +16,18 @@ import {
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef } from "react";
 import type { Group } from "three";
-import { useEngines, useFlyingFighter } from "../shared/fighter";
+import { useFlyingFighter } from "../shared/fighter";
 import { useReadout, written } from "../shared/readout";
-import { type ContrailsSettings, ENGINES, FLIGHTS } from "./contrails-controls";
+import { type ContrailsChoices, ENGINES, FLIGHTS } from "./contrails-controls";
 
 /** Cruise: Mach 0.85 at the tropopause. */
 const AIRSPEED_METERS_PER_SECOND = 250;
+
+/** What lights the trails. */
+export type ContrailsLight = Pick<
+  ContrailsSettings,
+  "sunDirection" | "sunColor" | "sunIntensity" | "skyColor" | "skyIntensity"
+>;
 
 /** What the trails are doing, in words. */
 const describe = ({ state }: ContrailsHandle) => {
@@ -43,12 +53,11 @@ const describe = ({ state }: ContrailsHandle) => {
 
 /** The fighter at cruise or in a turn, its contrails from its two nozzles. */
 export const ContrailsFighter: FC<{
-  settings: ContrailsSettings;
-  look: Partial<ContrailLook>;
+  settings: ContrailsChoices;
+  light: ContrailsLight;
   line: RefObject<HTMLSpanElement | null>;
-}> = ({ settings, look, line }) => {
+}> = ({ settings, light, line }) => {
   const { scene, nodes } = useFlyingFighter();
-  const engines = useEngines(nodes);
   const heading = useRef<Group>(null);
   const trails = useRef<ContrailsHandle>(null);
   const { altitudeMeters, iceHumidity, fuel } = settings;
@@ -80,17 +89,18 @@ export const ContrailsFighter: FC<{
         {/* The mass and span are the defaults, a heavy fighter's */}
         <Contrails
           ref={trails}
-          airframe={engines}
-          flight={{
-            airspeedMetersPerSecond: AIRSPEED_METERS_PER_SECOND,
-            loadFactor: 1 / Math.cos(bank),
-            throttle: ENGINES[settings.engines].throttle,
-          }}
-          air={{ altitudeMeters, relativeHumidity }}
+          {...light}
+          airspeedMetersPerSecond={AIRSPEED_METERS_PER_SECOND}
+          loadFactor={1 / Math.cos(bank)}
+          throttle={ENGINES[settings.engines].throttle}
+          altitudeMeters={altitudeMeters}
+          relativeHumidity={relativeHumidity}
           fuel={fuel}
-          look={look}
           lengthSeconds={20}
-        />
+        >
+          <ContrailEngine target={nodes.FX_Exhaust_L} />
+          <ContrailEngine target={nodes.FX_Exhaust_R} />
+        </Contrails>
       </group>
     </group>
   );

@@ -1,4 +1,4 @@
-import type { CountermeasuresLook } from "@aeronautic/countermeasures";
+import type { CountermeasuresSettings } from "@aeronautic/countermeasures";
 import { useMemo } from "react";
 import type { Vector3Tuple } from "three";
 import {
@@ -8,8 +8,16 @@ import {
 
 /** The light the fighter flies in. */
 export type Daylight = {
-  /** The look, in the scene's light units */
-  look: Partial<CountermeasuresLook>;
+  /** As settings, in the scene's light units */
+  light: Pick<
+    CountermeasuresSettings,
+    | "exposure"
+    | "sunDirection"
+    | "sunColor"
+    | "sunIntensity"
+    | "skyColor"
+    | "skyIntensity"
+  >;
 
   /** The sun's illuminance there, lux */
   lux: number;
@@ -51,7 +59,7 @@ export const useClearDaylight = (elevation: number, bearing: number) =>
       (GROUND_ALBEDO * (lux * Math.sin(elevation) + skyLux)) / Math.PI;
     const around =
       (CLEAR_SKY_CANDELAS_PER_SQUARE_METER + groundCandelasPerSquareMeter) / 2;
-    const look = {
+    const light = {
       exposure,
       sunDirection,
       sunColor: [1, 0.96, 0.9] as const,
@@ -60,5 +68,5 @@ export const useClearDaylight = (elevation: number, bearing: number) =>
       skyIntensity: around * exposure,
     };
 
-    return { look, lux, skyIntensity: skyLux * exposure };
+    return { light, lux, skyIntensity: skyLux * exposure };
   }, [elevation, bearing]);

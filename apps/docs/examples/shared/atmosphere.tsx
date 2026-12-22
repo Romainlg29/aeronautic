@@ -1,10 +1,5 @@
 import type { Flight } from "@aeronautic/core";
-import {
-  FlightProvider,
-  useFlightStore,
-  useInstance,
-  Volumes,
-} from "@aeronautic/core/react";
+import { FlightProvider, useInstance, Volumes } from "@aeronautic/core/react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   createContext,
@@ -34,7 +29,7 @@ const LightingContext = createContext<AtmosphereLighting | null>(null);
 const useAtmosphereLighting = () => useContext(LightingContext);
 
 /**
- * The atmosphere's light as an effect's look: the sun as an irradiance and the
+ * The atmosphere's light as an effect's settings: the sun as an irradiance and the
  * sky as a radiance, both already in the atmosphere's units.
  */
 export const useAtmosphereLook = () => {
@@ -56,13 +51,16 @@ export const useAtmosphereLook = () => {
 };
 
 type AtmosphereProps = Pick<AtmospherePlace, "sunElevationDegrees"> &
-  Partial<AtmospherePlace> & { children?: ReactNode };
+  Partial<AtmospherePlace> & {
+    /** What everything in it flies, and how high the scene is */
+    flight?: Flight;
+    children?: ReactNode;
+  };
 
 /**
  * Takram's atmosphere round the scene, with the aeronautic effects drawn into
  * it: its sky and air under the plumes and the vapour, its sun on the scene,
- * and the camera metering its light. Inside a `<FlightProvider>` the scene is
- * as high as the flight is.
+ * and the camera metering its light. With a `flight` the scene is as high as it.
  */
 const Atmosphere: FC<AtmosphereProps> = ({
   sunElevationDegrees,
@@ -70,10 +68,10 @@ const Atmosphere: FC<AtmosphereProps> = ({
   latitudeDegrees = 35,
   longitudeDegrees = 139,
   altitudeMeters = 0,
+  flight,
   children,
 }) => {
   const { renderer, scene } = useThree();
-  const flight = useFlightStore();
   const [lighting, setLighting] = useState<AtmosphereLighting | null>(null);
   const atmosphere = useInstance(
     () => new SceneAtmosphere(renderer),
@@ -112,7 +110,10 @@ const Atmosphere: FC<AtmosphereProps> = ({
   return (
     <>
       <primitive object={atmosphere.sun} />
-      <Volumes backdropNode={underAtmosphere} outputNode={withGlare}>
+      <Volumes
+        initialBackdropNode={underAtmosphere}
+        initialOutputNode={withGlare}
+      >
         <LightingContext value={lighting}>{children}</LightingContext>
       </Volumes>
     </>
@@ -120,10 +121,7 @@ const Atmosphere: FC<AtmosphereProps> = ({
 };
 
 export type AtmosphereStageProps = AtmosphereProps &
-  Pick<StageProps, "camera" | "target" | "fov" | "overlay"> & {
-    /** What everything in it flies, and how high the scene is */
-    flight?: Flight;
-  };
+  Pick<StageProps, "camera" | "target" | "fov" | "overlay">;
 
 /**
  * A live example's canvas under takram's atmosphere: the docs' usual stage,
@@ -139,7 +137,7 @@ export const AtmosphereStage: FC<AtmosphereStageProps> = ({
   ...place
 }) => {
   const scene = (
-    <Atmosphere {...place}>
+    <Atmosphere flight={flight} {...place}>
       <Suspense fallback={null}>{children}</Suspense>
     </Atmosphere>
   );

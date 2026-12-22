@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Moves an app to aeronautic's camelCase names, in place: `node rename.mjs src`.
+// Moves an app to aeronautic's current names, in place: `node rename.mjs src`.
 // It reads names.json next to it, and needs nothing installed
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -10,6 +10,12 @@ const SKIPPED = new Set(["node_modules", "dist", "build", "out"]);
 
 /** Too common a word to touch where it is not imported from us. */
 const ONLY_IMPORTED = new Set(["deg", "to_deg"]);
+
+/** A component, a class or a hook: an app has a `Gear` of its own, maybe. */
+const COMPONENT = /^(?:use)?[A-Z][a-z]/;
+
+const isOnlyImported = (word) =>
+  ONLY_IMPORTED.has(word) || COMPONENT.test(word);
 
 const names = new Map(
   Object.values(
@@ -49,7 +55,7 @@ const renameIn = (source) => {
         names.get(key)?.includes("-") ? `["${names.get(key)}"]` : all,
       )
       .replaceAll(/\b[A-Za-z]\w*\b/g, (word) => {
-        if (ONLY_IMPORTED.has(word) && !imported.has(word)) return word;
+        if (isOnlyImported(word) && !imported.has(word)) return word;
 
         return names.get(word) ?? word;
       })

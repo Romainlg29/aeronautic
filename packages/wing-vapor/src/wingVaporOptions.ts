@@ -1,15 +1,19 @@
 import type { Flight, SceneBackdrop } from "@aeronautic/core";
 import type { Object3D } from "three";
-import type {
-  VaporAir,
-  VaporAirframe,
-  VaporEffects,
-  VaporFlight,
-  VaporLook,
-  VaporQuality,
-  VaporQualityName,
+import type { MeasuredAirframe } from "./measure";
+import {
+  defaultVaporAir,
+  defaultVaporAirframe,
+  defaultVaporFlight,
+  defaultVaporLook,
+  type VaporAir,
+  type VaporAirframe,
+  type VaporEffects,
+  type VaporFlight,
+  type VaporLook,
+  type VaporQuality,
+  type VaporQualityName,
 } from "./types";
-import type { WingShape } from "./wingShape";
 
 /**
  * Where the airframe's frame sits on the object it follows.
@@ -29,44 +33,67 @@ export type WingVaporFrame = {
 };
 
 /**
- * How one aircraft's vapour is set up. Every group over its defaults.
+ * What can change as the aircraft flies: its numbers, its speed, its day, the
+ * light on the vapour. Each one left out is at its default, or as measured.
+ *
+ * The sideslip and the roll rate have the flight's signs: the air from the
+ * right, and the right wing going down, are positive.
  */
-export type WingVaporOptions = {
-  airframe?: Partial<VaporAirframe>;
-  flight?: Partial<VaporFlight>;
-  air?: Partial<VaporAir>;
-  look?: Partial<VaporLook>;
-
-  /** Which phenomena to draw. Compiled in */
-  effects?: Partial<VaporEffects>;
-
-  /**
-   * What it follows: the aircraft's model, or any node of it. None: the
-   * world's origin, or wherever `frame` puts it
-   */
-  object?: Object3D | null;
-
-  frame?: WingVaporFrame;
-
-  /**
-   * The wing as a table, from `captureAirframe`, in place of the airframe's
-   * trapezoid
-   */
-  shape?: WingShape | null;
-
-  /** What a frame may spend: a preset's name, or the fields. `high` by default */
-  quality?: VaporQualityName | Partial<VaporQuality>;
-
-  /**
-   * The opaque scene drawn in a pass of its own, for vapour drawn in another,
-   * as core's `createVolumePass` sets up: put `mesh` in `pass.scene` and give
-   * `pass.backdrop` here. Fixed for the vapour's life
-   */
-  backdrop?: SceneBackdrop;
-
-  /**
-   * A shared flight to read the airspeed, the angles, the altitude and the
-   * day from, every frame. What it gives wins over `flight` and `air`
-   */
-  source?: Flight | null;
+export type WingVaporSettings = Partial<
+  VaporAirframe & VaporFlight & VaporAir & VaporLook
+> & {
+  /** How fast the moisture's clock runs. 1 by default, real time */
+  timeScale?: number;
 };
+
+/**
+ * How one aircraft's vapour is set up: its settings, which phenomena it draws,
+ * every one by default, and what it hangs on.
+ */
+export type WingVaporOptions = WingVaporSettings &
+  Partial<VaporEffects> & {
+    /** What it follows: the aircraft's model, or any node of it */
+    object?: Object3D | null;
+
+    frame?: WingVaporFrame;
+
+    /** The aircraft as measured, by `captureAirframe` or read from JSON */
+    capture?: MeasuredAirframe | null;
+
+    /** What a frame may spend: a preset's name, or the fields. `high` by default */
+    quality?: VaporQualityName | Partial<VaporQuality>;
+
+    /**
+     * The opaque scene drawn in a pass of its own, as core's `createVolumePass`
+     * sets up: put `mesh` in `pass.scene` and give `pass.backdrop` here
+     */
+    backdrop?: SceneBackdrop;
+
+    /**
+     * The flight to read the airspeed, the angles and the day from, every
+     * frame. What it gives wins over the settings
+     */
+    flight?: Flight | null;
+  };
+
+/**
+ * Every setting at its default.
+ * @returns A new object
+ * @example
+ * ```tsx
+ * import { defaultWingVaporSettings } from "@aeronautic/wing-vapor";
+ *
+ * console.log(defaultWingVaporSettings().spanMeters); // 14
+ * ```
+ */
+export const defaultWingVaporSettings = (): WingVaporSettings => ({
+  ...defaultVaporAirframe(),
+  ...defaultVaporFlight(),
+  sideslipRadians: 0,
+
+  // Left out, it is measured from how the aircraft turns
+  rollRateRadiansPerSecond: undefined,
+  ...defaultVaporAir(),
+  ...defaultVaporLook(),
+  timeScale: 1,
+});

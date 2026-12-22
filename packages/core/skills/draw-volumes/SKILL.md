@@ -5,7 +5,7 @@ description: >
   half resolution with sharp edges, bloomed or graded with post-processing, or combined with a sky or an atmosphere's
   aerial perspective behind them, in three.js or React Three Fiber on WebGPU.
 metadata:
-  purpose: "Documents Volumes and createVolumePass: the reduced-resolution, depth-aware pass the raymarched effects share, its outputNode and backdropNode, and using it in a render pipeline of your own."
+  purpose: "Documents Volumes and createVolumePass: the reduced-resolution, depth-aware pass the raymarched effects share, its output and backdrop nodes, and using it in a render pipeline of your own."
   type: framework
   framework: "react"
   library: "@aeronautic/core"
@@ -34,7 +34,9 @@ import type { ReactNode } from "react";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 
 export const Frame = ({ children }: { children: ReactNode }) => (
-  <Volumes outputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}>
+  <Volumes
+    initialOutputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}
+  >
     {children}
   </Volumes>
 );
@@ -48,14 +50,16 @@ render pipeline beside it.
 ### Grade the scene under the volumes
 
 A volume writes no depth, so a sky or an aerial perspective applied to the finished frame is drawn over the plumes. Give
-it as `backdropNode` instead: it takes the opaque scene's `color` and `depth`, before the volumes go over it.
+it as `initialBackdropNode` instead: it takes the opaque scene's `color` and `depth`, before the volumes go over it.
 
 ```tsx
 import { Volumes } from "@aeronautic/core/react";
 import type { ReactNode } from "react";
 
 export const Dimmed = ({ children }: { children: ReactNode }) => (
-  <Volumes backdropNode={({ color }) => color.mul(0.8)}>{children}</Volumes>
+  <Volumes initialBackdropNode={({ color }) => color.mul(0.8)}>
+    {children}
+  </Volumes>
 );
 ```
 
@@ -92,8 +96,8 @@ wide, too fine for the reduced target.
 
 ## Common Mistakes
 
-- **A second render pipeline beside `<Volumes>`.** The last to draw wins. Put the effects in `outputNode`.
-- **Changing `outputNode` between renders.** It is read once: put what changes in a uniform, or give `<Volumes>` another `key`.
+- **A second render pipeline beside `<Volumes>`.** The last to draw wins. Put the effects in `initialOutputNode`.
+- **Changing `initialOutputNode` between renders.** As every `initial…` prop, it is read once: put what changes in a uniform, or give `<Volumes>` another `key`.
 - **Bloom on a scene pass of your own.** It misses the plumes: bloom the `output`.
 - **Forgetting `backdrop` in a class.** Without it the effect reads the depth of the pass it is drawn in, and draws over the aircraft.
 - **Fogging the frame in post-processing.** The volumes fog themselves from `scene.fog`, each sample at its own depth.

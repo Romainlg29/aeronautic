@@ -3,19 +3,17 @@
 // in `@aeronautic/countermeasures/physics`
 
 export { Countermeasures } from "./Countermeasures";
-export type {
-  CountermeasuresFrame,
-  CountermeasuresOptions,
+export {
+  defaultCountermeasuresSettings,
+  type CountermeasuresFrame,
+  type CountermeasuresOptions,
+  type CountermeasuresSettings,
+  type CountermeasuresState,
 } from "./countermeasuresOptions";
 export {
   COUNTERMEASURES_QUALITY,
-  defaultCountermeasuresAir,
-  defaultCountermeasuresAirframe,
-  defaultCountermeasuresFlight,
-  defaultCountermeasuresLook,
   resolveCountermeasuresQuality,
   type CountermeasuresAir,
-  type CountermeasuresAirframe,
   type CountermeasuresFlight,
   type CountermeasuresLook,
   type CountermeasuresQuality,
@@ -25,4 +23,4 @@ export {
 } from "./types";
 export { CHAFF, type Chaff, type ChaffName } from "./chaff";
 export { FLARE, type Flare, type FlareName } from "./flare";
-export { defaultProgram, type Payload, type Program } from "./program";
+export type { Payload, Program } from "./program";

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import {
   type AnimationAction,
   LoopOnce,
@@ -11,7 +11,8 @@ import { useClips, useModel } from "./model";
 
 const MODEL = `${basePath}/fighter.glb`;
 
-type Nodes = ReturnType<typeof useModel>["nodes"];
+/** The model's nodes, by name. */
+export type FighterNodes = ReturnType<typeof useModel>["nodes"];
 
 /**
  * The docs' fighter, on its wheels. Its afterburner cones and pylons are
@@ -49,38 +50,6 @@ export const useFlyingFighter = () => {
 
   return gltf;
 };
-
-/** Its two nozzle exits, for what starts at them. */
-export const useEngines = (nodes: Nodes) =>
-  useMemo(
-    () => ({ engines: [nodes.FX_Exhaust_L, nodes.FX_Exhaust_R] as Object3D[] }),
-    [nodes],
-  );
-
-/**
- * Its lights, on the anchors the model gives each. The landing and taxi
- * lights are on the nose gear's leg, and point along their anchors' -Z.
- */
-export const useLamps = (nodes: Nodes) =>
-  useMemo(() => {
-    const anchor = (name: string) => nodes[`LIGHT_${name}_Anchor`] as Object3D;
-
-    return {
-      navigation: [
-        { side: "left", at: anchor("Nav_L") },
-        { side: "right", at: anchor("Nav_R") },
-        { side: "aft", at: anchor("Nav_Tail_C") },
-      ],
-      anticollision: [
-        { at: anchor("Strobe_Top_C"), color: "white" },
-        { at: anchor("Strobe_Bottom_C"), color: "red", phaseSeconds: 0.5 },
-      ],
-      beams: [
-        { at: anchor("Landing_C"), lamp: "landing", onGear: true },
-        { at: anchor("Taxi_C"), lamp: "taxi", onGear: true },
-      ],
-    } as const;
-  }, [nodes]);
 
 /** The gear and its doors, and the pylons: not the shape the air flies round. */
 const NOT_AIRFRAME =

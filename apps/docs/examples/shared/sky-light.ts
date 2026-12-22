@@ -1,7 +1,10 @@
 import type { AfterburnerBatch } from "@aeronautic/afterburner";
 import type { Contrails } from "@aeronautic/contrails";
-import type { Countermeasures } from "@aeronautic/countermeasures";
-import type { Lights } from "@aeronautic/lights";
+import {
+  type Countermeasures,
+  defaultCountermeasuresSettings,
+} from "@aeronautic/countermeasures";
+import { defaultLightsSettings, type Lights } from "@aeronautic/lights";
 import type { WingVapor } from "@aeronautic/wing-vapor";
 import { Color, type Object3D, type Vector3Tuple } from "three";
 import {
@@ -12,6 +15,10 @@ import {
 } from "./skies";
 
 const FADE_SECONDS = 0.6;
+
+/** What each is exposed at when it is not told. */
+const LIGHTS_EXPOSURE = defaultLightsSettings().exposure;
+const FLARES_EXPOSURE = defaultCountermeasuresSettings().exposure;
 
 /** What the effects leave on their meshes, to be found by. */
 type Effects = {
@@ -69,7 +76,6 @@ export class SkyLight {
   /** Each effect's exposure at night, and the one last written to it. */
   protected readonly nights = new WeakMap<object, number>();
   protected readonly written = new WeakMap<object, number>();
-  protected readonly lit = new WeakMap<object, SkyLook>();
 
   constructor(night: SkyPalette, day: SkyPalette, share: number) {
     this.night = night;
@@ -111,10 +117,10 @@ export class SkyLight {
     const effects = object.userData as Effects;
 
     if (effects.afterburnerBatch) this.exposePlume(effects.afterburnerBatch);
-    if (effects.lights) this.exposeLamps(effects.lights);
+    if (effects.lights) this.exposeLamps(effects.lights, LIGHTS_EXPOSURE);
 
     if (effects.countermeasures) {
-      this.exposeLamps(effects.countermeasures);
+      this.exposeLamps(effects.countermeasures, FLARES_EXPOSURE);
       this.shine(effects.countermeasures);
     }
 
@@ -141,14 +147,18 @@ export class SkyLight {
     const current = batch.profile.exposure;
     const exposure = this.exposureOf(batch, current, DAY_PLUME_EXPOSURE);
 
-    if (exposure !== current) batch.updateProfile({ exposure });
+    if (exposure !== current) {
+      batch.setSettings({ ...batch.settings, exposure });
+    }
   }
 
-  protected exposeLamps(lamps: Lights | Countermeasures) {
-    const current = lamps.look.exposure;
+  protected exposeLamps(lamps: Lights | Countermeasures, unset: number) {
+    const current = lamps.settings.exposure ?? unset;
     const exposure = this.exposureOf(lamps, current, DAY_LUMINANCE_EXPOSURE);
 
-    if (exposure !== current) lamps.updateLook({ exposure });
+    if (exposure !== current) {
+      lamps.setSettings({ ...lamps.settings, exposure });
+    }
   }
 
   /** An exposure the sky did not write is the effect's own, for the night. */
@@ -164,9 +174,9 @@ export class SkyLight {
   }
 
   protected shine(effect: WingVapor | Contrails | Countermeasures) {
-    if (this.lit.get(effect) === this.look) return;
+    // Read back: new props from React take the sky's light off again
+    if (effect.settings.sunColor === this.look.sunColor) return;
 
-    this.lit.set(effect, this.look);
-    effect.updateLook(this.look);
+    effect.setSettings({ ...effect.settings, ...this.look });
   }
 }

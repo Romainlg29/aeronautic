@@ -4,7 +4,7 @@ import type { FlightModelHandle } from "@aeronautic/flight-model/react";
 import { type FC, type RefObject, useRef } from "react";
 import { useReadout } from "../shared/readout";
 
-const TEN_TIMES_A_SECOND = { hz: 10 };
+const TEN_TIMES_A_SECOND = { maximumHertz: 10 };
 
 const kilonewtons = (
   model: FlightModelHandle,

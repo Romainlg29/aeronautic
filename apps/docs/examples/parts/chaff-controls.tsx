@@ -15,13 +15,13 @@ export const VIEWS = {
   above: view("above, behind the trail", [12, 40, 120], [0, -3, 10]),
 };
 
-/** How fast it flies, as the effects take it. */
+/** How fast it flies, as the effects' settings. */
 export const AIRSPEEDS = {
-  fast: { label: "250 m/s", flight: { airspeedMetersPerSecond: 250 } },
-  slow: { label: "150 m/s", flight: { airspeedMetersPerSecond: 150 } },
+  fast: { label: "250 m/s", metersPerSecond: 250 },
+  slow: { label: "150 m/s", metersPerSecond: 150 },
   hovering: {
     label: "0 m/s, hovering",
-    flight: { airspeedMetersPerSecond: 0 },
+    metersPerSecond: 0,
   },
 };
 

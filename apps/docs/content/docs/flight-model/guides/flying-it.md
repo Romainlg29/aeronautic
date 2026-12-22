@@ -13,7 +13,8 @@ description: "The controls, the control system, starting over and reading the nu
 | `pitch`, `roll`, `yaw`      | -1 to 1  | nose up, right wing down, nose right |
 | `flaps`, `airbrake`, `gear` | 0 to 1   | out                                  |
 
-Or call the ref's `input()`. Both keep what they were last told.
+Or call the ref's `input()`, or `useFlightModel((state) => state.input)` in a
+component inside it. Both keep what they were last told.
 
 ## Fly-by-wire, or direct
 
@@ -51,5 +52,6 @@ model.current.moments().nozzles; // newton metres: nose up, right, right wing do
 
 ## The day
 
-`air={{ temperatureOffsetKelvin, wind, seaLevelY }}`. Changed while it flies, it
-flies in the new one: a gust is a `wind` that changes.
+`temperatureOffsetKelvin`, `windMetersPerSecond` and `seaLevelY` are props.
+Changed while it flies, it flies in the new day: a gust is a
+`windMetersPerSecond` that changes.

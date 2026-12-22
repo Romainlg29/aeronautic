@@ -1,9 +1,9 @@
 import {
   addEngine,
-  type Engine,
-  type EngineOptions,
+  type AirframeEngine,
+  type AirframeEngineOptions,
   engineSides,
-} from "./Engine";
+} from "./AirframeEngine";
 import {
   ailerons,
   airbrakes,
@@ -21,7 +21,7 @@ import {
   stabilators,
 } from "./parts";
 import type { ControlDrive } from "./driveOptions";
-import type { ControlRig } from "./ControlRig";
+import type { Airframe } from "./Airframe";
 
 // Every part of a fighter, driven the way a fighter's are: each of the parts,
 // and an engine for each side with a nozzle
@@ -29,12 +29,12 @@ import type { ControlRig } from "./ControlRig";
 /**
  * How a fighter's parts are driven.
  */
-export type FighterControlsOptions = {
+export type FighterControlsOptions = Omit<
+  AirframeEngineOptions,
+  "side" | "anchor"
+> & {
   /** How much of an elevon's or a stabilator's throw is pitch. 0.6 by default */
   pitchShare?: number;
-
-  /** How each engine is driven, as its throttle or its vectoring */
-  engine?: Omit<EngineOptions, "side" | "anchor">;
 };
 
 /**
@@ -42,7 +42,7 @@ export type FighterControlsOptions = {
  */
 export type FighterControls = ControlDrive & {
   /** An engine for each side with a nozzle */
-  readonly engines: readonly Engine[];
+  readonly engines: readonly AirframeEngine[];
 };
 
 /**
@@ -53,19 +53,19 @@ export type FighterControls = ControlDrive & {
  * @example
  * ```tsx
  * import { Flight } from "@aeronautic/core";
- * import { ControlRig, fighterControls } from "@aeronautic/controls";
+ * import { Airframe, fighterControls } from "@aeronautic/controls";
  * import type { Object3D } from "three";
  *
  * declare const model: Object3D;
  *
- * const rig = new ControlRig(model, { source: new Flight({ throttle: 1 }) });
+ * const rig = new Airframe(model, { flight: new Flight({ throttle: 1 }) });
  *
  * fighterControls(rig);
  * rig.update(1 / 60);
  * ```
  */
 export const fighterControls = (
-  rig: ControlRig,
+  rig: Airframe,
   options: FighterControlsOptions = {},
 ): FighterControls => {
   const tail = {
@@ -75,7 +75,7 @@ export const fighterControls = (
   };
 
   const engines = engineSides(rig).map((side) =>
-    addEngine(rig, { ...options.engine, side }),
+    addEngine(rig, { ...options, side }),
   );
 
   const drives = combineDrives([

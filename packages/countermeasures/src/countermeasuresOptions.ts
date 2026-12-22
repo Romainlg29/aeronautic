@@ -1,14 +1,17 @@
 import type { Flight, SceneBackdrop } from "@aeronautic/core";
 import type { Chaff, ChaffName } from "./chaff";
 import type { Flare, FlareName } from "./flare";
-import type { Program } from "./program";
-import type {
-  CountermeasuresAir,
-  CountermeasuresAirframe,
-  CountermeasuresFlight,
-  CountermeasuresLook,
-  CountermeasuresQuality,
-  CountermeasuresQualityName,
+import { defaultProgram, type Program } from "./program";
+import {
+  defaultCountermeasuresAir,
+  defaultCountermeasuresFlight,
+  defaultCountermeasuresLook,
+  type CountermeasuresAir,
+  type CountermeasuresFlight,
+  type CountermeasuresLook,
+  type CountermeasuresQuality,
+  type CountermeasuresQualityName,
+  type Dispenser,
 } from "./types";
 
 /**
@@ -23,42 +26,82 @@ export type CountermeasuresFrame = {
 };
 
 /**
- * How one aircraft's countermeasures are set up. Every group over its
- * defaults.
+ * What can change as the aircraft flies: what one press lets go, its speed,
+ * the air, the light and the eye. Each one left out is at its default.
  */
-export type CountermeasuresOptions = {
-  /** Where the dispensers are */
-  airframe?: Partial<CountermeasuresAirframe>;
-
-  /** The flare: a make's name, or the fields over the MJU-7's */
+export type CountermeasuresSettings = Partial<
+  Program & CountermeasuresFlight & CountermeasuresAir & CountermeasuresLook
+> & {
+  /** The flare: a real one's name, or its numbers over the MJU-7's */
   flare?: FlareName | Partial<Flare>;
 
-  /** The chaff: a payload's name, or the fields over the RR-178's */
+  /** The chaff: a real one's name, or its numbers over the RR-178's */
   chaff?: ChaffName | Partial<Chaff>;
 
-  /** What `fire()` lets go */
-  program?: Partial<Program>;
+  /** How fast its clock runs. 1 by default, real time */
+  timeScale?: number;
+};
 
-  flight?: Partial<CountermeasuresFlight>;
-  air?: Partial<CountermeasuresAir>;
-  look?: Partial<CountermeasuresLook>;
+/**
+ * How one aircraft's countermeasures are set up: the settings, and what they
+ * hang on.
+ */
+export type CountermeasuresOptions = CountermeasuresSettings & {
+  /** Where they leave from. By default a fighter's two, under the tail */
+  dispensers?: readonly Dispenser[];
+
   frame?: CountermeasuresFrame;
 
-  /** How many are drawn and light the scene: a preset's name, or the fields */
+  /** How many may be in the air: a preset's name, or the fields */
   quality?: CountermeasuresQualityName | Partial<CountermeasuresQuality>;
 
   /**
-   * A shared flight to read the airspeed, the angles, the altitude and the
-   * air's density from, every frame. What it gives wins over `flight` and
-   * `air`
+   * The flight to read the airspeed, the angles and the air from, every frame.
+   * What it gives wins over the settings
    */
-  source?: Flight | null;
+  flight?: Flight | null;
 
   /**
-   * The opaque scene, when drawn in core's `createVolumePass`: put `glare`,
-   * `trail`, `smoke` and `clouds` in `pass.scene` and give
-   * `pass.backdrop` here. Its depth hides them behind the airframe, as the
-   * depth test does in the scene itself
+   * The opaque scene drawn in a pass of its own, as core's `createVolumePass`
+   * sets up: put the meshes in `pass.scene` and give `pass.backdrop` here
    */
   backdrop?: SceneBackdrop;
 };
+
+/**
+ * What is in the air, and what is still to go.
+ */
+export type CountermeasuresState = {
+  /** Flares burning */
+  burning: number;
+
+  /** Cartridges a program has still to let go */
+  pending: number;
+
+  /** Smoke trails, some of flares already out */
+  smoking: number;
+
+  /** Clouds of chaff */
+  chaffClouds: number;
+};
+
+/**
+ * Every setting at its default.
+ * @returns A new object
+ * @example
+ * ```tsx
+ * import { defaultCountermeasuresSettings } from "@aeronautic/countermeasures";
+ *
+ * console.log(defaultCountermeasuresSettings().salvo); // 4
+ * ```
+ */
+export const defaultCountermeasuresSettings =
+  (): Required<CountermeasuresSettings> => ({
+    ...defaultProgram(),
+    ...defaultCountermeasuresFlight(),
+    ...defaultCountermeasuresAir(),
+    ...defaultCountermeasuresLook(),
+    flare: "mju7",
+    chaff: "rr178",
+    timeScale: 1,
+  });

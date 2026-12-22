@@ -11,8 +11,12 @@ it follows the same flight:
 ```tsx
 import { FlightProvider } from "@aeronautic/core/react";
 import { Afterburner } from "@aeronautic/afterburner/react";
-import { WingVapor } from "@aeronautic/wing-vapor/react";
-import { ControlSurfaces } from "@aeronautic/controls/react";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
+import { Airframe } from "@aeronautic/controls/react";
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -21,12 +25,15 @@ const Jet = () => {
 
   return (
     <FlightProvider
-      initial={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
+      initialValues={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
     >
       <primitive object={gltf.scene} />
-      <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
+      <Airframe object={gltf.scene} animations={gltf.animations} />
       <Afterburner position={[0, 0, 6]} />
-      <WingVapor capture={gltf.scene} />
+      <WingVapor>
+        <WingVaporCapture object={gltf.scene} />
+        <WingVaporDefaults />
+      </WingVapor>
     </FlightProvider>
   );
 };
@@ -42,14 +49,14 @@ Write to the flight from anything inside the provider. A write is a few
 property assignments, so do it every frame:
 
 ```tsx
-import { useFlightStore } from "@aeronautic/core/react";
+import { useFlight } from "@aeronautic/core/react";
 import { useFrame } from "@react-three/fiber";
 
 const Pilot = () => {
-  const flight = useFlightStore();
+  const flight = useFlight();
 
   useFrame(() => {
-    flight?.set({
+    flight.set({
       airspeedMetersPerSecond: model.speed,
       angleOfAttackRadians: model.alpha,
       loadFactor: model.g,
@@ -86,11 +93,11 @@ write to it. See [Tracking](../../guides/tracking/).
 ## Show it
 
 A HUD reads the flight with `useFlight`, which renders only when what it
-selects changes, at most `hz` times a second:
+selects changes, at most ten times a second here:
 
 ```tsx
 const Mach = () => {
-  const mach = useFlight((v) => v.mach, { hz: 10 });
+  const mach = useFlight((v) => v.mach, { maximumHertz: 10 });
 
   return <span>M {mach.toFixed(2)}</span>;
 };

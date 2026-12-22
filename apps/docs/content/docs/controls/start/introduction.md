@@ -12,7 +12,7 @@ the pedals and the throttle lever in the cockpit.
 ```tsx
 <FlightProvider>
   <primitive object={gltf.scene} />
-  <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
+  <Airframe object={gltf.scene} animations={gltf.animations} />
 </FlightProvider>
 ```
 

@@ -1,4 +1,5 @@
-import { type ControlRig, ControlSurfaces } from "@aeronautic/controls/react";
+import type { Airframe as AirframeRig } from "@aeronautic/controls";
+import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import { type FC, type RefObject, useRef, useState } from "react";
 import { Controls, FlightRange, Range } from "./shared/controls";
 import { Exhaust } from "./shared/exhaust";
@@ -21,24 +22,23 @@ const SLIDERS = [
 ] as const;
 
 /** The fighter on its wheels, every part driven by the flight. */
-const Fighter: FC<{ rig: RefObject<ControlRig | null> }> = ({ rig }) => {
+const Fighter: FC<{ rig: RefObject<AirframeRig | null> }> = ({ rig }) => {
   const { scene, animations } = useFighter();
 
   return (
     <>
       <primitive object={scene} />
-      <ControlSurfaces
-        ref={rig}
-        object={scene}
-        animations={animations}
-        exhaust={<Exhaust />}
-      />
+      <Airframe ref={rig} object={scene} animations={animations}>
+        <AirframeDefaults>
+          <Exhaust />
+        </AirframeDefaults>
+      </Airframe>
     </>
   );
 };
 
 /** The canopy: no flight knows it, so it is moved by hand, through the rig. */
-const Canopy: FC<{ rig: RefObject<ControlRig | null> }> = ({ rig }) => {
+const Canopy: FC<{ rig: RefObject<AirframeRig | null> }> = ({ rig }) => {
   const [share, setShare] = useState(0);
 
   return (
@@ -59,7 +59,7 @@ const Canopy: FC<{ rig: RefObject<ControlRig | null> }> = ({ rig }) => {
 /** Every moving part of the fighter, on sliders. */
 const TheControls: FC = () => {
   const flight = useNewFlight(PARKED);
-  const rig = useRef<ControlRig>(null);
+  const rig = useRef<AirframeRig>(null);
 
   return (
     <FlightStage

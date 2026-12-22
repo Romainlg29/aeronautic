@@ -8,7 +8,7 @@ import type {
   AfterburnerOffset,
 } from "../AfterburnerNozzle";
 import type {
-  AfterburnerParamsInput,
+  AfterburnerSettings,
   AfterburnerPreset,
   AfterburnerPresetName,
 } from "../presets";
@@ -27,15 +27,14 @@ export type AfterburnerHandle = {
    */
   throttle: number;
 
-  /** Retune the nozzle, over its preset and the defaults: replaces them all */
-  setParams: (params: AfterburnerParamsInput) => void;
-
   /**
-   * Change some params and keep the rest, such as `exitMach`. The `params`
-   * prop wins again whenever it changes. Altitude, airspeed and the day are
-   * the batch's: `updateProfile` on its ref
+   * Retune the plume. It replaces every setting: spread `settings` to change
+   * one. The props win again whenever they change
    */
-  updateParams: (params: AfterburnerParamsInput) => void;
+  setSettings: (settings: AfterburnerSettings) => void;
+
+  /** The settings as last given, by the props or `setSettings` */
+  readonly settings: Readonly<AfterburnerSettings>;
 
   /**
    * Move or turn the nozzle in the frame it sits in: its parent's, or the
@@ -46,8 +45,8 @@ export type AfterburnerHandle = {
   /** Point the plume, in that same frame */
   setDirection: (direction: readonly [number, number, number]) => void;
 
-  /** The params it is drawn with, once it is in a batch */
-  readonly params: Readonly<AfterburnerParams> | null;
+  /** Every setting it is drawn with, once it is in a batch */
+  readonly state: Readonly<AfterburnerParams> | null;
 
   /** The group the plume leaves from */
   readonly object: Group | null;
@@ -60,52 +59,51 @@ export type AfterburnerHandle = {
 };
 
 /**
- * Props for `<Afterburner>`: every `<group>` prop, and these.
+ * Props for `<Afterburner>`: every `<group>` prop, how its plume looks, and
+ * these.
  */
-export type AfterburnerProps = Omit<ThreeElements["group"], "ref"> & {
-  /**
-   * Which look to start from. Outside an `<AfterburnerBatch>` this also picks
-   * the batch, and with it the plume's profile.
-   */
-  preset?: AfterburnerPresetName | AfterburnerPreset;
+export type AfterburnerProps = Omit<ThreeElements["group"], "ref"> &
+  AfterburnerSettings & {
+    /**
+     * Which look to start from. Outside an `<AfterburnerBatch>` this also picks
+     * the batch, and with it the settings its plumes share.
+     */
+    preset?: AfterburnerPresetName | AfterburnerPreset;
 
-  /** How this plume looks, over the preset. Compared field by field */
-  params?: AfterburnerParamsInput;
+    /**
+     * How hard the engine is running: 0 to 1 dry, on to 1.1 at full reheat.
+     * Or a function of the flight's values, read only when the flight changes,
+     * as `(flight) => flight.throttle * 0.9`. Left out, it runs at its `<AirframeEngine>`'s
+     * throttle inside one, else at the flight's inside a `<FlightProvider>`,
+     * else at full reheat
+     */
+    throttle?: number | ((values: Readonly<FlightValues>) => number);
 
-  /**
-   * How hard the engine is running: 0 to 1 dry, on to 1.1 at full reheat.
-   * Or a function of the flight's values, read only when the flight changes,
-   * as `(f) => f.throttle * 0.9`. Left out, it runs at its `<Engine>`'s
-   * throttle inside one, else at the flight's inside a `<FlightProvider>`,
-   * else at full reheat
-   */
-  throttle?: number | ((values: Readonly<FlightValues>) => number);
+    /**
+     * The flight it flies with, outside an `<AfterburnerBatch>`: its batch
+     * reads the air from it, and the throttle when none is given. By default
+     * the nearest `<FlightProvider>`'s; null flies only the props
+     */
+    flight?: Flight | null;
 
-  /**
-   * The flight it flies with, outside an `<AfterburnerBatch>`: its batch
-   * reads the air from it, and the throttle when none is given. By default
-   * the nearest `<FlightProvider>`'s; null flies only the props
-   */
-  source?: Flight | null;
+    /** Draw it with this batch rather than the nearest one */
+    batch?: Batch;
 
-  /** Draw it with this batch rather than the nearest one */
-  batch?: Batch;
+    /**
+     * Sit on this object rather than where the component is in the tree: a
+     * mesh, group or bone from anywhere in the scene, such as a node of a loaded
+     * model. `position` and `rotation` are then in its frame, so they place the
+     * nozzle on it. For a mesh of your own in JSX, keep it in state from a
+     * callback ref: `ref={setHull}` then `target={hull}`. Inside an `<AirframeEngine>`
+     * it defaults to the engine's exhaust; null sits where it is in the tree
+     */
+    target?: Object3D | null;
 
-  /**
-   * Sit on this object rather than where the component is in the tree: a
-   * mesh, group or bone from anywhere in the scene, such as a node of a loaded
-   * model. `position` and `rotation` are then in its frame, so they place the
-   * nozzle on it. For a mesh of your own in JSX, keep it in state from a
-   * callback ref: `ref={setHull}` then `target={hull}`. Inside an `<Engine>`
-   * it defaults to the engine's exhaust; null sits where it is in the tree
-   */
-  target?: Object3D | null;
+    /**
+     * Which way the exhaust streams, in the frame the group sits in. Wins over
+     * `rotation`, and saves working out the turn that takes +Z there
+     */
+    direction?: readonly [number, number, number];
 
-  /**
-   * Which way the exhaust streams, in the frame the group sits in. Wins over
-   * `rotation`, and saves working out the turn that takes +Z there
-   */
-  direction?: readonly [number, number, number];
-
-  ref?: Ref<AfterburnerHandle>;
-};
+    ref?: Ref<AfterburnerHandle>;
+  };

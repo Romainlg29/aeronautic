@@ -1,12 +1,14 @@
-import type { ContrailLook } from "@aeronautic/contrails";
 import { type FC, useRef } from "react";
 import { ContrailsControls, START_SETTINGS } from "./parts/contrails-controls";
-import { ContrailsFighter } from "./parts/contrails-fighter";
+import {
+  ContrailsFighter,
+  type ContrailsLight,
+} from "./parts/contrails-fighter";
 import { Note, useSettings } from "./shared/controls";
 import { Stage } from "./shared/stage";
 
 /** The same sun as the stage's own light. */
-const SUN_LOOK: Partial<ContrailLook> = { sunDirection: [-5, 10, 5] };
+const SUNLIGHT: ContrailsLight = { sunDirection: [-5, 10, 5] };
 
 /** Contrails on the docs' fighter at cruise. */
 const ContrailsExample: FC = () => {
@@ -28,7 +30,7 @@ const ContrailsExample: FC = () => {
         </>
       }
     >
-      <ContrailsFighter settings={settings} look={SUN_LOOK} line={line} />
+      <ContrailsFighter settings={settings} light={SUNLIGHT} line={line} />
     </Stage>
   );
 };

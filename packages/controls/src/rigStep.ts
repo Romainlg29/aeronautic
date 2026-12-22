@@ -1,4 +1,4 @@
-import type { ControlRig } from "./ControlRig";
+import type { Airframe } from "./Airframe";
 import {
   clamp,
   type ClipDriveOptions,
@@ -15,7 +15,7 @@ type FlightReading = Parameters<ClipDriveOptions["from"]>[0];
  * @hot
  */
 const drivenTarget = (
-  rig: ControlRig,
+  rig: Airframe,
   index: number,
   values: FlightReading | undefined,
 ): number => {
@@ -54,8 +54,8 @@ const clipTarget = (
  * @hot
  * @internal
  */
-export const retarget = (rig: ControlRig) => {
-  const values = rig.source?.values;
+export const retarget = (rig: Airframe) => {
+  const values = rig.flight?.values;
 
   rig._dirty = false;
 
@@ -88,7 +88,7 @@ const toward = (from: number, target: number, reach: number): number => {
  * @returns Whether any moved
  * @hot
  */
-const moveParts = (rig: ControlRig, deltaSeconds: number): boolean => {
+const moveParts = (rig: Airframe, deltaSeconds: number): boolean => {
   const { _value: value, _target: target, _surfaces: surfaces } = rig;
   let hasMoved = false;
 
@@ -141,7 +141,7 @@ const scrubClip = (channel: ControlClip, deltaSeconds: number): boolean => {
 };
 
 /** @hot */
-const scrubClips = (rig: ControlRig, deltaSeconds: number): boolean => {
+const scrubClips = (rig: Airframe, deltaSeconds: number): boolean => {
   if (!rig._mixer) return false;
 
   let hasMoved = false;
@@ -162,7 +162,7 @@ const scrubClips = (rig: ControlRig, deltaSeconds: number): boolean => {
  * @hot
  * @internal
  */
-export const step = (rig: ControlRig, deltaSeconds: number) => {
+export const step = (rig: Airframe, deltaSeconds: number) => {
   const hasMovedParts = moveParts(rig, deltaSeconds);
   const hasScrubbed = scrubClips(rig, deltaSeconds);
 

@@ -2,7 +2,7 @@ import {
   Countermeasures,
   type CountermeasuresHandle,
 } from "@aeronautic/countermeasures/react";
-import { type FC, type RefObject, useEffect, useRef } from "react";
+import { type FC, type RefObject, useEffect } from "react";
 import { useFlyingFighter } from "../shared/fighter";
 import { useReadout, written } from "../shared/readout";
 import type { Daylight } from "./chaff-daylight";
@@ -21,59 +21,47 @@ const HELD = {
 };
 const HELD_EVERY_MILLISECONDS = 200;
 
-/** Two flares a burst, two bursts. */
-const FLARES = {
-  burst: 2,
-  burstIntervalSeconds: 0.1,
-  salvo: 2,
-  salvoIntervalSeconds: 0.5,
-  payload: "flare" as const,
-};
-
-const AIR = { altitudeMeters: 3000 };
-
 type ChaffingFighterProps = {
+  /** What it lets go, to fire flares too */
+  countermeasures: RefObject<CountermeasuresHandle | null>;
   settings: ChaffSettings;
   daylight: Daylight;
 
   /** Whether chaff is being let go */
   held: boolean;
 
-  /** How many times the flares were fired */
-  flares?: number;
   line: RefObject<HTMLSpanElement | null>;
 };
 
 /** The fighter flying in daylight, letting chaff go. */
 export const ChaffingFighter: FC<ChaffingFighterProps> = ({
+  countermeasures,
   settings,
   daylight,
   held,
-  flares,
   line,
 }) => {
   const { scene } = useFlyingFighter();
-  const chaff = useRef<CountermeasuresHandle>(null);
 
   useEffect(() => {
     if (!held) return;
 
-    const fire = () => chaff.current?.fire(HELD);
+    const fire = () => countermeasures.current?.fire(HELD);
     const timer = setInterval(fire, HELD_EVERY_MILLISECONDS);
 
     fire();
 
     return () => clearInterval(timer);
-  }, [held]);
+  }, [countermeasures, held]);
 
   useReadout(line, () => {
-    if (!chaff.current) return;
+    if (!countermeasures.current) return;
 
-    const { chaffClouds, chaffFallMetersPerSecond, chaffTiltRadians } =
-      chaff.current;
+    const { state, chaffFallMetersPerSecond, chaffTiltRadians } =
+      countermeasures.current;
 
     return (
-      `${chaffClouds} clouds · each 3.7 million fibres, sinking at ` +
+      `${state.chaffClouds} clouds · each 3.7 million fibres, sinking at ` +
       `${chaffFallMetersPerSecond.toFixed(2)} m/s, within ` +
       `${written.degrees(chaffTiltRadians)} of level · ` +
       `the sun ${(daylight.lux / 1000).toFixed(0)} klux`
@@ -84,12 +72,15 @@ export const ChaffingFighter: FC<ChaffingFighterProps> = ({
     <group>
       <primitive object={scene} />
       <Countermeasures
-        ref={chaff}
-        flight={AIRSPEEDS[settings.airspeed].flight}
-        air={AIR}
-        look={daylight.look}
-        program={FLARES}
-        fire={flares}
+        ref={countermeasures}
+        {...daylight.light}
+        airspeedMetersPerSecond={AIRSPEEDS[settings.airspeed].metersPerSecond}
+        altitudeMeters={3000}
+        // Two flares a burst, two bursts
+        burst={2}
+        burstIntervalSeconds={0.1}
+        salvo={2}
+        salvoIntervalSeconds={0.5}
         quality="ultra"
       />
     </group>

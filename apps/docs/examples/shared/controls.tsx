@@ -1,5 +1,5 @@
 import type { Flight } from "@aeronautic/core";
-import { useFlightStore } from "@aeronautic/core/react";
+import { useFlight } from "@aeronautic/core/react";
 import { type FC, type ReactNode, type RefObject, useState } from "react";
 
 /** The panel an example's controls sit in. */
@@ -33,7 +33,7 @@ export const FlightRange: FC<
     write: (flight: Flight, value: number) => void;
   }
 > = ({ start, write, ...range }) => {
-  const flight = useFlightStore();
+  const flight = useFlight();
   const [value, setValue] = useState(start);
 
   return (
@@ -42,7 +42,7 @@ export const FlightRange: FC<
       value={value}
       onChange={(next) => {
         setValue(next);
-        if (flight) write(flight, next);
+        write(flight, next);
       }}
     />
   );

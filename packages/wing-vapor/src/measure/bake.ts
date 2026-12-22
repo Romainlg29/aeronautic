@@ -74,9 +74,9 @@ export const serializeCapture = (measured: MeasuredAirframe): BakedAirframe => {
  *
  * declare const baked: BakedAirframe;
  *
- * const { airframe, shape } = deserializeCapture(baked);
+ * const capture = deserializeCapture(baked);
  *
- * new WingVapor({ airframe, shape });
+ * new WingVapor({ capture });
  * ```
  */
 export const deserializeCapture = (baked: BakedAirframe): MeasuredAirframe => {

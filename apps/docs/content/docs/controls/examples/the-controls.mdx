@@ -6,7 +6,7 @@ description: "Every moving part of the fighter, on sliders: the stick, the pedal
 <Example name="the-controls" />
 
 The fighter stands on its wheels, gear down, at idle. One
-`<ControlSurfaces>` drives all of it from the flight the sliders write:
+`<Airframe>` drives all of it from the flight the sliders write:
 
 - **The stick** moves the elevons, together for pitch and against each other
   for roll, the stick in the cockpit, and the nozzles' gimbals.
@@ -32,12 +32,11 @@ const flight = new Flight({ gear: 1, throttle: 0 });
 
 <FlightProvider flight={flight}>
   <primitive object={scene} />
-  <ControlSurfaces
-    ref={rig}
-    object={scene}
-    animations={animations}
-    exhaust={<Afterburner preset="afterburner" direction={[0, 0, -1]} />}
-  />
+  <Airframe ref={rig} object={scene} animations={animations}>
+    <AirframeDefaults>
+      <Afterburner preset="afterburner" direction={[0, 0, -1]} />
+    </AirframeDefaults>
+  </Airframe>
 </FlightProvider>;
 ```
 

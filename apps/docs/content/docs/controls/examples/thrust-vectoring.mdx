@@ -6,7 +6,7 @@ description: "The fighter's nozzles turning with the stick and the pedals, their
 <Example name="thrust-vectoring" />
 
 The fighter's model has a gimbal in each nozzle, `CTRL_Nozzle_L_Pitch` and
-`CTRL_Nozzle_L_Yaw` and their right-hand twins, so each `<Engine>` vectors
+`CTRL_Nozzle_L_Yaw` and their right-hand twins, so each `<AirframeEngine>` vectors
 without being asked. Their extras say `limit_shape: "ellipse"`: pitch and
 yaw share one round limit, so full stick and full pedal together stop on the
 circle, not at its corner.
@@ -22,14 +22,11 @@ nozzle. The readout comes from `onVector`, called in the frame the nozzle
 turns:
 
 ```tsx
-<ControlSurfaces
-  object={scene}
-  animations={animations}
-  engine={{
-    onVector: (pitchDegrees, yawDegrees) => show(pitchDegrees, yawDegrees),
-  }}
-  exhaust={<Afterburner preset="afterburner" direction={[0, 0, -1]} />}
-/>
+<Airframe object={scene} animations={animations}>
+  <AirframeDefaults onVector={(pitch, yaw) => show(pitch, yaw)}>
+    <Afterburner preset="afterburner" direction={[0, 0, -1]} />
+  </AirframeDefaults>
+</Airframe>
 ```
 
 See [Engines](../../guides/engines/) for capping the limits, turning

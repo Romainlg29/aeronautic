@@ -41,19 +41,21 @@ import { Volumes, webgpuGl } from "@aeronautic/core/react";
 ```
 
 It draws the frame itself, so a canvas has one `<Volumes>` and no other render
-pipeline. To bloom or grade the frame, give it an `outputNode`, which takes the
+pipeline. To bloom or grade the frame, give it an `initialOutputNode`, which takes the
 pass and returns what is drawn:
 
 ```tsx
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 
-<Volumes outputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}>
+<Volumes
+  initialOutputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}
+>
   <Jet />
 </Volumes>;
 ```
 
 It takes `createVolumePass`'s [options](#options) as props as well.
-`resolutionScale` changes live. `outputNode` and `backdropNode` are read once,
+`resolutionScale` changes live. `initialOutputNode` and `initialBackdropNode` are read once,
 so they can be written inline: put what should change in a uniform, or give
 `<Volumes>` another `key`.
 

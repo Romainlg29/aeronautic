@@ -23,12 +23,14 @@ import { Volumes } from "@aeronautic/core/react";
 import { Afterburner } from "@aeronautic/afterburner/react";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 
-<Volumes outputNode={({ output }) => output.add(bloom(output, 0.45, 0.2, 1))}>
+<Volumes
+  initialOutputNode={({ output }) => output.add(bloom(output, 0.45, 0.2, 1))}
+>
   <Afterburner />
 </Volumes>;
 ```
 
-It draws the frame itself. `outputNode` is optional: it takes the scene with
+It draws the frame itself. `initialOutputNode` is optional: it takes the scene with
 the plumes on it, to bloom or grade.
 
 Every `<Afterburner>` and `<AfterburnerBatch>` inside draws in its

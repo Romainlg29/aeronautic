@@ -22,7 +22,7 @@ const FUELS = {
   hydrogen: { label: "Hydrogen" },
 };
 
-export type ContrailsSettings = {
+export type ContrailsChoices = {
   flight: keyof typeof FLIGHTS;
   engines: keyof typeof ENGINES;
   altitudeMeters: number;
@@ -31,7 +31,7 @@ export type ContrailsSettings = {
 };
 
 /** Cruise at the tropopause, in air a little supersaturated over ice. */
-export const START_SETTINGS: ContrailsSettings = {
+export const START_SETTINGS: ContrailsChoices = {
   flight: "cruise",
   engines: "dry",
   altitudeMeters: 11_000,
@@ -41,8 +41,8 @@ export const START_SETTINGS: ContrailsSettings = {
 
 /** The flight, the engines, the fuel, the altitude and the humidity over ice. */
 export const ContrailsControls: FC<{
-  settings: ContrailsSettings;
-  change: (next: Partial<ContrailsSettings>) => void;
+  settings: ContrailsChoices;
+  change: (next: Partial<ContrailsChoices>) => void;
   children?: ReactNode;
 }> = ({ settings, change, children }) => (
   <Controls>

@@ -2,10 +2,10 @@ import { Flight } from "@aeronautic/core";
 import { type AnimationClip, type Object3D, Quaternion, Vector3 } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadFighter } from "./fixtures/fighter";
-import { addEngine } from "../src/Engine";
+import { addEngine } from "../src/AirframeEngine";
 import { fighterControls } from "../src/fighter";
 import { rudders } from "../src/parts";
-import { ControlRig, type ControlRigOptions } from "../src/ControlRig";
+import { Airframe, type AirframeOptions } from "../src/Airframe";
 
 let scene: Object3D;
 let animations: AnimationClip[];
@@ -20,7 +20,7 @@ beforeEach(async () => {
  * @param seconds How long
  * @param step Each frame's length
  */
-const run = (rig: ControlRig, seconds: number, step = 1 / 60) => {
+const run = (rig: Airframe, seconds: number, step = 1 / 60) => {
   for (let time = 0; time < seconds; time += step) rig.update(step);
 };
 
@@ -30,7 +30,7 @@ const run = (rig: ControlRig, seconds: number, step = 1 / 60) => {
  * @param name The node
  * @returns The angle, in degrees
  */
-const turned = (rig: ControlRig, name: string): number => {
+const turned = (rig: Airframe, name: string): number => {
   const node = rig.root.getObjectByName(name)!;
 
   return (
@@ -43,15 +43,15 @@ const turned = (rig: ControlRig, name: string): number => {
  * @param options How the rig is made
  * @returns The rig
  */
-const fighter = (options: ControlRigOptions = {}) => {
-  const rig = new ControlRig(scene, { animations, ...options });
+const fighter = (options: AirframeOptions = {}) => {
+  const rig = new Airframe(scene, { animations, ...options });
 
   fighterControls(rig);
 
   return rig;
 };
 
-describe("ControlRig flown", () => {
+describe("Airframe flown", () => {
   it("holds the rest pose with no flight", () => {
     const rig = fighter();
 
@@ -63,7 +63,7 @@ describe("ControlRig flown", () => {
 
   it("settles on the flight's pose at the first read", () => {
     const flight = new Flight({ pitch: 1, gear: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
 
     rig.update(1 / 60);
 
@@ -73,7 +73,7 @@ describe("ControlRig flown", () => {
 
   it("moves at the actuators' rates after that", () => {
     const flight = new Flight({ gear: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
 
     rig.update(1 / 60);
 
@@ -90,10 +90,10 @@ describe("ControlRig flown", () => {
   });
 });
 
-describe("ControlRig's clips", () => {
+describe("Airframe's clips", () => {
   it("scrubs the gear's clip, and runs it in the clip's time", () => {
     const flight = new Flight({ gear: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
     const gear = rig.clips.get("ANIM_Gear_Retract")!;
 
     rig.update(1 / 60);
@@ -116,7 +116,7 @@ describe("ControlRig's clips", () => {
 
   it("opens the nozzles' clips with the throttle", () => {
     const flight = new Flight({ throttle: 1, gear: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
     const nozzle = rig.clips.get("ANIM_Nozzle_L_Open")!;
 
     rig.update(1 / 60);
@@ -131,10 +131,10 @@ describe("ControlRig's clips", () => {
   });
 });
 
-describe("ControlRig under the hands", () => {
+describe("Airframe under the hands", () => {
   it("lets the hands win over the flight, and gives it back", () => {
     const flight = new Flight({ gear: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
 
     rig.update(1 / 60);
     rig.set("CTRL_Rudder_L", -10);
@@ -164,7 +164,7 @@ describe("ControlRig under the hands", () => {
 
   it("reads nothing again until the flight changes", () => {
     const flight = new Flight({ gear: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
 
     rig.update(1 / 60);
 
@@ -177,10 +177,10 @@ describe("ControlRig under the hands", () => {
   });
 });
 
-describe("ControlRig's drives", () => {
+describe("Airframe's drives", () => {
   it("lets a more specific drive win, and gives the part back", () => {
     const flight = new Flight({ gear: 1, yaw: 1 });
-    const rig = fighter({ source: flight });
+    const rig = fighter({ flight });
     const left = rig.drive({
       parts: ["CTRL_Rudder_L"],
       from: () => -5,
@@ -201,7 +201,7 @@ describe("ControlRig's drives", () => {
 
   it("rests a part no drive claims, and tells when a part moves", () => {
     const flight = new Flight({ gear: 1, yaw: 1 });
-    const rig = new ControlRig(scene, { animations, source: flight });
+    const rig = new Airframe(scene, { animations, flight });
     const moves: number[] = [];
     const drive = rudders(rig, {
       side: "left",
@@ -222,7 +222,7 @@ describe("ControlRig's drives", () => {
 
   it("reads a part's from in place", () => {
     const flight = new Flight({ gear: 1, yaw: 1 });
-    const rig = new ControlRig(scene, { animations, source: flight });
+    const rig = new Airframe(scene, { animations, flight });
     const options = { from: () => 0.5 };
     const drive = rudders(rig, options);
 
@@ -238,10 +238,10 @@ describe("ControlRig's drives", () => {
   });
 });
 
-describe("ControlRig disposed of", () => {
+describe("Airframe disposed of", () => {
   it("leaves the model as it found it, for a rig made on it again", () => {
     const flight = new Flight({ gear: 1, pitch: 1, yaw: 1 });
-    const first = new ControlRig(scene, { animations, source: flight });
+    const first = new Airframe(scene, { animations, flight });
     const controls = fighterControls(first);
 
     run(first, 2);
@@ -253,7 +253,7 @@ describe("ControlRig disposed of", () => {
 
     flight.set({ pitch: 0, yaw: 0 });
 
-    const again = fighter({ source: flight });
+    const again = fighter({ flight });
 
     run(again, 2);
 
@@ -272,7 +272,7 @@ describe("ControlRig disposed of", () => {
 
 describe("Engine", () => {
   it("reads its gimbal's limits and shape off the model", () => {
-    const rig = new ControlRig(scene, { animations });
+    const rig = new Airframe(scene, { animations });
     const engine = addEngine(rig, { side: "left" });
 
     expect(engine.vectoring.gimbal).toBe("model");
@@ -286,7 +286,7 @@ describe("Engine", () => {
 
   it("points the exhaust up for nose up, within one round limit", () => {
     const flight = new Flight({ gear: 1, pitch: 1, yaw: 1 });
-    const rig = new ControlRig(scene, { animations, source: flight });
+    const rig = new Airframe(scene, { animations, flight });
     const vectors: [number, number][] = [];
     const engine = addEngine(rig, {
       side: "left",
@@ -302,7 +302,7 @@ describe("Engine", () => {
   });
 
   it("caps the vectoring within the model's limits", () => {
-    const rig = new ControlRig(scene, { animations });
+    const rig = new Airframe(scene, { animations });
     const engine = addEngine(rig, {
       side: "right",
       vectoring: { pitch: 2, yaw: 50 },
@@ -314,9 +314,9 @@ describe("Engine", () => {
 
   it("puts a gimbal in where the model has none, and takes it out", () => {
     const flight = new Flight({ gear: 1, pitch: 1 });
-    const rig = new ControlRig(scene, {
+    const rig = new Airframe(scene, {
       animations,
-      source: flight,
+      flight,
       filter: (node) => !node.name.startsWith("CTRL_Nozzle"),
     });
     const exhaust = rig.root.getObjectByName("FX_Exhaust_L")!;

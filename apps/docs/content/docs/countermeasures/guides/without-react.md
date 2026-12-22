@@ -10,8 +10,8 @@ wraps. Add its `group` to the aircraft:
 import { Countermeasures } from "@aeronautic/countermeasures";
 
 const countermeasures = new Countermeasures({
-  airframe: { dispensers: [{ at: [-1, -0.57, 5] }, { at: [1, -0.57, 5] }] },
-  flight: { airspeedMetersPerSecond: 250 },
+  dispensers: [{ at: [-1, -0.57, 5] }, { at: [1, -0.57, 5] }],
+  airspeedMetersPerSecond: 250,
 });
 
 aircraft.add(countermeasures.group);
@@ -19,8 +19,11 @@ aircraft.add(countermeasures.group);
 countermeasures.fire();
 
 // Whenever they change
-countermeasures.updateFlight({ airspeedMetersPerSecond: 180 });
-countermeasures.updateLook({ exposure: 1 / 300 });
+countermeasures.setSettings({
+  ...countermeasures.settings,
+  airspeedMetersPerSecond: 180,
+  exposure: 1 / 300,
+});
 
 // When done
 countermeasures.dispose();
@@ -30,9 +33,10 @@ The clock, and the flares' flight with it, runs once a frame, when their
 glare is drawn. It needs three's `WebGPURenderer`. `timeScale` slows or
 speeds it.
 
-Every `update*` method changes some fields and keeps the rest, and does
-nothing if they are what they were. `updateAirframe` and `setQuality`
-rebuild the dispensers and the lights; the others only write numbers.
+`setSettings` replaces every setting: one left out goes back to its default, so
+spread the others to change some. A `flight` given is read every frame, and
+wins for what it holds. `addDispenser` adds a dispenser, and returns what takes
+it off.
 
 Under an atmosphere drawn as core's `createVolumePass` backdrop, give the pass's
 `backdrop` and put the four meshes in its scene, the group still in the
@@ -53,5 +57,6 @@ pass.scene.add(
 They follow the group every frame, and the backdrop's depth hides them
 behind the airframe. See [Takram's atmosphere](/docs/countermeasures/integrations/takram-atmosphere).
 
-`burning` and `pending` count the flares out and still to come, and
+`countermeasures.state` counts the flares `burning` and `pending`, the smoke
+trails and the chaff clouds; `subscribe` calls you when they change.
 `burnTimeSeconds` is how long one burns.
