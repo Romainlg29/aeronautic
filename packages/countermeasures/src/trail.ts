@@ -1,8 +1,4 @@
-import {
-  BufferGeometry,
-  DynamicDrawUsage,
-  Float32BufferAttribute,
-} from "three";
+import { BufferGeometry, Float32BufferAttribute } from "three";
 import {
   CustomBlending,
   MeshBasicNodeMaterial,
@@ -51,13 +47,10 @@ export const create_trail_geometry = (count: number): BufferGeometry => {
   const vertices = Math.max(count, 1) * TRAIL_VERTICES;
 
   for (const name of ["position", "color"]) {
-    const attribute = new Float32BufferAttribute(
-      new Float32Array(vertices * 3),
-      3,
+    geometry.setAttribute(
+      name,
+      new Float32BufferAttribute(new Float32Array(vertices * 3), 3),
     );
-
-    attribute.setUsage(DynamicDrawUsage);
-    geometry.setAttribute(name, attribute);
   }
 
   geometry.setDrawRange(0, 0);

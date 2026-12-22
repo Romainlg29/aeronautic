@@ -1,5 +1,10 @@
 import { Flight } from "@aeronautic/core";
-import { PerspectiveCamera, PointLight, Vector3 } from "three";
+import {
+  type BufferAttribute,
+  PerspectiveCamera,
+  PointLight,
+  Vector3,
+} from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Countermeasures } from "./countermeasures-core";
 
@@ -379,6 +384,29 @@ describe("Countermeasures", () => {
     const side = glint_from([100, 0, 0]);
 
     expect(above).toBeGreaterThan(5 * side);
+  });
+
+  it("sends the GPU only what is in the air", () => {
+    const countermeasures = new Countermeasures();
+    const position = countermeasures.glare.geometry.getAttribute(
+      "position",
+    ) as BufferAttribute;
+
+    render(countermeasures, 0);
+
+    const idle = position.version;
+
+    fly(countermeasures, 0.1);
+    expect(position.version).toBe(idle);
+
+    countermeasures.release();
+    render(countermeasures, 1 / 60);
+    render(countermeasures, 1 / 60);
+
+    // One flare's quad, of the many there is room for
+    expect(position.version).toBeGreaterThan(idle);
+    expect(position.updateRanges).toEqual([{ start: 0, count: 18 }]);
+    expect(position.array.length).toBeGreaterThan(18);
   });
 });
 

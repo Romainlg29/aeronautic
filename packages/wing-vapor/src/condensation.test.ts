@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { AIR_CP, AIR_GAS_CONSTANT, moist_air } from "@aeronautic/core";
+import {
+  AIR_CP,
+  AIR_GAS_CONSTANT,
+  LATENT_HEAT,
+  moist_air,
+} from "@aeronautic/core";
 import {
   CONDENSATION_TEXELS,
   cloud_extinction,
@@ -12,6 +17,24 @@ import {
 const humid = moist_air(0, 0.9, 10);
 
 describe("condensate", () => {
+  it("settles where the latent heat makes up for the expansion", () => {
+    for (const altitude_m of [0, 5000, 12_000]) {
+      const air = moist_air(altitude_m, 0.95, 10);
+
+      for (const ratio of [0.3, 0.5, 0.7, 0.9]) {
+        const parcel = condensate(ratio, air);
+        const dry_k =
+          air.temperatureK * Math.pow(ratio, AIR_GAS_CONSTANT / AIR_CP);
+
+        expect(parcel.liquid).toBeGreaterThan(0);
+        expect(AIR_CP * (parcel.temperatureK - dry_k)).toBeCloseTo(
+          LATENT_HEAT * parcel.liquid,
+          4,
+        );
+      }
+    }
+  });
+
   it("leaves unexpanded air as it is", () => {
     const parcel = condensate(1, humid);
 

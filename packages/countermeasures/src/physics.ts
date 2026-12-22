@@ -8,6 +8,7 @@ export {
   band_intensity,
   burn_time,
   drag_per_speed2,
+  flame_radiance,
   FLARE,
   flare_at_pressure,
   flare_light,

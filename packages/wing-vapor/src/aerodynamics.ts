@@ -183,8 +183,22 @@ export const lift_coefficient = (
   airframe: VaporAirframe,
   angle_of_attack_rad: number,
   mach: number,
+): { potential: number; vortex: number; total: number } =>
+  lift_from(airframe, polhamus(airframe, mach), angle_of_attack_rad);
+
+/**
+ * `lift_coefficient`, for Polhamus's constants already worked out.
+ * @param airframe The airframe
+ * @param constants Its `polhamus` at the Mach number
+ * @param angle_of_attack_rad The angle of attack
+ * @returns The two parts and their sum
+ */
+const lift_from = (
+  airframe: VaporAirframe,
+  constants: { potential: number; vortex: number },
+  angle_of_attack_rad: number,
 ): { potential: number; vortex: number; total: number } => {
-  const { potential: k_p, vortex: k_v } = polhamus(airframe, mach);
+  const { potential: k_p, vortex: k_v } = constants;
 
   const alpha = angle_of_attack_rad;
   const sin = Math.sin(alpha);
@@ -297,12 +311,15 @@ export const angle_of_attack_for_load = (
   airspeed_m_s: number,
   air: MoistAir,
 ): number => {
+  // The speed is the same at every angle tried: what follows from it, as
+  // `flight_state` has it, is worked out once
+  const speed = Math.max(airspeed_m_s, 0);
+  const constants = polhamus(airframe, speed / air.soundMPerS);
+  const force_n =
+    0.5 * air.densityKgPerM3 * speed * speed * planform(airframe).areaM2;
+  const weight_n = Math.max(airframe.massKg, 1) * G0;
   const lift_of = (alpha: number) =>
-    flight_state(
-      airframe,
-      { airspeedMPerS: airspeed_m_s, angleOfAttackRad: alpha },
-      air,
-    ).loadFactor;
+    (force_n * lift_from(airframe, constants, alpha).total) / weight_n;
 
   const sign = Math.sign(load_factor) || 1;
   const wanted = Math.abs(load_factor);
@@ -373,18 +390,40 @@ export const compressibility_beta = (mach: number): number =>
   Math.max(Math.sqrt(Math.abs(1 - mach * mach)), MIN_BETA);
 
 /**
+ * Keep a function of the Mach number's last answer: the field is evaluated at
+ * hundreds of points a frame, all at one Mach number.
+ * @param of The function
+ * @returns It, worked out only when the Mach number changes
+ */
+export const once_per_mach = (
+  of: (mach: number) => number,
+): ((mach: number) => number) => {
+  let last = Number.NaN;
+  let answer = 0;
+
+  return (mach) => {
+    if (mach !== last) {
+      last = mach;
+      answer = of(mach);
+    }
+
+    return answer;
+  };
+};
+
+/**
  * The pressure coefficient at which the flow is locally sonic.
  * @param mach The free stream's Mach number
  * @returns C_p*
  */
-export const critical_pressure = (mach: number): number => {
+export const critical_pressure = once_per_mach((mach: number): number => {
   const m2 = Math.max(mach * mach, 1e-6);
   const g = AIR_GAMMA;
 
   return (
     (2 / (g * m2)) * (Math.pow((2 + (g - 1) * m2) / (g + 1), g / (g - 1)) - 1)
   );
-};
+});
 
 /**
  * A pressure coefficient as a pressure ratio.

@@ -22,11 +22,12 @@ import {
   write_scene_fog,
 } from "@aeronautic/core";
 import {
+  create_laid_trails,
+  type LaidTrails,
   TRAIL_MIN_AGE_S,
   TrailHistory,
   trail_ages,
   type TrailFlight,
-  type TrailPoint,
 } from "./history";
 import { ice_humidity } from "./ice";
 import {
@@ -64,7 +65,7 @@ import {
   type ContrailQuality,
   type ContrailQualityName,
 } from "./types";
-import { fit_puff_levels, write_puffs } from "./puffs";
+import { fit_puff_levels, type PuffLevel, write_puffs } from "./puffs";
 import { reheat_consumption, thrust_lapse } from "./thrust";
 import { buoyancy_frequency, wake, type Wake } from "./wake";
 
@@ -267,7 +268,13 @@ export class Contrails {
 
   // Each puff's age, and where it is laid on each engine's trail
   private _puff_ages = new Float64Array(0);
-  private _points: TrailPoint[][] = [];
+  private _laid: LaidTrails = create_laid_trails(0, 0);
+  private _engine_positions: [number, number, number][] = [];
+
+  // The grids the puffs are on, which with the plume at the ages below only
+  // change with the physics: worked out again when that is, not every frame
+  private _levels: PuffLevel[] = [];
+  private _plume_stale = true;
 
   // The plume at each of the ages, for this flight's fuel per metre
   private _sigma: Float64Array;
@@ -509,6 +516,7 @@ export class Contrails {
 
     this._state = refreshed.state;
     this._trail_flight = refreshed.flight;
+    this._plume_stale = true;
   }
 
   /**
@@ -653,18 +661,8 @@ export class Contrails {
     this._sigma = new Float64Array(this._ages.length);
     this._extinction = new Float64Array(this._ages.length);
     this._puff_ages = new Float64Array(this._quality.puffs);
-    this._points = Array.from({ length: engines }, () =>
-      Array.from({ length: this._quality.puffs }, () => ({
-        x: 0,
-        y: 0,
-        z: 0,
-        fuelPerMetreKg: 0,
-        backX: 0,
-        backY: 0,
-        backZ: 0,
-        speedMPerS: 0,
-      })),
-    );
+    this._laid = create_laid_trails(engines, this._quality.puffs);
+    this._engine_positions = Array.from({ length: engines }, () => [0, 0, 0]);
 
     const previous_puffs = this._puffs;
     const previous_material = this.mesh.material;
@@ -713,7 +711,7 @@ export class Contrails {
 
   /**
    * Take the flight and the day from the shared flight, if it changed.
-   * @returns Whether anything was read
+   * @returns Whether anything the trails are drawn from changed
    */
   private readSource(): boolean {
     const source = this.source;
@@ -731,6 +729,24 @@ export class Contrails {
     const values = source.values;
     const flight = this._flight;
     const air = this._air;
+    const altitude_m =
+      Math.round(values.altitudeM / SOURCE_ALTITUDE_STEP_M) *
+      SOURCE_ALTITUDE_STEP_M;
+
+    // A write that moved only what the trails do not read, a stick or the
+    // gear, leaves the physics as it was
+    if (
+      flight.airspeedMPerS === values.airspeedMPerS &&
+      flight.angleOfAttackRad === values.angleOfAttackRad &&
+      flight.sideslipRad === values.sideslipRad &&
+      flight.loadFactor === values.loadFactor &&
+      flight.throttle === values.throttle &&
+      air.altitudeM === altitude_m &&
+      air.temperatureOffsetK === values.temperatureOffsetK &&
+      air.relativeHumidity === values.relativeHumidity
+    ) {
+      return false;
+    }
 
     flight.airspeedMPerS = values.airspeedMPerS;
     flight.angleOfAttackRad = values.angleOfAttackRad;
@@ -738,9 +754,7 @@ export class Contrails {
     flight.loadFactor = values.loadFactor;
     flight.throttle = values.throttle;
 
-    air.altitudeM =
-      Math.round(values.altitudeM / SOURCE_ALTITUDE_STEP_M) *
-      SOURCE_ALTITUDE_STEP_M;
+    air.altitudeM = altitude_m;
     air.temperatureOffsetK = values.temperatureOffsetK;
     air.relativeHumidity = values.relativeHumidity;
 
@@ -779,47 +793,71 @@ export class Contrails {
     return target;
   }
 
-  /** Lay every puff back along the history, and hand them to the shader */
-  private layTrails() {
-    const engines = this._airframe.engines;
-    const data = this._puffs.image.data as Float32Array;
-    const count = this._ages.length;
-    const reference = Math.max(this._state.fuelPerMetreKg, 1e-12);
-    const visible = this._state.visible;
+  /**
+   * Work out the plume at its ages, and the grids its puffs are left on: as
+   * many as its turbulence asks and there is room for.
+   */
+  private refreshPlume() {
+    this._plume_stale = false;
+
+    if (!this._state.visible || !this._plume_air) {
+      this._levels = [];
+
+      return;
+    }
+
     const ages = this._ages;
-    const puffs = this._quality.puffs;
 
-    // The plume at its ages, which stay put: read between them, a puff's
-    // width and ice are the same for its age every frame
-    if (this._plume_air) {
-      for (let index = 0; index < count; index++) {
-        const plume = plume_at(
-          ages[index],
-          this._emission,
-          this._plume_air,
-          this._fuel,
-        );
+    for (let index = 0; index < ages.length; index++) {
+      const plume = plume_at(
+        ages[index],
+        this._emission,
+        this._plume_air,
+        this._fuel,
+      );
 
-        this._sigma[index] = plume.sigmaM;
-        this._extinction[index] = plume.extinctionM;
-      }
+      this._sigma[index] = plume.sigmaM;
+      this._extinction[index] = plume.extinctionM;
     }
 
     // The drawn trail ends at its length, not at a cut
-    this._extinction[count - 1] = 0;
+    this._extinction[ages.length - 1] = 0;
 
-    // The puffs, at their ages now, as many as the plume's turbulence asks
-    // and there is room for
-    const levels = visible
-      ? fit_puff_levels(
-          this._sigma_at,
-          Math.max(this._start_s, TRAIL_MIN_AGE_S),
-          this._length_s,
-          this._trail_flight.speedMPerS,
-          puffs,
-        )
-      : [];
-    const drawn = write_puffs(levels, this._history.timeS, data);
+    this._levels = fit_puff_levels(
+      this._sigma_at,
+      Math.max(this._start_s, TRAIL_MIN_AGE_S),
+      this._length_s,
+      this._trail_flight.speedMPerS,
+      this._quality.puffs,
+    );
+  }
+
+  /** Lay every puff back along the history, and hand them to the shader */
+  private layTrails() {
+    if (this._plume_stale) this.refreshPlume();
+
+    // Nothing condenses: nothing to lay, and nothing to send to the GPU
+    if (this._levels.length === 0) {
+      this.mesh.geometry.setDrawRange(0, 0);
+
+      return;
+    }
+
+    const engines = this._airframe.engines;
+    const laid = this._laid;
+    const trails = laid.centres.length;
+    const data = this._puffs.image.data as Float32Array;
+    const count = this._ages.length;
+    const reference = Math.max(this._state.fuelPerMetreKg, 1e-12);
+    const ages = this._ages;
+    const puffs = this._quality.puffs;
+
+    // The puffs, at their ages now
+    const drawn = write_puffs(
+      this._levels,
+      this._history.timeS,
+      data.subarray(0, puffs * 4),
+    );
     const puff_ages = this._puff_ages.subarray(0, drawn);
 
     for (let puff = 0; puff < drawn; puff++) {
@@ -829,18 +867,21 @@ export class Contrails {
     // Each exactly where the exhaust of its age is, on each engine's trail:
     // laid from the path flown, not read off a curve through points, so a
     // puff stays put in the air however the path around it bends
-    for (let engine = 0; engine < this._points.length; engine++) {
-      this._history.lay(
-        this.enginePosition(engines[engine], scratch_engine),
-        puff_ages,
-        this._trail_flight,
-        this._points[engine],
-      );
+    for (let engine = 0; engine < trails; engine++) {
+      this.enginePosition(engines[engine], this._engine_positions[engine]);
     }
+
+    this._history.layAll(
+      this._engine_positions,
+      puff_ages,
+      this._trail_flight,
+      laid,
+    );
 
     // The plume at each puff's age, between the ages it is worked out at:
     // both only grow, so one walk along them
-    const first = this._points[0];
+    const optics = puff_texel(0, 1, puffs);
+    const back = puff_texel(0, 2, puffs);
     let at = 0;
 
     for (let puff = 0; puff < drawn; puff++) {
@@ -858,33 +899,30 @@ export class Contrails {
 
       // Ice scales with the fuel the exhaust was left with, and the plume's
       // area with the air that fuel mixed with
-      const point = first?.[puff];
-      const ratio = point ? Math.max(point.fuelPerMetreKg, 0) / reference : 1;
-      const optics = puff_texel(puff, 1, puffs);
-      const back = puff_texel(puff, 2, puffs);
+      const ratio = Math.max(laid.fuelPerMetreKg[puff], 0) / reference;
+      const texel = puff * 4;
 
-      data[optics] = sigma * Math.sqrt(ratio);
-      data[optics + 1] = extinction * ratio;
-      data[optics + 2] = point ? point.speedMPerS : 0;
-      data[optics + 3] = 0;
+      data[optics + texel] = sigma * Math.sqrt(ratio);
+      data[optics + texel + 1] = extinction * ratio;
+      data[optics + texel + 2] = laid.speedMPerS[puff];
 
-      data[back] = point ? point.backX : 1;
-      data[back + 1] = point ? point.backY : 0;
-      data[back + 2] = point ? point.backZ : 0;
-      data[back + 3] = 0;
+      data[back + texel] = laid.back[puff * 3];
+      data[back + texel + 1] = laid.back[puff * 3 + 1];
+      data[back + texel + 2] = laid.back[puff * 3 + 2];
+    }
 
-      for (let engine = 0; engine < this._points.length; engine++) {
-        const laid = this._points[engine][puff];
-        const centre = puff_texel(puff, 3 + engine, puffs);
+    for (let engine = 0; engine < trails; engine++) {
+      const centres = laid.centres[engine];
+      const block = puff_texel(0, 3 + engine, puffs);
 
-        data[centre] = laid.x;
-        data[centre + 1] = laid.y;
-        data[centre + 2] = laid.z;
-        data[centre + 3] = 0;
+      for (let puff = 0; puff < drawn; puff++) {
+        data[block + puff * 4] = centres[puff * 3];
+        data[block + puff * 4 + 1] = centres[puff * 3 + 1];
+        data[block + puff * 4 + 2] = centres[puff * 3 + 2];
       }
     }
 
-    this.mesh.geometry.setDrawRange(0, drawn * this._points.length * 6);
+    this.mesh.geometry.setDrawRange(0, drawn * trails * 6);
     this._puffs.needsUpdate = true;
 
     // Which way the air's axes are now, for the puffs scattered in it
@@ -970,7 +1008,6 @@ export class Contrails {
   }
 }
 
-const scratch_engine: [number, number, number] = [0, 0, 0];
 const scratch_color = new Color();
 
 /**

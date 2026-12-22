@@ -59,12 +59,12 @@ const { forms, thresholdK } = schmidt_appleman(
 
 ## The trail
 
-| export                              | what it gives                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `trail_ages(points, length, from?)` | The ages a straight trail's points are drawn at: evenly in `ln(1 + t / from)`, as its plume ages. |
-| `TrailHistory`                      | The path flown, by time. `lay` puts each puff exactly where the exhaust of its age is.            |
-| `TRAIL_MIN_AGE_S`                   | 0.02 s: the earliest a trail's points start from, when the plume forms sooner.                    |
-| `TRAIL_POINTS_PER_EFOLD`            | 4: the fewest points the plume is worked out at per e-fold of its age.                            |
+| export                              | what it gives                                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trail_ages(points, length, from?)` | The ages a straight trail's points are drawn at: evenly in `ln(1 + t / from)`, as its plume ages.                                                                      |
+| `TrailHistory`                      | The path flown, by time. `lay` puts each puff exactly where the exhaust of its age is. `layAll` does every engine's at once, into `create_laid_trails(engines, ages)`. |
+| `TRAIL_MIN_AGE_S`                   | 0.02 s: the earliest a trail's points start from, when the plume forms sooner.                                                                                         |
+| `TRAIL_POINTS_PER_EFOLD`            | 4: the fewest points the plume is worked out at per e-fold of its age.                                                                                                 |
 
 ## The engines
 

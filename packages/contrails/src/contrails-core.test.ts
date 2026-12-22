@@ -212,4 +212,46 @@ describe("Contrails", () => {
     expect(data[middle + 2]).toBeCloseTo(250, 3);
     expect(data[puff_texel(drawn >> 1, 2, 256)]).toBeCloseTo(1, 3);
   });
+
+  it("sends nothing to the GPU while no trail forms", () => {
+    // A warm day low down: the exhaust never reaches saturation
+    const trails = new Contrails({
+      air: { altitudeM: 0, temperatureOffsetK: 15 },
+    });
+    const { _puffs: puffs } = trails as unknown as { _puffs: DataTexture };
+
+    render(trails, 1);
+
+    const sent = puffs.version;
+
+    render(trails, 2);
+
+    expect(trails.state.visible).toBe(false);
+    expect(trails.mesh.geometry.drawRange.count).toBe(0);
+    expect(puffs.version).toBe(sent);
+
+    // Up where it does, they are laid and sent again
+    trails.updateAir({ altitudeM: 11_000, temperatureOffsetK: 0 });
+    render(trails, 3);
+
+    expect(trails.mesh.geometry.drawRange.count).toBeGreaterThan(0);
+    expect(puffs.version).toBeGreaterThan(sent);
+  });
+
+  it("keeps its physics through a write it does not read", () => {
+    const flight = new Flight({ altitudeM: 11_000, airspeedMPerS: 250 });
+    const trails = new Contrails({ source: flight });
+
+    render(trails, 1);
+
+    const state = trails.state;
+
+    flight.set({ roll: 1, gear: 0.5 });
+    render(trails, 2);
+    expect(trails.state).toBe(state);
+
+    flight.set({ airspeedMPerS: 200 });
+    render(trails, 3);
+    expect(trails.state).not.toBe(state);
+  });
 });

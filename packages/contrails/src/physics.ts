@@ -42,10 +42,12 @@ export {
   type EnginePower,
 } from "./thrust";
 export {
+  create_laid_trails,
   TRAIL_POINTS_PER_EFOLD,
   TRAIL_MIN_AGE_S,
   TrailHistory,
   trail_ages,
+  type LaidTrails,
   type TrailFlight,
   type TrailPoint,
 } from "./history";

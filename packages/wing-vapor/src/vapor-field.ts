@@ -4,6 +4,7 @@ import {
   flight_state,
   karman_tsien,
   LEADING_EDGE_VORTEX_SPAN,
+  once_per_mach,
   planform,
   sweep_at,
   VORTEX_SPACING,
@@ -986,7 +987,7 @@ export const capped_deficit = (deficit: number, mach: number): number => {
  * @param mach The Mach number it expands from
  * @returns The deficit
  */
-export const most_deficit = (mach: number): number => {
+export const most_deficit = once_per_mach((mach: number): number => {
   const g = AIR_GAMMA;
   const half = (g - 1) / 2;
 
@@ -997,7 +998,7 @@ export const most_deficit = (mach: number): number => {
       g / (g - 1),
     )
   );
-};
+});
 
 /**
  * How a section's lift is spread along its upper surface, over c_l / π.

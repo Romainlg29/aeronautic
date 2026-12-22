@@ -198,6 +198,26 @@ export const capture_time = (wake: Wake, distance_m: number): number =>
   Math.max(wake.circulationM2PerS, 1e-6);
 
 /**
+ * The vortex core an engine's exhaust is drawn to, out along the span.
+ * @param wake The wake
+ * @param z Where the engine is along it, metres
+ * @returns The core of its side's vortex. An engine on the centreline is
+ *   shared by both cores, and stays between
+ */
+export const exhaust_core = (wake: Wake, z: number): number =>
+  Math.abs(z) < 1e-6 ? 0 : Math.sign(z) * (wake.spacingM / 2);
+
+/**
+ * How much of the way from its engine to the vortex core the exhaust has
+ * still to go.
+ * @param settle_s Its `capture_time`
+ * @param wrapped_s How long the wake has wrapped it
+ * @returns 1 at the engine, towards 0 at the core
+ */
+export const unwrapped_share = (settle_s: number, wrapped_s: number): number =>
+  settle_s > 1e-6 ? Math.exp(-wrapped_s / settle_s) : 0;
+
+/**
  * Where an engine's exhaust is, an age after it left, in the frame the
  * aircraft had when it left it: x aft, y up, z out along the left wing, as
  * core's canonical frame has it. Drawn from the engine towards its side's
@@ -216,13 +236,12 @@ export const exhaust_offset = (
 ): [number, number, number] => {
   const [x, y, z] = engine;
 
-  // An engine on the centreline is shared by both cores, and stays between
-  const core = Math.abs(z) < 1e-6 ? 0 : Math.sign(z) * (wake.spacingM / 2);
-  const distance = Math.abs(z - core);
-  const settle = capture_time(wake, distance);
+  const core = exhaust_core(wake, z);
+  const settle = capture_time(wake, Math.abs(z - core));
+
   // Only while there is a wake to wrap it
   const wrapped_s = Math.min(Math.max(age_s, 0), wake.lifetimeS);
-  const left = settle > 1e-6 ? Math.exp(-wrapped_s / settle) : 0;
+  const left = unwrapped_share(settle, wrapped_s);
 
   target[0] = x;
   target[1] = y - wake_descent(wake, age_s);

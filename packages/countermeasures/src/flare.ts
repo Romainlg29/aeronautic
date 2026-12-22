@@ -331,6 +331,16 @@ export type FlareLight = {
 };
 
 /**
+ * The flame's radiance in the band it is measured in: its size follows from
+ * it. The make's alone, whatever is left of the grain.
+ * @param flare The flare
+ * @returns W/(m² sr)
+ */
+export const flame_radiance = (flare: Flare): number =>
+  flare.emissivity *
+  band_radiance(flare.bandM[0], flare.bandM[1], flare.temperatureK);
+
+/**
  * The flame now.
  * @param flare The flare
  * @param grain The grain now
@@ -338,6 +348,7 @@ export type FlareLight = {
  * @param target Where to write it
  * @param speed_m_s Its speed through the air: still, as tested, by default
  * @param density_kg_m3 The air's density: sea level's by default
+ * @param radiance `flame_radiance(flare)`, if worked out already
  * @returns target
  */
 export const flare_light = (
@@ -347,13 +358,11 @@ export const flare_light = (
   target: FlareLight = { intensityCd: 0, trailCd: 0, radiusM: 0 },
   speed_m_s = 0,
   density_kg_m3 = SEA_LEVEL_DENSITY,
+  radiance = flame_radiance(flare),
 ): FlareLight => {
   const still = band_intensity(flare, grain);
   const share = airstream_share(flare, speed_m_s, density_kg_m3);
   const band = still * share;
-  const radiance =
-    flare.emissivity *
-    band_radiance(flare.bandM[0], flare.bandM[1], flare.temperatureK);
 
   target.intensityCd = band * per_band;
   target.trailCd = still * (1 - share) * flare.trailShare * per_band;

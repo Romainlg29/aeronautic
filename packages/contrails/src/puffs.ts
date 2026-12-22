@@ -200,6 +200,14 @@ export const fit_puff_levels = (
 };
 
 /**
+ * A whole number wrapped into a range.
+ * @param value The number
+ * @param size The range's size
+ * @returns It, from 0 up to size
+ */
+const wrap = (value: number, size: number) => ((value % size) + size) % size;
+
+/**
  * Write each puff's age and name for now: four floats a puff, its age, its
  * name, the seconds of trail its ice stands for and the seconds apart it is
  * sized for. A puff not drawn has an age below zero.
@@ -225,13 +233,16 @@ export const write_puffs = (
     const ratio = level.ratio;
     const span = Math.max(level.to - level.from, 1e-9);
 
+    // Each puff's name is one step below the last's, and every ratio-th is
+    // kept: counted down, round their ends
+    const down = named % NAMES;
+    let name = wrap((newest - first) * named, NAMES);
+    let turn = wrap(newest - first, ratio);
+
     for (let index = first; count < budget; index++) {
       const age = phase + index * step;
 
       if (age >= level.to) break;
-
-      const instant = newest - index;
-      const name = (((instant * named) % NAMES) + NAMES) % NAMES;
 
       // Over the second half of the grid's ages the puffs the next grid
       // drops fade, and those it keeps take their ice
@@ -244,7 +255,7 @@ export const write_puffs = (
           1,
         );
         const fading = 1 - x * x * (3 - 2 * x);
-        const kept = ((instant % ratio) + ratio) % ratio === 0;
+        const kept = turn === 0;
 
         mass = kept ? 1 + (ratio - 1) * (1 - fading) : fading;
         size = ratio / (1 + (ratio - 1) * fading);
@@ -257,6 +268,9 @@ export const write_puffs = (
       target[at + 2] = step * mass;
       target[at + 3] = step * size;
 
+      name -= down;
+      if (name < 0) name += NAMES;
+      turn = turn === 0 ? ratio - 1 : turn - 1;
       count++;
     }
   }
