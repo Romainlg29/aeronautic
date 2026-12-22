@@ -1,6 +1,7 @@
 import {
   If,
   abs,
+  bool,
   clamp,
   exp,
   float,
@@ -401,6 +402,292 @@ const tip_side = (
 };
 
 /**
+ * How many straight stretches each trail is bounded by, and how many of its
+ * points apart they start. The point that starts one carries how far the
+ * trail bends off it, in its texel's fourth channel.
+ */
+export const TRAIL_STRETCHES = 3;
+export const TRAIL_STRETCH_POINTS = (TRAIL_POINTS - 1) / TRAIL_STRETCHES;
+
+/** A stretch of a ray: where it starts and ends, in metres along it */
+type Span = { enter: F; leave: F };
+
+/**
+ * The stretches of one ray the field's parts can fog in, each at least as
+ * long as the truth, for the parts compiled in.
+ */
+export type VaporSpans = {
+  /** The tips' of the +z side, the wing's and the second's, then the -z's */
+  tips?: [Span, Span];
+
+  edge?: Span;
+  wing?: Span;
+  cone?: Span;
+
+  /** Every part's together: past it the ray is in clear air to the end */
+  enter: F;
+  leave: F;
+};
+
+/**
+ * Where two of the parts fog, as nodes: the straight line under the edge
+ * vortex over the wing and how far the vortex bends off it, for the +z wing,
+ * and the box round both wings' surfaces.
+ */
+export type VaporBoundNodes = {
+  edgeStart: V3;
+  edgeEnd: V3;
+  edgeBend: F;
+  wingMin: V3;
+  wingMax: V3;
+};
+
+/**
+ * Where a ray is inside a box, for a ray that starts at `origin`.
+ * @param low The box's least corner, from the ray's start
+ * @param high Its greatest
+ * @param inverse One over the ray's direction
+ * @returns The stretch, empty when the ray misses
+ */
+const box_span = (low: V3, high: V3, inverse: V3): Span => {
+  const one = low.mul(inverse);
+  const other = high.mul(inverse);
+  const near = min(one, other);
+  const far = max(one, other);
+
+  return hit_span(
+    max(max(near.x, near.y), near.z),
+    min(min(far.x, far.y), far.z),
+    bool(true),
+  );
+};
+
+/**
+ * A stretch, or an empty one when there is nothing of it in front.
+ * @param enter Where it starts
+ * @param leave Where it ends
+ * @param hit Whether there is one at all
+ * @returns The stretch: an empty one ends before it starts, and joined to
+ *   another leaves the other as it was
+ */
+const hit_span = (enter: F, leave: F, hit: Node<"bool">): Span => {
+  const real = hit.and(leave.greaterThan(max(enter, 0)));
+
+  return {
+    enter: select(real, enter, float(FAR)),
+    leave: select(real, leave, float(-FAR)),
+  };
+};
+
+/**
+ * Where a ray is within a distance of a straight line's stretch, or a little
+ * more: the cylinder round it, cut square past its ends.
+ * @param origin The ray's start
+ * @param direction Which way it runs, unit length
+ * @param from The stretch's start
+ * @param to Its end
+ * @param radius How far from it
+ * @param past How far past its ends: the radius, left out
+ * @returns The stretch, empty when the ray misses
+ */
+const tube_span = (
+  origin: V3,
+  direction: V3,
+  from: V3,
+  to: V3,
+  radius: F,
+  past: F = radius,
+): Span => {
+  const run = to.sub(from);
+  const run_m = max(length(run), 1e-4);
+  const axis = run.div(run_m);
+  const start = origin.sub(from);
+
+  const start_along = start.dot(axis);
+  const along = direction.dot(axis);
+  const start_off = start.sub(axis.mul(start_along));
+  const off = direction.sub(axis.mul(along));
+
+  // Within the radius of the line
+  const a = max(off.dot(off), 1e-8);
+  const b = start_off.dot(off);
+  const c = start_off.dot(start_off).sub(radius.mul(radius));
+  const discriminant = b.mul(b).sub(a.mul(c));
+  const half = sqrt(max(discriminant, 0));
+
+  // And between its ends
+  const slope = select(abs(along).lessThan(1e-6), float(1e-6), along);
+  const one = past.negate().sub(start_along).div(slope);
+  const other = run_m.add(past).sub(start_along).div(slope);
+
+  const enter = max(b.negate().sub(half).div(a), min(one, other));
+  const leave = min(b.negate().add(half).div(a), max(one, other));
+
+  return hit_span(enter, leave, discriminant.greaterThan(0));
+};
+
+/**
+ * Several stretches of a ray as the one that holds them all.
+ * @param on Whether there is anything there: when not, none is worked out
+ * @param make The stretches
+ * @returns The stretch, empty when they all are
+ */
+const joined_spans = (on: Node<"bool">, make: () => Span[]): Span => {
+  const enter = float(FAR).toVar();
+  const leave = float(-FAR).toVar();
+
+  If(on, () => {
+    for (const span of make()) {
+      enter.assign(min(enter, span.enter));
+      leave.assign(max(leave, span.leave));
+    }
+  });
+
+  return { enter, leave };
+};
+
+/**
+ * Where along a ray each part of the field can fog.
+ * @param f The field
+ * @param bounds Where the edge vortices and the wing's surface fog
+ * @param trails The trails' texture
+ * @param origin The ray's start
+ * @param direction Which way it runs, unit length
+ * @param effects Which parts are compiled in
+ * @returns The stretches
+ */
+export const vapor_spans = (
+  f: VaporFieldNodes,
+  bounds: VaporBoundNodes,
+  trails: Texture,
+  origin: V3,
+  direction: V3,
+  effects: Pick<
+    VaporEffects,
+    "tipVortices" | "leadingEdgeVortices" | "wing" | "cone"
+  >,
+): VaporSpans => {
+  const spans: Pick<VaporSpans, "tips" | "edge" | "wing" | "cone"> = {};
+
+  const steady = (component: F) =>
+    select(abs(component).lessThan(1e-6), float(1e-6), component);
+  const inverse = vec3(1).div(
+    vec3(steady(direction.x), steady(direction.y), steady(direction.z)),
+  );
+
+  if (effects.leadingEdgeVortices) {
+    spans.edge = joined_spans(f.edgeBoundM.greaterThan(0), () =>
+      [1, -1].flatMap((side) => {
+        const mirror = vec3(1, 1, side);
+        const start = bounds.edgeStart.mul(mirror);
+        const end = bounds.edgeEnd.mul(mirror);
+
+        // Past the edge's end it runs on along the stream, as `edge_part` has
+        // it, and fogs for six tenths of its length
+        const run_on = f.edgeLengthM.mul(0.6);
+        const last = end.add(
+          vec3(run_on, run_on.mul(f.sinAlpha.div(max(f.cosAlpha, 0.1))), 0),
+        );
+
+        return [
+          tube_span(
+            origin,
+            direction,
+            start,
+            end,
+            f.edgeBoundM.add(bounds.edgeBend),
+          ),
+          tube_span(origin, direction, end, last, f.edgeBoundM),
+        ];
+      }),
+    );
+  }
+
+  if (effects.wing) {
+    spans.wing = joined_spans(f.wingBoundM.greaterThan(0), () => [
+      box_span(bounds.wingMin.sub(origin), bounds.wingMax.sub(origin), inverse),
+    ]);
+  }
+
+  if (effects.cone) {
+    // The shock leans back, so its furthest is at the cylinder's wall
+    const shock_x = f.coneShock
+      .add(f.coneShockWidth)
+      .add(0.02)
+      .mul(f.bodyLengthM)
+      .add(f.coneBoundM.mul(CONE_SHOCK_LEAN))
+      .sub(f.noseM);
+
+    spans.cone = joined_spans(f.coneBoundM.greaterThan(0), () => [
+      tube_span(
+        origin,
+        direction,
+        vec3(f.noseM.negate(), f.bodyHeightM, 0),
+        vec3(shock_x, f.bodyHeightM, 0),
+        f.coneBoundM,
+        float(0),
+      ),
+    ]);
+  }
+
+  if (effects.tipVortices) {
+    const of_side = (side: 1 | -1): Span => {
+      const spans = (["wing", "second"] as const).map((which) => {
+        const tip = tip_nodes(f, which);
+        const row = tip.row + (side > 0 ? 0 : 1);
+        const z = tip.semispan.mul(side);
+
+        return joined_spans(tip.bound.greaterThan(0), () => {
+          const points = Array.from({ length: TRAIL_STRETCHES + 1 }, (_, at) =>
+            textureLoad(
+              trails,
+              ivec2(int(at * TRAIL_STRETCH_POINTS), int(row)),
+            ).toVar(),
+          );
+
+          // Forming along the tip's chord, then down the trail
+          return [
+            tube_span(
+              origin,
+              direction,
+              vec3(tip.leading, tip.height, z),
+              vec3(tip.leading.add(tip.chord), tip.height, z),
+              tip.bound,
+            ),
+            ...points
+              .slice(1)
+              .map((to, at) =>
+                tube_span(
+                  origin,
+                  direction,
+                  points[at].xyz as unknown as V3,
+                  to.xyz as unknown as V3,
+                  tip.bound.add(points[at].w),
+                ),
+              ),
+          ];
+        });
+      });
+
+      return {
+        enter: min(spans[0].enter, spans[1].enter).toVar(),
+        leave: max(spans[0].leave, spans[1].leave).toVar(),
+      };
+    };
+
+    spans.tips = [of_side(1), of_side(-1)];
+  }
+
+  const all = Object.values(spans).flat();
+
+  return {
+    ...spans,
+    enter: all.reduce<F>((first, span) => min(first, span.enter), float(FAR)),
+    leave: all.reduce<F>((last, span) => max(last, span.leave), float(-FAR)),
+  };
+};
+
+/**
  * Every tip vortex at one point, each along its own trail: the wing's, and a
  * canard's or a tailplane's.
  * @param f The field
@@ -408,7 +695,23 @@ const tip_side = (
  * @param p The point, not folded
  * @returns The deficit, the distance outside the nearest tube and the step
  */
-export const tip_vortex = (f: VaporFieldNodes, trails: Texture, p: V3): V3 => {
+export const tip_vortex = (f: VaporFieldNodes, trails: Texture, p: V3): V3 =>
+  tip_vortices(f, trails, p, [1, -1]);
+
+/**
+ * Some of the tip vortices at one point.
+ * @param f The field
+ * @param trails The trails' texture
+ * @param p The point, not folded
+ * @param sides Which tips: those at +z, at -z or both
+ * @returns The deficit, the distance outside the nearest tube and the step
+ */
+const tip_vortices = (
+  f: VaporFieldNodes,
+  trails: Texture,
+  p: V3,
+  sides: readonly (1 | -1)[],
+): V3 => {
   const deficit = float(0).toVar();
   const outside = float(FAR).toVar();
   const step = float(FAR).toVar();
@@ -419,7 +722,7 @@ export const tip_vortex = (f: VaporFieldNodes, trails: Texture, p: V3): V3 => {
     // Only tips that fog pay for their trails: the same for every pixel, so
     // the branch costs nothing
     If(tip.bound.greaterThan(0), () => {
-      for (const side of [1, -1] as const) {
+      for (const side of sides) {
         const part = tip_side(f, trails, tip, p, side).toVar();
 
         deficit.addAssign(part.x);
@@ -778,6 +1081,20 @@ export const vapor_cone = (f: VaporFieldNodes, p: V3): V3 =>
   joined(cone_part(f, p));
 
 /**
+ * How far a march may go before a part can fog.
+ * @param outside How far the point is from the part
+ * @param span Where along the ray the part can fog
+ * @param t Where along the ray the point is
+ * @returns The distance: along the ray, where that is further
+ */
+const along_ray = (outside: F, span: Span, t: F): F =>
+  select(
+    t.greaterThan(span.leave),
+    float(FAR),
+    max(outside, span.enter.sub(t)),
+  );
+
+/**
  * The whole field at one point, apart: a march in clear air needs the
  * distance alone, and need not work out the rest.
  * @param f The field
@@ -785,6 +1102,10 @@ export const vapor_cone = (f: VaporFieldNodes, p: V3): V3 =>
  * @param trails The tip vortices' trails, as `create_trail_texture` makes them
  * @param point The point, z not folded
  * @param effects Which parts are compiled in
+ * @param ray Where the point is along a ray, and that ray's stretches from
+ *   `vapor_spans`, for a march: the distance to a part it has yet to reach is
+ *   then at least the way along the ray to it, one it is past is no longer
+ *   looked for, and the tips' trails are only followed where they count
  * @returns The deficit; how far the point is from anything that can fog; the
  *   step to take there if it is inside something; and how far it is from
  *   anything but the tips that can fog
@@ -798,41 +1119,78 @@ export const vapor_field_parts = (
     VaporEffects,
     "tipVortices" | "leadingEdgeVortices" | "wing" | "cone"
   >,
+  ray?: { spans: VaporSpans; t: F },
 ): Part & { untipped: F } => {
   const folded = vec3(point.x, point.y, abs(point.z));
 
   // Which wing: the field is folded, but a roll or a sideslip loads one more
   const side = select(point.z.lessThan(0), float(-1), float(1));
 
-  const tips: Part[] = [];
   const rest: Part[] = [];
 
-  if (effects.tipVortices) {
-    const tip = tip_vortex(f, trails, point);
+  // The same parts' distances, as a march along the ray may take them
+  const ahead: F[] = [];
 
-    tips.push({ deficit: tip.x, outside: tip.y, step: tip.z });
-  }
+  const add = (part: Part, span?: Span) => {
+    rest.push(part);
+    ahead.push(
+      span && ray ? along_ray(part.outside, span, ray.t) : part.outside,
+    );
+  };
 
   if (effects.leadingEdgeVortices) {
-    rest.push(edge_part(f, shape, folded, side));
+    add(edge_part(f, shape, folded, side), ray?.spans.edge);
   }
 
   if (effects.wing) {
-    rest.push(wing_part(f, shape, folded, side));
+    add(wing_part(f, shape, folded, side), ray?.spans.wing);
   }
 
   if (effects.cone) {
-    rest.push(cone_part(f, point));
+    add(cone_part(f, point), ray?.spans.cone);
   }
 
-  const parts = [...tips, ...rest];
+  const least = (from: F[]) =>
+    from.reduce<F>((closest, outside) => min(closest, outside), float(FAR));
 
-  const nearest = (from: Part[]) =>
-    from.reduce<F>((closest, part) => min(closest, part.outside), float(FAR));
+  const parts = [...rest];
+
+  if (effects.tipVortices) {
+    const add_tips = (tip: V3) => {
+      parts.push({ deficit: tip.x, outside: tip.y, step: tip.z });
+      ahead.push(tip.y);
+    };
+
+    if (ray?.spans.tips) {
+      const { t, spans } = ray;
+      const inside = least(ahead).lessThanEqual(0).toVar();
+
+      // The two sides' trails are a span apart, and past its own tube a tip
+      // only matters to what another part makes
+      spans.tips?.forEach((span, index) => {
+        const tip = vec3(
+          0,
+          select(t.lessThan(span.enter), span.enter.sub(t), float(FAR)),
+          FAR,
+        ).toVar();
+        const near = t
+          .greaterThanEqual(span.enter)
+          .and(t.lessThanEqual(span.leave));
+
+        If(near.or(inside), () => {
+          tip.assign(tip_vortices(f, trails, point, [index === 0 ? 1 : -1]));
+        });
+
+        add_tips(tip);
+      });
+    } else {
+      add_tips(tip_vortex(f, trails, point));
+    }
+  }
 
   return {
     deficit: parts.reduce<F>((sum, part) => sum.add(part.deficit), float(0)),
-    outside: nearest(parts),
+    outside: least(ahead),
     step: parts.reduce<F>(
       (finest, part) =>
         min(
@@ -841,7 +1199,7 @@ export const vapor_field_parts = (
         ),
       float(FAR),
     ),
-    untipped: nearest(rest),
+    untipped: least(rest.map((part) => part.outside)),
   };
 };
 

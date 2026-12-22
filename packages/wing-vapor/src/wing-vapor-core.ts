@@ -537,6 +537,14 @@ export class WingVapor {
     if (state.visible) {
       this.uniforms.boxMin.value.set(...state.bounds.min);
       this.uniforms.boxMax.value.set(...state.bounds.max);
+
+      const bounds = this.uniforms.bounds;
+
+      bounds.edgeStart.value.set(...state.edgeLine.start);
+      bounds.edgeEnd.value.set(...state.edgeLine.end);
+      bounds.edgeBend.value = state.edgeLine.bendM;
+      bounds.wingMin.value.set(...state.wingBox.min);
+      bounds.wingMax.value.set(...state.wingBox.max);
     } else {
       this.uniforms.boxMin.value.set(0, 0, 0);
       this.uniforms.boxMax.value.set(0, 0, 0);

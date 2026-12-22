@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Quaternion, Vector3 } from "three";
 import {
+  path_bend,
   nearest_along,
   straight_trails,
   TRAIL_POINTS,
@@ -144,5 +145,16 @@ describe("nearest_along", () => {
     expect(
       nearest_along(positive, spacing_m, layout, beside.x, beside.y, beside.z),
     ).toBeCloseTo(index * spacing_m, 0);
+  });
+});
+
+describe("path_bend", () => {
+  it("is the furthest a path strays from the line between its ends", () => {
+    const straight = [0, 0, 0, 1, 0, 0, 2, 0, 0];
+    const bent = [0, 0, 0, 1, 3, 4, 2, 0, 0];
+
+    expect(path_bend(straight, 0, 2)).toBe(0);
+    expect(path_bend(bent, 0, 2)).toBeCloseTo(5, 12);
+    expect(path_bend(bent, 0, 1)).toBe(0);
   });
 });

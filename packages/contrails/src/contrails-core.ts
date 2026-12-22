@@ -3,7 +3,7 @@ import {
   type Camera,
   Color,
   type ColorRepresentation,
-  type DataTexture,
+  type DataArrayTexture,
   Matrix4,
   Mesh,
   type Object3D,
@@ -35,6 +35,8 @@ import {
   create_contrail_uniforms,
   create_puff_geometry,
   create_puff_texture,
+  fold_direction,
+  puff_layers,
   puff_texel,
   type ContrailUniforms,
 } from "./material";
@@ -260,7 +262,10 @@ export class Contrails {
   private _frame_options: ContrailsFrame = {};
   private readonly _backdrop: SceneBackdrop | undefined;
 
-  private _puffs: DataTexture;
+  private _puffs: DataArrayTexture;
+
+  /** Each puff's age, name and seconds, as `write_puffs` writes them */
+  private _written = new Float32Array(0);
   private _engines_built = 0;
 
   private readonly _history = new TrailHistory();
@@ -334,7 +339,6 @@ export class Contrails {
       create_contrail_material({
         uniforms: this.uniforms,
         puffs: this._puffs,
-        count: this._quality.puffs,
         backdrop: this._backdrop,
       }),
     );
@@ -661,6 +665,7 @@ export class Contrails {
     this._sigma = new Float64Array(this._ages.length);
     this._extinction = new Float64Array(this._ages.length);
     this._puff_ages = new Float64Array(this._quality.puffs);
+    this._written = new Float32Array(this._quality.puffs * 4);
     this._laid = create_laid_trails(engines, this._quality.puffs);
     this._engine_positions = Array.from({ length: engines }, () => [0, 0, 0]);
 
@@ -673,7 +678,6 @@ export class Contrails {
     this.mesh.material = create_contrail_material({
       uniforms: this.uniforms,
       puffs: this._puffs,
-      count: this._quality.puffs,
       backdrop: this._backdrop,
     });
 
@@ -850,18 +854,14 @@ export class Contrails {
     const count = this._ages.length;
     const reference = Math.max(this._state.fuelPerMetreKg, 1e-12);
     const ages = this._ages;
-    const puffs = this._quality.puffs;
+    const written = this._written;
 
     // The puffs, at their ages now
-    const drawn = write_puffs(
-      this._levels,
-      this._history.timeS,
-      data.subarray(0, puffs * 4),
-    );
+    const drawn = write_puffs(this._levels, this._history.timeS, written);
     const puff_ages = this._puff_ages.subarray(0, drawn);
 
     for (let puff = 0; puff < drawn; puff++) {
-      puff_ages[puff] = data[puff * 4];
+      puff_ages[puff] = written[puff * 4];
     }
 
     // Each exactly where the exhaust of its age is, on each engine's trail:
@@ -880,8 +880,6 @@ export class Contrails {
 
     // The plume at each puff's age, between the ages it is worked out at:
     // both only grow, so one walk along them
-    const optics = puff_texel(0, 1, puffs);
-    const back = puff_texel(0, 2, puffs);
     let at = 0;
 
     for (let puff = 0; puff < drawn; puff++) {
@@ -900,26 +898,40 @@ export class Contrails {
       // Ice scales with the fuel the exhaust was left with, and the plume's
       // area with the air that fuel mixed with
       const ratio = Math.max(laid.fuelPerMetreKg[puff], 0) / reference;
-      const texel = puff * 4;
+      const first = puff_texel(puff, 0, trails);
+      const second = puff_texel(puff, 1, trails);
 
-      data[optics + texel] = sigma * Math.sqrt(ratio);
-      data[optics + texel + 1] = extinction * ratio;
-      data[optics + texel + 2] = laid.speedMPerS[puff];
+      data[first] = written[puff * 4 + 1];
+      data[first + 1] = written[puff * 4 + 2];
+      data[first + 2] = written[puff * 4 + 3];
+      data[first + 3] = extinction * ratio;
 
-      data[back + texel] = laid.back[puff * 3];
-      data[back + texel + 1] = laid.back[puff * 3 + 1];
-      data[back + texel + 2] = laid.back[puff * 3 + 2];
+      data[second] = sigma * Math.sqrt(ratio);
+      data[second + 1] = laid.speedMPerS[puff];
+      fold_direction(
+        laid.back[puff * 3],
+        laid.back[puff * 3 + 1],
+        laid.back[puff * 3 + 2],
+        data,
+        second + 2,
+      );
     }
 
     for (let engine = 0; engine < trails; engine++) {
       const centres = laid.centres[engine];
-      const block = puff_texel(0, 3 + engine, puffs);
 
       for (let puff = 0; puff < drawn; puff++) {
-        data[block + puff * 4] = centres[puff * 3];
-        data[block + puff * 4 + 1] = centres[puff * 3 + 1];
-        data[block + puff * 4 + 2] = centres[puff * 3 + 2];
+        const texel = puff_texel(puff, 2 + engine, trails);
+
+        data[texel] = centres[puff * 3];
+        data[texel + 1] = centres[puff * 3 + 1];
+        data[texel + 2] = centres[puff * 3 + 2];
       }
+    }
+
+    // Only the layers with puffs in them: what is past them is never drawn
+    for (let layer = 0; layer < puff_layers(drawn); layer++) {
+      this._puffs.addLayerUpdate(layer);
     }
 
     this.mesh.geometry.setDrawRange(0, drawn * trails * 6);

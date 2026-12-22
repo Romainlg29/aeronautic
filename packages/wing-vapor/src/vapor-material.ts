@@ -58,13 +58,17 @@ import {
 import { CONDENSATION_MIN_RATIO, CONDENSATION_TEXELS } from "./condensation";
 import {
   SHAPE_ROWS,
+  TRAIL_STRETCHES,
+  TRAIL_STRETCH_POINTS,
   vapor_field_parts,
+  vapor_spans,
+  type VaporBoundNodes,
   type VaporFieldNodes,
 } from "./tsl/field";
 import { patchiness } from "./tsl/noise";
 import type { VaporEffects } from "./types";
 import type { EdgePath, VaporConstants, VaporField } from "./vapor-field";
-import { TRAIL_POINTS, type TrailPaths } from "./trails";
+import { path_bend, TRAIL_POINTS, type TrailPaths } from "./trails";
 import { SHAPE_STATIONS, type WingShape } from "./wing-shape";
 
 // The vapour, drawn as one box round everything that can fog
@@ -100,12 +104,19 @@ const SHADOW_SAMPLES: [number, number][] = [
   [4, 4],
 ];
 
+// The least a sample may add to the pixel's coverage and still have its shade
+// looked up: a hundred such make less than one step of an 8 bit frame
+const LEAST_SHADED = 3e-5;
+
 // How much less the multiply scattered light is dimmed than the direct beam
 // by the same cloud: it goes round as much as through
 const MULTIPLE_SHADE = 0.25;
 
 // The least step, in metres per metre of distance from the camera: a pixel
 const PIXEL_STEP = 0.0015;
+
+// Further than any part of the vapour reaches
+const UNBOUNDED_M = 1e4;
 
 /**
  * The names of every uniform the field reads, from the CPU's field and its
@@ -199,6 +210,18 @@ export type VaporUniforms = {
   boxMin: Vec3Uniform;
   boxMax: Vec3Uniform;
 
+  /**
+   * Inside it: the +z edge vortex's straight line over the wing and how far it
+   * bends off it, and the box the wing's surface fogs in
+   */
+  bounds: {
+    edgeStart: Vec3Uniform;
+    edgeEnd: Vec3Uniform;
+    edgeBend: FloatUniform;
+    wingMin: Vec3Uniform;
+    wingMax: Vec3Uniform;
+  };
+
   /** The camera, in the canonical frame */
   camera: Vec3Uniform;
 
@@ -255,8 +278,8 @@ export const create_vapor_uniforms = (): VaporUniforms => {
     field[key] = uniform(0).setName(`wing_vapor_${key}`) as FloatUniform;
   }
 
-  const vector = (name: string) =>
-    uniform(new Vector3()).setName(
+  const vector = (name: string, value = 0) =>
+    uniform(new Vector3(value, value, value)).setName(
       `wing_vapor_${name}`,
     ) as unknown as Vec3Uniform;
 
@@ -264,6 +287,16 @@ export const create_vapor_uniforms = (): VaporUniforms => {
     field,
     boxMin: vector("boxMin"),
     boxMax: vector("boxMax"),
+    // Unwritten, as wide as anything: a ray is then never dropped
+    bounds: {
+      edgeStart: vector("edgeStart"),
+      edgeEnd: vector("edgeEnd"),
+      edgeBend: uniform(UNBOUNDED_M).setName(
+        "wing_vapor_edgeBend",
+      ) as FloatUniform,
+      wingMin: vector("wingMin", -UNBOUNDED_M),
+      wingMax: vector("wingMax", UNBOUNDED_M),
+    },
     camera: vector("camera"),
     sunDirection: vector("sunDirection"),
     sun: vector("sun"),
@@ -432,7 +465,8 @@ export const create_trail_texture = (): DataTexture => {
 
 /**
  * Write every trail into their texture: the wing's two, then a canard's or a
- * tailplane's.
+ * tailplane's. A point that starts a stretch, as `vapor_spans` takes them,
+ * carries how far the stretch bends in its fourth channel.
  * @param texture The texture
  * @param trails The wing's trails
  * @param second The second surface's
@@ -452,6 +486,16 @@ export const write_trail_texture = (
         data[offset] = points[index * 3];
         data[offset + 1] = points[index * 3 + 1];
         data[offset + 2] = points[index * 3 + 2];
+      }
+
+      for (let stretch = 0; stretch < TRAIL_STRETCHES; stretch++) {
+        const first = stretch * TRAIL_STRETCH_POINTS;
+
+        data[(row * TRAIL_POINTS + first) * 4 + 3] = path_bend(
+          points,
+          first,
+          first + TRAIL_STRETCH_POINTS,
+        );
       }
     },
   );
@@ -606,7 +650,22 @@ export const create_vapor_material = (
     // the scene behind: what each sample stops, times the fog at its depth
     const fogged = float(0).toVar();
 
-    const t = enter.toVar();
+    // Where along the ray each part can fog at all: what the march skips to,
+    // and most of the box's pixels cross none
+    const spans = vapor_spans(
+      f,
+      u.bounds as unknown as VaporBoundNodes,
+      trails,
+      camera,
+      direction,
+      effects,
+    );
+    const last = min(leave, spans.leave).toVar();
+    const t = max(enter, spans.enter).toVar();
+
+    If(last.lessThanEqual(t), () => {
+      Discard();
+    });
 
     // Whether the march is inside something that can fog. Every time it comes
     // in from clear air it is offset by a share of the step it will take,
@@ -616,12 +675,15 @@ export const create_vapor_material = (
     Loop(
       { start: int(0), end: u.maxSteps, type: "int", condition: "<" },
       () => {
-        If(t.greaterThan(leave), () => {
+        If(t.greaterThan(last), () => {
           Break();
         });
 
         const point = camera.add(direction.mul(t)).toVar();
-        const sample = vapor_field_parts(f, shape, trails, point, effects);
+        const sample = vapor_field_parts(f, shape, trails, point, effects, {
+          spans,
+          t,
+        });
 
         // How far the nearest part is: in clear air that is all the march
         // needs, and the deficits are only worked out past here
@@ -645,7 +707,7 @@ export const create_vapor_material = (
         // finer than a pixel
         const here = min(
           max(sample.step.mul(u.stepScale as unknown as F), footprint),
-          leave.sub(t).add(1e-3),
+          last.sub(t).add(1e-3),
         ).toVar();
 
         If(inside.lessThan(0.5), () => {
@@ -692,11 +754,18 @@ export const create_vapor_material = (
           const extinction = max(grams, 0).mul(u.extinction as unknown as F);
           const through = exp(extinction.mul(here).negate());
 
+          // What the droplets here stop of the light behind them, and all
+          // they scatter of the sun's
+          const stopped = transmittance.mul(through.oneMinus()).toVar();
+
           // How much cloud the sunlight crossed to get here
           const shade = float(0).toVar();
 
           if (effects.selfShadow) {
-            If((u.detail as unknown as F).greaterThan(0.5), () => {
+            // A dry patch, or what is behind a thick one, shows none of it
+            const seen = stopped.greaterThan(LEAST_SHADED);
+
+            If((u.detail as unknown as F).greaterThan(0.5).and(seen), () => {
               for (const [distance, length] of SHADOW_SAMPLES) {
                 // Only a sample that may land in something is looked up: in
                 // a trail behind the aircraft, none are
@@ -733,7 +802,6 @@ export const create_vapor_material = (
           // Every droplet scatters what it stops: an albedo of one. Fog
           // between it and the camera takes its share of that, and puts its
           // own colour in for the share of the backdrop it hides
-          const stopped = transmittance.mul(through.oneMinus()).toVar();
           const fog = scene_fog_factor(u.fog, t.mul(depth_per_metre)).toVar();
 
           light.addAssign(source.mul(stopped).mul(fog.oneMinus()));

@@ -1,5 +1,5 @@
 import { Flight } from "@aeronautic/core";
-import { Matrix4, Object3D, type DataTexture } from "three";
+import { Matrix4, Object3D, type DataArrayTexture } from "three";
 import { describe, expect, it } from "vitest";
 import { Contrails } from "./contrails-core";
 import { puff_texel } from "./material";
@@ -31,7 +31,7 @@ const render = (trails: Contrails, frame: number) => {
  */
 const texels = (trails: Contrails) =>
   (
-    (trails as unknown as { _puffs: DataTexture })._puffs.image
+    (trails as unknown as { _puffs: DataArrayTexture })._puffs.image
       .data as Float32Array
   ).slice();
 
@@ -192,11 +192,11 @@ describe("Contrails", () => {
     expect(drawn).toBeLessThanOrEqual(256);
 
     // The first engine's youngest and oldest puffs, where they were left
-    const first_at = puff_texel(0, 3, 256);
-    const last_at = puff_texel(drawn - 1, 3, 256);
+    const first_at = puff_texel(0, 2, 2);
+    const last_at = puff_texel(drawn - 1, 2, 2);
     const first = data.slice(first_at, first_at + 3);
     const last = data.slice(last_at, last_at + 3);
-    const age = data[0];
+    const age = (trails as unknown as { _written: Float32Array })._written[0];
 
     // The engine, at -Z forward: the canonical frame has it 7 m aft, and the
     // youngest puff its age's flight behind that
@@ -205,12 +205,27 @@ describe("Contrails", () => {
     expect(last[1]).toBeLessThan(-50);
 
     // Ice along the trail, which runs back aft at the airspeed
-    const middle = puff_texel(drawn >> 1, 1, 256);
+    const ice = data[puff_texel(drawn >> 1, 0, 2) + 3];
+    const middle = puff_texel(drawn >> 1, 1, 2);
 
+    expect(ice).toBeGreaterThan(0);
     expect(data[middle]).toBeGreaterThan(0);
-    expect(data[middle + 1]).toBeGreaterThan(0);
-    expect(data[middle + 2]).toBeCloseTo(250, 3);
-    expect(data[puff_texel(drawn >> 1, 2, 256)]).toBeCloseTo(1, 3);
+    expect(data[middle + 1]).toBeCloseTo(250, 3);
+    expect(data[middle + 2]).toBeCloseTo(1, 1);
+  });
+
+  it("sends only the layers with puffs in them", () => {
+    // Room for 16 384 puffs a trail, and a trail that asks for far fewer
+    const trails = new Contrails({ quality: "ultra" });
+
+    render(trails, 1);
+
+    const { _puffs: puffs } = trails as unknown as { _puffs: DataArrayTexture };
+    const drawn = trails.mesh.geometry.drawRange.count / 6 / 2;
+
+    expect(puffs.image.depth).toBe(16);
+    expect(puffs.layerUpdates.size).toBe(Math.ceil(drawn / 1024));
+    expect(puffs.layerUpdates.size).toBeLessThan(16);
   });
 
   it("sends nothing to the GPU while no trail forms", () => {
@@ -218,7 +233,7 @@ describe("Contrails", () => {
     const trails = new Contrails({
       air: { altitudeM: 0, temperatureOffsetK: 15 },
     });
-    const { _puffs: puffs } = trails as unknown as { _puffs: DataTexture };
+    const { _puffs: puffs } = trails as unknown as { _puffs: DataArrayTexture };
 
     render(trails, 1);
 

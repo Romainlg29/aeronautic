@@ -7,7 +7,16 @@ description: "How the cloud is marched, lit and shadowed, and what the model lea
 
 One box round everything that can fog, marched per pixel. The field reports
 how far each point is from anything that could fog, so clear air is skipped in
-long steps. Wherever the pressure is low enough:
+long steps.
+
+Before it starts, each ray is tested against a simple shape round every part: a
+cylinder for the vapor cone, a box for the wing's surface, and straight tubes
+for the leading-edge vortices and three stretches of each tip's trail, each as
+much wider as its stretch bends. A ray that crosses none is dropped there and
+then, and one that does marches only from the first to the last. A tip's trail
+is only looked up along the part of the ray that may be in it.
+
+Wherever the pressure is low enough:
 
 1. the table gives the liquid water the parcel holds there;
 2. two octaves of noise make the moisture patchy, streaked along the flow by

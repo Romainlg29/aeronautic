@@ -414,3 +414,39 @@ const scratch_b = new Vector3();
 const scratch_attitude = new Quaternion();
 const scratch_turned = new Quaternion();
 const scratch_inverse = new Quaternion();
+
+/**
+ * How far a stretch of a path bends off the straight line between its ends.
+ * @param points The path's points, three numbers each
+ * @param first The stretch's first point
+ * @param last Its last
+ * @returns The furthest any point of it is from the line, metres
+ */
+export const path_bend = (
+  points: ArrayLike<number>,
+  first: number,
+  last: number,
+): number => {
+  const [ax, ay, az] = [0, 1, 2].map((axis) => points[first * 3 + axis]);
+  const [bx, by, bz] = [0, 1, 2].map((axis) => points[last * 3 + axis] ?? 0);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dz = bz - az;
+  const length2 = Math.max(dx * dx + dy * dy + dz * dz, 1e-12);
+
+  let furthest2 = 0;
+
+  for (let index = first + 1; index < last; index++) {
+    const px = points[index * 3] - ax;
+    const py = points[index * 3 + 1] - ay;
+    const pz = points[index * 3 + 2] - az;
+    const t = Math.min(Math.max((px * dx + py * dy + pz * dz) / length2, 0), 1);
+
+    furthest2 = Math.max(
+      furthest2,
+      (px - dx * t) ** 2 + (py - dy * t) ** 2 + (pz - dz * t) ** 2,
+    );
+  }
+
+  return Math.sqrt(furthest2);
+};

@@ -12,8 +12,9 @@ it when the day changes, not every frame.
 
 ## The GPU
 
-Each pixel of the vapor's box marches, skipping clear air by the distance the
-field reports to each part. In clear air that distance is all a step works
+A pixel of the vapor's box whose ray misses every part is dropped before it
+marches. The others march, skipping clear air by the distance the field reports
+to each part. In clear air that distance is all a step works
 out: the deficits, the moisture's patches and the shading are only looked up
 once the march is inside something that can fog. A tip vortex's trail, the
 dearest part of the field, is only followed behind the trailing edge, and a

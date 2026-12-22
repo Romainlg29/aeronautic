@@ -1,6 +1,6 @@
 import {
   BufferGeometry,
-  DataTexture,
+  DataArrayTexture,
   Float32BufferAttribute,
   FloatType,
   Matrix3,
@@ -39,6 +39,7 @@ import {
   floor,
   hash,
   highpModelViewMatrix,
+  int,
   ivec2,
   log,
   max,
@@ -98,21 +99,61 @@ const PUFF_SIGMAS = 3;
 const texel = (x: F | number, y: F | number) =>
   ivec2(vec2(x, y) as unknown as Node<"int">);
 
-// Puffs written a row of the puffs' texture
+// Puffs written a row of the puffs' texture, and so a layer of it
 const PUFF_ROW = 1024;
 
-// The puffs' texture is in blocks of rows, a puff at the same texel of
-// each: its age, name, and the seconds its ice and size stand for; the
-// plume's width and extinction there and how fast the trail was left; which
-// way the trail runs back; then where it is on each engine's trail
-const PUFF_BLOCKS = 3;
+// A layer of the puffs' texture holds that many puffs, a row for each of what
+// a puff carries, a puff at the same texel of each: its name, the seconds its
+// ice and size stand for and the plume's extinction there; the plume's width,
+// how fast the trail was left and which way it runs back, folded onto a
+// square; then where it is on each engine's trail
+const PUFF_BLOCKS = 2;
 
 /**
- * How many rows each block of the puffs' texture takes.
- * @param puffs The most puffs a trail
- * @returns The rows
+ * How many layers of the puffs' texture so many puffs take.
+ * @param puffs The puffs a trail
+ * @returns The layers
  */
-const puff_rows = (puffs: number) => Math.max(Math.ceil(puffs / PUFF_ROW), 1);
+export const puff_layers = (puffs: number) =>
+  Math.max(Math.ceil(puffs / PUFF_ROW), 1);
+
+/**
+ * Fold a direction onto a square, two numbers for three: the octahedron's
+ * faces laid flat, the lower four folded out to the corners.
+ * @param x The direction, of any length but none
+ * @param y Its y
+ * @param z Its z
+ * @param target Where to write the two, each -1 to 1
+ * @param offset Where in it
+ */
+export const fold_direction = (
+  x: number,
+  y: number,
+  z: number,
+  target: Float32Array,
+  offset: number,
+) => {
+  const size = Math.max(Math.abs(x) + Math.abs(y) + Math.abs(z), 1e-12);
+  const u = x / size;
+  const v = y / size;
+
+  target[offset] = z < 0 ? (1 - Math.abs(v)) * (u < 0 ? -1 : 1) : u;
+  target[offset + 1] = z < 0 ? (1 - Math.abs(u)) * (v < 0 ? -1 : 1) : v;
+};
+
+/**
+ * The direction `fold_direction` folded.
+ * @param folded The two numbers
+ * @returns The direction, unit length
+ */
+const unfold_direction = (folded: Node<"vec2">): V3 => {
+  const z = float(1).sub(abs(folded.x)).sub(abs(folded.y));
+  const under = max(z.negate(), 0);
+  const back = (component: F) =>
+    component.sub(select(component.lessThan(0), under.negate(), under));
+
+  return normalize(vec3(back(folded.x), back(folded.y), z)) as unknown as V3;
+};
 
 // (4π)^3/2 I² / 2π, which turns λ σ into the (1 - u²) / u³ a puff's size u
 // solves
@@ -173,34 +214,9 @@ export const create_contrail_uniforms = (): ContrailUniforms => {
 };
 
 /**
- * A float texture, read texel by texel.
- * @param width Texels a row
- * @param height Rows
- * @param name Its name
- * @returns The texture
- */
-const float_texture = (width: number, height: number, name: string) => {
-  const texture = new DataTexture(
-    new Float32Array(width * height * 4),
-    width,
-    height,
-    RGBAFormat,
-    FloatType,
-  );
-
-  texture.magFilter = NearestFilter;
-  texture.minFilter = NearestFilter;
-  texture.generateMipmaps = false;
-  texture.name = name;
-
-  return texture;
-};
-
-/**
- * Make the texture the puffs ride in, as `write_puffs` and the trails' laying
- * write it: four floats a texel, a block of rows for each of what a puff
- * carries, then a block for each engine's trail. Full floats: a trail runs
- * kilometres.
+ * Make the texture the puffs ride in, as the trails' laying writes it, read
+ * texel by texel: a layer for every so many puffs, so only the layers with
+ * puffs in them are sent to the GPU. Full floats: a trail runs kilometres.
  * @param puffs The most puffs a trail
  * @param engines How many trails
  * @returns The texture
@@ -208,22 +224,39 @@ const float_texture = (width: number, height: number, name: string) => {
 export const create_puff_texture = (
   puffs: number,
   engines: number,
-): DataTexture =>
-  float_texture(
+): DataArrayTexture => {
+  const rows = PUFF_BLOCKS + Math.max(engines, 1);
+  const layers = puff_layers(puffs);
+  const texture = new DataArrayTexture(
+    new Float32Array(PUFF_ROW * rows * layers * 4),
     PUFF_ROW,
-    puff_rows(puffs) * (PUFF_BLOCKS + Math.max(engines, 1)),
-    "ContrailPuffs",
+    rows,
+    layers,
   );
+
+  texture.format = RGBAFormat;
+  texture.type = FloatType;
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.name = "ContrailPuffs";
+
+  return texture;
+};
 
 /**
  * Where a puff's texel of one block is in the puffs' texture's data.
  * @param puff Which puff
- * @param block Which block: 0 to 2, then 3 on for each engine
- * @param puffs The most puffs a trail
+ * @param block Which block: 0 or 1, then 2 on for each engine
+ * @param engines How many trails
  * @returns The index of its first float
  */
-export const puff_texel = (puff: number, block: number, puffs: number) =>
-  (block * puff_rows(puffs) * PUFF_ROW + puff) * 4;
+export const puff_texel = (puff: number, block: number, engines: number) => {
+  const layer = Math.floor(puff / PUFF_ROW);
+  const rows = PUFF_BLOCKS + Math.max(engines, 1);
+
+  return ((layer * rows + block) * PUFF_ROW + puff - layer * PUFF_ROW) * 4;
+};
 
 /**
  * The puffs: a square for each puff of each engine's trail, the puffs
@@ -305,10 +338,7 @@ export type ContrailMaterialOptions = {
   uniforms: ContrailUniforms;
 
   /** The puffs, from `create_puff_texture` */
-  puffs: DataTexture;
-
-  /** The most puffs a trail: how its texture's blocks are laid out */
-  count: number;
+  puffs: DataArrayTexture;
 
   /**
    * The opaque scene, drawn in a pass of its own, for trails drawn in
@@ -328,34 +358,31 @@ export const create_contrail_material = (
 ): MeshBasicNodeMaterial => {
   const { uniforms: u, puffs, backdrop } = options;
   const camera = u.camera as unknown as V3;
-  const rows = puff_rows(options.count);
 
   // Which puff, of which engine's trail, and which corner of its square
   const puff = positionGeometry.z;
   const owner = attribute("puffEngine", "float") as unknown as F;
   const corner = positionGeometry.xy;
 
-  // Its texel of each block, as whole floats
+  // Its texel of each block, and its layer, as whole floats
   const column = puff.mod(PUFF_ROW) as unknown as F;
-  const row = floor(puff.div(PUFF_ROW)) as unknown as F;
+  const layer = int(floor(puff.div(PUFF_ROW)));
   const block = (index: F) =>
-    textureLoad(puffs, texel(column, row.add(index.mul(rows))));
+    textureLoad(puffs, texel(column, index)).depth(layer);
 
-  // Its age, its name, and the seconds of trail its ice and its size stand
-  // for
+  // Its name, and the seconds of trail its ice and its size stand for
   const written = block(float(0) as unknown as F);
-  const age = written.x as unknown as F;
-  const name = written.y as unknown as F;
-  const mass_s = written.z as unknown as F;
-  const size_s = written.w as unknown as F;
+  const name = written.x as unknown as F;
+  const mass_s = written.y as unknown as F;
+  const size_s = written.z as unknown as F;
+  const extinction = written.w as unknown as F;
 
   // The plume there, and how fast the trail runs back through the air, per
-  // second of age: all laid at its own age, from the path flown
+  // second of age, and which way: all laid at its own age, from the path flown
   const optics = block(float(1) as unknown as F);
   const sigma = max(optics.x, 1e-4) as unknown as F;
-  const extinction = optics.y as unknown as F;
-  const flown = max(optics.z, 1e-3) as unknown as F;
-  const axis = normalize(block(float(2) as unknown as F).xyz) as unknown as V3;
+  const flown = max(optics.y, 1e-3) as unknown as F;
+  const axis = unfold_direction(optics.zw as unknown as Node<"vec2">);
   const axis_point = block(owner.add(PUFF_BLOCKS)).xyz as unknown as V3;
 
   // Its ice: the trail's, over the stretch of it the puff stands for. Its
@@ -458,8 +485,8 @@ export const create_contrail_material = (
     .mul(fog.oneMinus())
     .add(vec3(u.fog.color as unknown as V3).mul(fog));
 
-  // Nothing to draw: not laid, or no ice
-  const drawn = age.greaterThanEqual(0).and(ice.greaterThan(1e-9));
+  // Nothing to draw: no ice
+  const drawn = ice.greaterThan(1e-9);
 
   const v_view = varying(view, "v_contrail_view") as unknown as V3;
   const v_centre = varying(view_centre, "v_contrail_centre") as unknown as V3;
