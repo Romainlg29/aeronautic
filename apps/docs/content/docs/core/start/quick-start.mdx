@@ -13,10 +13,11 @@ import { FlightProvider } from "@aeronautic/core/react";
 import { Afterburner } from "@aeronautic/afterburner/react";
 import { WingVapor } from "@aeronautic/wing-vapor/react";
 import { ControlSurfaces } from "@aeronautic/controls/react";
-import { useGLTF } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const Jet = () => {
-  const gltf = useGLTF("/fighter.glb");
+  const gltf = useLoader(GLTFLoader, "/fighter.glb");
 
   return (
     <FlightProvider initial={{ airspeedMPerS: 200, altitudeM: 3000 }}>

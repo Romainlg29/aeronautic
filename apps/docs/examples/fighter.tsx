@@ -1,10 +1,10 @@
-import { useGLTF } from "@react-three/drei";
 import { Afterburner } from "@aeronautic/afterburner/react";
 import type { Flight } from "@aeronautic/core";
 import { useFlightStore } from "@aeronautic/core/react";
 import { type FC, useLayoutEffect, useState } from "react";
 import type { Mesh, MeshStandardMaterial, Object3D } from "three";
 import { base_path } from "@/lib/shared";
+import { useModel } from "./model";
 
 // What the examples built on the docs' fighter share: the model, the plume
 // each of its engines carries, and a slider that writes the flight
@@ -16,7 +16,7 @@ export const MODEL = `${base_path}/fighter.glb`;
  * @returns The loaded glTF
  */
 export const useFighter = () => {
-  const gltf = useGLTF(MODEL);
+  const gltf = useModel(MODEL);
 
   useLayoutEffect(() => {
     // Flagged in their extras, which three hands over as userData

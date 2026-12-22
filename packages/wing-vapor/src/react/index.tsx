@@ -161,12 +161,13 @@ export const WingVapor: FC<WingVaporProps> = ({
   ...group_props
 }) => {
   const scene = useThree((state) => state.scene);
-  const gl = useThree((state) => state.gl);
+  // v10 calls it `renderer`; v9 has only `gl`
+  const renderer = useThree((state) => state.renderer ?? state.gl);
   const provided = useFlightStore();
   const provided_pass = useVolumePass();
   const pass = pass_prop === undefined ? provided_pass : pass_prop;
 
-  useLayoutEffect(() => check_renderer(gl, "<WingVapor>"), [gl]);
+  useLayoutEffect(() => check_renderer(renderer, "<WingVapor>"), [renderer]);
 
   if (airframe === undefined && !capture && !measured) {
     dev_warn(

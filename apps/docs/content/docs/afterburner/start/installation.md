@@ -32,6 +32,7 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/afterburner/tsl`     | Every TSL piece the material is built from, for a material of yours.                   |
 
 The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
-`@aeronautic/core/react` makes one for `<Canvas gl>`.
+`@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
+on React Three Fiber 10.
 
 Next, [put a plume on screen](../quick-start/).

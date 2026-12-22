@@ -35,6 +35,7 @@ side.
 | `@aeronautic/wing-vapor/tsl`     | The vapor field and material in TSL, for a material of your own.                |
 
 The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
-`@aeronautic/core/react` makes one for `<Canvas gl>`.
+`@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
+on React Three Fiber 10.
 
 Next, [put vapor on a wing](../quick-start/).

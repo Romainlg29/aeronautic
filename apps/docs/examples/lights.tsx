@@ -1,4 +1,3 @@
-import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { LightsSwitches } from "@aeronautic/lights";
 import { Lights, type LightsHandle } from "@aeronautic/lights/react";
@@ -21,6 +20,7 @@ import {
 } from "three";
 import { base_path } from "@/lib/shared";
 import { useLensesUnlit } from "./fighter";
+import { useClips, useModel } from "./model";
 import { Stage } from "./stage";
 
 const MODEL = `${base_path}/fighter.glb`;
@@ -82,10 +82,10 @@ const LitFighter: FC<{
   settings: Settings;
   readout: RefObject<HTMLSpanElement | null>;
 }> = ({ settings, readout }) => {
-  const { scene, nodes, animations } = useGLTF(MODEL);
+  const { scene, nodes, animations } = useModel(MODEL);
   const body = useRef<Group>(null);
   const lights = useRef<LightsHandle>(null);
-  const { actions } = useAnimations(animations, body);
+  const actions = useClips(animations, scene);
 
   useLensesUnlit(scene);
 

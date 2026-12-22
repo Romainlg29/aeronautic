@@ -1,6 +1,6 @@
 ---
 title: React
-description: "FlightProvider, useFlight, useFlightFrame, useFlightStore, ThrustContext, useThrust, VolumePassContext, useVolumePass and webgpu_gl."
+description: "FlightProvider, useFlight, useFlightFrame, useFlightStore, ThrustContext, useThrust, VolumePassContext, useVolumePass, useFrameOrder and webgpu_gl."
 ---
 
 ```ts
@@ -32,7 +32,7 @@ One aircraft's flight, for everything inside it.
 | `wind`      | `[x, y, z]`                               | the wind in world space, m/s                                             |
 | `worldUp`   | `[x, y, z]`                               | which way is up in the world. `[0, 1, 0]` by default                     |
 
-The tracker runs in a `useFrame` at priority −1, before the default 0. The
+The tracker runs in a `useFrame` before the ones at the default priority. The
 options are read in the frame, so writing them inline is fine.
 
 ## `useFlightStore()`
@@ -42,7 +42,14 @@ The nearest provider's `Flight`, or null outside one.
 ## `useFlightFrame(callback, priority = 0)`
 
 Calls `callback(values, delta_s)` every frame inside a provider, without
-rendering. `priority` is `useFrame`'s.
+rendering. The lowest `priority` runs first, and one above 0 takes over
+rendering: the order React Three Fiber 9's `useFrame` has, kept on 10, which
+reads the same number the other way round.
+
+## `useFrameOrder(priority)`
+
+Turns such a priority into what the installed `useFrame` takes as its second
+argument, for a callback of yours that runs in the same order on both.
 
 ## `useFlight(selector, options?)`
 
@@ -58,7 +65,7 @@ Outside a provider it reads a default flight of its own.
 
 ## `webgpu_gl(options?)`
 
-The `gl` for a `<Canvas>`: a three.js `WebGPURenderer`, initialised, with
+The renderer for a `<Canvas>`: a three.js `WebGPURenderer`, initialised, with
 antialiasing off (the effects are drawn after the scene and don't need it).
 `options` go to the renderer's constructor, over those:
 
@@ -68,6 +75,15 @@ import { webgpu_gl } from "@aeronautic/core/react";
 <Canvas gl={webgpu_gl()}>…</Canvas>;
 <Canvas gl={webgpu_gl({ trackTimestamp: true })}>…</Canvas>;
 ```
+
+React Three Fiber 10 refuses `gl` and calls the prop `renderer`:
+
+```tsx
+<Canvas renderer={webgpu_gl()}>…</Canvas>
+```
+
+It draws with WebGPU by default, so there `renderer={{ antialias: false }}` does
+the same without this helper.
 
 ## `VolumePassContext` and `useVolumePass()`
 

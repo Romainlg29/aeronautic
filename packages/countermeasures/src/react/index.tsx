@@ -140,13 +140,17 @@ export const Countermeasures: FC<CountermeasuresProps> = ({
   children,
   ...group_props
 }) => {
-  const gl = useThree((state) => state.gl);
+  // v10 calls it `renderer`; v9 has only `gl`
+  const renderer = useThree((state) => state.renderer ?? state.gl);
   const provided = useFlightStore();
   const flight_source = source === undefined ? provided : source;
   const provided_pass = useVolumePass();
   const pass = pass_prop === undefined ? provided_pass : pass_prop;
 
-  useLayoutEffect(() => check_renderer(gl, "<Countermeasures>"), [gl]);
+  useLayoutEffect(
+    () => check_renderer(renderer, "<Countermeasures>"),
+    [renderer],
+  );
 
   const group = useRef<Group>(null);
   const [core, set_core] = useState<Core | null>(null);

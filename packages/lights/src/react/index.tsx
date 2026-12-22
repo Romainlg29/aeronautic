@@ -130,13 +130,14 @@ export const Lights: FC<LightsProps> = ({
   ...group_props
 }) => {
   const scene = useThree((state) => state.scene);
-  const gl = useThree((state) => state.gl);
+  // v10 calls it `renderer`; v9 has only `gl`
+  const renderer = useThree((state) => state.renderer ?? state.gl);
   const provided = useFlightStore();
   const provided_pass = useVolumePass();
   const pass = pass_prop === undefined ? provided_pass : pass_prop;
   const flight_source = source === undefined ? provided : source;
 
-  useLayoutEffect(() => check_renderer(gl, "<Lights>"), [gl]);
+  useLayoutEffect(() => check_renderer(renderer, "<Lights>"), [renderer]);
 
   const group = useRef<Group>(null);
   const [lights, set_lights] = useState<Core | null>(null);
