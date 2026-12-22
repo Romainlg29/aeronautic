@@ -116,7 +116,7 @@ const Fighter: FC<{
     retract.play();
   }, [scene, actions]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ elapsed }, delta) => {
     const current = vapor.current;
 
     if (!current || !body.current) return;
@@ -130,7 +130,7 @@ const Fighter: FC<{
     const airspeed_m_s = flight.mach * air.soundMPerS;
 
     // Breathing a little round the asked-for load, as a real pull does
-    const g = flight.g * (1 + 0.04 * Math.sin(clock.elapsedTime * 0.9));
+    const g = flight.g * (1 + 0.04 * Math.sin(elapsed * 0.9));
     const alpha = angle_of_attack_for_load(
       current.airframe,
       g,

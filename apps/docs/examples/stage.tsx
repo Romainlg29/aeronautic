@@ -27,9 +27,8 @@ import {
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { pass } from "three/tsl";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { PMREMGenerator, RenderPipeline, WebGPURenderer } from "three/webgpu";
+import { PMREMGenerator, RenderPipeline } from "three/webgpu";
 import { CAMERA_FAR_M } from "@/lib/camera";
-import { NO_SHADOWS } from "@/lib/no-shadows";
 
 // What every live example on these pages shares: a WebGPU canvas, the tone
 // map and bloom the plumes are graded for, an orbit camera, and a frame loop
@@ -40,8 +39,7 @@ import { NO_SHADOWS } from "@/lib/no-shadows";
  * @returns Nothing; it takes over rendering
  */
 export const Grade: FC = () => {
-  const { gl, scene, camera } = useThree();
-  const renderer = gl as unknown as WebGPURenderer;
+  const { renderer, scene, camera } = useThree();
 
   const pipeline = useMemo(() => {
     const color = pass(scene, camera).getTextureNode("output");
@@ -58,7 +56,7 @@ export const Grade: FC = () => {
     return () => pipeline.dispose();
   }, [renderer, pipeline]);
 
-  useFrame(() => pipeline.render(), 1);
+  useFrame(() => pipeline.render(), { phase: "render" });
 
   return null;
 };
@@ -82,12 +80,12 @@ const reflect = (scene: Scene, texture: Texture | null, intensity: number) => {
 export const Reflections: FC<{ intensity?: number }> = ({
   intensity = 0.35,
 }) => {
-  const { gl, scene } = useThree();
+  const { renderer, scene } = useThree();
 
   // Built once: taking the map away and back recompiles every material that
   // reflects it, so a new strength only changes the strength
   useEffect(() => {
-    const generator = new PMREMGenerator(gl as unknown as WebGPURenderer);
+    const generator = new PMREMGenerator(renderer);
     const target = generator.fromScene(new RoomEnvironment(), 0.04);
 
     reflect(scene, target.texture, scene.environmentIntensity);
@@ -97,7 +95,7 @@ export const Reflections: FC<{ intensity?: number }> = ({
       target.dispose();
       generator.dispose();
     };
-  }, [gl, scene]);
+  }, [renderer, scene]);
 
   useEffect(() => {
     scene.environmentIntensity = intensity;
@@ -389,18 +387,8 @@ export const Stage: FC<StageProps> = ({
       <Canvas
         frameloop={visible ? "always" : "never"}
         dpr={[1, 1.5]}
-        shadows={NO_SHADOWS}
         camera={{ position: camera, fov, near: 0.1, far: CAMERA_FAR_M }}
-        gl={async (props) => {
-          const renderer = new WebGPURenderer({
-            ...(props as object),
-            antialias: false,
-          });
-
-          await renderer.init();
-
-          return renderer;
-        }}
+        renderer={{ antialias: false }}
       >
         <Sky day={day} floor={floor} lamps={sky} />
         {reflections && <Reflections />}

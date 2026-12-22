@@ -24,7 +24,8 @@ Each installs on its own, with the same peers: `@aeronautic/core`, `three`
 in each package's `/react` entry. The package roots are plain three.js, with no
 React. Each release supports one three minor, because TSL changes between
 them. The effects need three's `WebGPURenderer`, which falls back to WebGL 2 by
-itself; in R3F, `gl={webgpu_gl()}` from `@aeronautic/core/react` makes one.
+itself; in R3F, `gl={webgpu_gl()}` from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
 ## Afterburner

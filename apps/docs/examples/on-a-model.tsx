@@ -37,8 +37,8 @@ const Fighter: FC = () => {
     retract.play();
   }, [scene, actions]);
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * 0.5;
+  useFrame(({ elapsed }) => {
+    const t = elapsed * 0.5;
 
     if (!body.current) return;
 

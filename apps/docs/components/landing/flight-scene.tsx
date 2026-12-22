@@ -5,7 +5,11 @@ import {
   type AfterburnerBatchHandle,
 } from "@aeronautic/afterburner/react";
 import type { Flight } from "@aeronautic/core";
-import { FlightProvider, useFlightStore } from "@aeronautic/core/react";
+import {
+  FlightProvider,
+  useFlightStore,
+  webgpu_gl,
+} from "@aeronautic/core/react";
 import { Contrails, type ContrailsHandle } from "@aeronautic/contrails/react";
 import { humidity_over_water } from "@aeronautic/contrails/physics";
 import { ControlSurfaces } from "@aeronautic/controls/react";
@@ -33,7 +37,6 @@ import {
   type Object3D,
   Quaternion,
 } from "three";
-import { WebGPURenderer } from "three/webgpu";
 import { airframe_only, Exhaust, useFighter } from "@/examples/fighter";
 import {
   BLACKBODY_2000K_CD_M2,
@@ -42,7 +45,6 @@ import {
   Reflections,
 } from "@/examples/stage";
 import { CAMERA_FAR_M } from "@/lib/camera";
-import { NO_SHADOWS } from "@/lib/no-shadows";
 import { AIR, cruise_mach, START_THROTTLE } from "./flight-plan";
 import type { Keys, Levers } from "./pilot";
 
@@ -168,46 +170,49 @@ const SkyFade: FC<{
   const first = useRef(true);
 
   // Ahead of everything that reads it
-  useFrame((_, delta) => {
-    const step = Math.min(delta, 0.1) / FADE_S;
-    const linear =
-      dusk.target > dusk.linear
-        ? Math.min(dusk.linear + step, dusk.target)
-        : Math.max(dusk.linear - step, dusk.target);
+  useFrame(
+    (_, delta) => {
+      const step = Math.min(delta, 0.1) / FADE_S;
+      const linear =
+        dusk.target > dusk.linear
+          ? Math.min(dusk.linear + step, dusk.target)
+          : Math.max(dusk.linear - step, dusk.target);
 
-    dusk.moved = first.current || linear !== dusk.linear;
-    dusk.linear = linear;
-    dusk.night = linear * linear * (3 - 2 * linear);
-    first.current = false;
+      dusk.moved = first.current || linear !== dusk.linear;
+      dusk.linear = linear;
+      dusk.night = linear * linear * (3 - 2 * linear);
+      first.current = false;
 
-    if (!dusk.moved) return;
+      if (!dusk.moved) return;
 
-    const night = dusk.night;
+      const night = dusk.night;
 
-    scene.background = background.lerpColors(
-      DAY_BACKGROUND,
-      NIGHT_BACKGROUND,
-      night,
-    );
-    scene.environmentIntensity = mix(
-      SKIES.day.reflections,
-      SKIES.night.reflections,
-      night,
-    );
-
-    if (hemisphere.current) {
-      hemisphere.current.intensity = mix(
-        SKIES.day.hemisphere,
-        SKIES.night.hemisphere,
+      scene.background = background.lerpColors(
+        DAY_BACKGROUND,
+        NIGHT_BACKGROUND,
         night,
       );
-    }
+      scene.environmentIntensity = mix(
+        SKIES.day.reflections,
+        SKIES.night.reflections,
+        night,
+      );
 
-    if (sun.current) {
-      sun.current.intensity = mix(SKIES.day.sun, SKIES.night.sun, night);
-      sun.current.color.lerpColors(DAY_SUN, NIGHT_SUN, night);
-    }
-  }, -1);
+      if (hemisphere.current) {
+        hemisphere.current.intensity = mix(
+          SKIES.day.hemisphere,
+          SKIES.night.hemisphere,
+          night,
+        );
+      }
+
+      if (sun.current) {
+        sun.current.intensity = mix(SKIES.day.sun, SKIES.night.sun, night);
+        sun.current.color.lerpColors(DAY_SUN, NIGHT_SUN, night);
+      }
+    },
+    { priority: 1 },
+  );
 
   return null;
 };
@@ -534,19 +539,9 @@ const FlightScene: FC<{ sky: Sky; level: Level; flight: Flight } & Pilot> = ({
   return (
     <Canvas
       dpr={[1, 1.25]}
-      shadows={NO_SHADOWS}
       // Astern and to the right, the plumes towards the camera
       camera={{ position: VIEWS.low, fov: 40, near: 0.1, far: CAMERA_FAR_M }}
-      gl={async (props) => {
-        const renderer = new WebGPURenderer({
-          ...(props as object),
-          antialias: false,
-        });
-
-        await renderer.init();
-
-        return renderer;
-      }}
+      renderer={webgpu_gl()}
     >
       <SkyFade dusk={dusk} hemisphere={hemisphere} sun={sun} />
       <hemisphereLight

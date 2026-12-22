@@ -4,6 +4,7 @@ import {
   type Thrust,
   ThrustContext,
   useFlightStore,
+  useFrameOrder,
 } from "@aeronautic/core/react";
 import { createPortal, useFrame } from "@react-three/fiber";
 import {
@@ -88,7 +89,10 @@ export type AirframeProps = Omit<
   /** How fast each kind moves, over the defaults */
   rates?: Partial<ControlRates>;
 
-  /** The frame callback's priority, as `useFrame`'s */
+  /**
+   * When the rig moves in the frame: the lowest first, and above 0 it takes
+   * over rendering. The same on React Three Fiber 9 and 10
+   */
   priority?: number;
 
   /** The rig, to move parts by hand or read where they are */
@@ -182,9 +186,11 @@ export const Airframe: FC<AirframeProps> = ({
     rig,
   ]);
 
+  const order = useFrameOrder(priority);
+
   useFrame((_, delta) => {
     rig?.update(delta);
-  }, priority);
+  }, order);
 
   return (
     <AirframeContext.Provider value={rig}>{children}</AirframeContext.Provider>
