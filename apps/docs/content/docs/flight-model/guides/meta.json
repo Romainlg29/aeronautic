@@ -1,0 +1,11 @@
+{
+  "title": "Guides",
+  "icon": "BookOpen",
+  "pages": [
+    "the-aircraft",
+    "engines-and-thrust",
+    "flying-it",
+    "workers",
+    "without-react"
+  ]
+}

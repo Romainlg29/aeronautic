@@ -1,0 +1,66 @@
+# @aeronautic/flight-model
+
+[![npm](https://img.shields.io/npm/v/@aeronautic/flight-model)](https://www.npmjs.com/package/@aeronautic/flight-model)
+[![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+A **flight model** for three.js and
+[React Three Fiber](https://r3f.docs.pmnd.rs): an aircraft flown by its own
+shape and its own engines.
+
+- **Lift, drag and moments** from the wing, tail, fins and control surfaces
+  measured off the 3D model.
+- **Thrust** from the exhaust `@aeronautic/afterburner` draws, mixture
+  included, with altitude, speed and ram.
+- **Thrust vectoring** that turns the aircraft, most of all when it is slow.
+- **Subsonic, transonic and supersonic**, on six axes, fly-by-wire or direct.
+- **On the page or in a worker**, one aircraft or a hundred.
+
+It draws nothing. It writes the shared flight from `@aeronautic/core`, which the
+other packages' effects and control surfaces follow.
+
+**[Docs](https://romainlg29.github.io/aeronautic/docs/flight-model/start/introduction/)** ·
+**[Fly the docs' fighter](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/fly-the-fighter/)**
+
+## Install
+
+```bash
+pnpm add @aeronautic/flight-model @aeronautic/wing-vapor @aeronautic/core three@~0.187
+```
+
+## Quick start
+
+```tsx
+import { resolve_afterburner_params } from "@aeronautic/afterburner";
+import { create_aircraft } from "@aeronautic/flight-model";
+import { FlightModel } from "@aeronautic/flight-model/react";
+
+const engine = resolve_afterburner_params({ nozzleRadiusM: 0.4 });
+
+const aircraft = create_aircraft(scene, {
+  massKg: 12_000,
+  engines: [{ settings: engine, at: nodes.Exhaust }],
+});
+
+<FlightModel
+  aircraft={aircraft}
+  initial={{ position: [0, 2000, 0], airspeedMPerS: 200 }}
+  input={() => pilot.current}
+>
+  <primitive object={scene} />
+</FlightModel>;
+```
+
+The model must be in metres, with its origin at its centre of mass, or
+`centreOfMass` given.
+
+## How far to trust it
+
+It is textbook aerodynamics, not CFD: a believable aircraft for a game or a
+simulator, not one to certify. Lift is good to ten or twenty per cent, and drag
+is a first estimate. The docs say
+[what it leaves out](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/what-it-leaves-out/).
+
+## License
+
+[MIT](LICENSE) © Romain Le Gall

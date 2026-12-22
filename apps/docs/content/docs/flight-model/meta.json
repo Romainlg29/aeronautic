@@ -1,0 +1,18 @@
+{
+  "title": "Flight model",
+  "description": "Aircraft flown by their own shape and engines",
+  "icon": "Navigation",
+  "root": true,
+  "pages": [
+    "---[Rocket]Start here---",
+    "...start",
+    "---[BookOpen]Guides---",
+    "...guides",
+    "---[Play]Examples---",
+    "...examples",
+    "---[Braces]Reference---",
+    "...reference",
+    "---[Atom]How it works---",
+    "...how-it-works"
+  ]
+}

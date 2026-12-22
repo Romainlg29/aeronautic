@@ -42,6 +42,13 @@
       "@aeronautic/wing-vapor/physics": [
         "../../packages/wing-vapor/src/physics.ts"
       ],
+      "@aeronautic/flight-model": ["../../packages/flight-model/src/index.ts"],
+      "@aeronautic/flight-model/react": [
+        "../../packages/flight-model/src/react/index.tsx"
+      ],
+      "@aeronautic/flight-model/worker": [
+        "../../packages/flight-model/src/worker.ts"
+      ],
       "@aeronautic/contrails": ["../../packages/contrails/src/index.ts"],
       "@aeronautic/contrails/react": [
         "../../packages/contrails/src/react/index.tsx"
