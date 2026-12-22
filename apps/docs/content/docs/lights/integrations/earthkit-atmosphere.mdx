@@ -1,18 +1,18 @@
 ---
-title: Takram's atmosphere
-description: "Position lights, strobes and landing lights under @takram/three-atmosphere's sky, in its light units."
+title: Earthkit's atmosphere
+description: "Position lights, strobes and landing lights under @earthkit/globe's sky, in its light units."
 ---
 
 <Example name="atmosphere-lights" />
 
 The fighter on its approach, 300 m up with the gear down, under
-[`@takram/three-atmosphere`](https://www.npmjs.com/package/@takram/three-atmosphere)'s
+[`@earthkit/globe`](https://romainlg29.github.io/earthkit/)'s
 sky, every light on. The sun starts 4° below the horizon, in civil
 twilight. Raise it and the camera stops down for the brighter sky, so the
 same lights fade into it. Lower it and they stand out as the dusk deepens.
 
 The setup, the volume pass with the aerial perspective as its backdrop and
-the scene's place on the earth, is on [core's page](/docs/core/integrations/takram-atmosphere).
+the scene's place on the earth, is on [core's page](/docs/core/integrations/earthkit-atmosphere).
 
 ## In the volume pass
 
@@ -32,12 +32,12 @@ lights behind it. Without React, give `backdrop` to the `Lights` and put its
 
 `exposure` is the scene's value for 1 cd/m². The atmosphere draws
 one unit on screen as about 75 700 cd/m², so under it the exposure is its
-`luminanceScale`, whatever the camera meters:
+luminance scale, whatever the camera meters:
 
 ```ts
-import { AtmosphereParameters } from "@takram/three-atmosphere/webgpu";
+import { AtmosphereParameters } from "@earthkit/globe/atmosphere";
 
-const exposure = new AtmosphereParameters().luminanceScale; // ≈ 1.3 × 10⁻⁵
+const exposure = new AtmosphereParameters().getLuminanceScale(); // ≈ 1.3 × 10⁻⁵
 
 <Lights exposure={exposure} />;
 ```
@@ -53,7 +53,7 @@ The pass's contents get no aerial perspective from the atmosphere. The
 lights dim and redden through their own air, from `visibilityMeters`:
 at its default 23 km, Koschmieder's 3.912 / V is 0.17 per kilometre, and the
 example's few tens of metres keep all but a fraction of a percent of the
-light. Takram's air at 300 m is clearer than that. Set `visibilityMeters` to
+light. Earthkit's air at 300 m is clearer than that. Set `visibilityMeters` to
 match it if the lights are seen from kilometres off. The beams scatter in
 the same air, so they show more in a mist than on a clear night.
 

@@ -22,10 +22,24 @@ const REFERENCE_PAGES = [
   ["wing-vapor", ["component"], ["dials", "helpers"]],
 ] as const;
 
+/** Whose page on takram's atmosphere is one on earthkit's now. */
+const UNDER_THE_SKY = [
+  "afterburner",
+  "contrails",
+  "core",
+  "countermeasures",
+  "lights",
+  "wing-vapor",
+];
+
 /** Old page to new page, each as its path under /docs/. */
 const MOVED = new Map<string, string>([
   ["examples/wing-vapor", "wing-vapor/examples/on-the-fighter"],
   ["examples/any-shape", "wing-vapor/examples/any-shape"],
+  ...UNDER_THE_SKY.map((library): [string, string] => [
+    `${library}/integrations/takram-atmosphere`,
+    `${library}/integrations/earthkit-atmosphere`,
+  ]),
   ...REFERENCE_PAGES.flatMap(([library, toReact, toCore]) => [
     ...toReact.map((page): [string, string] => [
       `${library}/reference/${page}`,

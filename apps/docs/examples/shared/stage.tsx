@@ -1,8 +1,10 @@
 import { Canvas } from "@react-three/fiber";
 import { Moon, Sun } from "lucide-react";
-import { type FC, type ReactNode, Suspense, useState } from "react";
+import { type FC, type ReactNode, Suspense, useContext, useState } from "react";
 import type { Vector3Tuple } from "three";
 import { CAMERA_FAR_METERS } from "@/lib/camera";
+import { Controls, Toggle } from "./controls";
+import { ClearOfHost, ControlsHostContext } from "./controls-host";
 import { Grade, Reflections } from "./grade";
 import { useOnScreen } from "./on-screen";
 import { Orbit } from "./orbit";
@@ -16,7 +18,16 @@ const SkySwitch: FC<{ day: boolean; onChange: (day: boolean) => void }> = ({
   day,
   onChange,
 }) => {
+  const host = useContext(ControlsHostContext);
   const Icon = day ? Moon : Sun;
+
+  if (host) {
+    return (
+      <Controls>
+        <Toggle label="daylight" value={day} onChange={onChange} />
+      </Controls>
+    );
+  }
 
   return (
     <button
@@ -36,9 +47,19 @@ export const ExampleCanvas: FC<{
   camera?: Vector3Tuple;
   fov?: number;
   overlay?: ReactNode;
+
+  /** For a scene seen to the horizon */
+  reversedDepthBuffer?: boolean;
   children: ReactNode;
-}> = ({ camera = CAMERA, fov = 40, overlay, children }) => {
+}> = ({
+  camera = CAMERA,
+  fov = 40,
+  overlay,
+  reversedDepthBuffer = false,
+  children,
+}) => {
   const [frame, visible] = useOnScreen();
+  const host = useContext(ControlsHostContext);
 
   return (
     <div ref={frame} className="example">
@@ -46,8 +67,9 @@ export const ExampleCanvas: FC<{
         frameloop={visible ? "always" : "never"}
         dpr={[1, 1.5]}
         camera={{ position: camera, fov, near: 0.1, far: CAMERA_FAR_METERS }}
-        renderer={{ antialias: false }}
+        renderer={{ antialias: false, reversedDepthBuffer }}
       >
+        <ClearOfHost hosted={host !== null} />
         {children}
       </Canvas>
       {overlay}

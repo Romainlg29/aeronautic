@@ -40,7 +40,7 @@ const azimuthOf = (bearingDegrees: number) => {
   return radiansToDegrees(Math.atan2(-Math.cos(bearing), -Math.sin(bearing)));
 };
 
-/** The fighter's flares and chaff under takram's sky, the sun yours. */
+/** The fighter's flares and chaff under earthkit's sky, the sun yours. */
 const AtmosphereCountermeasures: FC = () => {
   const [settings, change] = useSettings(START_SETTINGS);
   const [held, setHeld] = useState(false);

@@ -13,7 +13,8 @@ const BasicJet: FC = () => {
       overlay={
         <Controls>
           <Range
-            label={`throttle ${throttle.toFixed(2)}`}
+            label="throttle"
+            reading={throttle.toFixed(2)}
             min={0}
             max={1.1}
             value={throttle}

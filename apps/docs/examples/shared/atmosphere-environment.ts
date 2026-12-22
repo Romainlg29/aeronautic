@@ -1,96 +1,66 @@
-import { skyEnvironment } from "@takram/three-atmosphere/webgpu";
+import type { Atmosphere } from "@earthkit/globe";
+import { BackSide, type Matrix4, Mesh, Scene, SphereGeometry } from "three";
+import { Fn, positionWorld, uniform, vec4 } from "three/tsl";
 import {
-  cameraProjectionMatrixInverse,
-  cameraWorldMatrix,
-  Fn,
-  positionGeometry,
-  select,
-  vec2,
-  vec3,
-  vec4,
-} from "three/tsl";
-import type { Node } from "three/webgpu";
-import {
-  airBetween,
-  type SceneAtmosphereContext,
-  splitIlluminance,
-} from "./takram-nodes";
-
-/** The ray of the environment cube's face, from its clip space, on the earth. */
-const environmentRay = (atmosphere: SceneAtmosphereContext) => {
-  const eyeRay = cameraProjectionMatrixInverse.mul(
-    vec4(positionGeometry.xy, 0, 1),
-  ).xyz;
-  const worldRay = cameraWorldMatrix.mul(vec4(eyeRay, 0)).xyz;
-
-  return atmosphere.matrixWorldToECEF
-    .mul(vec4(worldRay, 0))
-    .xyz.toVertexStage()
-    .normalize();
-};
-
-/** Where a ray from the camera meets the ground, in the atmosphere's units. */
-const groundHit = (atmosphere: SceneAtmosphereContext) => {
-  const { bottomRadius } = atmosphere.parametersNode;
-  const ray = environmentRay(atmosphere).toConst();
-  const eye = atmosphere.cameraPositionUnit
-    .add(atmosphere.altitudeCorrectionUnit)
-    .toConst();
-  const along = eye.dot(ray).toConst();
-  const discriminant = along
-    .mul(along)
-    .sub(eye.dot(eye))
-    .add(bottomRadius.mul(bottomRadius))
-    .toConst();
-  const distance = along.negate().sub(discriminant.max(0).sqrt());
-
-  return {
-    eye,
-    point: eye.add(ray.mul(distance)).toConst(),
-    isGround: discriminant.greaterThanEqual(0).and(distance.greaterThan(0)),
-  };
-};
+  type CubeRenderTarget,
+  MeshBasicNodeMaterial,
+  PMREMGenerator,
+  type WebGPURenderer,
+} from "three/webgpu";
+import { groundRadiance } from "./atmosphere-ground";
+import type { EarthCamera } from "./earth-frame";
 
 /**
- * The ground under the scene, lit as takram's aerial perspective lights a
- * surface: its albedo under the sun and the sky there, through the air between.
+ * What metal and paint reflect: the sky round the camera, without the sun,
+ * which is a light of its own, and the ground under it.
  */
-const litGround = (atmosphere: SceneAtmosphereContext) =>
-  Fn(() => {
-    const { eye, point, isGround } = groundHit(atmosphere);
-    const towardSun = atmosphere.sunDirectionECEF;
-    const light = splitIlluminance(
-      point,
-      point.normalize(),
-      towardSun,
-    ).toConst();
-    const air = airBetween(eye, point, vec2(0), towardSun);
-    const luminance = atmosphere.parametersNode.groundAlbedo
-      .mul(light.get("direct").add(light.get("indirect")))
-      .div(Math.PI)
-      .mul(air.get("transmittance"));
+export class SkyEnvironment {
+  protected readonly scene = new Scene();
+  protected readonly dome: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
+  protected readonly generator: PMREMGenerator;
+  protected target: CubeRenderTarget | null = null;
 
-    return select(isGround, luminance, vec3(0));
-  })();
+  constructor(
+    renderer: WebGPURenderer,
+    atmosphere: Atmosphere,
+    view: { camera: EarthCamera; worldToEarth: Matrix4 },
+  ) {
+    const { context } = atmosphere;
+    const camera = context.createCameraNodes(view.camera);
+    const worldToEarth = uniform(view.worldToEarth);
+    const material = new MeshBasicNodeMaterial({ side: BackSide });
 
-/**
- * What metal and paint reflect: takram's sky round the scene, without the sun,
- * and the ground under it, which takram leaves near black.
- * @returns The scene's environment node, and how to free it
- */
-export const createEnvironment = (atmosphere: SceneAtmosphereContext) => {
-  const environment = skyEnvironment();
-  const sky = environment.skyNode;
+    material.colorNode = Fn(() => {
+      const direction = worldToEarth
+        .mul(vec4(positionWorld.normalize(), 0))
+        .xyz.normalize()
+        .toConst();
+      const sky = context.getSkyRadiance(
+        camera,
+        camera.positionKilometers,
+        direction,
+      );
 
-  environment.skyNode = (sky as unknown as Node<"vec3">).add(
-    litGround(atmosphere),
-  ) as unknown as typeof sky;
+      return vec4(sky.add(groundRadiance(atmosphere, camera, direction)), 1);
+    })();
+    this.dome = new Mesh(new SphereGeometry(10), material);
+    this.scene.add(this.dome);
+    this.generator = new PMREMGenerator(renderer);
+  }
 
-  return {
-    node: environment as unknown as Node<"vec3">,
-    dispose: () => {
-      environment.dispose();
-      sky.dispose();
-    },
-  };
-};
+  /** Draws it again, for a sun or an altitude that moved. */
+  update() {
+    this.target = this.generator.fromScene(this.scene, 0, 0.1, 100, {
+      renderTarget: this.target,
+    });
+
+    return this.target.texture;
+  }
+
+  dispose() {
+    this.dome.geometry.dispose();
+    this.dome.material.dispose();
+    this.target?.dispose();
+    this.generator.dispose();
+  }
+}

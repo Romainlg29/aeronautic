@@ -66,7 +66,8 @@ export const ContrailsControls: FC<{
       onChange={(fuel) => change({ fuel })}
     />
     <Range
-      label={`altitude ${(settings.altitudeMeters / 1000).toFixed(1)} km`}
+      label="altitude"
+      reading={`${(settings.altitudeMeters / 1000).toFixed(1)} km`}
       min={6000}
       max={13_000}
       step={100}
@@ -74,7 +75,8 @@ export const ContrailsControls: FC<{
       onChange={(altitudeMeters) => change({ altitudeMeters })}
     />
     <Range
-      label={`humidity over ice ${written.percent(settings.iceHumidity)}`}
+      label="humidity over ice"
+      reading={written.percent(settings.iceHumidity)}
       min={0.4}
       max={1.4}
       value={settings.iceHumidity}

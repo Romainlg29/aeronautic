@@ -47,7 +47,7 @@ said to be.
 
 **[Docs](https://romainlg29.github.io/aeronautic/docs/countermeasures/start/introduction/)** ·
 **[Live example on the docs' fighter](https://romainlg29.github.io/aeronautic/docs/countermeasures/examples/at-night/)** ·
-**[Under takram's atmosphere](https://romainlg29.github.io/aeronautic/docs/countermeasures/integrations/takram-atmosphere/)**
+**[Under earthkit's atmosphere](https://romainlg29.github.io/aeronautic/docs/countermeasures/integrations/earthkit-atmosphere/)**
 
 ## Install
 

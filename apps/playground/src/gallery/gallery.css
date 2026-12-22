@@ -1,0 +1,307 @@
+.gallery {
+  position: fixed;
+  inset: 0;
+}
+
+/* Full window here, where a docs page gives it 16:9 */
+.gallery .example {
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+/* The examples' controls, which the docs lay over the canvas */
+.example-panel label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.example-panel label > span::first-letter {
+  text-transform: uppercase;
+}
+
+.example-panel label:has(input[type="range"], select) {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.example-panel output {
+  color: var(--foreground);
+  font: 11.5px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.example-panel select {
+  width: 100%;
+  height: 2rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) - 2px);
+  background: oklch(0.21 0 0);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.example-panel button:not(.example-stick) {
+  height: 2rem;
+  margin: 0.75rem 0.375rem 0 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.example-panel button:not(.example-stick):hover {
+  background: var(--accent);
+}
+
+.example-panel :is(select, button, input):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px oklch(0.556 0 0 / 0.5);
+}
+
+.example-panel .example-stick {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 0.75rem auto 0;
+  border: 1px solid var(--input);
+  border-radius: 50%;
+  background: oklch(0.145 0 0 / 0.4);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* On or off: a switch */
+.example-panel input[type="checkbox"] {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  width: 2rem;
+  height: 1.15rem;
+  padding: 1px;
+  border-radius: 1rem;
+  background: var(--input);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.example-panel input[type="checkbox"]::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--foreground);
+  transition: translate 0.15s;
+}
+
+.example-panel input[type="checkbox"]:checked {
+  background: var(--primary);
+}
+
+.example-panel input[type="checkbox"]:checked::before {
+  background: var(--primary-foreground);
+  translate: calc(100% - 4px);
+}
+
+/* A number: a thin track filled to the value */
+.example-panel input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.example-panel input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--filled, 0%),
+    var(--muted) var(--filled, 0%)
+  );
+}
+
+.example-panel input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--muted);
+}
+
+.example-panel input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.example-panel input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 1px solid oklch(0.95 0 0 / 0.5);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+
+.example-panel input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 1px solid oklch(0.95 0 0 / 0.5);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.example-panel input[type="range"]:focus-visible {
+  box-shadow: none;
+}
+
+.example-panel input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px oklch(0.556 0 0 / 0.5);
+}
+
+.example-panel input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px oklch(0.556 0 0 / 0.5);
+}
+
+/* Off phones the sheet's scroller and its stops are not there: the card is the sidebar */
+.example-sheet {
+  display: contents;
+}
+
+.example-sheet-stop {
+  display: none;
+}
+
+@media (min-width: 601px) {
+  .gallery .example-note {
+    left: calc(364px + env(safe-area-inset-left, 0px));
+  }
+}
+
+/*
+ * On a phone the sidebar is a bottom sheet, dragged between a peek, half the
+ * screen and nearly all of it. CSS only: a scroller over the whole screen lets
+ * taps through to the scene, and snaps its card to one of the three stops.
+ */
+@media (max-width: 600px) {
+  :root {
+    --example-sheet-peek: 112px;
+    --example-sheet-half: 45svh;
+    --example-sheet-full: 88svh;
+  }
+
+  .gallery .example-note {
+    inset: 0.75rem 0.75rem auto;
+  }
+
+  .example-sheet {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    pointer-events: none;
+    scroll-timeline: --example-sheet y;
+  }
+
+  .example-sheet::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The band above the card at its lowest: only its peek is on screen */
+  .example-sheet::before {
+    content: "";
+    display: block;
+    height: calc(100svh - var(--example-sheet-peek));
+  }
+
+  .example-sheet-stop {
+    display: block;
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+  }
+
+  .example-sheet-stop-peek {
+    top: 0;
+  }
+
+  /* Where the browser supports it the sheet opens here; elsewhere at its peek */
+  .example-sheet-stop-half {
+    top: calc(var(--example-sheet-half) - var(--example-sheet-peek));
+    scroll-initial-target: nearest;
+  }
+
+  .example-sheet-stop-full {
+    top: calc(var(--example-sheet-full) - var(--example-sheet-peek));
+  }
+
+  .example-sheet .example-card {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: var(--example-sheet-full);
+    padding-top: 4px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.55);
+    pointer-events: auto;
+  }
+
+  /* The grabber */
+  .example-card::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--muted);
+  }
+}
+
+/*
+ * The card is as tall as the sheet at full height, so below it a part is off
+ * screen: the list gets that room at its end, less of it as the sheet rises.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 600px) {
+    body:has(.example-sheet) {
+      timeline-scope: --example-sheet;
+    }
+
+    .example-card nav {
+      animation: example-sheet-room linear both;
+      animation-timeline: --example-sheet;
+    }
+  }
+}
+
+@keyframes example-sheet-room {
+  from {
+    padding-bottom: calc(var(--example-sheet-full) - var(--example-sheet-peek));
+  }
+
+  to {
+    padding-bottom: 12px;
+  }
+}

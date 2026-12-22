@@ -1,30 +1,74 @@
 import type { Flight } from "@aeronautic/core";
 import { useFlight } from "@aeronautic/core/react";
-import { type FC, type ReactNode, type RefObject, useState } from "react";
+import {
+  type CSSProperties,
+  type FC,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { ControlsHostContext } from "./controls-host";
 
-/** The panel an example's controls sit in. */
-export const Controls: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className="example-controls">{children}</div>
-);
+/** The panel an example's controls sit in: over the canvas, or in the host. */
+export const Controls: FC<{ children: ReactNode }> = ({ children }) => {
+  const host = useContext(ControlsHostContext);
 
-type RangeProps = { label: string; min: number; max: number; step?: number };
+  if (host) return createPortal(children, host);
 
-/** A number, on a slider. */
+  return <div className="example-controls">{children}</div>;
+};
+
+type RangeProps = {
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+
+  /** What follows the value, such as " m" */
+  unit?: string;
+};
+
+const TWO_DECIMALS = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+
+/** A number, on a slider, and how it reads beside its name. */
 export const Range: FC<
-  RangeProps & { value: number; onChange: (value: number) => void }
-> = ({ label, min, max, step = 0.01, value, onChange }) => (
-  <label>
-    {label}
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(event) => onChange(event.target.valueAsNumber)}
-    />
-  </label>
-);
+  RangeProps & {
+    value: number;
+    reading?: string;
+    onChange: (value: number) => void;
+  }
+> = ({
+  label,
+  min,
+  max,
+  step = 0.01,
+  unit = "",
+  value,
+  reading = `${TWO_DECIMALS.format(value)}${unit}`,
+  onChange,
+}) => {
+  const filled = `${((value - min) / (max - min)) * 100}%`;
+
+  return (
+    <label>
+      <span>{label}</span>
+      <output>{reading}</output>
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={reading}
+        style={{ "--filled": filled } as CSSProperties}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(event.target.valueAsNumber)}
+      />
+    </label>
+  );
+};
 
 /** A slider that writes one field of the flight round it. */
 export const FlightRange: FC<
@@ -54,7 +98,8 @@ export const VisibilityRange: FC<{
   onChange: (meters: number) => void;
 }> = ({ meters, onChange }) => (
   <Range
-    label={`visibility ${(meters / 1000).toFixed(1)} km`}
+    label="visibility"
+    reading={`${(meters / 1000).toFixed(1)} km`}
     min={Math.log(500)}
     max={Math.log(50_000)}
     value={Math.log(meters)}
@@ -75,7 +120,7 @@ export const Choice = <Name extends string>({
   onChange: (value: Name) => void;
 }) => (
   <label>
-    {label}
+    <span>{label}</span>
     <select
       value={value}
       onChange={(event) => onChange(event.target.value as Name)}
@@ -96,7 +141,7 @@ export const Toggle: FC<{
   onChange: (value: boolean) => void;
 }> = ({ label, value, onChange }) => (
   <label>
-    {label}
+    <span>{label}</span>
     <input
       type="checkbox"
       checked={value}

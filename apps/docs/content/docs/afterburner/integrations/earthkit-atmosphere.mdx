@@ -1,30 +1,30 @@
 ---
-title: Takram's atmosphere
-description: "A plume under @takram/three-atmosphere's sky, at the exposure its light units give it."
+title: Earthkit's atmosphere
+description: "A plume under @earthkit/globe's sky, at the exposure its light units give it."
 ---
 
 <Example name="atmosphere-plume" />
 
-One engine under [`@takram/three-atmosphere`](https://www.npmjs.com/package/@takram/three-atmosphere)'s
+One engine under [`@earthkit/globe`](https://romainlg29.github.io/earthkit/)'s
 sky. Drop the sun to the horizon and the camera opens up for the dimmer
 sky, so the same flame comes up brighter against it. Climb, and the sky
 darkens over thinner air while the plume reads the same flight's air.
 
 The setup, the volume pass with the aerial perspective as its backdrop and
-the scene's place on the earth, is on [core's page](/docs/core/integrations/takram-atmosphere).
+the scene's place on the earth, is on [core's page](/docs/core/integrations/earthkit-atmosphere).
 For the plume, one number: its exposure.
 
 ## The plume's exposure
 
-The atmosphere draws in units of its `luminanceScale`, one unit on screen
+The atmosphere draws in units of its luminance scale, one unit on screen
 being about 75 700 cd/m². A plume's radiance is in units of a 2000 K
 blackbody's, about 4.8 × 10⁵ cd/m², so in the atmosphere's units it is drawn
 at
 
 ```ts
-import { AtmosphereParameters } from "@takram/three-atmosphere/webgpu";
+import { AtmosphereParameters } from "@earthkit/globe/atmosphere";
 
-const exposure = 4.8e5 * new AtmosphereParameters().luminanceScale; // ≈ 6.3
+const exposure = 4.8e5 * new AtmosphereParameters().getLuminanceScale(); // ≈ 6.3
 
 <AfterburnerBatch preset="afterburner" exposure={exposure}>
   <Afterburner />

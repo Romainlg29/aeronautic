@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -8,7 +9,7 @@ const base = process.env.PLAYGROUND_BASE ?? "/";
 
 export default defineConfig({
   base,
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   // The docs' fighter
   publicDir: "../docs/public",
   resolve: {
@@ -29,6 +30,8 @@ export default defineConfig({
     "process.env.NEXT_PUBLIC_SITE_ORIGIN": "undefined",
     "process.env.NEXT_PUBLIC_REPOSITORY_URL": "undefined",
   },
+  // Its file is found next to its module, which a prebundle moves
+  optimizeDeps: { exclude: ["@earthkit/baked-atmosphere"] },
   worker: { format: "es" },
   build: { target: "esnext", chunkSizeWarningLimit: 4000 },
 });

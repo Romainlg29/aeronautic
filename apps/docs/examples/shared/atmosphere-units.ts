@@ -1,14 +1,14 @@
-import { AtmosphereParameters } from "@takram/three-atmosphere/webgpu";
+import { AtmosphereParameters } from "@earthkit/globe/atmosphere";
 import { BLACKBODY_CANDELAS_PER_SQUARE_METER } from "./skies";
 
-/** Takram's defaults, the same as an `AtmosphereContext` makes for itself. */
+/** Earthkit's defaults, the only ones its baked tables are for. */
 export const PARAMETERS = new AtmosphereParameters();
 
 /**
  * One cd/m² in the atmosphere's units, about 1 / 75 700: what the exposure of
  * an effect in cd/m² is under it.
  */
-export const LUMINANCE_SCALE = PARAMETERS.luminanceScale;
+export const LUMINANCE_SCALE = PARAMETERS.getLuminanceScale();
 
 /** A plume's exposure in the atmosphere's units, about 6.3. */
 export const PLUME_EXPOSURE =

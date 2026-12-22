@@ -74,14 +74,16 @@ const NozzleShapes: FC = () => {
       overlay={
         <Controls>
           <Range
-            label={`roll ${nozzleRoll.toFixed(2)} rad`}
+            label="roll"
+            reading={`${nozzleRoll.toFixed(2)} rad`}
             min={-Math.PI / 2}
             max={Math.PI / 2}
             value={nozzleRoll}
             onChange={setRoll}
           />
           <Range
-            label={`shape lasts ${nozzleOutlineLength.toFixed(2)} cores`}
+            label="shape lasts"
+            reading={`${nozzleOutlineLength.toFixed(2)} cores`}
             min={0}
             max={3}
             step={0.05}

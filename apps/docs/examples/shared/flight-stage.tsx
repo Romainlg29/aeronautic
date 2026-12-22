@@ -20,7 +20,7 @@ export const FlightStage: FC<StageProps & { flight: Flight }> = ({
   </FlightProvider>
 );
 
-/** The same under takram's atmosphere, as high as the flight is. */
+/** The same under earthkit's atmosphere, as high as the flight is. */
 export const FlightAtmosphereStage: FC<
   AtmosphereStageProps & { flight: Flight }
 > = (props) => (

@@ -13,7 +13,7 @@ const START = {
 };
 
 /**
- * A nozzle at full reheat under takram's sky, in the same light units as the
+ * A nozzle at full reheat under earthkit's sky, in the same light units as the
  * sky, the sun and the camera's meter, the sun and the altitude yours.
  */
 const AtmospherePlume: FC = () => {
@@ -29,7 +29,8 @@ const AtmospherePlume: FC = () => {
       overlay={
         <Controls>
           <Range
-            label={`sun ${sunDegrees}°`}
+            label="sun"
+            reading={`${sunDegrees}°`}
             min={-2}
             max={90}
             step={0.5}
@@ -38,6 +39,7 @@ const AtmospherePlume: FC = () => {
           />
           <FlightRange
             label="altitude"
+            unit=" m"
             min={50}
             max={15_000}
             step={50}

@@ -37,7 +37,8 @@ const RocketMix: FC = () => {
       overlay={
         <Controls>
           <Range
-            label={`O/F ${mixtureRatio.toFixed(2)}`}
+            label="O/F"
+            reading={mixtureRatio.toFixed(2)}
             min={1.6}
             max={3.4}
             step={0.02}

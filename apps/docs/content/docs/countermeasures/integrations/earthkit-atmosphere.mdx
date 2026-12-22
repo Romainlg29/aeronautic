@@ -1,19 +1,19 @@
 ---
-title: Takram's atmosphere
-description: "Flares and chaff under @takram/three-atmosphere's sky: the flames in its light units, the smoke and the chaff lit by its sun and sky."
+title: Earthkit's atmosphere
+description: "Flares and chaff under @earthkit/globe's sky: the flames in its light units, the smoke and the chaff lit by its sun and sky."
 ---
 
 <Example name="atmosphere-countermeasures" />
 
 The in-the-sun example under
-[`@takram/three-atmosphere`](https://www.npmjs.com/package/@takram/three-atmosphere)'s
+[`@earthkit/globe`](https://romainlg29.github.io/earthkit/)'s
 sky. Hold the chaff and it streams out behind the fighter, lit by the
 sunlight and skylight the atmosphere works out three kilometres up. Bring the
 sun down below the horizon and fire the flares: the camera opens up for the
 dimmer sky, and the same flames come up brighter against it.
 
 The setup, the volume pass with the aerial perspective as its backdrop and
-the scene's place on the earth, is on [core's page](/docs/core/integrations/takram-atmosphere).
+the scene's place on the earth, is on [core's page](/docs/core/integrations/earthkit-atmosphere).
 
 ## In the volume pass
 
@@ -33,23 +33,27 @@ Without React, give `backdrop` to the `Countermeasures` and put its `glare`,
 
 `exposure` is the scene's value for 1 cd/m². The atmosphere draws
 one unit on screen as about 75 700 cd/m², so under it the exposure is its
-`luminanceScale`, whatever the camera meters:
+luminance scale, whatever the camera meters:
 
 ```ts
-import { AtmosphereParameters } from "@takram/three-atmosphere/webgpu";
+import { AtmosphereParameters } from "@earthkit/globe/atmosphere";
 
-const exposure = new AtmosphereParameters().luminanceScale; // ≈ 1.3 × 10⁻⁵
+const exposure = new AtmosphereParameters().getLuminanceScale(); // ≈ 1.3 × 10⁻⁵
 
 <Countermeasures
-  exposure={exposure} sunDirection={sunDirection} // towards the sun, world space
-    sunColor={lighting.sun} sunIntensity={1} skyColor={lighting.sky} skyIntensity={1}
+  exposure={exposure}
+  sunDirection={lighting.sunDirection} // towards the sun, world space
+  sunColor={lighting.sun}
+  sunIntensity={1}
+  skyColor={lighting.sky}
+  skyIntensity={1}
 />
 ```
 
-The sun and the sky are taken as the contrails take them, from takram's
-`getSplitScalarIlluminance` at the aircraft:
+The sun and the sky are taken as the contrails take them, from earthkit's
+`getSunAndSkyIlluminance` at the aircraft:
 
-- **The sun** is its `direct`: the solar irradiance through the air above.
+- **The sun** is its `sun`: the solar irradiance through the air above.
   It lights the smoke through its phase function, and the chaff by its
   glints and its flash at the sun's reflection.
 - **The sky** is the mean of the dome above, E<sub>h</sub> / π from its
@@ -65,7 +69,7 @@ The pass's contents get no aerial perspective from the atmosphere. The
 countermeasures put their own haze in front of them, from
 `visibilityMeters`: at its default 23 km, Koschmieder's 3.912 / V is 0.17 per
 kilometre, and the example's few hundred metres keep over 95 % of the
-light. Takram's clear air three kilometres up, about 0.01 per kilometre in
+light. Earthkit's clear air three kilometres up, about 0.01 per kilometre in
 green, is nearly twenty times thinner;
 give `visibilityMeters` to match it if the scene is seen from far off.
 

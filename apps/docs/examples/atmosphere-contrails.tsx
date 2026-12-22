@@ -20,7 +20,7 @@ const Fighter: FC<Omit<Parameters<typeof ContrailsFighter>[0], "light">> = (
   return light && <ContrailsFighter {...props} light={light} />;
 };
 
-/** The fighter's contrails under takram's sky, the sun and the day yours. */
+/** The fighter's contrails under earthkit's sky, the sun and the day yours. */
 const AtmosphereContrails: FC = () => {
   const [settings, change] = useSettings(START_SETTINGS);
   const [sunDegrees, setSunDegrees] = useState(SUN_DEGREES);
@@ -39,7 +39,8 @@ const AtmosphereContrails: FC = () => {
         <>
           <ContrailsControls settings={settings} change={change}>
             <Range
-              label={`sun ${sunDegrees}°`}
+              label="sun"
+              reading={`${sunDegrees}°`}
               min={-2}
               max={90}
               step={0.5}

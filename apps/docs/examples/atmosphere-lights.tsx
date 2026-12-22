@@ -48,7 +48,8 @@ const AtmosphereLights: FC = () => {
       overlay={
         <Controls>
           <Range
-            label={`sun ${sunDegrees}°`}
+            label="sun"
+            reading={`${sunDegrees}°`}
             min={-10}
             max={20}
             step={0.5}

@@ -144,7 +144,7 @@ drawn.
 
 ```ts
 const split = createVolumePass(scene, camera, {
-  backdropNode: ({ color, depth }) => aerialPerspective(color, depth),
+  backdropNode: atmosphere.createBackdropNode(camera),
 });
 ```
 
@@ -154,7 +154,7 @@ vapor in front of it, since they write no depth. And a plume's heat haze
 refracts what is behind it, which should be the graded scene, not the raw
 one. With `backdropNode` the grade is drawn once a frame to a texture of
 its own; the volumes read it as their backdrop and are composited over it.
-See [takram's atmosphere](/docs/core/integrations/takram-atmosphere).
+See [earthkit's atmosphere](/docs/core/integrations/earthkit-atmosphere).
 
 ## When not to use it
 
