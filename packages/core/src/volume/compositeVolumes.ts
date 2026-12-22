@@ -172,6 +172,12 @@ export const compositeVolumes = (
     const volume = upsample(volumes, sceneZ);
 
     // Premultiplied over: the scene, less what the volumes cover, and theirs
-    return vec4(behind.rgb.mul(volume.a.oneMinus()).add(volume.rgb), behind.a);
+    // The alpha too, or a volume over a transparent background is not seen
+    const through = volume.a.oneMinus();
+
+    return vec4(
+      behind.rgb.mul(through).add(volume.rgb),
+      behind.a.mul(through).add(volume.a),
+    );
   })() as unknown as Vector4Node;
 };
