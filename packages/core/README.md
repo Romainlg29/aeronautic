@@ -155,16 +155,16 @@ renderer is needed and the result is the same everywhere. Each function has a
 `volume_pass(scene, camera)` draws the effects' raymarched volumes, the
 afterburner's plumes and the wing's vapor, in a pass of their own at half the
 frame's resolution, and composites them over the scene depth-aware, so an edge
-in front of a flame stays sharp. Use its `output` as your render pipeline's,
-and put it in a `VolumePassContext` round the effects:
+in front of a flame stays sharp. In React, `<Volumes>` does it all:
 
 ```tsx
-const split = volume_pass(scene, camera);
-
-render_pipeline.outputNode = split.output; // then bloom it, grade it…
-
-<VolumePassContext value={split}>…</VolumePassContext>;
+<Volumes outputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}>
+  <Jet />
+</Volumes>
 ```
+
+`outputNode` is optional. With a render pipeline of your own, use the pass's
+`output` as its output and put the pass in a `VolumePassContext`.
 
 ## License
 

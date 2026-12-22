@@ -106,6 +106,9 @@ export type VolumePass = {
    * whatever comes after it, bloom say
    */
   output: V4;
+
+  /** Free what the passes draw to. Drawn again, they make it anew */
+  dispose: () => void;
 };
 
 /**
@@ -268,5 +271,12 @@ export const volume_pass = (
     scenePass: scene_pass,
     volumePass: volumes_pass,
     output,
+    dispose: () => {
+      scene_pass.dispose();
+      volumes_pass.dispose();
+
+      // The backdrop's own texture; the scene's went with its pass
+      if (color !== drawn) color.dispose();
+    },
   };
 };

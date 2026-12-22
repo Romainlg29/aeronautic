@@ -8,21 +8,21 @@ description: "<Contrails>, its props and its ref, and the class underneath."
 One aircraft's contrails, following the group it is. Takes every `<group>`
 prop (`position`, `rotation`, `scale`, children…), plus:
 
-| prop       | type                                                          | default                     | what it does                                                                                                |
-| ---------- | ------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `airframe` | `Partial<ContrailAirframe>`                                   | the docs' fighter           | The mass, span, lift-to-drag, fuel consumption, and the engines.                                            |
-| `flight`   | `Partial<ContrailFlight>`                                     | 250 m/s, level              | How fast, at what angles and what load.                                                                     |
-| `air`      | `Partial<ContrailAir>`                                        | 11 km, standard, 66 %       | The altitude, the day and its humidity over water.                                                          |
-| `look`     | `Partial<ContrailLook>`                                       | a bright day                | The sun and the sky.                                                                                        |
-| `fuel`     | `"kerosene" \| "hydrogen" \| ContrailFuel`                    | `"kerosene"`                | What it burns.                                                                                              |
-| `lengthS`  | `number`                                                      | `60`                        | How many seconds of trail to draw. Changes live.                                                            |
-| `target`   | `Object3D \| null`                                            | —                           | Sit on this object rather than where the component is in the tree. `position` is then in its frame.         |
-| `forward`  | `[x, y, z]`                                                   | `[0, 0, -1]`                | Which way the aircraft flies, in the group's frame.                                                         |
-| `up`       | `[x, y, z]`                                                   | `[0, 1, 0]`                 | Which way is up for it.                                                                                     |
-| `quality`  | `"low" \| "medium" \| "high" \| "ultra" \| { points, puffs }` | `"high"`                    | Ages the plume is worked out at and the most puffs on each trail: 64/2048, 112/4096, 160/8192 or 256/16384. |
-| `source`   | `Flight \| null`                                              | nearest provider            | A shared flight: its airspeed, angles, load, altitude, day and humidity win over `flight` and `air`.        |
-| `pass`     | `VolumePass \| null`                                          | nearest `VolumePassContext` | Draw the trails in core's `volume_pass`. `null` draws in the scene.                                         |
-| `ref`      | `ContrailsHandle`                                             | —                           | The trails themselves, to drive every frame or read their state.                                            |
+| prop       | type                                                          | default               | what it does                                                                                                |
+| ---------- | ------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `airframe` | `Partial<ContrailAirframe>`                                   | the docs' fighter     | The mass, span, lift-to-drag, fuel consumption, and the engines.                                            |
+| `flight`   | `Partial<ContrailFlight>`                                     | 250 m/s, level        | How fast, at what angles and what load.                                                                     |
+| `air`      | `Partial<ContrailAir>`                                        | 11 km, standard, 66 % | The altitude, the day and its humidity over water.                                                          |
+| `look`     | `Partial<ContrailLook>`                                       | a bright day          | The sun and the sky.                                                                                        |
+| `fuel`     | `"kerosene" \| "hydrogen" \| ContrailFuel`                    | `"kerosene"`          | What it burns.                                                                                              |
+| `lengthS`  | `number`                                                      | `60`                  | How many seconds of trail to draw. Changes live.                                                            |
+| `target`   | `Object3D \| null`                                            | —                     | Sit on this object rather than where the component is in the tree. `position` is then in its frame.         |
+| `forward`  | `[x, y, z]`                                                   | `[0, 0, -1]`          | Which way the aircraft flies, in the group's frame.                                                         |
+| `up`       | `[x, y, z]`                                                   | `[0, 1, 0]`           | Which way is up for it.                                                                                     |
+| `quality`  | `"low" \| "medium" \| "high" \| "ultra" \| { points, puffs }` | `"high"`              | Ages the plume is worked out at and the most puffs on each trail: 64/2048, 112/4096, 160/8192 or 256/16384. |
+| `source`   | `Flight \| null`                                              | nearest provider      | A shared flight: its airspeed, angles, load, altitude, day and humidity win over `flight` and `air`.        |
+| `pass`     | `VolumePass \| null`                                          | nearest `<Volumes>`   | Draw the trails in core's `volume_pass`. `null` draws in the scene.                                         |
+| `ref`      | `ContrailsHandle`                                             | —                     | The trails themselves, to drive every frame or read their state.                                            |
 
 `airframe`, `flight`, `air` and `look` are compared field by field, so an
 inline object is fine. The group's origin is the aircraft's reference point:

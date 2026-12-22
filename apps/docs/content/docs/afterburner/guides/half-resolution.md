@@ -16,46 +16,23 @@ Close up and astern of a fighter, it takes the worst case from **6.8 ms to 2.7 m
 
 ## With React
 
-Make the pass from the R3F scene and camera. Use its `output` in place of your
-scene pass, and put it in a `VolumePassContext` round the plumes:
+Put `<Volumes>` round the plumes:
 
 ```tsx
-import { useFrame, useThree } from "@react-three/fiber";
-import { volume_pass } from "@aeronautic/core";
-import { VolumePassContext } from "@aeronautic/core/react";
+import { Volumes } from "@aeronautic/core/react";
 import { Afterburner } from "@aeronautic/afterburner/react";
-import { useEffect, useMemo } from "react";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { RenderPipeline, type WebGPURenderer } from "three/webgpu";
 
-const Scene = () => {
-  const { gl, scene, camera } = useThree();
-  const renderer = gl as unknown as WebGPURenderer;
-
-  const split = useMemo(() => volume_pass(scene, camera), [scene, camera]);
-
-  const pipeline = useMemo(() => {
-    const pipeline = new RenderPipeline(renderer);
-
-    // split.output is the scene with the plumes on it: bloom it, grade it…
-    pipeline.outputNode = split.output.add(bloom(split.output, 0.45, 0.2, 1));
-
-    return pipeline;
-  }, [renderer, split]);
-
-  useEffect(() => () => pipeline.dispose(), [pipeline]);
-  useFrame(() => pipeline.render(), 1);
-
-  return (
-    <VolumePassContext value={split}>
-      <Afterburner />
-    </VolumePassContext>
-  );
-};
+<Volumes outputNode={({ output }) => output.add(bloom(output, 0.45, 0.2, 1))}>
+  <Afterburner />
+</Volumes>;
 ```
 
-Every `<Afterburner>` and `<AfterburnerBatch>` inside the context draws in the
-pass. A batch also takes it as `pass={split}`, or `pass={null}` to draw in the
+It draws the frame itself. `outputNode` is optional: it takes the scene with
+the plumes on it, to bloom or grade.
+
+Every `<Afterburner>` and `<AfterburnerBatch>` inside draws in its
+pass. A batch also takes a `pass` of its own, or `pass={null}` to draw in the
 main scene at full resolution. Changing a batch's pass rebuilds it.
 
 The pass, its options and what it returns are on

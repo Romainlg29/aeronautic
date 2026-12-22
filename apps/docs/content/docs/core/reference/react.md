@@ -1,6 +1,6 @@
 ---
 title: React
-description: "FlightProvider, useFlight, useFlightFrame, useFlightStore, ThrustContext, useThrust, VolumePassContext, useVolumePass, useFrameOrder and webgpu_gl."
+description: "FlightProvider, useFlight, useFlightFrame, useFlightStore, ThrustContext, useThrust, Volumes, VolumePassContext, useVolumePass, useFrameOrder and webgpu_gl."
 ---
 
 ```ts
@@ -13,6 +13,7 @@ import {
   useThrust,
   useVolumePass,
   VolumePassContext,
+  Volumes,
   webgpu_gl,
 } from "@aeronautic/core/react";
 ```
@@ -85,9 +86,30 @@ React Three Fiber 10 refuses `gl` and calls the prop `renderer`:
 It draws with WebGPU by default, so there `renderer={{ antialias: false }}` does
 the same without this helper.
 
+## `<Volumes>`
+
+Draws the effects inside at half the frame's resolution, over the scene at its
+own. It takes over rendering, so a canvas has one.
+
+| prop              | type                         | meaning                                                                          |
+| ----------------- | ---------------------------- | -------------------------------------------------------------------------------- |
+| `resolutionScale` | `number`                     | the volumes' resolution against the frame's. `0.5` by default. Changes live      |
+| `outputNode`      | `(pass) => Node`             | what the frame becomes, from the pass: bloom, a grade. `pass.output` by default  |
+| `backdropNode`    | `({ color, depth }) => Node` | what the opaque scene becomes before the volumes go over it. As drawn by default |
+
+`outputNode` and `backdropNode` are read once: give it another `key` to change
+them.
+
+```tsx
+<Volumes>
+  <Jet />
+</Volumes>
+```
+
 ## `VolumePassContext` and `useVolumePass()`
 
-A `volume_pass` for the effects inside to draw in. `<Afterburner>`,
+What `<Volumes>` gives the effects inside, for a `volume_pass` of your own.
+`<Afterburner>`,
 `<AfterburnerBatch>` and `<WingVapor>` read the nearest; the last two also take
 it as a `pass` prop, `null` to opt out. `useVolumePass()` returns it, or null.
 

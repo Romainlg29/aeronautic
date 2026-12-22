@@ -26,38 +26,12 @@ Drawn this way, the [On a model](../../../afterburner/tutorial/on-a-model/) page
 
 ## With React
 
-Make the pass from the R3F scene and camera, use its `output` as the render
-pipeline's, and put it in a `VolumePassContext` round the effects. Every
-`<Afterburner>`, `<AfterburnerBatch>` and `<WingVapor>` inside draws in it:
+Put `<Volumes>` in the canvas, round the effects. Every `<Afterburner>`,
+`<AfterburnerBatch>`, `<WingVapor>` and `<Contrails>` inside draws at half the
+resolution:
 
 ```tsx
-import { useFrame, useThree } from "@react-three/fiber";
-import { volume_pass } from "@aeronautic/core";
-import { VolumePassContext } from "@aeronautic/core/react";
-import { type FC, type ReactNode, useEffect, useMemo } from "react";
-import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { RenderPipeline, type WebGPURenderer } from "three/webgpu";
-
-const Volumes: FC<{ children?: ReactNode }> = ({ children }) => {
-  const { gl, scene, camera } = useThree();
-  const renderer = gl as unknown as WebGPURenderer;
-
-  const split = useMemo(() => volume_pass(scene, camera), [scene, camera]);
-
-  const pipeline = useMemo(() => {
-    const pipeline = new RenderPipeline(renderer);
-
-    // split.output is the scene with the volumes on it: bloom it, grade it…
-    pipeline.outputNode = split.output.add(bloom(split.output, 0.3, 0.2, 1));
-
-    return pipeline;
-  }, [renderer, split]);
-
-  useEffect(() => () => pipeline.dispose(), [pipeline]);
-  useFrame(() => pipeline.render(), 1);
-
-  return <VolumePassContext value={split}>{children}</VolumePassContext>;
-};
+import { Volumes, webgpu_gl } from "@aeronautic/core/react";
 
 <Canvas gl={webgpu_gl()}>
   <Volumes>
@@ -66,15 +40,49 @@ const Volumes: FC<{ children?: ReactNode }> = ({ children }) => {
 </Canvas>;
 ```
 
+It draws the frame itself, so a canvas has one `<Volumes>` and no other render
+pipeline. To bloom or grade the frame, give it an `outputNode`, which takes the
+pass and returns what is drawn:
+
+```tsx
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
+
+<Volumes outputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}>
+  <Jet />
+</Volumes>;
+```
+
+It takes `volume_pass`'s [options](#options) as props as well.
+`resolutionScale` changes live. `outputNode` and `backdropNode` are read once,
+so they can be written inline: put what should change in a uniform, or give
+`<Volumes>` another `key`.
+
 `<AfterburnerBatch>` and `<WingVapor>` take a `pass` prop too. Left out, it is
-the nearest `VolumePassContext`'s; give them another pass, or `null` to draw in
-the main scene at full resolution. A lone `<Afterburner>` follows the context.
+the nearest `<Volumes>`'s; give them another pass, or `null` to draw in
+the main scene at full resolution. A lone `<Afterburner>` follows it.
 `useVolumePass()` reads the nearest one, or null.
 
 Changing the pass an effect draws in rebuilds it.
 
 Anything that walks the scene to set up its meshes, a light rig say, should
-walk `split.scene` as well: the effects' meshes are there, not in yours.
+walk `useVolumePass().scene` as well: the effects' meshes are there, not in
+yours.
+
+### With a pipeline of your own
+
+If something else has to own the render pipeline, make the pass yourself, put
+it in a `VolumePassContext` round the effects, and use its `output` in place of
+your scene pass:
+
+```tsx
+const split = useMemo(() => volume_pass(scene, camera), [scene, camera]);
+
+pipeline.outputNode = split.output;
+
+<VolumePassContext value={split}>
+  <Jet />
+</VolumePassContext>;
+```
 
 ## Options
 
@@ -92,6 +100,7 @@ walk `split.scene` as well: the effects' meshes are there, not in yours.
 | `backdrop`   | The opaque scene's `color`, as `backdropNode` made it, and its `depth`.           |
 | `scenePass`  | The opaque scene at full resolution, without the volumes.                         |
 | `volumePass` | The volumes alone, premultiplied, at the reduced resolution.                      |
+| `dispose()`  | Frees what the passes draw to, when you are done with them.                       |
 
 ## Without React
 

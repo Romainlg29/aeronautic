@@ -1,6 +1,5 @@
 import type { AfterburnerBatch } from "@aeronautic/afterburner";
-import { volume_pass } from "@aeronautic/core";
-import { useVolumePass, VolumePassContext } from "@aeronautic/core/react";
+import { useVolumePass, Volumes } from "@aeronautic/core/react";
 import type { ContrailLook, Contrails } from "@aeronautic/contrails";
 import type { Lights } from "@aeronautic/lights";
 import type { VaporLook, WingVapor } from "@aeronautic/wing-vapor";
@@ -30,7 +29,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { PMREMGenerator, RenderPipeline } from "three/webgpu";
+import { PMREMGenerator } from "three/webgpu";
 import { CAMERA_FAR_M } from "@/lib/camera";
 
 // What every live example on these pages shares: a WebGPU canvas, the tone
@@ -96,27 +95,19 @@ export const Orbit: FC<{
  * @returns Them; it takes over rendering
  */
 export const Grade: FC<{ children?: ReactNode }> = ({ children }) => {
-  const { renderer, scene, camera } = useThree();
-
-  const split = useMemo(() => volume_pass(scene, camera), [scene, camera]);
-
-  const pipeline = useMemo(() => {
-    const glow = bloom(split.output, 0.3, 0.2, 1);
-    const render_pipeline = new RenderPipeline(renderer);
-
-    render_pipeline.outputNode = split.output.add(glow);
-
-    return render_pipeline;
-  }, [renderer, split]);
+  const { renderer } = useThree();
 
   useEffect(() => {
     renderer.toneMapping = AgXToneMapping;
-    return () => pipeline.dispose();
-  }, [renderer, pipeline]);
+  }, [renderer]);
 
-  useFrame(() => pipeline.render(), { phase: "render" });
-
-  return <VolumePassContext value={split}>{children}</VolumePassContext>;
+  return (
+    <Volumes
+      outputNode={({ output }) => output.add(bloom(output, 0.3, 0.2, 1))}
+    >
+      {children}
+    </Volumes>
+  );
 };
 
 /**

@@ -53,15 +53,13 @@ against the sky, since a volume writes no depth. Put it in the volume pass's
 `backdropNode` instead: the opaque scene is graded first, and the plumes and
 the vapor are laid over the result, refracting it where they are hot.
 
-```ts
-import { volume_pass } from "@aeronautic/core";
+```tsx
+import { Volumes } from "@aeronautic/core/react";
 import { aerialPerspective } from "@takram/three-atmosphere/webgpu";
 
-const split = volume_pass(scene, camera, {
-  backdropNode: ({ color, depth }) => aerialPerspective(color, depth),
-});
-
-pipeline.outputNode = split.output;
+<Volumes backdropNode={({ color, depth }) => aerialPerspective(color, depth)}>
+  <Jet />
+</Volumes>;
 ```
 
 The volumes themselves get no aerial perspective. At sea level the air's

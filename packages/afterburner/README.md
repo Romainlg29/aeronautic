@@ -427,20 +427,17 @@ stays sharp. Close up and astern of a fighter it takes the worst case from
 6.8 ms to 2.7 ms.
 
 ```tsx
-import { volume_pass } from "@aeronautic/core";
-import { VolumePassContext } from "@aeronautic/core/react";
+import { Volumes } from "@aeronautic/core/react";
 
-const split = volume_pass(scene, camera, { resolutionScale: 0.5 });
-
-render_pipeline.outputNode = split.output; // then bloom it, grade it…
-
-<VolumePassContext value={split}>…</VolumePassContext>;
+<Volumes outputNode={({ output }) => output.add(bloom(output, 0.45, 0.2, 1))}>
+  <Afterburner />
+</Volumes>;
 ```
 
-`split.output` replaces your scene pass: it is the scene with the plumes on it.
-Every plume inside the context draws in the pass. Without React, give
-`AfterburnerBatch` `backdrop: split.backdrop` and add its mesh to
-`split.scene`. `afterburner_pass` is the same pass, under its older name.
+`outputNode` is optional: it takes the scene with the plumes on it. Without
+React, make the pass with `volume_pass(scene, camera)`, render its `output`,
+give `AfterburnerBatch` its `backdrop` and add the batch's mesh to its `scene`.
+`afterburner_pass` is the same pass, under its older name.
 
 ## How it works
 
