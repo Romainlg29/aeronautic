@@ -87,10 +87,10 @@ haze) from that pass rather than from the viewport.
 Upsampling a plume is easy except at an edge in front of it, such as a
 nozzle's lip. There a low-resolution texel holds plume from both sides, and
 plain bilinear filtering bleeds glow onto the metal as a fringe. Each of the
-four nearest texels is therefore weighted by how close the scene's depth under
+texels averaged is therefore weighted by how close the scene's depth under
 it is to the depth under the pixel. The weight is a Gaussian in the difference,
 as a share (`DEPTH_TOLERANCE = 0.03`) of the pixel's own depth. The result is
 composited as premultiplied alpha.
 
 Astern, at the same settings, it takes the frame from 6.8 ms to 2.7 ms. The
-dither's grain becomes two pixels wide, which the bloom hides.
+upsample averages the dither's grain away, and softens the finest detail.

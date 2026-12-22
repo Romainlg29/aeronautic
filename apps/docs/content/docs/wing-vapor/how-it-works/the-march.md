@@ -36,9 +36,8 @@ The shader mirrors it node for node.
 
 ## Self-shadowing
 
-At every sample that holds water, three looks at the field towards the sun
-(0.4, 1.4 and 4 m out) give the optical depth the sunlight crossed to get
-there. The sun's light is split as clouds' is:
+At every sample that holds water, one look at the field towards the
+sun, 1.5 m out, gives the optical depth the sunlight crossed to get there. The sun's light is split as clouds' is:
 
 - the droplets' forward peak is dimmed by e^−τ;
 - what has scattered many times diffuses round the cloud, and is dimmed only by

@@ -16,6 +16,11 @@ premultiplied, so any number of them share the one target. The upsample is
 whose scene is at about the same depth, so a canopy or a nozzle in front of a
 flame keeps its edge.
 
+The marches start at a different depth from pixel to pixel, a dither that turns
+bands into fine dots. The upsample averages over three by three texels, which
+hold about every start once, so the dots even out: the volumes come out
+smoother than drawn at full resolution, and a little softer.
+
 Drawn this way, the [On a model](../../../afterburner/tutorial/on-a-model/) page at
 2560×1440, the effects went from 0.59 ms to 0.15 ms of GPU a frame.
 
@@ -145,5 +150,6 @@ See [takram's atmosphere](/docs/core/integrations/takram-atmosphere).
 - Volumes that only cover a few pixels gain little.
 - If you already render the whole frame at a reduced resolution, there is
   nothing to win.
-- The dither's grain becomes two pixels wide. Bloom hides it; a frame with
-  none may show it.
+- Detail finer than about six pixels of the frame is softened. An aircraft's
+  lights are that small from afar: give `<Lights>` `pass={null}`, unless a
+  `backdropNode` draws the sky behind them.

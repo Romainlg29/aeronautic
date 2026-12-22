@@ -1,4 +1,6 @@
 import type { AfterburnerBatch } from "@aeronautic/afterburner";
+import { volume_pass } from "@aeronautic/core";
+import { useVolumePass, VolumePassContext } from "@aeronautic/core/react";
 import type { ContrailLook, Contrails } from "@aeronautic/contrails";
 import type { Lights } from "@aeronautic/lights";
 import type { VaporLook, WingVapor } from "@aeronautic/wing-vapor";
@@ -20,13 +22,13 @@ import {
   type DirectionalLight,
   type GridHelper,
   type HemisphereLight,
+  type Object3D,
   type Scene,
   type Texture,
   type Vector3Tuple,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { pass } from "three/tsl";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PMREMGenerator, RenderPipeline } from "three/webgpu";
 import { CAMERA_FAR_M } from "@/lib/camera";
@@ -88,21 +90,24 @@ export const Orbit: FC<{
 };
 
 /**
- * Draw the frame through bloom, then AgX.
- * @returns Nothing; it takes over rendering
+ * Draw the frame through bloom, then AgX, with the effects inside it, which
+ * are marched per pixel, at half the resolution.
+ * @param props The effects, and whatever holds them
+ * @returns Them; it takes over rendering
  */
-export const Grade: FC = () => {
+export const Grade: FC<{ children?: ReactNode }> = ({ children }) => {
   const { renderer, scene, camera } = useThree();
 
+  const split = useMemo(() => volume_pass(scene, camera), [scene, camera]);
+
   const pipeline = useMemo(() => {
-    const color = pass(scene, camera).getTextureNode("output");
-    const glow = bloom(color, 0.3, 0.2, 1);
+    const glow = bloom(split.output, 0.3, 0.2, 1);
     const render_pipeline = new RenderPipeline(renderer);
 
-    render_pipeline.outputNode = color.add(glow);
+    render_pipeline.outputNode = split.output.add(glow);
 
     return render_pipeline;
-  }, [renderer, scene, camera]);
+  }, [renderer, split]);
 
   useEffect(() => {
     renderer.toneMapping = AgXToneMapping;
@@ -111,7 +116,7 @@ export const Grade: FC = () => {
 
   useFrame(() => pipeline.render(), { phase: "render" });
 
-  return null;
+  return <VolumePassContext value={split}>{children}</VolumePassContext>;
 };
 
 /**
@@ -237,6 +242,7 @@ const Sky: FC<{ day: boolean; floor: number | null; lamps: boolean }> = ({
   lamps,
 }) => {
   const { scene } = useThree();
+  const volumes = useVolumePass();
   const hemisphere = useRef<HemisphereLight>(null);
   const sun = useRef<DirectionalLight>(null);
   const grid = useRef<GridHelper>(null);
@@ -296,7 +302,7 @@ const Sky: FC<{ day: boolean; floor: number | null; lamps: boolean }> = ({
 
     // Written whenever one is off, so a plume or a vapor that arrives late,
     // or has its profile set again, comes under the sky too
-    scene.traverse((object) => {
+    const light_up = (object: Object3D) => {
       const batch = object.userData.afterburnerBatch as
         | AfterburnerBatch
         | undefined;
@@ -350,7 +356,10 @@ const Sky: FC<{ day: boolean; floor: number | null; lamps: boolean }> = ({
       vapor.updateLook({
         ...sky,
       } satisfies Partial<VaporLook>);
-    });
+    };
+
+    scene.traverse(light_up);
+    volumes?.scene.traverse(light_up);
   });
 
   return (
@@ -443,12 +452,13 @@ export const Stage: FC<StageProps> = ({
         camera={{ position: camera, fov, near: 0.1, far: CAMERA_FAR_M }}
         renderer={{ antialias: false }}
       >
-        <Sky day={day} floor={floor} lamps={sky} />
-        {reflections && <Reflections />}
-        {/* A loaded model streams in, the plumes around it waiting for it */}
-        <Suspense fallback={null}>{children}</Suspense>
-        <Orbit target={target} />
-        <Grade />
+        <Grade>
+          <Sky day={day} floor={floor} lamps={sky} />
+          {reflections && <Reflections />}
+          {/* A loaded model streams in, the plumes around it waiting for it */}
+          <Suspense fallback={null}>{children}</Suspense>
+          <Orbit target={target} />
+        </Grade>
       </Canvas>
       {overlay}
       {sky && (

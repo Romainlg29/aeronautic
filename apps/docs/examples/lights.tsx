@@ -175,6 +175,8 @@ const LitFighter: FC<{
         <primitive object={scene} />
         <Lights
           ref={lights}
+          // At full resolution: a lamp far off is a pixel or two
+          pass={null}
           airframe={airframe}
           switches={settings.switches}
           air={{ visibilityM: settings.visibility_m }}

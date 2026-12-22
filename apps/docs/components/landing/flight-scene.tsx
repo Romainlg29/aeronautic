@@ -469,7 +469,13 @@ const Fighter: FC<{ dusk: Dusk } & Pilot> = ({
           {/* Its flight and its air are the shared flight's */}
           <Contrails ref={trails} airframe={airframe} look={SKIES.day.look} />
           {/* Its gear and its altitude are the shared flight's too */}
-          <Lights ref={lights} airframe={lamps} look={DAY_LIGHTS_LOOK} />
+          {/* At full resolution: a lamp far off is a pixel or two */}
+          <Lights
+            ref={lights}
+            airframe={lamps}
+            look={DAY_LIGHTS_LOOK}
+            pass={null}
+          />
           {/* Its dispensers are the defaults, measured off this model */}
           <Countermeasures
             ref={countermeasures}
@@ -543,39 +549,40 @@ const FlightScene: FC<{ sky: Sky; level: Level; flight: Flight } & Pilot> = ({
       camera={{ position: VIEWS.low, fov: 40, near: 0.1, far: CAMERA_FAR_M }}
       renderer={webgpu_gl()}
     >
-      <SkyFade dusk={dusk} hemisphere={hemisphere} sun={sun} />
-      <hemisphereLight
-        ref={hemisphere}
-        args={["#8090b0", "#101010", SKIES.day.hemisphere]}
-      />
-      <directionalLight
-        ref={sun}
-        position={SUN}
-        intensity={SKIES.day.sun}
-        color={SKIES.day.sunColor}
-      />
-      <Reflections intensity={SKIES.day.reflections} />
-      {/* Context doesn't cross into the canvas: the same flight again */}
-      <FlightProvider flight={flight}>
-        <Suspense fallback={null}>
-          <Fighter
-            dusk={dusk}
-            keys={keys}
-            levers={levers}
-            flares={flares}
-            chaff={chaff}
-          />
-        </Suspense>
-      </FlightProvider>
-      <Orbit
-        // Looking a little below it, so it sits above the page's title
-        target={[0, -3, 4]}
-        enablePan={false}
-        minDistance={10}
-        maxDistance={90}
-      />
-      <Viewpoint level={level} />
-      <Grade />
+      <Grade>
+        <SkyFade dusk={dusk} hemisphere={hemisphere} sun={sun} />
+        <hemisphereLight
+          ref={hemisphere}
+          args={["#8090b0", "#101010", SKIES.day.hemisphere]}
+        />
+        <directionalLight
+          ref={sun}
+          position={SUN}
+          intensity={SKIES.day.sun}
+          color={SKIES.day.sunColor}
+        />
+        <Reflections intensity={SKIES.day.reflections} />
+        {/* Context doesn't cross into the canvas: the same flight again */}
+        <FlightProvider flight={flight}>
+          <Suspense fallback={null}>
+            <Fighter
+              dusk={dusk}
+              keys={keys}
+              levers={levers}
+              flares={flares}
+              chaff={chaff}
+            />
+          </Suspense>
+        </FlightProvider>
+        <Orbit
+          // Looking a little below it, so it sits above the page's title
+          target={[0, -3, 4]}
+          enablePan={false}
+          minDistance={10}
+          maxDistance={90}
+        />
+        <Viewpoint level={level} />
+      </Grade>
     </Canvas>
   );
 };
