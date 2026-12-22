@@ -7,17 +7,18 @@ Make the aircraft once, from the model, its mass and its engines. Then put the
 model in a `<FlightModel>`:
 
 ```tsx
-import { useGLTF } from "@react-three/drei";
 import { resolve_afterburner_params } from "@aeronautic/afterburner";
 import { FlightProvider } from "@aeronautic/core/react";
 import { create_aircraft } from "@aeronautic/flight-model";
 import { FlightModel } from "@aeronautic/flight-model/react";
+import { useLoader } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const engine = resolve_afterburner_params({ nozzleRadiusM: 0.4 });
 
 export const Jet = () => {
-  const { scene, nodes } = useGLTF("/jet.glb");
+  const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
   const pilot = useRef({ throttle: 1, pitch: 0, roll: 0, yaw: 0 });
 
   const aircraft = useMemo(

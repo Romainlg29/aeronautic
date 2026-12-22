@@ -48,7 +48,7 @@ lit as the skin is.
 Let the package measure the model from six depth views:
 
 ```tsx
-const { scene } = useGLTF("/jet.glb");
+const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
 <group>
   <primitive object={scene} />

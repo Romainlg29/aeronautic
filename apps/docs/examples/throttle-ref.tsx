@@ -13,15 +13,15 @@ import { Nozzle, Stage } from "./stage";
 const Spool: FC<{ engine: RefObject<AfterburnerHandle | null> }> = ({
   engine,
 }) => {
-  useFrame(({ clock }) => {
+  useFrame(({ elapsed }) => {
     if (!engine.current) return;
 
     // From most of military power through the burner's light-off to full
     // reheat and back, every few seconds: in reheat about two fifths of it
-    engine.current.throttle = 0.95 + 0.15 * Math.sin(clock.elapsedTime * 0.9);
+    engine.current.throttle = 0.95 + 0.15 * Math.sin(elapsed * 0.9);
 
     // A wobble of the nozzle's aim, as a vectoring nozzle would
-    const pitch = 0.08 * Math.sin(clock.elapsedTime * 0.6);
+    const pitch = 0.08 * Math.sin(elapsed * 0.6);
     engine.current.setDirection([0, pitch, 1]);
   });
 

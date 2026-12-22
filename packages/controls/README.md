@@ -37,11 +37,11 @@ The peer dependencies are `@aeronautic/core`, `three`
 ```tsx
 import { FlightProvider, useFlightStore } from "@aeronautic/core/react";
 import { ControlSurfaces } from "@aeronautic/controls/react";
-import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const Jet = () => {
-  const gltf = useGLTF("/fighter.glb");
+  const gltf = useLoader(GLTFLoader, "/fighter.glb");
 
   return (
     <FlightProvider initial={{ gear: 1 }}>

@@ -49,7 +49,7 @@ export const check_renderer = (renderer: unknown, who: string) => {
     dev_warn(
       `renderer:${who}`,
       `${who} draws with TSL and needs three's WebGPURenderer, from "three/webgpu". ` +
-        `With React Three Fiber, give the <Canvas> gl={webgpu_gl()} from "@aeronautic/core/react".`,
+        `With React Three Fiber, give the <Canvas> gl={webgpu_gl()} from "@aeronautic/core/react", or renderer={webgpu_gl()} on version 10.`,
     );
   }
 

@@ -29,9 +29,10 @@ node however the model moves. Its `position` and `rotation` (or `direction`)
 are then **in that node's frame**:
 
 ```tsx
-import { useGLTF } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const { scene, nodes } = useGLTF("/fighter.glb");
+const { scene, nodes } = useLoader(GLTFLoader, "/fighter.glb");
 
 <>
   <primitive object={scene} />
@@ -42,6 +43,17 @@ const { scene, nodes } = useGLTF("/fighter.glb");
     params={{ nozzleRadiusM: 0.29, nozzleAspect: 1.67 }} // the exit as modelled
   />
 </>;
+```
+
+A file whose meshes are compressed with meshopt, as this fighter's are, needs
+three's decoder too:
+
+```tsx
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+useLoader(GLTFLoader, "/fighter.glb", (loader) => {
+  loader.setMeshoptDecoder(MeshoptDecoder);
+});
 ```
 
 The easiest numbers are none at all. Give the model an empty on each nozzle

@@ -18,7 +18,7 @@ useFlightFrame((flight) => {
 });
 ```
 
-The second argument is the callback's priority, as `useFrame`'s. A tracked
+The second argument is the callback's priority, the lowest first. A tracked
 flight is written at −1, so anything at 0 or later reads this frame's.
 
 ## By hand

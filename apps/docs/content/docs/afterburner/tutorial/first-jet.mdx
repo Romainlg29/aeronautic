@@ -11,8 +11,8 @@ code.
 
 ## The renderer
 
-Start from an empty React app with `three`, `@react-three/fiber`,
-`@react-three/drei` and `@aeronautic/afterburner` installed. The canvas needs a
+Start from an empty React app with `three`, `@react-three/fiber` and
+`@aeronautic/afterburner` installed. The canvas needs a
 `WebGPURenderer`. Initialise it before handing it back:
 
 ```tsx title="app.tsx"
@@ -69,15 +69,45 @@ export const Grade = () => {
 };
 ```
 
+## The camera
+
+three's own `OrbitControls` turn it with the mouse:
+
+```tsx title="orbit.tsx"
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+type OrbitProps = { target: [number, number, number] };
+
+export const Orbit = ({ target: [x, y, z] }: OrbitProps) => {
+  const { camera, gl } = useThree();
+  const controls = useMemo(() => new OrbitControls(camera), [camera]);
+
+  useEffect(() => {
+    controls.target.set(x, y, z);
+  }, [controls, x, y, z]);
+
+  useEffect(() => {
+    controls.connect(gl.domElement);
+    return () => controls.dispose();
+  }, [controls, gl]);
+
+  useFrame(() => void controls.update());
+
+  return null;
+};
+```
+
 ## The engine
 
 The plume leaves the `<Afterburner>` group's origin along its **+Z**. Put the
 engine can behind the origin, on −Z, so the plume comes out of its mouth:
 
 ```tsx title="scene.tsx"
-import { OrbitControls } from "@react-three/drei";
 import { Afterburner } from "@aeronautic/afterburner/react";
 import { Grade } from "./grade";
+import { Orbit } from "./orbit";
 
 const Nozzle = () => (
   // A cylinder is along Y; a quarter turn about X lays it along Z
@@ -93,7 +123,7 @@ export const Scene = ({ throttle }: { throttle: number }) => (
     <hemisphereLight args={["#8090b0", "#101010", 0.6]} />
     <Nozzle />
     <Afterburner preset="afterburner" throttle={throttle} />
-    <OrbitControls target={[0, 0, 8]} />
+    <Orbit target={[0, 0, 8]} />
     <Grade />
   </>
 );

@@ -21,6 +21,7 @@ import {
   type FlightValues,
 } from "../flight";
 import type { VolumePass } from "../volume-pass";
+import { useFrameOrder } from "./frame-order";
 
 // The flight, for React
 //
@@ -139,13 +140,15 @@ const FlightTracker: FC<{
   options: RefObject<FlightTrackOptions>;
 }> = ({ store, track, options }) => {
   // Before anything else in the frame, so whatever reads it reads this one
+  const order = useFrameOrder(-1);
+
   useFrame((_, delta) => {
     const object = is_ref(track) ? track.current : track;
 
     if (object) {
       store.track(object, delta, options.current);
     }
-  }, -1);
+  }, order);
 
   useLayoutEffect(() => () => store.resetTracking(), [store]);
 
@@ -198,7 +201,8 @@ export const FlightProvider: FC<FlightProviderProps> = ({
  * Read the flight every frame, without rendering: for anything that moves
  * with it, a camera's shake or a sound's pitch.
  * @param callback Given the flight's values and the frame's length
- * @param priority The frame callback's priority, as `useFrame`'s
+ * @param priority When it runs: the lowest first, 0 by default, and above 0
+ * it takes over rendering. The same on React Three Fiber 9 and 10
  */
 export const useFlightFrame = (
   callback: (values: Readonly<FlightValues>, delta_s: number) => void,
@@ -206,6 +210,7 @@ export const useFlightFrame = (
 ) => {
   const store = useFlightStore();
   const held = useRef(callback);
+  const order = useFrameOrder(priority);
 
   held.current = callback;
 
@@ -213,7 +218,7 @@ export const useFlightFrame = (
     if (store) {
       held.current(store.values, delta);
     }
-  }, priority);
+  }, order);
 };
 
 /**
@@ -382,13 +387,14 @@ export const useShallowStable = <T extends object | string | undefined>(
 export type WebGPUGLOptions = ConstructorParameters<typeof WebGPURenderer>[0];
 
 /**
- * A `<Canvas gl>` that draws with WebGPU, as the effects need:
- * `<Canvas gl={webgpu_gl()}>`. Antialiasing is off by default, the plumes
+ * A renderer for a `<Canvas>` that draws with WebGPU, as the effects need:
+ * `<Canvas gl={webgpu_gl()}>` on React Three Fiber 9, and
+ * `<Canvas renderer={webgpu_gl()}>` on 10. Antialiasing is off by default, the plumes
  * and the vapour being soft already; pass `{ antialias: true }` for hard
  * edges elsewhere. Falls back to WebGL 2 where WebGPU is missing, as three's
  * renderer does.
  * @param options The renderer's options, over the canvas's own
- * @returns The `gl` factory
+ * @returns The renderer's factory
  */
 export const webgpu_gl =
   (options: WebGPUGLOptions = {}) =>
@@ -405,3 +411,4 @@ export const webgpu_gl =
   };
 
 export { Flight, type FlightInput, type FlightValues };
+export { useFrameOrder, type FrameOrder } from "./frame-order";

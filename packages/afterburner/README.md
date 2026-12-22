@@ -39,7 +39,8 @@ The root, `/physics` and `/tsl` entries need no React.
 Each release supports one three minor, because TSL changes between them.
 It needs a `WebGPURenderer` (which falls back to WebGL 2 by itself); it does not
 run on the classic `WebGLRenderer`. In R3F, `gl={webgpu_gl()}` from
-`@aeronautic/core/react` makes one.
+`@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+React Three Fiber 10).
 
 ## Quick start
 
@@ -228,9 +229,11 @@ To drive the throttle every frame without a render:
 ```tsx
 const engine = useRef<AfterburnerHandle>(null);
 
-useFrame(({ clock }) => {
+useFrame(() => {
   if (engine.current) {
-    engine.current.throttle = 0.95 + 0.15 * Math.sin(clock.elapsedTime * 3);
+    const t = performance.now() / 1000;
+
+    engine.current.throttle = 0.95 + 0.15 * Math.sin(t * 3);
   }
 });
 
@@ -245,7 +248,7 @@ else not in your JSX, pass it as `target`. The nozzle then sits on it, and
 `position` and `rotation` (or `direction`) are in its frame:
 
 ```tsx
-const { nodes } = useGLTF("/jet.glb");
+const { nodes } = useLoader(GLTFLoader, "/jet.glb");
 
 <Afterburner
   target={nodes.Engine}

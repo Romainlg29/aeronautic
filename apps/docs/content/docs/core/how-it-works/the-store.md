@@ -56,7 +56,7 @@ second, and not at all when the number on screen would be the same.
 
 ## Who goes first
 
-Inside the Canvas, the tracker runs at frame priority −1. The control rig and
-every effect run at 0 or later, or read the flight where they draw. Each frame,
+Inside the Canvas, the tracker runs at priority −1, the lowest first whichever
+React Three Fiber is installed. The control rig and every effect run at 0 or later, or read the flight where they draw. Each frame,
 everything reads the flight as it was tracked in that frame, not the one
 before.

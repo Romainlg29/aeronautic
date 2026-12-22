@@ -22,7 +22,7 @@ move inside it.
 | `rig`           | `boolean`                     | `true`           | Read `CTRL_` nodes' extras.                                          |
 | `names`         | `boolean`                     | `true`           | Find parts by name where there is no rig, putting pivots in.         |
 | `filter`        | `(node: Object3D) => boolean` | —                | Leave nodes out.                                                     |
-| `priority`      | `number`                      | `0`              | The frame callback's priority, as `useFrame`'s.                      |
+| `priority`      | `number`                      | `0`              | When it runs in the frame, the lowest first.                         |
 | `ref`           | `ControlRig`                  | —                | The rig, to move parts by hand or read where they are.               |
 
 `object`, `animations`, `rig`, `names`, `filter`, `forward` and `up` make

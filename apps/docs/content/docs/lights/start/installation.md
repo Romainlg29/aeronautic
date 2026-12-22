@@ -31,6 +31,7 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/lights/physics` | The rule's photometry, the colours, the flash, the haze, the glare and the beams. |
 
 The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
-`@aeronautic/core/react` makes one for `<Canvas gl>`.
+`@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
+on React Three Fiber 10.
 
 Next, [put lights on an aircraft](../quick-start/).

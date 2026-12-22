@@ -2,7 +2,11 @@ import { resolve_afterburner_params } from "@aeronautic/afterburner";
 import { find_surfaces } from "@aeronautic/controls";
 import { ControlSurfaces } from "@aeronautic/controls/react";
 import { Flight } from "@aeronautic/core";
-import { FlightProvider, useFlight } from "@aeronautic/core/react";
+import {
+  FlightProvider,
+  useFlight,
+  useFrameOrder,
+} from "@aeronautic/core/react";
 import {
   build_aircraft,
   measure_shape,
@@ -110,6 +114,9 @@ const Fighter: FC<{
     [shape, vectoring],
   );
 
+  // After the aircraft has flown, before what is drawn round it
+  const order = useFrameOrder(-1);
+
   useFrame(({ camera }) => {
     if (!model.current) return;
 
@@ -136,7 +143,7 @@ const Fighter: FC<{
       0,
       Math.round(at.z / 500) * 500,
     );
-  }, -1);
+  }, order);
 
   return (
     <>

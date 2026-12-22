@@ -34,11 +34,17 @@ For many, fly them together in one `Simulation` with one worker, not in a
 ```tsx
 const squadron = new Simulation({ aircraft: Array(40).fill(aircraft), worker });
 
+// Before anything that reads the flight, on React Three Fiber 9 and 10
+const order = useFrameOrder(-2);
+
 useFrame((_, delta) => {
   squadron.update(delta);
   jets.forEach((jet, index) => squadron.pose(jet, index));
-}, -2);
+}, order);
 ```
+
+`useFrameOrder` is from `@aeronautic/core/react`: the two versions of React Three
+Fiber read a priority the opposite way.
 
 ## The buffers
 

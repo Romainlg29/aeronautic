@@ -1,5 +1,5 @@
 import type { Flight } from "@aeronautic/core";
-import { useFlightStore } from "@aeronautic/core/react";
+import { useFlightStore, useFrameOrder } from "@aeronautic/core/react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import {
   useImperativeHandle,
@@ -87,6 +87,9 @@ export const FlightModel: FC<FlightModelProps> = ({
 }) => {
   const provided = useFlightStore();
   const store = flight === undefined ? provided : flight;
+
+  // Before a tracker, and before anything that reads the flight
+  const order = useFrameOrder(-2);
   const group = useRef<Group>(null);
   const [simulation, set_simulation] = useState<Simulation | null>(null);
 
@@ -120,7 +123,6 @@ export const FlightModel: FC<FlightModelProps> = ({
     [simulation],
   );
 
-  // Before a tracker, and before anything that reads the flight
   useFrame((_, delta) => {
     if (!simulation || !group.current) return;
 
@@ -133,7 +135,7 @@ export const FlightModel: FC<FlightModelProps> = ({
     simulation.pose(group.current);
 
     if (store) simulation.write(store);
-  }, -2);
+  }, order);
 
   return (
     <group ref={group} {...group_props}>

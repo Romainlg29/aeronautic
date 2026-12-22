@@ -22,5 +22,6 @@ under something that doesn't move.
 `initial`, `stepHz` and `worker` are read when it starts. The ref is the
 [`Simulation`](../simulation/).
 
-It flies in a frame callback at priority -2, before anything that reads the
-flight at the usual priorities.
+It flies in a frame callback at priority -2, the lowest first whichever
+version of React Three Fiber is installed: before anything that reads the flight
+at the usual priorities.
