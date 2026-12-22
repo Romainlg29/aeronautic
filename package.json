@@ -5,17 +5,33 @@
   "scripts": {
     "build": "pnpm --filter @aeronautic/core --filter @aeronautic/afterburner --filter @aeronautic/wing-vapor --filter @aeronautic/contrails --filter @aeronautic/lights --filter @aeronautic/countermeasures --filter @aeronautic/controls --filter @aeronautic/flight-model build",
     "build:docs": "pnpm --filter docs build",
+    "build:playground": "pnpm --filter playground build",
     "dev": "pnpm --filter docs dev",
     "dev:docs": "pnpm --filter docs dev",
+    "dev:playground": "pnpm --filter playground dev",
     "lint": "oxlint",
+    "test:lint-plugin": "node --test tools/oxlint-aeronautic/test/rules.test.mjs",
+    "duplication": "node scripts/baseline.mjs duplication",
+    "duplication:update": "node scripts/baseline.mjs duplication --update",
+    "dead-code": "node scripts/baseline.mjs dead-code",
+    "dead-code:update": "node scripts/baseline.mjs dead-code --update",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "validate:skills": "pnpm -r --if-present validate:skills",
+    "check:examples": "pnpm -r --if-present check:examples",
+    "test:pictures": "pnpm --filter playground test:pictures"
   },
   "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "65.7.5",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
     "oxfmt": "^0.71.0",
-    "oxlint": "^1.86.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "~6.0.2"
   },
   "engines": {

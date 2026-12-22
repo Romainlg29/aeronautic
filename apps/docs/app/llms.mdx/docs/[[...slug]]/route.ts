@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { page_markdown } from "@/lib/shared";
-import { docs_llms, source } from "@/lib/source";
+import { pageMarkdown } from "@/lib/shared";
+import { docsLlms, source } from "@/lib/source";
 
 export const revalidate = false;
 
@@ -14,10 +14,10 @@ export const GET = async (
 
   if (!page) notFound();
 
-  return new Response(await docs_llms.page(page), {
+  return new Response(await docsLlms.page(page), {
     headers: { "Content-Type": "text/markdown" },
   });
 };
 
 export const generateStaticParams = () =>
-  source.getPages().map((page) => ({ slug: page_markdown(page).segments }));
+  source.getPages().map((page) => ({ slug: pageMarkdown(page).segments }));

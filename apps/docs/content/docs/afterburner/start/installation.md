@@ -29,9 +29,9 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/afterburner/react`   | `<Afterburner>`, `<AfterburnerBatch>`, `useAfterburnerBatch` and their types.          |
 | `@aeronautic/afterburner`         | The plain three.js classes, presets, defaults and types. No React.                     |
 | `@aeronautic/afterburner/physics` | The plume's physics: the propellants, the hull, the blackbody and the profile helpers. |
-| `@aeronautic/afterburner/tsl`     | Every TSL piece the material is built from, for a material of yours.                   |
+| `@aeronautic/afterburner/nodes`   | Every TSL piece the material is built from, for a material of yours.                   |
 
-The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
+The renderer must be three's `WebGPURenderer`. `webgpuGl()` from
 `@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
 on React Three Fiber 10.
 

@@ -11,8 +11,8 @@ downstream fixes that impression.
 
 ### Nothing at the root may move
 
-Everything time-varying is gated behind one curve, `plume_freedom`, which is
-zero at the lip and one by `free_at`:
+Everything time-varying is gated behind one curve, `plumeFreedom`, which is
+zero at the lip and one by `freeAt`:
 
 ```glsl
 float rooted = clamp(along / max(uFreeAt, PLUME_EPSILON), 0.0, 1.0);
@@ -28,17 +28,17 @@ engine, and read as the fire shivering on its own nozzle.
 
 Two curves ride it, differing only in how they end:
 
-| Curve          | Shape                                      | What rides it                               |
-| -------------- | ------------------------------------------ | ------------------------------------------- |
-| `agitation`    | freedom, faded out again past `churn_peak` | the edge chew, the interior bite, the pulse |
-| freedom itself | still climbing at the tip                  | the tail's displacement off the axis        |
+| Curve          | Shape                                     | What rides it                               |
+| -------------- | ----------------------------------------- | ------------------------------------------- |
+| `agitation`    | freedom, faded out again past `churnPeak` | the edge chew, the interior bite, the pulse |
+| freedom itself | still climbing at the tip                 | the tail's displacement off the axis        |
 
 The chew has to fade because it scales the surface and the tail has no body left
 to scale — past about half the length the tail has closed to a fraction of a
 nozzle, and chewing something that thin punches straight through it into rings.
 The wander displaces a whole cross-section, which a thin tail takes without
 tearing, so the tail whips instead of breaking up. It is also the cheap way
-round: the displacement only varies **along** the plume, so `wander_noise` is
+round: the displacement only varies **along** the plume, so `wanderNoise` is
 one-dimensional — two hashes a sample, against the sixteen two 3D lookups cost.
 
 The rule, if this is ever retuned: **anything time-varying gets multiplied by
@@ -72,7 +72,7 @@ This is the one that reads as detachment in a **still frame**:
 | What                                     | Why it detached the flame                                                                                                                                                       |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | An ignition ramp                         | Any hole between the can and the fire is a gap. There is none: the lip is translucent because a ray crosses one nozzle's width of it there, which the march gives for free      |
-| Flat emission along the plume            | A widening plume then puts _more_ gas in the ray's way, so the brightest part sits five metres aft. `burn_decay` makes it fall from the lip instead                             |
+| Flat emission along the plume            | A widening plume then puts _more_ gas in the ray's way, so the brightest part sits five metres aft. `burnDecay` makes it fall from the lip instead                              |
 | A can whose exit is wider than the plume | `NOZZLE_THROAT_FLARE` used to widen the can _aft_, leaving a dark rim of hardware around the fire. It is convergent now, and the exit measures exactly what the plume is given  |
 | A plume starting on the exit plane       | Coplanar with the rim, so any angle putting the rim in front cut the first millimetres off with the depth test. `NOZZLE_PLUME_INSET` plants it a third of the way up the throat |
 
@@ -88,24 +88,24 @@ The one thing a frame writes per nozzle, and one float of it.
 
 - **The travel**: 0 is idle, 1 is military power, the most the engine makes
   dry, and 1.1 is full reheat. `AFTERBURNER_MAX_THROTTLE` is that 1.1, and
-  `clamp_throttle` holds a value inside it.
-- **`burner_lit`**: zero below `burnerThreshold`, which is 1, the military
+  `clampThrottle` holds a value inside it.
+- **`burnerLit`**: zero below `burnerThreshold`, which is 1, the military
   power detent. Past it the first zone lights within `PLUME_LIGHT_OFF` of
   throttle, to `PLUME_MIN_REHEAT` of full, and the rest stage in up to 1.1.
-  The batch also eases each plume toward its throttle over `responseS`, a
+  The batch also eases each plume toward its throttle over `responseSeconds`, a
   quarter of a second by default, so a burner lights over a moment as a real
   one does rather than in a frame. A threshold of zero is an engine
   with no burner, always lit: a rocket.
-- **Dry thrust**: below the burner the engine leaves at `dry_temperature`,
+- **Dry thrust**: below the burner the engine leaves at `dryTemperature`,
   which climbs from `idleTemperature` of the way above the air at idle to
-  `dryTemperatureK` at military power. Gas that cool is transparent, so it
+  `dryTemperatureKelvin` at military power. Gas that cool is transparent, so it
   shows only as heat shimmer, and there are no shock diamonds: they need the
   burner's heat to glow. What a real dry engine shows is its last turbine
   stage and jet pipe, glowing a dull red seen up the nozzle from nearly
   astern. `dryGlow` sets how bright, from `PLUME_IDLE_GLOW` of it at idle to
   all of it at military power, and the lip hides it from the side. Once the
   burner lights the glow is drowned out, and the camera opens up for the
-  first, dim zone: `plume_adaptation` is the gain an auto-exposure would add,
+  first, dim zone: `plumeAdaptation` is the gain an auto-exposure would add,
   a share `adaptation` of the way to full-power brightness, fading out as
   the burner climbs to 1.1.
 - **The pressure ratio**: falls toward `idlePressure` of full, because a
@@ -113,5 +113,5 @@ The one thing a frame writes per nozzle, and one float of it.
   shortens and tightens with it, and an overexpanded rocket pinches harder.
 
 The length then follows from the gas, as it does at full power. Nothing scales
-it directly. `burner_lit` is exported and tested, and the vertex shader
+it directly. `burnerLit` is exported and tested, and the vertex shader
 computes the same curve per instance.

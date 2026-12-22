@@ -25,7 +25,7 @@ Each installs on its own, with the same peers: `@aeronautic/core`, `three`
 in each package's `/react` entry. The package roots are plain three.js, with no
 React. Each release supports one three minor, because TSL changes between
 them. The effects need three's `WebGPURenderer`, which falls back to WebGL 2 by
-itself; in R3F, `gl={webgpu_gl()}` from `@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+itself; in R3F, `gl={webgpuGl()}` from `@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on
 React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
@@ -47,11 +47,11 @@ group's local **+Z**, aft of a model that flies along -Z, and every distance is 
 ```tsx
 import { Canvas } from "@react-three/fiber";
 import { Afterburner } from "@aeronautic/afterburner/react";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
 export const App = () => (
-  <Canvas gl={webgpu_gl()}>
-    <Afterburner preset="afterburner" params={{ nozzleRadiusM: 0.5 }} />
+  <Canvas gl={webgpuGl()}>
+    <Afterburner preset="afterburner" params={{ nozzleRadiusMeters: 0.5 }} />
   </Canvas>
 );
 ```
@@ -95,8 +95,8 @@ export const Jet = () => {
       <primitive object={scene} />
       <WingVapor
         capture={scene}
-        flight={{ airspeedMPerS: 170, angleOfAttackRad: 0.35 }}
-        air={{ altitudeM: 300, relativeHumidity: 0.9 }}
+        flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
+        air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
       />
     </group>
   );
@@ -131,15 +131,15 @@ export const Jet = () => (
     <JetModel />
     <Contrails
       airframe={{
-        massKg: 20_000,
-        spanM: 14,
+        massKilograms: 20_000,
+        spanMeters: 14,
         engines: [
           [-0.75, 0.05, 7],
           [0.75, 0.05, 7],
         ],
       }}
-      flight={{ airspeedMPerS: 250 }}
-      air={{ altitudeM: 11_000, relativeHumidity: 0.66 }}
+      flight={{ airspeedMetersPerSecond: 250 }}
+      air={{ altitudeMeters: 11_000, relativeHumidity: 0.66 }}
     />
   </group>
 );
@@ -182,7 +182,7 @@ export const Jet = () => (
         anticollision: [{ at: [0, 0.47, 3.7], color: "white" }],
         beams: [{ at: [0, -1.3, -6.2], lamp: "taxi" }],
       }}
-      air={{ visibilityM: 4000 }}
+      air={{ visibilityMeters: 4000 }}
     />
   </group>
 );
@@ -221,7 +221,7 @@ export const Jet = ({ fired }: { fired: number }) => (
     <JetModel />
     <Countermeasures
       airframe={{ dispensers: [{ at: [-1, -0.57, 5] }, { at: [1, -0.57, 5] }] }}
-      flight={{ airspeedMPerS: 250 }}
+      flight={{ airspeedMetersPerSecond: 250 }}
       fire={fired}
     />
   </group>
@@ -245,6 +245,34 @@ in a worker.
 · [README](packages/flight-model/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/the-forces/)
 
+## Agent skills
+
+Every package ships [Agent Skills](https://agentskills.io), versioned with the code, their samples typechecked in CI. Wire
+them into your coding agent with [TanStack Intent](https://github.com/TanStack/intent):
+
+```sh
+npx @tanstack/intent@latest install   # once per project
+npx @tanstack/intent@latest list      # the skills of the installed packages
+npx @tanstack/intent@latest load @aeronautic/afterburner#add-engine-plumes
+```
+
+Without it, point your agent at
+`node_modules/@aeronautic/<package>/skills/<name>/SKILL.md`.
+
+| Package                                                          | Skills                                              |
+| ---------------------------------------------------------------- | --------------------------------------------------- |
+| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `draw-volumes`, `upgrade-names` |
+| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                 |
+| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                    |
+| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
+| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
+| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
+| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
+| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
+
+Coming from a version with `snake_case` names? See
+[Upgrading](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/).
+
 ## The repository
 
 - [`packages/afterburner`](packages/afterburner): `@aeronautic/afterburner`.
@@ -260,6 +288,9 @@ in a worker.
   exported static) with a section per library: getting started, guides, live
   examples, the reference and how the shaders work. Deployed to GitHub Pages at
   <https://romainlg29.github.io/aeronautic/>.
+- [`apps/playground`](apps/playground): the examples full window, and the
+  scenes the picture checks draw.
+- [`AGENTS.md`](AGENTS.md): the rules the code is held to.
 
 ## Development
 
@@ -267,20 +298,22 @@ in a worker.
 pnpm install
 pnpm dev             # the docs and live examples, on http://localhost:3000
 pnpm dev:docs        # the same
+pnpm dev:playground  # the examples full window, on http://localhost:5173
 pnpm test            # vitest
 pnpm lint            # oxlint
 pnpm fmt             # oxfmt (fmt:check in CI)
 pnpm typecheck
 pnpm build           # the libraries, with tsdown (Rolldown)
 pnpm build:docs      # the docs, into apps/docs/out
+pnpm test:pictures   # draws each scene in a browser and compares it
 ```
 
 There's no `pnpm docs` script, because that name is pnpm's own command (it
 opens a package's homepage) and would win over the script.
 
-The docs' params, profile and quality pages are generated from the comments in
-`packages/afterburner/src/types.ts` by `apps/docs/scripts/reference.ts`, before
-every docs build and dev server. Edit the comments, not the pages.
+The docs' Reference pages are written from the packages' doc comments by
+`apps/docs/scripts/reference.ts`, before every docs build and dev server. Edit
+the comments: the pages are not committed.
 
 Each live example is a file in `apps/docs/examples/`. Its page runs that file
 and shows it as the code, so the two cannot drift.

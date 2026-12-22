@@ -4,45 +4,46 @@ import {
   MeshBasicNodeMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
-  type Node,
 } from "three/webgpu";
-import type { SceneBackdrop } from "@aeronautic/core";
+import type { Vector4Node, Vector3Node, SceneBackdrop } from "@aeronautic/core";
 import { attribute, vec4 } from "three/tsl";
-import { unless_hidden } from "./hidden";
+import { unlessHidden } from "./hidden";
 
 // The flame's trail
-//
-// In the airstream the flame's hot products are left in the air as the
-// grain flies on: each stays where it left the grain, glowing as it cools,
-// so the trail lies along the flare's path through the air, behind it, as
-// long as its speed times how long they glow. Its light falls off along it
-// as they cool, an e-fold each speed × glow time, and so does their colour:
-// where the light has fallen by e^-f, the products are as hot as a graybody
-// whose luminance has, and redder. Each trail is a ribbon
-// facing the camera, its luminance the light per metre over its width, laid
-// on the CPU a few cross-sections at a time
+// See docs/design/countermeasures.md
 
-/** The ribbon's segments: an e-fold of the light over each one and a half */
+/**
+ * The ribbon's segments: an e-fold of the light over each one and a half
+ * @internal
+ */
 export const TRAIL_SEGMENTS = 4;
 
-/** How many e-folds of the light are drawn: all but 5 % of it */
+/**
+ * How many e-folds of the light are drawn: all but 5 % of it
+ * @internal
+ */
 export const TRAIL_E_FOLDS = 3;
 
 /**
  * The cooling colours' table: a step a fifth of a segment's e-folds, the
  * colour moving less than the eye tells apart between two
+ * @internal
  */
 export const TRAIL_COLOR_STEPS = 24;
 
-/** Vertices a trail: two triangles a segment */
+/**
+ * Vertices a trail: two triangles a segment
+ * @internal
+ */
 export const TRAIL_VERTICES = TRAIL_SEGMENTS * 6;
 
 /**
  * The trails' ribbons, rewritten each frame.
  * @param count How many flares
  * @returns The geometry: positions in the group's frame, and luminances
+ * @internal
  */
-export const create_trail_geometry = (count: number): BufferGeometry => {
+export const createTrailGeometry = (count: number): BufferGeometry => {
   const geometry = new BufferGeometry();
   const vertices = Math.max(count, 1) * TRAIL_VERTICES;
 
@@ -63,8 +64,9 @@ export const create_trail_geometry = (count: number): BufferGeometry => {
  * over what is behind, hidden by what is in front.
  * @param backdrop The opaque scene, when drawn in core's volume pass
  * @returns The material
+ * @internal
  */
-export const create_trail_material = (
+export const createTrailMaterial = (
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
   const material = new MeshBasicNodeMaterial({
@@ -73,11 +75,11 @@ export const create_trail_material = (
     fog: false,
   });
 
-  material.fragmentNode = unless_hidden(
+  material.fragmentNode = unlessHidden(
     vec4(
-      attribute("color", "vec3") as unknown as Node<"vec3">,
+      attribute("color", "vec3") as unknown as Vector3Node,
       0,
-    ) as unknown as Node<"vec4">,
+    ) as unknown as Vector4Node,
     backdrop,
   );
   material.blending = CustomBlending;

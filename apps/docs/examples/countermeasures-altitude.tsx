@@ -1,13 +1,9 @@
 import type { FC } from "react";
-import { CountermeasuresExample } from "./countermeasures";
+import CountermeasuresExample from "./countermeasures";
 
-/**
- * The docs' fighter letting flares and chaff go high up, the altitude its
- * to change.
- * @returns The example
- */
-export const CountermeasuresAltitudeExample: FC = () => (
-  <CountermeasuresExample start={{ altitude_m: 12_000 }} altitude />
+/** Flares and chaff let go high up, the altitude yours to change. */
+const CountermeasuresAltitudeExample: FC = () => (
+  <CountermeasuresExample start={{ altitudeMeters: 12_000 }} altitude />
 );
 
 export default CountermeasuresAltitudeExample;

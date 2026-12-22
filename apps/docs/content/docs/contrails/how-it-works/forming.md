@@ -31,7 +31,7 @@ the aircraft and never warms the plume.
 
 The line first nears the curve where the curve is as steep as it is. From
 that tangent temperature the **threshold** follows: the warmest the air can be,
-with the vapour it has, for the line to still reach saturation. `schmidt_appleman`
+with the vapour it has, for the line to still reach saturation. `schmidtAppleman`
 finds the tangent by bisection on Murphy and Koop's saturation curve, and
 agrees with Schumann's fit to within a hundredth of a degree.
 
@@ -60,7 +60,7 @@ with six times the water where it does, as
 
 ## Where along the plume
 
-The criterion says whether; `plume_formation` says where. It follows the same
+The criterion says whether; `plumeFormation` says where. It follows the same
 mixture out along the plume's measured dilution and finds the dilution where
 it first saturates: for the fighter at 11 km, 0.14 s behind the nozzle, 36 m
 at cruise. The trail starts there, the clear gap behind every engine.

@@ -32,8 +32,8 @@ const model = useRef<FlightModelHandle>(null);
 
 model.current?.place({
   position: [0, 3000, 0],
-  airspeedMPerS: 180,
-  headingDeg: 90,
+  airspeedMetersPerSecond: 180,
+  headingDegrees: 90,
 });
 ```
 
@@ -51,5 +51,5 @@ model.current.moments().nozzles; // newton metres: nose up, right, right wing do
 
 ## The day
 
-`air={{ temperatureOffsetK, wind, seaLevelY }}`. Changed while it flies, it
+`air={{ temperatureOffsetKelvin, wind, seaLevelY }}`. Changed while it flies, it
 flies in the new one: a gust is a `wind` that changes.

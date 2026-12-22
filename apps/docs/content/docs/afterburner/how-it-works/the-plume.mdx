@@ -10,7 +10,7 @@ are the ones they are.
 
 <Callout type="info">
   Snippets are sometimes written as GLSL where that reads more plainly than node
-  chains. The TSL itself lives in `packages/afterburner/src/tsl/`. Everything
+  chains. The TSL itself lives in `packages/afterburner/src/nodes/`. Everything
   here can be reproduced in the [examples](../../examples/basic-jet/).
 </Callout>
 
@@ -24,10 +24,10 @@ traces it. For every pixel the plume covers:
    screen.
 2. The ray is taken into the **nozzle's own frame**.
 3. A **bounding cylinder** says where the ray enters and leaves the plume.
-4. `plume_bound` asks whether anything burns near the current point. If
+4. `plumeBound` asks whether anything burns near the current point. If
    nothing does for _d_ metres, the march **skips _d_ metres** in one
    iteration and asks again.
-5. Where something does, `plume_field` gives its **density and colour**, split
+5. Where something does, `plumeField` gives its **density and colour**, split
    into the flame channel and the shock channel (the Mach disks).
 6. Both are composited by **Beer–Lambert**, `1 − exp(−density × depth)`, and
    added over the scene.
@@ -42,7 +42,7 @@ throttle and the nozzle frame are uploaded every frame.
 The shape is written as a distance rather than as a radius profile, and two
 things fall out of that.
 
-**The empty space is free.** `plume_bound` answers "how far is the nearest
+**The empty space is free.** `plumeBound` answers "how far is the nearest
 burning thing, at least" — the smooth body with the wander applied and the shell
 and the chew allowed for, and nothing about the cells or the eddies, both of
 which only ever pull the surface _inside_ what it allows. So a positive answer
@@ -51,7 +51,7 @@ crosses the gap between the hull and the fire in one iteration instead of
 twenty. Every iteration of the march either skips or samples, never both:
 
 ```glsl
-float gap = plume_bound(point);
+float gap = plumeBound(point);
 
 if (gap > 0.0) {
   t += max(gap * uStepSafety, stride);
@@ -92,9 +92,9 @@ So the same lookups feed an interior term as well as the surface:
 float interior = 1.0 + uShockPinch * cell * lit;
 
 // And the eddies thin the medium as well as chewing its edge
-interior += v_flow.z * uEddyBite * (eddies - 0.5) * 2.0 * agitation;
+interior += vFlow.z * uEddyBite * (eddies - 0.5) * 2.0 * agitation;
 ```
 
 Both are free — the noise was already fetched and the cell was already computed.
-`eddy_bite` is the dial, and at zero the plume goes back to being a lit cone
+`eddyBite` is the dial, and at zero the plume goes back to being a lit cone
 with a ragged rim.

@@ -22,12 +22,12 @@ That bought 11 m/s → **300**, measured as nineteen times the per-frame motion
 with the camera held still, and no strobing (`gap1` well under `gap5`).
 
 The ratio that has to stay under a fifth settles at
-`1 / (60 * eddyStretch * shutterS)` however fast the flow goes — 0.13 at the
+`1 / (60 * eddyStretch * shutterSeconds)` however fast the flow goes — 0.13 at the
 defaults. **The speed is not what limits this.** What does are two things that
 have no shutter of their own:
 
-- **The wander.** `wander_noise` is one-dimensional and unblurred, so its
-  wavelength has to grow with the speed by hand: `sway_scale_m` is 19 m at
+- **The wander.** `wanderNoise` is one-dimensional and unblurred, so its
+  wavelength has to grow with the speed by hand: `swayScaleMeters` is 19 m at
   300 m/s, which keeps it moving a sixth of a wander per frame.
 - **How much axial structure is left.** At 300 m/s the axial period is 37 m
   against a 13 m plume, so there is under half of one along it. The lateral
@@ -43,13 +43,13 @@ multiply the time term.**
   own rate, so the field is sheared a little further every second until the tail
   is a comb of stripes finer than anything that was ever in it. What convects
   rigidly is the _travel time_ to a station, which for a linear velocity profile
-  is a logarithm — `plume_station`. The time term is then the same everywhere.
+  is a logarithm — `plumeStation`. The time term is then the same everywhere.
 - **The period.** Same mistake one level down, and much less obvious. The axial
   coordinate was divided by a period built from the _local_ eddy scale and the
   _local_ speed. The time term is enormous — 85 m/s is nearly a kilometre by ten
   seconds in — so dividing it by something that varies along the plume varies
   the quotient in proportion, and the comb comes straight back.
-  `plume_flow_period` is deliberately built from the nozzle's numbers alone and
+  `plumeFlowPeriod` is deliberately built from the nozzle's numbers alone and
   used everywhere.
 
 The eddies still coarsen downstream. That is the **lateral** scale's job, and the
@@ -67,11 +67,11 @@ launch photograph. And a filament that runs along the flow is invariant to being
 blurred along the flow — so the lateral detail survives whatever the speed is.
 
 That is the whole reason the plume can be this fast and still look like
-something. The dials that do it are `turbulence_scale_m` at 0.16 (fine across)
+something. The dials that do it are `turbulenceScaleMeters` at 0.16 (fine across)
 against `eddyStretch` at 9 (long along), which is a sixty to one aspect ratio
 before the shutter has its say.
 
-It also means the tail should **close**, not billow. `plume_spread` came back
+It also means the tail should **close**, not billow. `plumeSpread` came back
 down to 0.18: a column of filaments drawing to a point is what the reference
 looks like, and a wide turbulent bell is what a much slower jet looks like. The
 side effect is a much smaller hull, which paid for the third octave of noise

@@ -40,7 +40,9 @@ import { WingVapor } from "@aeronautic/wing-vapor/react";
 import { ControlSurfaces } from "@aeronautic/controls/react";
 
 const Jet = ({ gltf }) => (
-  <FlightProvider initial={{ airspeedMPerS: 200, altitudeM: 3000 }}>
+  <FlightProvider
+    initial={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
+  >
     <primitive object={gltf.scene} />
     <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
     {/* The model flies along -Z, and the exhaust streams aft along +Z */}
@@ -52,7 +54,7 @@ const Jet = ({ gltf }) => (
 ```
 
 The throttle runs from 0 at idle to 1 at military power, on to 1.1 at full
-reheat. `reheat_share` says how much of the burner that lights, the same for
+reheat. `reheatShare` says how much of the burner that lights, the same for
 every effect: the afterburner draws the burner from it, and the contrails burn
 its fuel.
 
@@ -65,12 +67,12 @@ const flight = useFlightStore();
 
 useFrame(() => {
   flight?.set({
-    airspeedMPerS: model.speed,
-    angleOfAttackRad: model.alpha,
+    airspeedMetersPerSecond: model.speed,
+    angleOfAttackRadians: model.alpha,
     loadFactor: model.g,
     throttle: input.throttle,
-    pitch: input.stick_y,
-    roll: input.stick_x,
+    pitch: input.stickY,
+    roll: input.stickX,
   });
 });
 ```
@@ -80,7 +82,7 @@ load factor and the rates from how the object moves. The provider tracks it
 before any other frame callback, so everything reads this frame's flight.
 
 ```tsx
-<FlightProvider track={jet_ref} seaLevelY={0} wind={[5, 0, 0]}>
+<FlightProvider track={jetRef} seaLevelY={0} wind={[5, 0, 0]}>
 ```
 
 A provider that tracks has to sit inside the `<Canvas>`. Without `track`, it
@@ -131,28 +133,28 @@ Without React, use `new Flight(input)` together with `set`, `track`, `values`,
 ## The atmosphere
 
 ```ts
-import { moist_air, standard_atmosphere } from "@aeronautic/core";
+import { moistAir, standardAtmosphere } from "@aeronautic/core";
 
-standard_atmosphere(11_000); // { temperatureK: 216.65, pressurePa: 22632, pressure: 0.223 }
-moist_air(3_000, 0.8, 10); // the density, the vapour and the dew point too, on a day 10 K warm
+standardAtmosphere(11_000); // { temperatureKelvin: 216.65, pressurePascals: 22632, pressure: 0.223 }
+moistAir(3_000, 0.8, 10); // the density, the vapour and the dew point too, on a day 10 K warm
 ```
 
-`speed_of_sound`, `ram_pressure`, `saturation_pressure`, `mixing_ratio` and
-`dew_point` are exported as well, with the constants they use.
+`speedOfSound`, `ramPressure`, `saturationPressure`, `mixingRatio` and
+`dewPoint` are exported as well, with the constants they use.
 
 ## Depth capture
 
-`capture_views(model, { forward, up })` gives a model's nearest and furthest
+`captureViews(model, { forward, up })` gives a model's nearest and furthest
 surfaces seen along each of its three axes, in the airframe's frame (x aft,
 y up, z out along the left wing). The views are rasterised on the CPU, so no
 renderer is needed and the result is the same everywhere. Each function has a
-`*_steps` variant that yields every few thousand triangles. Pass it to
-`run_async` to spread a large model's capture over several frames.
+`…Steps` variant that yields every few thousand triangles. Pass it to
+`runAsync` to spread a large model's capture over several frames.
 `@aeronautic/wing-vapor` shapes its pressure field from these views.
 
 ## Volumes at half resolution
 
-`volume_pass(scene, camera)` draws the effects' raymarched volumes, the
+`createVolumePass(scene, camera)` draws the effects' raymarched volumes, the
 afterburner's plumes and the wing's vapor, in a pass of their own at half the
 frame's resolution, and composites them over the scene depth-aware, so an edge
 in front of a flame stays sharp. In React, `<Volumes>` does it all:
@@ -165,6 +167,11 @@ in front of a flame stays sharp. In React, `<Volumes>` does it all:
 
 `outputNode` is optional. With a render pipeline of your own, use the pass's
 `output` as its output and put the pass in a `VolumePassContext`.
+
+## Agent skills
+
+The package ships `share-one-flight`, `draw-volumes`, `upgrade-names` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

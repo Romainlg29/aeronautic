@@ -26,7 +26,7 @@ The fields of a `ControlSurface`:
 | field        | meaning                                                                             |
 | ------------ | ----------------------------------------------------------------------------------- |
 | `name`       | the node's name                                                                     |
-| `kind`       | what it is: `elevon`, `gear_door`, `throttle_lever`…                                |
+| `kind`       | what it is: `elevon`, `gearDoor`, `throttleLever`…                                  |
 | `node`       | the node that moves: the model's own, or a pivot put in above a panel found by name |
 | `motion`     | `rotation` or `translation`, about or along the node's local X                      |
 | `unit`       | `deg`, `rad`, `m` or `normalized`                                                   |

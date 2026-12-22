@@ -20,7 +20,9 @@ const Jet = () => {
   const gltf = useLoader(GLTFLoader, "/fighter.glb");
 
   return (
-    <FlightProvider initial={{ airspeedMPerS: 200, altitudeM: 3000 }}>
+    <FlightProvider
+      initial={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
+    >
       <primitive object={gltf.scene} />
       <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
       <Afterburner position={[0, 0, 6]} />
@@ -48,12 +50,12 @@ const Pilot = () => {
 
   useFrame(() => {
     flight?.set({
-      airspeedMPerS: model.speed,
-      angleOfAttackRad: model.alpha,
+      airspeedMetersPerSecond: model.speed,
+      angleOfAttackRadians: model.alpha,
       loadFactor: model.g,
       throttle: input.throttle,
-      pitch: input.stick_y,
-      roll: input.stick_x,
+      pitch: input.stickY,
+      roll: input.stickX,
     });
   });
 

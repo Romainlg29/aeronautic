@@ -1,3 +1,4 @@
+import type { FloatNode } from "./nodeTypes";
 import { Color, type Fog, type FogExp2, type Object3D } from "three";
 import {
   Fn,
@@ -13,71 +14,94 @@ import {
   viewportDepthTexture,
   viewportTexture,
 } from "three/tsl";
-import type { Node, TextureNode, UniformNode } from "three/webgpu";
+import type { TextureNode, UniformNode } from "three/webgpu";
 
-// What every effect reads of the scene it is drawn into: how deep the opaque
-// scene is, and the fog it is drawn in
-//
-// Each `viewportDepthTexture()` is a node of its own, and each copies the
-// whole depth buffer once a render, however many others already have. Every
-// effect reads this one instead, so a frame copies its depth once, whatever
-// is drawn in it
+// What every effect reads of the scene it is drawn into: its depth and its fog
+// Each `viewportDepthTexture()` copies the whole depth buffer once a render, so
+// every effect reads this one
 
-type F = Node<"float">;
-
-let shared_depth: TextureNode | null = null;
+let sharedDepth: TextureNode | null = null;
 
 /**
  * The opaque scene's depth, as the frame being drawn has it: one node every
  * effect shares, so the depth buffer is copied once a render.
  * @returns The depth texture node
+ * @example
+ * ```tsx
+ * import { sceneDepth } from "@aeronautic/core";
+ * import { screenUV } from "three/tsl";
+ *
+ * const depth = sceneDepth().sample(screenUV);
+ *
+ * console.log(depth);
+ * ```
  */
-export const scene_depth = (): TextureNode => {
-  shared_depth ??= viewportDepthTexture() as unknown as TextureNode;
+export const sceneDepth = (): TextureNode => {
+  sharedDepth ??= viewportDepthTexture() as unknown as TextureNode;
 
-  return shared_depth;
+  return sharedDepth;
 };
 
-let shared_color: TextureNode | null = null;
+let sharedColor: TextureNode | null = null;
 
 /**
  * What the opaque scene looks like, as the frame being drawn has it: one node
- * every effect samples, with `.sample(uv)`, so the colour is copied once a
- * render however many places it is read from.
+ * every effect samples, with `.sample(uv)`, so it is copied once a render.
  *
- * Not three's `viewportSharedTexture`: that shares the texture but copies
- * into it once for each node made of it, every read a copy of the frame.
- * Samples of one `viewportTexture` all copy into the same texture, and three
- * copies a texture once a render
+ * Not three's `viewportSharedTexture`, which copies the frame again for each
+ * node made of it.
  * @returns The colour texture node
+ * @example
+ * ```tsx
+ * import { sceneColor } from "@aeronautic/core";
+ * import { screenUV } from "three/tsl";
+ *
+ * const behind = sceneColor().sample(screenUV).rgb;
+ *
+ * console.log(behind);
+ * ```
  */
-export const scene_color = (): TextureNode => {
-  shared_color ??= viewportTexture() as unknown as TextureNode;
+export const sceneColor = (): TextureNode => {
+  sharedColor ??= viewportTexture() as unknown as TextureNode;
 
-  return shared_color;
+  return sharedColor;
 };
 
 /**
  * How far in front of the camera the opaque scene sits, in view space.
  * Negative, as view space depth is; reads the sky as the far plane.
  * @param depth A depth texture drawn in a pass of its own, sampled at the
- *   pixel. Left out, the frame's own, through `scene_depth`
+ *   pixel. Left out, the frame's own, through `sceneDepth`
  * @returns The view space depth
+ * @example
+ * ```tsx
+ * import { sceneViewZ } from "@aeronautic/core";
+ * import { MeshBasicNodeMaterial } from "three/webgpu";
+ * import { positionView } from "three/tsl";
+ *
+ * const material = new MeshBasicNodeMaterial();
+ *
+ * material.opacityNode = positionView.z.sub(sceneViewZ()).clamp(0, 1);
+ * ```
  */
-export const scene_view_z = (depth?: TextureNode): F =>
+export const sceneViewZ = (depth?: TextureNode): FloatNode =>
   (
     Fn((builder: { renderer: { logarithmicDepthBuffer: boolean } }) => {
-      const stored = (depth ?? scene_depth()).x as unknown as F;
+      const stored = (depth ?? sceneDepth()).x as unknown as FloatNode;
 
       return builder.renderer.logarithmicDepthBuffer
         ? logarithmicDepthToViewZ(stored, cameraNear, cameraFar)
         : perspectiveDepthToViewZ(stored, cameraNear, cameraFar);
-    }) as unknown as () => F
+    }) as unknown as () => FloatNode
   )();
 
-/** No fog, three's `Fog`, and three's `FogExp2` */
+/** The scene has no fog. */
 export const SCENE_FOG_NONE = 0;
+
+/** The scene's fog is three's `Fog`. */
 export const SCENE_FOG_RANGE = 1;
+
+/** The scene's fog is three's `FogExp2`. */
 export const SCENE_FOG_DENSITY = 2;
 
 /**
@@ -99,8 +123,19 @@ export type SceneFogUniforms = {
 /**
  * Make the uniforms a scene's fog is written into.
  * @returns Fresh uniforms, with no fog
+ * @example
+ * ```tsx
+ * import { createSceneFog, writeSceneFog } from "@aeronautic/core";
+ * import { Scene, Fog } from "three";
+ *
+ * const scene = new Scene();
+ * const fog = createSceneFog();
+ *
+ * scene.fog = new Fog(0xaabbcc, 100, 20_000);
+ * writeSceneFog(fog, scene);
+ * ```
  */
-export const create_scene_fog = (): SceneFogUniforms => ({
+export const createSceneFog = (): SceneFogUniforms => ({
   kind: uniform(SCENE_FOG_NONE) as UniformNode<"float", number>,
   color: uniform(new Color()) as unknown as UniformNode<"color", Color>,
   near: uniform(1) as UniformNode<"float", number>,
@@ -116,8 +151,19 @@ export const create_scene_fog = (): SceneFogUniforms => ({
  * from these and fogs it itself.
  * @param uniforms The uniforms
  * @param scene The scene it is drawn in, or anything with its `fog`
+ * @example
+ * ```tsx
+ * import { createSceneFog, writeSceneFog } from "@aeronautic/core";
+ * import { Scene, Fog } from "three";
+ *
+ * const scene = new Scene();
+ * const fog = createSceneFog();
+ *
+ * scene.fog = new Fog(0xaabbcc, 100, 20_000);
+ * writeSceneFog(fog, scene);
+ * ```
  */
-export const write_scene_fog = (
+export const writeSceneFog = (
   uniforms: SceneFogUniforms,
   scene: Object3D | { fog?: Fog | FogExp2 | null } | null | undefined,
 ) => {
@@ -147,14 +193,28 @@ export const write_scene_fog = (
  * @param uniforms The fog
  * @param depth How far in front of the camera, in view space, positive
  * @returns The fog factor; zero with no fog
+ * @example
+ * ```tsx
+ * import { createSceneFog, sceneFogFactor } from "@aeronautic/core";
+ * import { MeshBasicNodeMaterial } from "three/webgpu";
+ * import { float } from "three/tsl";
+ *
+ * const fog = createSceneFog();
+ * const material = new MeshBasicNodeMaterial();
+ *
+ * material.opacityNode = sceneFogFactor(fog, float(500)).oneMinus();
+ * ```
  */
-export const scene_fog_factor = (uniforms: SceneFogUniforms, depth: F): F => {
-  const kind = uniforms.kind as unknown as F;
-  const density = uniforms.density as unknown as F;
+export const sceneFogFactor = (
+  uniforms: SceneFogUniforms,
+  depth: FloatNode,
+): FloatNode => {
+  const kind = uniforms.kind as unknown as FloatNode;
+  const density = uniforms.density as unknown as FloatNode;
 
   const range = smoothstep(
-    uniforms.near as unknown as F,
-    uniforms.far as unknown as F,
+    uniforms.near as unknown as FloatNode,
+    uniforms.far as unknown as FloatNode,
     depth,
   );
 
@@ -170,12 +230,19 @@ export const scene_fog_factor = (uniforms: SceneFogUniforms, depth: F): F => {
 };
 
 /**
- * `scene_fog_factor` on the CPU, for tests and for anything placed by hand.
+ * `sceneFogFactor` on the CPU, for tests and for anything placed by hand.
  * @param fog The scene's fog, if any
  * @param depth How far in front of the camera, positive
  * @returns The fog factor
+ * @example
+ * ```tsx
+ * import { fogFactor } from "@aeronautic/core";
+ * import { Fog } from "three";
+ *
+ * fogFactor(new Fog(0xaabbcc, 100, 20_000), 5000);
+ * ```
  */
-export const fog_factor = (
+export const fogFactor = (
   fog: Fog | FogExp2 | null | undefined,
   depth: number,
 ): number => {
@@ -190,7 +257,7 @@ export const fog_factor = (
   }
 
   const { near, far } = fog as Fog;
-  const t = Math.min(Math.max((depth - near) / (far - near), 0), 1);
+  const share = Math.min(Math.max((depth - near) / (far - near), 0), 1);
 
-  return t * t * (3 - 2 * t);
+  return share * share * (3 - 2 * share);
 };

@@ -11,37 +11,37 @@ const flight = useFlightStore();
 
 useFrame(() => {
   flight?.set({
-    airspeedMPerS: model.speed,
-    angleOfAttackRad: model.alpha,
+    airspeedMetersPerSecond: model.speed,
+    angleOfAttackRadians: model.alpha,
     loadFactor: model.g,
-    altitudeM: model.height,
+    altitudeMeters: model.height,
   });
 });
 ```
 
 ## What can be written
 
-| field                | unit     | meaning                                          |
-| -------------------- | -------- | ------------------------------------------------ |
-| `airspeedMPerS`      | m/s      | true airspeed                                    |
-| `angleOfAttackRad`   | rad      | positive with the nose above the flight path     |
-| `sideslipRad`        | rad      | positive when the air blows from the right       |
-| `loadFactor`         | g        | lift over weight: 1 in level flight              |
-| `rollRateRadPerS`    | rad/s    | right wing down positive                         |
-| `pitchRateRadPerS`   | rad/s    | nose up positive                                 |
-| `yawRateRadPerS`     | rad/s    | nose right positive                              |
-| `throttle`           | 0 to 1.1 | 0 idle, 1 military power, 1.1 full reheat        |
-| `roll`               | −1 to 1  | the stick, right positive                        |
-| `pitch`              | −1 to 1  | the stick, aft (nose up) positive                |
-| `yaw`                | −1 to 1  | the pedals, right positive                       |
-| `flaps`              | 0 to 1   | 1 fully down                                     |
-| `airbrake`           | 0 to 1   | 1 fully out                                      |
-| `gear`               | 0 to 1   | 1 down                                           |
-| `altitudeM`          | m        | above sea level                                  |
-| `temperatureOffsetK` | K        | how much warmer the day is than the standard one |
-| `relativeHumidity`   | 0 to 1   | as a weather report gives it                     |
+| field                       | unit     | meaning                                          |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `airspeedMetersPerSecond`   | m/s      | true airspeed                                    |
+| `angleOfAttackRadians`      | rad      | positive with the nose above the flight path     |
+| `sideslipRadians`           | rad      | positive when the air blows from the right       |
+| `loadFactor`                | g        | lift over weight: 1 in level flight              |
+| `rollRateRadiansPerSecond`  | rad/s    | right wing down positive                         |
+| `pitchRateRadiansPerSecond` | rad/s    | nose up positive                                 |
+| `yawRateRadiansPerSecond`   | rad/s    | nose right positive                              |
+| `throttle`                  | 0 to 1.1 | 0 idle, 1 military power, 1.1 full reheat        |
+| `roll`                      | −1 to 1  | the stick, right positive                        |
+| `pitch`                     | −1 to 1  | the stick, aft (nose up) positive                |
+| `yaw`                       | −1 to 1  | the pedals, right positive                       |
+| `flaps`                     | 0 to 1   | 1 fully down                                     |
+| `airbrake`                  | 0 to 1   | 1 fully out                                      |
+| `gear`                      | 0 to 1   | 1 down                                           |
+| `altitudeMeters`            | m        | above sea level                                  |
+| `temperatureOffsetKelvin`   | K        | how much warmer the day is than the standard one |
+| `relativeHumidity`          | 0 to 1   | as a weather report gives it                     |
 
-A new flight starts as `default_flight_input()`: at rest at sea level, at
+A new flight starts as `defaultFlightInput()`: at rest at sea level, at
 military power, gear up, on a standard day at 60 % humidity. Give
 `<FlightProvider initial={…}>` or `new Flight({…})` what differs.
 

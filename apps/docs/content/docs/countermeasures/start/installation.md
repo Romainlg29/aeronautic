@@ -30,7 +30,7 @@ pnpm add @react-three/fiber react react-dom
 | `@aeronautic/countermeasures`         | The plain three.js class, the flares, the quality presets, defaults, types. |
 | `@aeronautic/countermeasures/physics` | The grain, the flame, the flight and the programs.                          |
 
-The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
+The renderer must be three's `WebGPURenderer`. `webgpuGl()` from
 `@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
 on React Three Fiber 10.
 

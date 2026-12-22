@@ -1,32 +1,32 @@
+import { rendererOf } from "./rendererOf";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   useContext,
-  useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   type FC,
   type ReactNode,
 } from "react";
 import { type Node, RenderPipeline, type WebGPURenderer } from "three/webgpu";
 import {
-  volume_pass,
+  createVolumePass,
   type VolumePass,
   type VolumePassOptions,
-} from "../volume-pass";
-import { useFrameOrder } from "./frame-order";
-import { shared_context } from "./shared-context";
+} from "../volumePass";
+import { useInstance } from "./useInstance";
+import { useFrameOrder } from "./frameOrder";
+import { sharedContext } from "./sharedContext";
 
 // The volume pass, for React: the pass itself, and the component that makes
 // one, hands it to the effects and draws the frame through it
 
 /**
- * The pass the effects inside draw their volumes in, from `volume_pass`:
+ * The pass the effects inside draw their volumes in, from `createVolumePass`:
  * every plume and wing's vapour that is not given a `pass` of its own goes
  * into it. `<Volumes>` provides one; provide your own with
  * `<VolumePassContext value={…}>` round the scene, and render `pass.output`
  */
-export const VolumePassContext = shared_context<VolumePass | null>(
+export const VolumePassContext = sharedContext<VolumePass | null>(
   "volume-pass",
   null,
 );
@@ -34,6 +34,16 @@ export const VolumePassContext = shared_context<VolumePass | null>(
 /**
  * The pass the nearest `<Volumes>` or `<VolumePassContext>` gives.
  * @returns It, or null outside one: the effects draw in the scene itself
+ * @example
+ * ```tsx
+ * import { useVolumePass } from "@aeronautic/core/react";
+ *
+ * export const PassSize = () => {
+ *   const pass = useVolumePass();
+ *
+ *   return <>{pass?.volumePass.getResolutionScale() ?? 1}</>;
+ * };
+ * ```
  */
 export const useVolumePass = (): VolumePass | null =>
   useContext(VolumePassContext);
@@ -60,48 +70,52 @@ export type VolumesProps = VolumePassOptions & {
  * canvas has one, and no other render pipeline.
  * @param props How finely, what the frame becomes, and the effects
  * @returns The effects
+ * @example
+ * ```tsx
+ * import { Volumes } from "@aeronautic/core/react";
+ * import type { ReactNode } from "react";
+ *
+ * export const Effects = ({ children }: { children: ReactNode }) => (
+ *   <Volumes resolutionScale={0.5}>{children}</Volumes>
+ * );
+ * ```
  */
 export const Volumes: FC<VolumesProps> = ({
-  resolutionScale: resolution_scale = 0.5,
-  backdropNode: backdrop_node,
-  outputNode: output_node,
+  resolutionScale = 0.5,
+  backdropNode,
+  outputNode,
   children,
 }) => {
-  const renderer = useThree(
-    (state) => state.renderer ?? state.gl,
-  ) as unknown as WebGPURenderer;
+  const renderer = useThree(rendererOf) as WebGPURenderer;
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const order = useFrameOrder(1);
 
   // Read once: written inline they are new every render, and a new graph
   // compiles every material that draws in the pass again
-  const nodes = useRef({ backdrop_node, output_node });
+  const nodes = useRef({ backdropNode, outputNode });
 
-  const split = useMemo(
+  const split = useInstance(
     () =>
-      volume_pass(scene, camera, {
-        backdropNode: nodes.current.backdrop_node,
+      createVolumePass(scene, camera, {
+        backdropNode: nodes.current.backdropNode,
       }),
     [scene, camera],
   );
 
-  const pipeline = useMemo(
+  const pipeline = useInstance(
     () =>
       new RenderPipeline(
         renderer,
-        nodes.current.output_node?.(split) ?? split.output,
+        nodes.current.outputNode?.(split) ?? split.output,
       ),
     [renderer, split],
   );
 
   // The target only changes size, so nothing is compiled again
   useLayoutEffect(() => {
-    split.volumePass.setResolutionScale(resolution_scale);
-  }, [split, resolution_scale]);
-
-  useEffect(() => () => split.dispose(), [split]);
-  useEffect(() => () => pipeline.dispose(), [pipeline]);
+    split.volumePass.setResolutionScale(resolutionScale);
+  }, [split, resolutionScale]);
 
   useFrame(() => pipeline.render(), order);
 

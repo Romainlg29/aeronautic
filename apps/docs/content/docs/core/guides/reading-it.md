@@ -13,7 +13,7 @@ shake, a sound's pitch, a gauge needle drawn in the scene.
 
 ```tsx
 useFlightFrame((flight) => {
-  engine_sound.playbackRate = 0.6 + flight.throttle * 0.4;
+  engineSound.playbackRate = 0.6 + flight.throttle * 0.4;
   needle.current.rotation.z = -flight.mach * Math.PI;
 });
 ```
@@ -50,7 +50,7 @@ can skip your own work when nothing changed, as the effects do.
 ```tsx
 const Hud = () => {
   const mach = useFlight((v) => v.mach.toFixed(2), { hz: 10 });
-  const altitude = useFlight((v) => Math.round(v.altitudeM / 10) * 10);
+  const altitude = useFlight((v) => Math.round(v.altitudeMeters / 10) * 10);
 
   return (
     <div>
@@ -75,20 +75,20 @@ renders before its scene has loaded.
 
 Beyond what is written, a flight works out:
 
-| field               | meaning                                                         |
-| ------------------- | --------------------------------------------------------------- |
-| `mach`              | the flight Mach number                                          |
-| `dynamicPressurePa` | ½ρV², in pascals                                                |
-| `temperatureK`      | the air's temperature, the day's offset included                |
-| `pressurePa`        | the air's pressure                                              |
-| `pressureRatio`     | the pressure as a share of sea level's                          |
-| `densityKgPerM3`    | the moist air's density                                         |
-| `densityRatio`      | the density as a share of sea level's on a standard day (1.225) |
-| `soundMPerS`        | the speed of sound                                              |
-| `dewPointK`         | where the air's vapour would condense                           |
-| `ram`               | the stagnation over static pressure an inlet recovers           |
+| field                           | meaning                                                         |
+| ------------------------------- | --------------------------------------------------------------- |
+| `mach`                          | the flight Mach number                                          |
+| `dynamicPressurePascals`        | ½ρV², in pascals                                                |
+| `temperatureKelvin`             | the air's temperature, the day's offset included                |
+| `pressurePascals`               | the air's pressure                                              |
+| `pressureRatio`                 | the pressure as a share of sea level's                          |
+| `densityKilogramsPerCubicMeter` | the moist air's density                                         |
+| `densityRatio`                  | the density as a share of sea level's on a standard day (1.225) |
+| `soundMetersPerSecond`          | the speed of sound                                              |
+| `dewPointKelvin`                | where the air's vapour would condense                           |
+| `ram`                           | the stagnation over static pressure an inlet recovers           |
 
 `flight.air` is the whole moist air, with the vapour pressure and the mixing
-ratio too. See [The atmosphere](../../reference/atmosphere/).
+ratio too. See [The atmosphere](../../reference/core/).
 
 Next, [engines](../engines/).

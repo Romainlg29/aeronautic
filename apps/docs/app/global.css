@@ -1,132 +1,282 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "./examples.css";
 
 @theme {
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-/* Exhaust orange, for links, the active page and buttons */
-:root {
-  --color-fd-primary: oklch(0.6 0.17 48);
-  --color-fd-primary-foreground: oklch(0.99 0 0);
-  --color-fd-ring: oklch(0.6 0.17 48);
+/* Monochrome, shadcn's neutral dark theme, as the playground is: the flames and the sky carry the colour */
+.dark {
+  --color-fd-background: oklch(0.145 0 0);
+  --color-fd-foreground: oklch(0.985 0 0);
+  --color-fd-card: oklch(0.205 0 0);
+  --color-fd-popover: oklch(0.205 0 0);
+  --color-fd-muted: oklch(0.269 0 0);
+  --color-fd-accent: oklch(0.269 0 0);
+  --color-fd-muted-foreground: oklch(0.708 0 0);
+  --color-fd-primary: oklch(0.95 0 0);
+  --color-fd-primary-foreground: oklch(0.18 0 0);
+  --color-fd-border: oklch(1 0 0 / 10%);
+  --color-fd-ring: oklch(0.556 0 0);
 }
 
-.dark {
-  --color-fd-primary: oklch(0.75 0.16 55);
-  --color-fd-primary-foreground: oklch(0.18 0.02 50);
-  --color-fd-ring: oklch(0.75 0.16 55);
-  --color-fd-background: oklch(0.15 0.005 260);
-  --color-fd-card: oklch(0.18 0.006 260);
+:root {
+  --radius: 0.625rem;
+
+  /* Panels over a scene, as in the playground */
+  --panel: oklch(0.18 0 0 / 0.88);
 }
 
 html {
   scrollbar-gutter: stable;
 }
 
-/* The landing is one fixed screen that never scrolls: a gutter kept for a
-   scrollbar it can't have is a strip of the page down its right */
-html:has(.landing) {
-  scrollbar-gutter: auto;
+/* The landing's hero: the fighter in its sky, the title under it */
+
+.hero {
+  position: relative;
+  display: flex;
+  /* The whole screen under the top bar, longer only where the words need it */
+  min-height: calc(100svh - 3.5rem);
+  overflow: hidden;
+  background: #6f9fd8;
+  color: #f5f5f5;
+  transition: background-color 0.6s ease-in-out;
 }
 
-/* The live examples */
-
-.example {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  overflow: hidden;
+.hero[data-sky="night"] {
   background: #05070b;
 }
 
-.example canvas {
-  display: block;
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
 }
 
-.example-note {
+.hero-scene[data-ready="true"] {
+  opacity: 1;
+}
+
+/* Hands the sky over to the page's own ground, and carries the words */
+.hero-fade {
   position: absolute;
-  inset: auto 0.75rem 0.6rem;
-  color: #aab2c0;
-  font: 12px var(--font-mono);
+  inset: auto 0 0;
+  height: 65%;
+  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.75) 80%);
   pointer-events: none;
 }
 
-.example-sky {
-  position: absolute;
-  top: 0.6rem;
-  left: 0.6rem;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  background: rgb(10 13 20 / 0.7);
-  backdrop-filter: blur(8px);
-  color: #e6e9ef;
-  font: 12px var(--font-sans);
-  cursor: pointer;
-}
-
-.example-sky:hover {
-  background: rgb(24 30 42 / 0.8);
-}
-
-.example-fallback {
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  color: #aab2c0;
-  text-align: center;
-  font-size: 0.9rem;
-}
-
-.example-controls {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
+.hero-content {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.5rem 0.65rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  background: rgb(10 13 20 / 0.7);
-  backdrop-filter: blur(8px);
-  color: #e6e9ef;
-  font: 12px var(--font-sans);
-  max-width: calc(100% - 1.2rem);
-}
-
-.example-controls label {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 48rem;
+  margin: auto auto 5rem;
+  padding: 0 1rem;
+  isolation: isolate;
+  text-align: center;
+  /* The scene behind takes the drags, except on the buttons */
+  pointer-events: none;
 }
 
-.example-controls input[type="range"] {
-  width: 7rem;
-  accent-color: #f59e42;
+/* A soft shade behind the words, so they read against a bright sky */
+.hero-content::before {
+  content: "";
+  position: absolute;
+  inset: -30% -25%;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    rgb(0 0 0 / 0.7),
+    rgb(0 0 0 / 0.35) 60%,
+    transparent
+  );
 }
 
-.example-controls button {
-  background: #f59e42;
-  color: #10131a;
-  border: 0;
-  border-radius: 0.25rem;
-  padding: 0.2rem 0.5rem;
+.hero-actions a {
+  pointer-events: auto;
+}
+
+.hero-eyebrow {
+  color: #d4d4d4;
+  font: 500 0.75rem var(--font-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.hero-title,
+.hero-text {
+  text-shadow: 0 1px 24px rgb(0 0 0 / 0.5);
+}
+
+.hero-title {
+  font-size: clamp(2.25rem, 6vw, 4.25rem);
   font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero-text {
+  max-width: 36rem;
+  color: #d4d4d4;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.hero-button {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.04);
+  backdrop-filter: blur(8px);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.hero-button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.hero-button-primary {
+  border-color: transparent;
+  background: #f5f5f5;
+  color: #0a0a0a;
+}
+
+.hero-button-primary:hover {
+  background: #fff;
+}
+
+.hero-legend,
+.hero-conditions button {
+  border: 1px solid oklch(1 0 0 / 10%);
+  background: var(--panel);
+  backdrop-filter: blur(24px);
+}
+
+.hero-legend {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: none;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.hero-legend dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.hero-legend dt {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.hero-legend dd,
+.hero-legend small {
+  color: #a3a3a3;
+}
+
+/* Only where there is a keyboard, and room beside the aircraft */
+@media (min-width: 60rem) and (hover: hover) {
+  .hero-legend {
+    display: grid;
+  }
+}
+
+.hero-conditions {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.hero-conditions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
-.example-controls select {
-  background: #151a24;
-  color: inherit;
-  border: 1px solid #2a3140;
-  border-radius: 0.25rem;
-  padding: 0.1rem 0.25rem;
+.hero-conditions svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.hero-readout {
+  position: absolute;
+  right: 1rem;
+  bottom: 1.25rem;
+  display: none;
+  color: #a3a3a3;
+  font: 12px var(--font-mono);
+}
+
+@media (min-width: 40rem) {
+  .hero-readout {
+    display: block;
+  }
+}
+
+/* The landing is one screen: no page scroll behind the hero */
+html:has(.hero) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+/* A screen too short for the words scrolls, with the wheel off the scene or the keys */
+@media (max-height: 34rem) {
+  html:has(.hero) {
+    overflow: auto;
+  }
+
+  .hero-content {
+    gap: 0.6rem;
+  }
+
+  .hero-title {
+    font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+  }
+}
+
+/* The package picker's icons: the page tree wraps a root folder's icon in a box on small screens, too big for a row */
+.package-icon > div {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.package-icon svg {
+  width: 100%;
+  height: 100%;
 }

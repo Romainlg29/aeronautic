@@ -15,7 +15,7 @@ did ("wrote the first draft of the preset", "none"). -->
 
 ## Checklist
 
-- [ ] `pnpm lint`, `pnpm fmt:check`, `pnpm typecheck` and `pnpm test` pass
+- [ ] The checks in AGENTS.md pass
 - [ ] I looked at the affected docs examples, and the console has no errors
 - [ ] I've read and understood every line of this PR
-- [ ] Docs and READMEs are updated, if the change is user-facing
+- [ ] Docs, READMEs and skills are updated, if the change is user-facing

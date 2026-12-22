@@ -1,25 +1,11 @@
 // The glare round a light: the eye's own scatter
-//
-// A point of light is not seen as a point. The eye's media scatter some of
-// it, and the further from the light, the less: the CIE's general disability
-// glare equation (CIE 146:2002, from Vos and van den Berg) gives how much,
-// as the luminance a veil at an angle θ from the light adds per lux the
-// light casts at the eye,
-//
-//   L / E = 10/θ³ + (5/θ² + 0.1 p/θ) (1 + (A/62.5)⁴) + 0.0025 p   (sr⁻¹),
-//
-// for θ in degrees from 0.1° to 100°, A the observer's age and p their
-// eyes' pigmentation. What it does not scatter stays within 0.1° of the
-// light, and is drawn there, a disc as bright as it must be to carry it.
-// That is the glare a light really has, from its real illuminance at the
-// eye: a light of a few candela is a speck, a landing light head on is a
-// veil over the whole view
+// See docs/design/core.md
 
 /** The equation's smallest angle, degrees: inside it, the light's own disc */
-export const GLARE_MIN_DEG = 0.1;
+export const GLARE_MIN_DEGREES = 0.1;
 
 /** Its largest */
-export const GLARE_MAX_DEG = 100;
+export const GLARE_MAX_DEGREES = 100;
 
 /**
  * The eye the glare is for.
@@ -38,14 +24,23 @@ export type Observer = {
 
 /**
  * The CIE 146 general disability glare equation.
- * @param theta_deg The angle from the light, degrees, clamped to 0.1 to 100
+ * @param thetaDegrees The angle from the light, degrees, clamped to 0.1 to 100
  * @param observer The eye
  * @returns The veil's luminance per lux at the eye, cd/m² per lx = sr⁻¹
+ * @example
+ * ```tsx
+ * import { glarePsf } from "@aeronautic/core";
+ *
+ * glarePsf(1, { ageYears: 30, pigmentation: 0.5 });
+ * ```
  */
-export const glare_psf = (theta_deg: number, observer: Observer): number => {
-  const theta = Math.min(Math.max(theta_deg, GLARE_MIN_DEG), GLARE_MAX_DEG);
+export const glarePsf = (thetaDegrees: number, observer: Observer): number => {
+  const theta = Math.min(
+    Math.max(thetaDegrees, GLARE_MIN_DEGREES),
+    GLARE_MAX_DEGREES,
+  );
 
-  return veil(theta, age_factor(observer), observer.pigmentation);
+  return veil(theta, ageFactor(observer), observer.pigmentation);
 };
 
 /**
@@ -53,21 +48,23 @@ export const glare_psf = (theta_deg: number, observer: Observer): number => {
  * @param observer The eye
  * @returns 1 + (A/62.5)⁴
  */
-const age_factor = (observer: Observer): number =>
+const ageFactor = (observer: Observer): number =>
   1 + (observer.ageYears / 62.5) ** 4;
 
 /**
  * The equation itself, for an eye already worked out.
  * @param theta The angle, degrees, within its range
- * @param age The eye's `age_factor`
- * @param p Its pigmentation
+ * @param age The eye's `ageFactor`
+ * @param pigmentation Its pigmentation
  * @returns The veil's luminance per lux at the eye
  */
-const veil = (theta: number, age: number, p: number): number => {
+const veil = (theta: number, age: number, pigmentation: number): number => {
   const theta2 = theta * theta;
 
   return (
-    10 / (theta2 * theta) + (5 / theta2 + (0.1 * p) / theta) * age + 0.0025 * p
+    10 / (theta2 * theta) +
+    (5 / theta2 + (0.1 * pigmentation) / theta) * age +
+    0.0025 * pigmentation
   );
 };
 
@@ -76,21 +73,27 @@ const veil = (theta: number, age: number, p: number): number => {
  * sphere's band from 0.1° to 100°.
  * @param observer The eye
  * @returns A share of the light, 0 to 1
+ * @example
+ * ```tsx
+ * import { glareScattered } from "@aeronautic/core";
+ *
+ * glareScattered({ ageYears: 30, pigmentation: 0.5 });
+ * ```
  */
-export const glare_scattered = (observer: Observer): number => {
+export const glareScattered = (observer: Observer): number => {
   // Evenly in ln θ, where the equation is smooth
   const steps = 2048;
-  const low = Math.log(GLARE_MIN_DEG);
-  const high = Math.log(GLARE_MAX_DEG);
+  const low = Math.log(GLARE_MIN_DEGREES);
+  const high = Math.log(GLARE_MAX_DEGREES);
   let sum = 0;
 
   for (let step = 0; step < steps; step++) {
-    const theta_deg = Math.exp(low + ((step + 0.5) * (high - low)) / steps);
-    const theta = (theta_deg * Math.PI) / 180;
+    const thetaDegrees = Math.exp(low + ((step + 0.5) * (high - low)) / steps);
+    const theta = (thetaDegrees * Math.PI) / 180;
 
     // dΩ = 2π sin θ dθ, and dθ = θ d(ln θ)
     sum +=
-      glare_psf(theta_deg, observer) *
+      glarePsf(thetaDegrees, observer) *
       2 *
       Math.PI *
       Math.sin(theta) *
@@ -105,46 +108,61 @@ export const glare_scattered = (observer: Observer): number => {
  * The luminance of the light's own disc, per lux at the eye: what is not
  * scattered, spread over a disc of 0.1°, or over the pixel if that is wider.
  * @param observer The eye
- * @param radius_deg The disc's angular radius: 0.1°, or a pixel's
+ * @param radiusDegrees The disc's angular radius: 0.1°, or a pixel's
  * @returns cd/m² per lx
+ * @example
+ * ```tsx
+ * import { glareCore } from "@aeronautic/core";
+ *
+ * glareCore({ ageYears: 30, pigmentation: 0.5 });
+ * ```
  */
-export const glare_core = (observer: Observer, radius_deg = GLARE_MIN_DEG) => {
-  const radius = (Math.max(radius_deg, GLARE_MIN_DEG) * Math.PI) / 180;
-  const solid_angle = 2 * Math.PI * (1 - Math.cos(radius));
+export const glareCore = (
+  observer: Observer,
+  radiusDegrees = GLARE_MIN_DEGREES,
+) => {
+  const radius = (Math.max(radiusDegrees, GLARE_MIN_DEGREES) * Math.PI) / 180;
+  const solidAngle = 2 * Math.PI * (1 - Math.cos(radius));
 
-  return (1 - glare_scattered(observer)) / solid_angle;
+  return (1 - glareScattered(observer)) / solidAngle;
 };
 
 /**
  * How far from a light its glare is worth drawing: where the veil it adds
  * falls below a luminance.
- * @param illuminance_lx The light at the eye, lux
+ * @param illuminanceLx The light at the eye, lux
  * @param floor The faintest luminance worth drawing, cd/m²
  * @param observer The eye
  * @returns Degrees, 0.1 to 100
+ * @example
+ * ```tsx
+ * import { glareRadius } from "@aeronautic/core";
+ *
+ * glareRadius(0.01, 0.001, { ageYears: 30, pigmentation: 0.5 });
+ * ```
  */
-export const glare_radius = (
-  illuminance_lx: number,
+export const glareRadius = (
+  illuminanceLx: number,
   floor: number,
   observer: Observer,
 ): number => {
-  if (illuminance_lx <= 0) return GLARE_MIN_DEG;
+  if (illuminanceLx <= 0) return GLARE_MIN_DEGREES;
 
-  const target = floor / illuminance_lx;
+  const target = floor / illuminanceLx;
 
-  if (glare_psf(GLARE_MAX_DEG, observer) >= target) return GLARE_MAX_DEG;
-  if (glare_psf(GLARE_MIN_DEG, observer) <= target) return GLARE_MIN_DEG;
+  if (glarePsf(GLARE_MAX_DEGREES, observer) >= target) return GLARE_MAX_DEGREES;
+  if (glarePsf(GLARE_MIN_DEGREES, observer) <= target) return GLARE_MIN_DEGREES;
 
   // The equation only falls with θ: bisect in ln θ
-  const age = age_factor(observer);
-  const p = observer.pigmentation;
-  let low = Math.log(GLARE_MIN_DEG);
-  let high = Math.log(GLARE_MAX_DEG);
+  const age = ageFactor(observer);
+  const pigmentation = observer.pigmentation;
+  let low = Math.log(GLARE_MIN_DEGREES);
+  let high = Math.log(GLARE_MAX_DEGREES);
 
   for (let step = 0; step < 40; step++) {
     const middle = (low + high) / 2;
 
-    if (veil(Math.exp(middle), age, p) > target) low = middle;
+    if (veil(Math.exp(middle), age, pigmentation) > target) low = middle;
     else high = middle;
   }
 

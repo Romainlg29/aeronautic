@@ -4,7 +4,6 @@ import {
   MeshBasicNodeMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
-  type Node,
 } from "three/webgpu";
 import {
   Fn,
@@ -22,109 +21,97 @@ import {
   sqrt,
   vec4,
 } from "three/tsl";
-import type { SceneBackdrop } from "@aeronautic/core";
-import { G0 } from "./flare";
-import { unless_hidden } from "./hidden";
+import {
+  STANDARD_GRAVITY,
+  type Vector3Node,
+  type Vector4Node,
+  type FloatNode,
+  type SceneBackdrop,
+} from "@aeronautic/core";
+import { unlessHidden } from "./hidden";
 
 // Chaff: a cartridge of dipoles
-//
-// A chaff cartridge holds millions of aluminised glass fibres, each cut to
-// half a radar's wavelength: 7.5 to 75 mm over 2 to 20 GHz, 25.4 µm thick.
-// The cartridge throws them into the airstream, which tears the packet
-// apart layer by layer: a cloud forms in a fifth of a second, about 1.75 m
-// wide and 11 m long at 244 m/s (US patent 4,653,403). A fibre that thin
-// is stopped by the air within a metre, so the cloud stays where it formed
-// as the aircraft flies on, sinking slowly, and the air's turbulence
-// spreads it as it does the smoke
-//
-// To the eye it is a faint grey puff: all those fibres stop light with
-// their shadow, π d L / 4 over every orientation, under 2 m² for the
-// cartridge, and their aluminium sends on 0.91 of it. A convex mirror turned
-// every way scatters the same way in every direction, so on the whole it is
-// lit with an isotropic phase. But each fibre is a mirror cylinder: it sends
-// a source's light on a cone round its axis, and only the fibres whose axis
-// is square to the half way between the source and the eye send it to the
-// eye. Those few carry all of it: the cloud glitters, the more where it is
-// thin. One camera-facing quad a cloud, its depth a Gaussian across both its
-// axes, each pixel's glints drawn as so many as fall in it
+// See docs/design/countermeasures.md
 
 /**
  * A chaff cartridge's payload.
  */
 export type Chaff = {
   /** All its dipoles, end to end, metres */
-  dipoleLengthM: number;
+  dipoleLengthMeters: number;
 
   /** One dipole's diameter, its coating included, metres */
-  dipoleDiameterM: number;
+  dipoleDiameterMeters: number;
 
   /** A typical dipole's length, metres: the cuts' geometric mean */
-  cutLengthM: number;
+  cutLengthMeters: number;
 
   /** The aluminised glass's density, kg/m³ */
-  densityKgPerM3: number;
+  densityKilogramsPerCubicMeter: number;
 
   /** The share of the light falling on a dipole its aluminium reflects */
   reflectance: number;
 
   /** What the cartridge throws the payload out at, m/s. An estimate */
-  ejectionMPerS: number;
+  ejectionMetersPerSecond: number;
 
   /** How long the airstream takes to tear it into a cloud, seconds */
-  bloomTimeS: number;
+  bloomTimeSeconds: number;
 
   /** The cloud then, across and along its path, ±2σ, metres */
-  bloomWidthM: number;
-  bloomLengthM: number;
+  bloomWidthMeters: number;
+  bloomLengthMeters: number;
 
   /** The airspeed that length is at, m/s: it is laid over its path */
-  bloomAtMPerS: number;
+  bloomAtMetersPerSecond: number;
 };
 
 /**
  * Chaff payloads by name.
  *
- * The RR-178's dipoles total 88,775 m (Dalkıran, Bilkent University),
- * aluminised glass a mil thick, 25.4 µm, the usual. Glass is 2540 kg/m³
- * and aluminium 2700: 2600 for the two, so the cartridge throws 117 g, a
- * little under the third of a pound US patent 4,653,403 gives. Its cuts
- * span 2 to 20 GHz, 7.5 to 75 mm, 24 mm their geometric mean. Aluminium
- * reflects 0.91 of visible light. The patent's cloud is 1.5 to 2 m across
- * and 10 to 12 m long at about 800 ft/s, formed in 200 ms. The throw is
- * taken as the flare's, the same impulse cartridge: an estimate
+ * The RR-178's 88,775 m of aluminised glass, a mil thick, cut for 2 to 20 GHz:
+ * 117 g of it. The throw is taken as the flare's: an estimate.
  */
 export const CHAFF = {
   rr178: {
-    dipoleLengthM: 88_775,
-    dipoleDiameterM: 25.4e-6,
-    cutLengthM: 0.024,
-    densityKgPerM3: 2600,
+    dipoleLengthMeters: 88_775,
+    dipoleDiameterMeters: 25.4e-6,
+    cutLengthMeters: 0.024,
+    densityKilogramsPerCubicMeter: 2600,
     reflectance: 0.91,
-    ejectionMPerS: 30.3,
-    bloomTimeS: 0.2,
-    bloomWidthM: 1.75,
-    bloomLengthM: 11,
-    bloomAtMPerS: 244,
+    ejectionMetersPerSecond: 30.3,
+    bloomTimeSeconds: 0.2,
+    bloomWidthMeters: 1.75,
+    bloomLengthMeters: 11,
+    bloomAtMetersPerSecond: 244,
   },
 } as const satisfies Record<string, Chaff>;
 
 /** A chaff payload's name */
 export type ChaffName = keyof typeof CHAFF;
 
-/** Corners of each cloud's quad: two triangles */
+/**
+ * Corners of each cloud's quad: two triangles
+ * @internal
+ */
 export const CHAFF_VERTICES = 6;
 
-/** The quad's half width, in σ: all but a hundredth of the cloud in it */
+/**
+ * The quad's half width, in σ: all but a hundredth of the cloud in it
+ * @internal
+ */
 export const CHAFF_SIGMAS = 3;
 
-/** The sun's angular radius, radians: 0.267° */
-export const SUN_RADIUS_RAD = 4.65e-3;
+/**
+ * The sun's angular radius, radians: 0.267°
+ */
+export const SUN_RADIUS_RADIANS = 4.65e-3;
 
 /**
- * The most tilt `mirror_density`'s small-angle form is taken for: within
+ * The most tilt `mirrorDensity`'s small-angle form is taken for: within
  * 2 % of the light the fibres send out
  */
-const MAX_TILT_RAD = 0.2;
+const MAX_TILT_RADIANS = 0.2;
 
 /** Past this many glints a pixel, their count is drawn as a normal's */
 const POISSON_NORMAL = 12;
@@ -133,63 +120,111 @@ const POISSON_NORMAL = 12;
  * The payload's mass.
  * @param chaff The payload
  * @returns kg
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { chaffMass } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = chaffMass(CHAFF.rr178);
+ *
+ * console.log(result);
+ * ```
  */
-export const chaff_mass = (chaff: Chaff): number =>
-  ((Math.PI * chaff.dipoleDiameterM ** 2) / 4) *
-  chaff.dipoleLengthM *
-  chaff.densityKgPerM3;
+export const chaffMass = (chaff: Chaff): number =>
+  ((Math.PI * chaff.dipoleDiameterMeters ** 2) / 4) *
+  chaff.dipoleLengthMeters *
+  chaff.densityKilogramsPerCubicMeter;
 
 /**
  * How many dipoles it holds.
  * @param chaff The payload
  * @returns Their number, of the typical cut
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { dipoleCount } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = dipoleCount(CHAFF.rr178);
+ *
+ * console.log(result);
+ * ```
  */
-export const dipole_count = (chaff: Chaff): number =>
-  chaff.dipoleLengthM / chaff.cutLengthM;
+export const dipoleCount = (chaff: Chaff): number =>
+  chaff.dipoleLengthMeters / chaff.cutLengthMeters;
 
 /**
  * The light all its dipoles stop: their shadow, a quarter of their surface
  * over every orientation, as any convex body's.
  * @param chaff The payload
  * @returns m²
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { chaffCrossSection } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = chaffCrossSection(CHAFF.rr178);
+ *
+ * console.log(result);
+ * ```
  */
-export const chaff_cross_section = (chaff: Chaff): number =>
-  (Math.PI * chaff.dipoleDiameterM * chaff.dipoleLengthM) / 4;
+export const chaffCrossSection = (chaff: Chaff): number =>
+  (Math.PI * chaff.dipoleDiameterMeters * chaff.dipoleLengthMeters) / 4;
 
 /**
  * The air's dynamic viscosity, Sutherland's law.
- * @param temperature_k The air's temperature
+ * @param temperatureKelvin The air's temperature
  * @returns Pa·s
+ * @example
+ * ```tsx
+ * import { airViscosity } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = airViscosity(288);
+ *
+ * console.log(result);
+ * ```
  */
-export const air_viscosity = (temperature_k: number): number =>
-  (1.458e-6 * temperature_k ** 1.5) / (temperature_k + 110.4);
+export const airViscosity = (temperatureKelvin: number): number =>
+  (1.458e-6 * temperatureKelvin ** 1.5) / (temperatureKelvin + 110.4);
 
 /**
- * How fast a dipole falls once the air has it, broadside, as inertia turns
- * a falling rod. Its Reynolds number across it is a few tenths: the air's
- * wake reaches only a few of its diameters, far short of its length, so
- * each length of it is a cylinder in Oseen's flow, with Lamb's drag
- * 4πμU / (½ − γ − ln(Re/8)) a metre, against its weight. One-mil chaff is
- * measured to fall at 0.18 to 0.3 m/s at sea level, about twice that at
- * 40,000 ft (Stine, 1980); this gives 0.18 and 0.28.
+ * How fast a dipole falls once the air has it, broadside: a cylinder in Oseen's
+ * flow, with Lamb's drag against its weight. Gives 0.18 m/s at sea level and
+ * 0.28 at 40,000 ft, as measured (Stine, 1980).
  * @param chaff The payload
- * @param temperature_k The air's temperature
- * @param density_kg_m3 The air's density
+ * @param temperatureKelvin The air's temperature
+ * @param densityKilogramsPerCubicMeter The air's density
  * @returns m/s
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { chaffFallSpeed } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = chaffFallSpeed(CHAFF.rr178, 288, 1.225);
+ *
+ * console.log(result);
+ * ```
  */
-export const chaff_fall_speed = (
+export const chaffFallSpeed = (
   chaff: Chaff,
-  temperature_k: number,
-  density_kg_m3: number,
+  temperatureKelvin: number,
+  densityKilogramsPerCubicMeter: number,
 ): number => {
-  const d = chaff.dipoleDiameterM;
-  const mu = air_viscosity(temperature_k);
-  const weight = (chaff.densityKgPerM3 * G0 * d * d) / (16 * mu);
+  const diameter = chaff.dipoleDiameterMeters;
+  const mu = airViscosity(temperatureKelvin);
+  const weight =
+    (chaff.densityKilogramsPerCubicMeter *
+      STANDARD_GRAVITY *
+      diameter *
+      diameter) /
+    (16 * mu);
   let speed = weight;
 
   // The drag goes with the speed but through a logarithm: a few steps settle it
   for (let step = 0; step < 16; step++) {
-    const reynolds = Math.max((density_kg_m3 * speed * d) / mu, 1e-9);
+    const reynolds = Math.max(
+      (densityKilogramsPerCubicMeter * speed * diameter) / mu,
+      1e-9,
+    );
 
     speed = weight * Math.max(0.5 - 0.5772 + Math.log(8 / reynolds), 1);
   }
@@ -202,47 +237,79 @@ export const chaff_fall_speed = (
  * at (ε / L²)^⅓, as rods in the inertial range tumble (Parsa et al., PRL
  * 2012). Its order-one constant taken as 1: an estimate.
  * @param chaff The payload
- * @param turbulence_m2_s3 The air's dissipation rate
+ * @param turbulenceSquareMetersPerCubicSecond The air's dissipation rate
  * @returns rad/s
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { dipoleTumbleRate } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = dipoleTumbleRate(CHAFF.rr178, 1e-3);
+ *
+ * console.log(result);
+ * ```
  */
-export const dipole_tumble_rate = (
+export const dipoleTumbleRate = (
   chaff: Chaff,
-  turbulence_m2_s3: number,
-): number => Math.cbrt(turbulence_m2_s3 / chaff.cutLengthM ** 2);
+  turbulenceSquareMetersPerCubicSecond: number,
+): number =>
+  Math.cbrt(turbulenceSquareMetersPerCubicSecond / chaff.cutLengthMeters ** 2);
 
 /**
- * How far from level the fibres lie once the cloud has bloomed. Falling,
- * a rod's own wake turns it broadside, at about (U / L) Re_L / ln(L/d)
- * times the tilt (Khayat and Cox, 1989), while the air's eddies shake it at
- * their tumbling rate. Shaken at random, held back that fast, it keeps a
- * tilt whose variance is the one over twice the other. The theory is for a
- * Reynolds number along the rod below 1, and a falling dipole's is a few
- * hundred: its order-one constant taken as 1, an estimate.
- * @param chaff The payload
- * @param fall_m_s How fast it falls
- * @param temperature_k The air's temperature
- * @param density_kg_m3 The air's density
- * @param turbulence_m2_s3 The air's dissipation rate
- * @returns The tilt's standard deviation, radians
+ * The air chaff falls through.
+ * @internal
  */
-export const dipole_tilt = (
+export type ChaffAir = {
+  temperatureKelvin: number;
+  densityKilogramsPerCubicMeter: number;
+
+  /** Its turbulence's dissipation rate */
+  turbulenceSquareMetersPerCubicSecond: number;
+};
+
+/**
+ * How far from level the fibres lie once the cloud has bloomed: a falling rod's
+ * own wake turns it broadside (Khayat and Cox, 1989), while the air's eddies
+ * shake it. The theory's order-one constant is taken as 1, an estimate.
+ * @param chaff The payload
+ * @param fallMetersPerSecond How fast it falls
+ * @param air The air it falls through
+ * @returns The tilt's standard deviation, radians
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { type ChaffAir, dipoleTilt } from "@aeronautic/countermeasures/physics";
+ *
+ * declare const air: ChaffAir;
+ *
+ * const result = dipoleTilt(CHAFF.rr178, 0.3, air);
+ *
+ * console.log(result);
+ * ```
+ */
+export const dipoleTilt = (
   chaff: Chaff,
-  fall_m_s: number,
-  temperature_k: number,
-  density_kg_m3: number,
-  turbulence_m2_s3: number,
+  fallMetersPerSecond: number,
+  air: ChaffAir,
 ): number => {
+  const {
+    temperatureKelvin,
+    densityKilogramsPerCubicMeter,
+    turbulenceSquareMetersPerCubicSecond,
+  } = air;
   const righting =
-    (density_kg_m3 * fall_m_s * fall_m_s) /
-    (air_viscosity(temperature_k) *
-      Math.log(chaff.cutLengthM / chaff.dipoleDiameterM));
+    (densityKilogramsPerCubicMeter *
+      fallMetersPerSecond *
+      fallMetersPerSecond) /
+    (airViscosity(temperatureKelvin) *
+      Math.log(chaff.cutLengthMeters / chaff.dipoleDiameterMeters));
 
   return Math.min(
     Math.sqrt(
-      dipole_tumble_rate(chaff, turbulence_m2_s3) /
+      dipoleTumbleRate(chaff, turbulenceSquareMetersPerCubicSecond) /
         Math.max(2 * righting, 1e-9),
     ),
-    MAX_TILT_RAD,
+    MAX_TILT_RADIANS,
   );
 };
 
@@ -250,11 +317,11 @@ export const dipole_tilt = (
  * e^-z I₀(z), the modified Bessel function scaled (Abramowitz and Stegun
  * 9.8.1 and 9.8.2).
  */
-const scaled_bessel_i0 = (z: number): number => {
-  const t = z / 3.75;
+const scaledBesselI0 = (z: number): number => {
+  const ratio = z / 3.75;
 
-  if (t <= 1) {
-    const t2 = t * t;
+  if (ratio <= 1) {
+    const t2 = ratio * ratio;
 
     return (
       Math.exp(-z) *
@@ -269,52 +336,56 @@ const scaled_bessel_i0 = (z: number): number => {
     );
   }
 
-  const u = 1 / t;
+  const inverse = 1 / ratio;
 
   return (
     (0.39894228 +
-      u *
+      inverse *
         (0.01328592 +
-          u *
+          inverse *
             (0.00225319 +
-              u *
+              inverse *
                 (-0.00157565 +
-                  u *
+                  inverse *
                     (0.00916281 +
-                      u *
+                      inverse *
                         (-0.02057706 +
-                          u *
+                          inverse *
                             (0.02635537 +
-                              u * (-0.01647633 + u * 0.00392377)))))))) /
+                              inverse *
+                                (-0.01647633 + inverse * 0.00392377)))))))) /
     Math.sqrt(z)
   );
 };
 
 /**
- * The density of the fibres' axes square to a direction h: ∫ P(a) δ(a · h)
- * over every axis a. A mirror cylinder's surface faces every way square to
- * its axis, so this is how much of the cloud's mirror faces h, and the
- * light it sends the eye, and the share that glints, go with it. Axes turned
- * every way give ½. Level ones, turned every way about the vertical and
- * tilted by a Gaussian of σ, give e^-z I₀(z) / (σ √(2π) |h_y|), with
- * z = cot² η / 4σ² for h's elevation η: 1 / (π cos η) far from the vertical,
- * many times more near it, where the cloud is a sheet of level mirrors.
- * The tilt is taken small, up to `MAX_TILT_RAD`.
+ * The density of the fibres' axes square to a direction h: how much of the
+ * cloud's mirror faces h, and so the light it sends the eye. Axes turned every
+ * way give ½; level ones many times more near the vertical.
+ * The tilt is taken small, up to `MAX_TILT_RADIANS`.
  * @param level The share of the fibres level, 0 to 1
- * @param tilt_rad Their tilt's standard deviation
- * @param h_y The vertical part of h, -1 to 1
+ * @param tiltRadians Their tilt's standard deviation
+ * @param hY The vertical part of h, -1 to 1
  * @returns Per unit of a · h
+ * @example
+ * ```tsx
+ * import { mirrorDensity } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = mirrorDensity(3, 0.2, 0.5);
+ *
+ * console.log(result);
+ * ```
  */
-export const mirror_density = (
+export const mirrorDensity = (
   level: number,
-  tilt_rad: number,
-  h_y: number,
+  tiltRadians: number,
+  hY: number,
 ): number => {
-  const sine = Math.max(Math.abs(h_y), 1e-6);
+  const sine = Math.max(Math.abs(hY), 1e-6);
   const cot2 = Math.max(1 - sine * sine, 0) / (sine * sine);
-  const sigma = Math.max(tilt_rad, 1e-4);
+  const sigma = Math.max(tiltRadians, 1e-4);
   const levelled =
-    scaled_bessel_i0(cot2 / (4 * sigma * sigma)) /
+    scaledBesselI0(cot2 / (4 * sigma * sigma)) /
     (sigma * Math.sqrt(2 * Math.PI) * sine);
 
   return (1 - level) * 0.5 + level * levelled;
@@ -324,14 +395,22 @@ export const mirror_density = (
  * How much more light the fibres stop seen along v than turned every way:
  * a level fibre shows d L |sin| of its angle to v, so seen from above it
  * shows all of itself, 4/π of its every-way mean, and seen edge on 8/π² of
- * it: (8/π²) E(1 − v_y²), E the complete elliptic integral (Abramowitz and
+ * it: (8/π²) E(1 − vY²), E the complete elliptic integral (Abramowitz and
  * Stegun 17.3.36).
  * @param level The share of the fibres level, 0 to 1
- * @param v_y The vertical part of the view, -1 to 1
+ * @param vY The vertical part of the view, -1 to 1
  * @returns The factor on the every-way shadow
+ * @example
+ * ```tsx
+ * import { levelShadow } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = levelShadow(3, 0.5);
+ *
+ * console.log(result);
+ * ```
  */
-export const level_shadow = (level: number, v_y: number): number => {
-  const m1 = Math.min(v_y * v_y, 1);
+export const levelShadow = (level: number, vY: number): number => {
+  const m1 = Math.min(vY * vY, 1);
   const elliptic =
     1 +
     m1 * (0.4630151 + m1 * 0.1077812) +
@@ -345,22 +424,30 @@ export const level_shadow = (level: number, v_y: number): number => {
  * mirror cylinder sends a source's light on a cone round its axis, so the
  * eye sees it when the axis is square to h, half way between the source and
  * the eye, within the source's radius over |s + v|: 2 x times the axes'
- * density square to h, `mirror_density`, for that bound x. Turning, each
+ * density square to h, `mirrorDensity`, for that bound x. Turning, each
  * fibre sweeps through more of them over the frame.
- * @param radius_rad The source's angular radius from the cloud
- * @param half_length |s + v|, the source's and the eye's directions summed
- * @param sweep_rad How far the fibres turn against h over the frame
+ * @param radiusRadians The source's angular radius from the cloud
+ * @param halfLength |s + v|, the source's and the eye's directions summed
+ * @param sweepRadians How far the fibres turn against h over the frame
  * @param density The axes' density square to h: ½ for every way
  * @returns 0 to 1
+ * @example
+ * ```tsx
+ * import { glintShare } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = glintShare(0.02, 1, 0.1);
+ *
+ * console.log(result);
+ * ```
  */
-export const glint_share = (
-  radius_rad: number,
-  half_length: number,
-  sweep_rad: number,
+export const glintShare = (
+  radiusRadians: number,
+  halfLength: number,
+  sweepRadians: number,
   density = 0.5,
 ): number =>
   Math.min(
-    2 * density * (radius_rad / Math.max(half_length, 1e-6) + sweep_rad),
+    2 * density * (radiusRadians / Math.max(halfLength, 1e-6) + sweepRadians),
     1,
   );
 
@@ -368,11 +455,21 @@ export const glint_share = (
  * How far the cloud has bloomed, 0 to 1: the airstream tears off less as
  * the packet slows.
  * @param chaff The payload
- * @param age_s How long since it left
+ * @param ageSeconds How long since it left
  * @returns Its share of its bloomed size
+ * @example
+ * ```tsx
+ * import { CHAFF } from "@aeronautic/countermeasures";
+ * import { chaffBloom } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = chaffBloom(CHAFF.rr178, 0.1);
+ *
+ * console.log(result);
+ * ```
  */
-export const chaff_bloom = (chaff: Chaff, age_s: number): number => {
-  const left = 1 - Math.min(Math.max(age_s / chaff.bloomTimeS, 0), 1);
+export const chaffBloom = (chaff: Chaff, ageSeconds: number): number => {
+  const left =
+    1 - Math.min(Math.max(ageSeconds / chaff.bloomTimeSeconds, 0), 1);
 
   return 1 - left * left;
 };
@@ -384,8 +481,9 @@ export const chaff_bloom = (chaff: Chaff, age_s: number): number => {
  * cloud scatters from the sky, the light it glints from the sun and the
  * flares with a seed for them, and where on it each corner is with its
  * depth and the glints a pixel holds for each unit of it
+ * @internal
  */
-export const create_chaff_geometry = (count: number): BufferGeometry => {
+export const createChaffGeometry = (count: number): BufferGeometry => {
   const geometry = new BufferGeometry();
   const vertices = Math.max(count, 1) * CHAFF_VERTICES;
 
@@ -410,8 +508,8 @@ export const create_chaff_geometry = (count: number): BufferGeometry => {
  * How many glints fall in a pixel: Poisson's count for the mean given,
  * summed term by term while it is small, a normal's past that.
  */
-const glint_count = Fn(
-  ([mean, first, second]: [Node<"float">, Node<"float">, Node<"float">]) => {
+const glintCount = Fn(
+  ([mean, first, second]: [FloatNode, FloatNode, FloatNode]) => {
     const term = exp(mean.negate()).toVar();
     const sum = term.toVar();
     const count = float(0).toVar();
@@ -443,8 +541,9 @@ const glint_count = Fn(
  * counted pixel by pixel.
  * @param backdrop The opaque scene, when drawn in core's volume pass
  * @returns The material
+ * @internal
  */
-export const create_chaff_material = (
+export const createChaffMaterial = (
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
   const material = new MeshBasicNodeMaterial({
@@ -453,11 +552,13 @@ export const create_chaff_material = (
     fog: false,
   });
 
-  const chaff = attribute("chaff", "vec4") as unknown as Node<"vec4">;
-  const glint = attribute("glint", "vec4") as unknown as Node<"vec4">;
-  const u = chaff.x.mul(CHAFF_SIGMAS);
-  const v = chaff.y.mul(CHAFF_SIGMAS);
-  const tau = chaff.z.mul(exp(u.mul(u).add(v.mul(v)).mul(-0.5)));
+  const chaff = attribute("chaff", "vec4") as unknown as Vector4Node;
+  const glint = attribute("glint", "vec4") as unknown as Vector4Node;
+  const sigmaX = chaff.x.mul(CHAFF_SIGMAS);
+  const sigmaY = chaff.y.mul(CHAFF_SIGMAS);
+  const tau = chaff.z.mul(
+    exp(sigmaX.mul(sigmaX).add(sigmaY.mul(sigmaY)).mul(-0.5)),
+  );
   const alpha = float(1).sub(exp(tau.negate()));
 
   // A seed for each pixel, cloud and step of the clock
@@ -466,15 +567,15 @@ export const create_chaff_material = (
     .add(screenCoordinate.y.toUint().mul(7919))
     .add(glint.w.toUint().mul(2654435761));
   const mean = tau.mul(chaff.w);
-  const count = glint_count(mean, hash(seed), hash(seed.bitXor(0x5bd1e995)));
+  const count = glintCount(mean, hash(seed), hash(seed.bitXor(0x5bd1e995)));
 
-  material.fragmentNode = unless_hidden(
+  material.fragmentNode = unlessHidden(
     vec4(
-      (attribute("color", "vec3") as unknown as Node<"vec3">)
+      (attribute("color", "vec3") as unknown as Vector3Node)
         .add(glint.xyz.mul(count.div(max(mean, 1e-12))))
         .mul(alpha),
       alpha,
-    ) as unknown as Node<"vec4">,
+    ) as unknown as Vector4Node,
     backdrop,
   );
   material.blending = CustomBlending;

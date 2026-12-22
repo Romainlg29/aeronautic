@@ -1,0 +1,16 @@
+{
+  "jsPlugins": [{ "name": "aeronautic", "specifier": "../index.js" }],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "aeronautic/comment-length": "error",
+    "aeronautic/no-abbreviations": "error",
+    "aeronautic/no-allocation-in-hot-code": "error",
+    "aeronautic/no-dotted-compound-parts": "error",
+    "aeronautic/no-filler-comments": "error",
+    "aeronautic/no-glsl": "error",
+    "aeronautic/no-hardcoded-urls": "error",
+    "aeronautic/no-new-in-render": "error",
+    "aeronautic/no-object-dictionaries": "error",
+    "aeronautic/no-private-fields": "error"
+  }
+}

@@ -1,18 +1,17 @@
 import type { Object3D } from "three";
 import type { Lamp, LampName } from "./beam";
-import { ILLUMINANT_A_K, LED_GREEN, LED_RED, type Chromaticity } from "./color";
-import { exposure_ev100 } from "@aeronautic/core";
-import { ANTICOLLISION_CD, type Pulse } from "./flash";
+import {
+  ILLUMINANT_A_KELVIN,
+  LED_GREEN,
+  LED_RED,
+  type Chromaticity,
+} from "./color";
+import { exposureEv100 } from "@aeronautic/core";
+import { ANTICOLLISION_CANDELAS, type Pulse } from "./flash";
 import type { NavigationSide } from "./navigation";
 
 // The dials split the way the lights do
-//
-// Where each light is, and which way a beam points, is the airframe's: a
-// position in the component's frame, or a node of the model, read every
-// frame so a light on a moving part moves with it. What each kind of light
-// gives is the rule's: the position lights' minima, the anti-collision
-// lights' effective intensity and rate, a lamp's catalogue. The air between
-// them and the eye is the day's, and the eye itself the look's
+// See docs/design/lights.md
 
 /**
  * Where a light is: a position in the component's frame, in metres, or a
@@ -39,7 +38,7 @@ export type AntiCollisionLight = {
   color?: "red" | "white";
 
   /** Seconds into the cycle its flash begins, to stagger lights. 0 by default */
-  phaseS?: number;
+  phaseSeconds?: number;
 };
 
 /**
@@ -102,7 +101,7 @@ export type NavigationDials = {
   green: Chromaticity;
 
   /** The white's colour temperature, kelvin: a filament's, CIE illuminant A */
-  whiteTemperatureK: number;
+  whiteTemperatureKelvin: number;
 };
 
 /**
@@ -113,7 +112,7 @@ export type AntiCollisionDials = {
    * Their effective intensity in the horizontal plane, candela: the rule's
    * least, 400, by default. Above and below it falls as the rule's minima do
    */
-  effectiveCd: number;
+  effectiveCandelas: number;
 
   /** Flashes a minute. The rule allows 40 to 100; 60 by default */
   flashesPerMinute: number;
@@ -128,7 +127,7 @@ export type AntiCollisionDials = {
   red: Chromaticity;
 
   /** The white's colour temperature, kelvin: a xenon arc's, about 6000 K */
-  whiteTemperatureK: number;
+  whiteTemperatureKelvin: number;
 };
 
 /**
@@ -136,14 +135,14 @@ export type AntiCollisionDials = {
  */
 export type LightsAir = {
   /** Metres above sea level: the molecules thin with height */
-  altitudeM: number;
+  altitudeMeters: number;
 
   /**
    * The day's visibility, the meteorological range, metres: 23 km by
    * default, the clear day of the standard rural haze model. Lower, the
    * haze is thicker, a far light dimmer and redder and a beam brighter
    */
-  visibilityM: number;
+  visibilityMeters: number;
 };
 
 /**
@@ -151,7 +150,7 @@ export type LightsAir = {
  */
 export type LightsLook = {
   /**
-   * The scene's value for one cd/m². `exposure_ev100` gives it for a
+   * The scene's value for one cd/m². `exposureEv100` gives it for a
    * camera's exposure value; by default EV100 3, a floodlit night
    */
   exposure: number;
@@ -191,8 +190,16 @@ export type LightsIlluminate = {
 /**
  * Every light on, the gear's lamps with the gear down.
  * @returns Fresh switches
+ * @example
+ * ```tsx
+ * import { defaultLightSwitches, Lights } from "@aeronautic/lights";
+ *
+ * const taxiing = { ...defaultLightSwitches(), strobes: false, taxi: true };
+ *
+ * new Lights({ switches: taxiing });
+ * ```
  */
-export const default_light_switches = (): LightsSwitches => ({
+export const defaultLightSwitches = (): LightsSwitches => ({
   navigation: true,
   anticollision: true,
   landing: true,
@@ -202,42 +209,66 @@ export const default_light_switches = (): LightsSwitches => ({
 /**
  * The rule's minima, LEDs' colours.
  * @returns Fresh dials
+ * @example
+ * ```tsx
+ * import { Lights, defaultNavigation } from "@aeronautic/lights";
+ *
+ * new Lights({ navigation: { ...defaultNavigation(), scale: 3 } });
+ * ```
  */
-export const default_navigation = (): NavigationDials => ({
+export const defaultNavigation = (): NavigationDials => ({
   scale: 1,
   spill: 1,
   red: LED_RED,
   green: LED_GREEN,
-  whiteTemperatureK: ILLUMINANT_A_K,
+  whiteTemperatureKelvin: ILLUMINANT_A_KELVIN,
 });
 
 /**
  * The rule's least intensity, a flash a second, xenon flash tubes.
  * @returns Fresh dials
+ * @example
+ * ```tsx
+ * import { Lights, defaultAnticollision } from "@aeronautic/lights";
+ *
+ * new Lights({ anticollision: defaultAnticollision() });
+ * ```
  */
-export const default_anticollision = (): AntiCollisionDials => ({
-  effectiveCd: ANTICOLLISION_CD,
+export const defaultAnticollision = (): AntiCollisionDials => ({
+  effectiveCandelas: ANTICOLLISION_CANDELAS,
   flashesPerMinute: 60,
-  pulse: { shape: "exponential", durationS: 2e-4 },
+  pulse: { shape: "exponential", durationSeconds: 2e-4 },
   red: LED_RED,
-  whiteTemperatureK: 6000,
+  whiteTemperatureKelvin: 6000,
 });
 
 /**
  * A clear day at sea level.
  * @returns A fresh air state
+ * @example
+ * ```tsx
+ * import { Lights, defaultLightsAir } from "@aeronautic/lights";
+ *
+ * new Lights({ air: { ...defaultLightsAir(), visibilityMeters: 5000 } });
+ * ```
  */
-export const default_lights_air = (): LightsAir => ({
-  altitudeM: 0,
-  visibilityM: 23_000,
+export const defaultLightsAir = (): LightsAir => ({
+  altitudeMeters: 0,
+  visibilityMeters: 23_000,
 });
 
 /**
  * A floodlit night, a young eye.
  * @returns A fresh look
+ * @example
+ * ```tsx
+ * import { Lights, defaultLightsLook } from "@aeronautic/lights";
+ *
+ * new Lights({ look: { ...defaultLightsLook(), exposure: 2 } });
+ * ```
  */
-export const default_lights_look = (): LightsLook => ({
-  exposure: exposure_ev100(3),
+export const defaultLightsLook = (): LightsLook => ({
+  exposure: exposureEv100(3),
   ageYears: 25,
   pigmentation: 0.5,
   perception: "eye",
@@ -247,8 +278,14 @@ export const default_lights_look = (): LightsLook => ({
  * The anti-collision and beam lights light the scene; the position lights,
  * a few candela, only show.
  * @returns Fresh settings
+ * @example
+ * ```tsx
+ * import { Lights, defaultLightsIlluminate } from "@aeronautic/lights";
+ *
+ * new Lights({ illuminate: defaultLightsIlluminate() });
+ * ```
  */
-export const default_lights_illuminate = (): LightsIlluminate => ({
+export const defaultLightsIlluminate = (): LightsIlluminate => ({
   navigation: false,
   anticollision: true,
   beams: true,
@@ -279,8 +316,14 @@ export type LightsQualityName = keyof typeof LIGHTS_QUALITY;
  * A quality by name, or over the default.
  * @param quality A preset's name, or the fields to change
  * @returns The quality
+ * @example
+ * ```tsx
+ * import { resolveLightsQuality } from "@aeronautic/lights";
+ *
+ * resolveLightsQuality("low");
+ * ```
  */
-export const resolve_lights_quality = (
+export const resolveLightsQuality = (
   quality?: LightsQualityName | Partial<LightsQuality>,
 ): LightsQuality =>
   typeof quality === "string"

@@ -1,13 +1,5 @@
 // A flame as the eye and a seeker see it
-//
-// The flame of a magnesium–Teflon flare is a cloud of hot carbon and
-// magnesium oxide, so dense that it radiates near enough as a graybody:
-// Planck's law at its temperature, times an emissivity a little below one.
-// Its makers measure it in a seeker's band, 1.8 to 2.6 µm; the eye sees it
-// through the photopic curve. One temperature ties the two: the ratio of
-// what the flame gives the eye to what it gives the band is the ratio of
-// those two integrals of Planck's law, whatever its size or emissivity. And
-// the band's intensity over the band's radiance is the flame's area
+// See docs/design/countermeasures.md
 
 /** Planck's constant, J s */
 const PLANCK_H = 6.62607015e-34;
@@ -18,7 +10,9 @@ const LIGHT_C = 2.99792458e8;
 /** Boltzmann's constant, J/K */
 const BOLTZMANN_K = 1.380649e-23;
 
-/** The most luminous efficacy, lm/W, at 555 nm: the candela's definition */
+/**
+ * The most luminous efficacy, lm/W, at 555 nm: the candela's definition
+ */
 export const KM = 683;
 
 /**
@@ -34,43 +28,62 @@ export const PHOTOPIC: readonly number[] = [
 ];
 
 /** The first wavelength of `PHOTOPIC`, metres */
-const PHOTOPIC_START_M = 380e-9;
+const PHOTOPIC_START_METERS = 380e-9;
 
 /** Its step, metres */
-const PHOTOPIC_STEP_M = 10e-9;
+const PHOTOPIC_STEP_METERS = 10e-9;
 
 /**
  * A blackbody's spectral radiance, Planck's law.
- * @param wavelength_m The wavelength, metres
- * @param temperature_k Its temperature, kelvin
+ * @param wavelengthMeters The wavelength, metres
+ * @param temperatureKelvin Its temperature, kelvin
  * @returns W/(m² sr m)
+ * @example
+ * ```tsx
+ * import { planck } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = planck(550e-9, 2200);
+ *
+ * console.log(result);
+ * ```
  */
-export const planck = (wavelength_m: number, temperature_k: number): number =>
+export const planck = (
+  wavelengthMeters: number,
+  temperatureKelvin: number,
+): number =>
   (2 * PLANCK_H * LIGHT_C ** 2) /
-  wavelength_m ** 5 /
+  wavelengthMeters ** 5 /
   Math.expm1(
-    (PLANCK_H * LIGHT_C) / (wavelength_m * BOLTZMANN_K * temperature_k),
+    (PLANCK_H * LIGHT_C) / (wavelengthMeters * BOLTZMANN_K * temperatureKelvin),
   );
 
 /**
  * A blackbody's radiance over a band of wavelengths.
- * @param low_m The band's short end, metres
- * @param high_m Its long end, metres
- * @param temperature_k The temperature, kelvin
+ * @param lowMeters The band's short end, metres
+ * @param highMeters Its long end, metres
+ * @param temperatureKelvin The temperature, kelvin
  * @returns W/(m² sr)
+ * @example
+ * ```tsx
+ * import { bandRadiance } from "@aeronautic/countermeasures/physics";
+ *
+ * const result = bandRadiance(3e-6, 5e-6, 2200);
+ *
+ * console.log(result);
+ * ```
  */
-export const band_radiance = (
-  low_m: number,
-  high_m: number,
-  temperature_k: number,
+export const bandRadiance = (
+  lowMeters: number,
+  highMeters: number,
+  temperatureKelvin: number,
 ): number => {
   // Planck's law is smooth over a band this narrow: the midpoint rule
   const steps = 256;
-  const step = (high_m - low_m) / steps;
+  const step = (highMeters - lowMeters) / steps;
   let sum = 0;
 
   for (let index = 0; index < steps; index++) {
-    sum += planck(low_m + (index + 0.5) * step, temperature_k);
+    sum += planck(lowMeters + (index + 0.5) * step, temperatureKelvin);
   }
 
   return sum * step;
@@ -78,19 +91,27 @@ export const band_radiance = (
 
 /**
  * A blackbody's luminance: its spectrum through the photopic curve.
- * @param temperature_k The temperature, kelvin
+ * @param temperatureKelvin The temperature, kelvin
  * @returns cd/m²
+ * @example
+ * ```tsx
+ * import { blackbodyLuminance } from "@aeronautic/countermeasures/physics";
+ *
+ * const candelasPerSquareMeter = blackbodyLuminance(2200);
+ *
+ * console.log(candelasPerSquareMeter);
+ * ```
  */
-export const blackbody_luminance = (temperature_k: number): number => {
+export const blackbodyLuminance = (temperatureKelvin: number): number => {
   // The trapezoid rule over the CIE's own 10 nm table, whose ends are nil
   let sum = 0;
 
   for (let index = 0; index < PHOTOPIC.length; index++) {
     const weight = index === 0 || index === PHOTOPIC.length - 1 ? 0.5 : 1;
-    const wavelength = PHOTOPIC_START_M + index * PHOTOPIC_STEP_M;
+    const wavelength = PHOTOPIC_START_METERS + index * PHOTOPIC_STEP_METERS;
 
-    sum += weight * PHOTOPIC[index] * planck(wavelength, temperature_k);
+    sum += weight * PHOTOPIC[index] * planck(wavelength, temperatureKelvin);
   }
 
-  return KM * sum * PHOTOPIC_STEP_M;
+  return KM * sum * PHOTOPIC_STEP_METERS;
 };

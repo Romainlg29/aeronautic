@@ -19,9 +19,9 @@ const flight = useFlightStore();
 
 useFrame(() => {
   flight.set({
-    airspeedMPerS: aircraft.airspeed,
-    angleOfAttackRad: aircraft.alpha,
-    altitudeM: aircraft.position.y,
+    airspeedMetersPerSecond: aircraft.airspeed,
+    angleOfAttackRadians: aircraft.alpha,
+    altitudeMeters: aircraft.position.y,
   });
 });
 
@@ -34,7 +34,7 @@ read to the nearest 10 m, so a climb rewrites the condensation table every
 `source={null}` flies only the props.
 
 The flight's sideslip is from the right, as a flight model gives it; the
-vapor's own `sideslipRad` is from +Z, the left, so it is turned round on the
+vapor's own `sideslipRadians` is from +Z, the left, so it is turned round on the
 way in.
 
 ## Through the ref
@@ -47,8 +47,8 @@ const vapor = useRef<WingVaporHandle>(null);
 
 useFrame(() => {
   vapor.current?.updateFlight({
-    airspeedMPerS: aircraft.airspeed,
-    angleOfAttackRad: aircraft.alpha,
+    airspeedMetersPerSecond: aircraft.airspeed,
+    angleOfAttackRadians: aircraft.alpha,
   });
 });
 
@@ -65,23 +65,26 @@ A prop and the ref drive the same thing. When a prop changes, it wins again.
 ## From the load factor
 
 A flight model usually knows the g, not the angle of attack.
-`angle_of_attack_for_load` inverts the lift curve for it:
+`angleOfAttackForLoad` inverts the lift curve for it:
 
 ```ts
-import { moist_air } from "@aeronautic/core";
-import { angle_of_attack_for_load } from "@aeronautic/wing-vapor/physics";
+import { moistAir } from "@aeronautic/core";
+import { angleOfAttackForLoad } from "@aeronautic/wing-vapor/physics";
 
-const air = moist_air(altitude_m, relative_humidity, temperature_offset_k);
-const airspeed_m_s = mach * air.soundMPerS;
+const air = moistAir(altitudeMeters, relativeHumidity, temperatureOffsetKelvin);
+const airspeedMetersPerSecond = mach * air.soundMetersPerSecond;
 
-const alpha = angle_of_attack_for_load(
+const alpha = angleOfAttackForLoad(
   vapor.airframe, // its mass included
   g,
-  airspeed_m_s,
+  airspeedMetersPerSecond,
   air,
 );
 
-vapor.updateFlight({ airspeedMPerS: airspeed_m_s, angleOfAttackRad: alpha });
+vapor.updateFlight({
+  airspeedMetersPerSecond: airspeedMetersPerSecond,
+  angleOfAttackRadians: alpha,
+});
 ```
 
 Past the most the wing can lift, it returns the angle of that maximum: the wing
@@ -97,9 +100,9 @@ loads one wing of a swept aircraft more than the other. Each tip's vortex, each
 leading-edge vortex and each half of the sheet takes its own side's share, so
 the downgoing wing in a rolling pull fogs first and trails longest.
 
-- **`rollRateRadPerS`**: left out, the vapor measures it from how the group it
+- **`rollRateRadiansPerSecond`**: left out, the vapor measures it from how the group it
   follows turns, frame by frame. Give it when your flight model knows it.
-- **`sideslipRad`**: positive blows from +Z in the canonical frame (x aft,
+- **`sideslipRadians`**: positive blows from +Z in the canonical frame (x aft,
   y up, z along the span). None by default.
 
 ## The trails follow the flight
@@ -118,10 +121,10 @@ same as one flown through a game's world.
 ```ts
 const { air, flight, visible } = vapor.state;
 
-air.dewPointK; // and the density, the pressure, the speed of sound…
+air.dewPointKelvin; // and the density, the pressure, the speed of sound…
 flight.mach;
 flight.loadFactor;
-flight.lift_coefficient;
+flight.liftCoefficient;
 flight.breakdown; // how much of the leading-edge vortex is whole, 1 to 0
 visible; // whether anything can fog at all
 ```

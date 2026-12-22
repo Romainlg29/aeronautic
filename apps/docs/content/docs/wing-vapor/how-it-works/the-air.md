@@ -19,7 +19,7 @@ sits on top:
 - the dew point, where that vapor would start to condense if cooled at this
   pressure.
 
-`moist_air` works all of it out on the main thread.
+`moistAir` works all of it out on the main thread.
 
 ## The parcel
 

@@ -1,0 +1,7 @@
+{
+  "name": "oxlint-aeronautic",
+  "private": true,
+  "description": "Local oxlint plugin with the aeronautic rules no published plugin has (see AGENTS.md).",
+  "type": "module",
+  "main": "index.js"
+}

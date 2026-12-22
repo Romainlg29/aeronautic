@@ -35,11 +35,11 @@ pnpm add @aeronautic/afterburner @aeronautic/core three@~0.187
 
 Peer dependencies: `@aeronautic/core`, `three` 0.187.x, plus `react` 19 and
 `@react-three/fiber` 9 (or 10) for the components in `@aeronautic/afterburner/react`.
-The root, `/physics` and `/tsl` entries need no React.
+The root, `/physics` and `/nodes` entries need no React.
 Each release supports one three minor, because TSL changes between them.
 It needs a `WebGPURenderer` (which falls back to WebGL 2 by itself); it does not
-run on the classic `WebGLRenderer`. In R3F, `gl={webgpu_gl()}` from
-`@aeronautic/core/react` makes one (`renderer={webgpu_gl()}` on
+run on the classic `WebGLRenderer`. In R3F, `gl={webgpuGl()}` from
+`@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on
 React Three Fiber 10).
 
 ## Quick start
@@ -52,7 +52,7 @@ preset.
 ```tsx
 import { Canvas } from "@react-three/fiber";
 import { Afterburner } from "@aeronautic/afterburner/react";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
 const Jet = () => (
   <group>
@@ -61,13 +61,13 @@ const Jet = () => (
     <Afterburner
       preset="afterburner"
       position={[0, 0, 14]}
-      params={{ nozzleRadiusM: 0.55 }}
+      params={{ nozzleRadiusMeters: 0.55 }}
     />
   </group>
 );
 
 export const App = () => (
-  <Canvas gl={webgpu_gl()}>
+  <Canvas gl={webgpuGl()}>
     <Jet />
   </Canvas>
 );
@@ -82,18 +82,18 @@ in metres.
 | name                    | what it is                                                                   |
 | ----------------------- | ---------------------------------------------------------------------------- |
 | `afterburner`           | A clean military reheat: blue core, crisp diamonds, almost no turbulence.    |
-| `afterburner_turbulent` | The same can, churning: the defaults.                                        |
-| `rocket_kerolox`        | RP-1 and LOX: yellow-orange, sooty, opaque and very turbulent.               |
-| `rocket_hydrolox`       | LH2 and LOX: nearly invisible violet with bright Mach disks and strong haze. |
-| `rocket_methalox`       | Methane and LOX: blue-violet root, pink-orange tail, clear diamonds.         |
-| `solid_booster`         | An APCP booster: huge, white-yellow, dense and ragged.                       |
+| `afterburner-turbulent` | The same can, churning: the defaults.                                        |
+| `rocket-kerolox`        | RP-1 and LOX: yellow-orange, sooty, opaque and very turbulent.               |
+| `rocket-hydrolox`       | LH2 and LOX: nearly invisible violet with bright Mach disks and strong haze. |
+| `rocket-methalox`       | Methane and LOX: blue-violet root, pink-orange tail, clear diamonds.         |
+| `solid-booster`         | An APCP booster: huge, white-yellow, dense and ragged.                       |
 | `plasma`                | A cyan, laminar, sci-fi drive.                                               |
 
 A preset sets both the per-nozzle `params` and the batch's shared `profile`.
 The params are physical quantities in SI units: nozzle radius, exit Mach,
 exit pressure ratio, exit temperature, gamma, molar mass, soot and particles.
 The plume's length, width and shock spacing are not dials; they come out of the
-jet those numbers make, so `{ nozzleRadiusM: 2 }` on a rocket preset gives a
+jet those numbers make, so `{ nozzleRadiusMeters: 2 }` on a rocket preset gives a
 bigger rocket, not a stubby one. Colour comes from temperature through Planck's
 law, except the gas's own band emission (`bandColor`).
 
@@ -107,7 +107,7 @@ downstream:
 <Afterburner
   preset="afterburner"
   params={{
-    nozzleRadiusM: 0.27, // the round exit of the same area
+    nozzleRadiusMeters: 0.27, // the round exit of the same area
     nozzleAspect: 1.4, // width over height
     nozzleSquareness: 2, // 1 a diamond, 2 an ellipse, 4+ a rounded rectangle
     nozzleRoll: 0, // radians about the plume's axis
@@ -122,11 +122,11 @@ Any other outline is the `outline` hook, below.
 
 The profile puts the engines in the air:
 
-- `altitudeM` and `temperatureOffsetK` give the International Standard
+- `altitudeMeters` and `temperatureOffsetKelvin` give the International Standard
   Atmosphere's pressure, temperature and density. A rocket's plume balloons
   and thins as it climbs; leftover fuel and soot stop burning once there is
   too little oxygen.
-- `airspeedMPerS` slows the mixing layer, lengthening the core and the shock
+- `airspeedMetersPerSecond` slows the mixing layer, lengthening the core and the shock
   train, and rams a jet engine's inlet.
 
 A liquid rocket can be given its fuel and mixture ratio instead of raw soot and
@@ -135,17 +135,17 @@ exhaust temperatures:
 
 ```tsx
 <Afterburner
-  preset="rocket_kerolox"
+  preset="rocket-kerolox"
   params={{ propellant: { fuel: "kerosene", mixtureRatio: 2.0 } }}
 />
 ```
 
-`atmosphere`, `propellant_effects`, `propellant_params` and `jet_state` are
+`atmosphere`, `propellantEffects`, `propellantParams` and `jetState` are
 exported for working these out on the main thread.
 
 Inside an `@aeronautic/core` `<FlightProvider>`, all of this comes from the
-flight. The batch takes `altitudeM`, `airspeedMPerS` and
-`temperatureOffsetK` from it, and a nozzle with no `throttle` prop follows
+flight. The batch takes `altitudeMeters`, `airspeedMetersPerSecond` and
+`temperatureOffsetKelvin` from it, and a nozzle with no `throttle` prop follows
 the flight's throttle. The flight is read only when it changes, inside the
 batch's own frame update, so nothing renders:
 
@@ -175,12 +175,12 @@ A preset can also be an object of your own, `{ params, profile }`, and
 `AFTERBURNER_PRESETS` is there to spread from:
 
 ```ts
-const sunset_booster = {
+const sunsetBooster = {
   params: {
-    ...AFTERBURNER_PRESETS.solid_booster.params,
+    ...AFTERBURNER_PRESETS["solid-booster"].params,
     bandColor: "#ff5a1f",
   },
-  profile: AFTERBURNER_PRESETS.solid_booster.profile,
+  profile: AFTERBURNER_PRESETS["solid-booster"].profile,
 };
 ```
 
@@ -280,7 +280,7 @@ for them. It only writes uniforms, so it is cheap every frame:
 const batch = useRef<AfterburnerBatchHandle>(null);
 
 useFrame(() => {
-  batch.current?.updateProfile({ altitudeM: aircraft.position.y });
+  batch.current?.updateProfile({ altitudeMeters: aircraft.position.y });
 });
 
 <AfterburnerBatch ref={batch}>…</AfterburnerBatch>;
@@ -292,20 +292,20 @@ Either one is overridden again when its prop changes.
 
 For taking control of the batch its children draw with.
 
-| prop                | type                                                                    | default  | what it does                                                          |
-| ------------------- | ----------------------------------------------------------------------- | -------- | --------------------------------------------------------------------- |
-| `preset`            | `AfterburnerPresetName \| AfterburnerPreset`                            | —        | The profile to start from, and the look of nozzles that name none.    |
-| `profile`           | `Partial<AfterburnerProfile>`                                           | —        | The plume shape every nozzle shares, as uniforms. Applies live.       |
-| `quality`           | `"low" \| "medium" \| "high" \| "ultra" \| Partial<AfterburnerQuality>` | `"high"` | Step counts are uniforms; only an octave change recompiles.           |
-| `haze`              | `boolean`                                                               | `true`   | Heat haze. Compiled in only when some nozzle has `refractionM > 0`.   |
-| `hooks`             | `AfterburnerHooks`                                                      | —        | TSL to change the field or the pixel, see below. A change recompiles. |
-| `timeScale`         | `number`                                                                | `1`      | Seconds of flame per second.                                          |
-| `detailDistanceM`   | `number`                                                                | `900`    | Past this, eddies are dropped.                                        |
-| `cheapDistanceM`    | `number`                                                                | `3000`   | Past this, a plume is a single sample.                                |
-| `minScreenFraction` | `number`                                                                | `0.001`  | Plumes smaller than this share of the screen height are not drawn.    |
-| `pass`              | `AfterburnerPass`                                                       | —        | Draw the plumes in their own pass, see below. A change rebuilds.      |
-| `source`            | `Flight \| null`                                                        | nearest  | The flight whose air and airspeed the profile follows. `null`: none.  |
-| `ref`               | `AfterburnerBatchHandle`                                                | —        | The batch, for `stats()` or to drive it directly.                     |
+| prop                   | type                                                                    | default  | what it does                                                             |
+| ---------------------- | ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------ |
+| `preset`               | `AfterburnerPresetName \| AfterburnerPreset`                            | —        | The profile to start from, and the look of nozzles that name none.       |
+| `profile`              | `Partial<AfterburnerProfile>`                                           | —        | The plume shape every nozzle shares, as uniforms. Applies live.          |
+| `quality`              | `"low" \| "medium" \| "high" \| "ultra" \| Partial<AfterburnerQuality>` | `"high"` | Step counts are uniforms; only an octave change recompiles.              |
+| `haze`                 | `boolean`                                                               | `true`   | Heat haze. Compiled in only when some nozzle has `refractionMeters > 0`. |
+| `hooks`                | `AfterburnerHooks`                                                      | —        | TSL to change the field or the pixel, see below. A change recompiles.    |
+| `timeScale`            | `number`                                                                | `1`      | Seconds of flame per second.                                             |
+| `detailDistanceMeters` | `number`                                                                | `900`    | Past this, eddies are dropped.                                           |
+| `cheapDistanceMeters`  | `number`                                                                | `3000`   | Past this, a plume is a single sample.                                   |
+| `minScreenFraction`    | `number`                                                                | `0.001`  | Plumes smaller than this share of the screen height are not drawn.       |
+| `pass`                 | `VolumePass`                                                            | —        | Draw the plumes in their own pass, see below. A change rebuilds.         |
+| `source`               | `Flight \| null`                                                        | nearest  | The flight whose air and airspeed the profile follows. `null`: none.     |
+| `ref`                  | `AfterburnerBatchHandle`                                                | —        | The batch, for `stats()` or to drive it directly.                        |
 
 `useAfterburnerBatch()` returns the nearest batch from inside one.
 
@@ -316,24 +316,24 @@ For taking control of the batch its children draw with.
 ```ts
 import { AfterburnerBatch } from "@aeronautic/afterburner";
 
-const batch = new AfterburnerBatch({ preset: "rocket_kerolox" });
+const batch = new AfterburnerBatch({ preset: "rocket-kerolox" });
 scene.add(batch.mesh);
 
 const nozzle = batch.add({
-  object: engine_bell,
-  params: { nozzleRadiusM: 1.2 },
+  object: engineBell,
+  params: { nozzleRadiusMeters: 1.2 },
 });
 nozzle.throttle = 1.05; // the burner part-way in
 
 // Or on a mesh, wherever it is, at an offset in its frame
 const tail = batch.add({
-  object: engine_node,
+  object: engineNode,
   offset: { position: [0, 0, -4.2], direction: [0, 0, -1] },
 });
 tail.setOffset({ position: [0, 0.1, -4.2] });
-tail.attach(other_engine); // follow something else; attach(null) holds still
+tail.attach(otherEngine); // follow something else; attach(null) holds still
 tail.updateParams({ exitMach: 1.6 });
-batch.updateProfile({ altitudeM: 9000 });
+batch.updateProfile({ altitudeMeters: 9000 });
 
 batch.stats(); // { nozzles, near, mid, far, culled }
 ```
@@ -362,7 +362,7 @@ const hooks: AfterburnerHooks = {
     mix(rgb, rgb.mul(vec3(1, 0.8, 0.6)), sample.mixture),
 
   // Your own eddies, in [0, 1], over flow space
-  turbulence: (flow) => my_noise(flow),
+  turbulence: (flow) => myNoise(flow),
 
   // The final pixel, in linear radiance
   radiance: (rgb, pixel) => rgb.mul(1.2),
@@ -383,25 +383,25 @@ Make `hooks` stable (a module constant or `useMemo`): a new object recompiles.
 
 ### The TSL itself
 
-`@aeronautic/afterburner/tsl` exports every piece the material is made of, for building
+`@aeronautic/afterburner/nodes` exports every piece the material is made of, for building
 a material of your own:
 
-- **Noise:** `hash_cell`, `value_noise`, `wander_noise`, `turbulence`, `signed`.
+- **Noise:** `hashCell`, `valueNoise`, `wanderNoise`, `turbulence`, `signed`.
 - **Light:** `blackbody`, temperature to linear radiance from a Planck lookup.
-- **The jet:** `plume_jet` (the fully expanded jet from the nozzle, the gas
-  and the air), `plume_half_width`, `plume_centreline`.
-- **The field:** `plume_frame` (a point in the nozzle's frame to its station
-  and mixing layer), `plume_field` (temperature, mixture, extinction and
-  emission there), `plume_bound` (how far a march may safely step),
-  `plume_outline` (a point measured against the nozzle's outline), plus
-  `plume_span`, `plume_closest` and `plume_station`.
-- **The material:** `create_afterburner_material`, `create_afterburner_uniforms`,
-  `write_afterburner_profile` and `AFTERBURNER_ATTRIBUTES` (the instance
+- **The jet:** `plumeJet` (the fully expanded jet from the nozzle, the gas
+  and the air), `plumeHalfWidth`, `plumeCentreline`.
+- **The field:** `plumeFrame` (a point in the nozzle's frame to its station
+  and mixing layer), `plumeField` (temperature, mixture, extinction and
+  emission there), `plumeBound` (how far a march may safely step),
+  `plumeOutline` (a point measured against the nozzle's outline), plus
+  `plumeSpan`, `plumeClosest` and `plumeStation`.
+- **The material:** `createAfterburnerMaterial`, `createAfterburnerUniforms`,
+  `writeAfterburnerProfile` and `AFTERBURNER_ATTRIBUTES` (the instance
   attribute names).
 
 Each takes its inputs explicitly through a `PlumeContext` (`{ jet, profile,
 time, blackbody }`), so it works from any material, instanced or not. The
-profile nodes include `air`, the atmosphere `write_afterburner_profile` works
+profile nodes include `air`, the atmosphere `writeAfterburnerProfile` works
 out on the CPU.
 
 ## Performance
@@ -420,7 +420,7 @@ out on the CPU.
 ### Half resolution
 
 A raymarch costs per pixel, and a plume is soft enough to lose little at half
-the resolution. `@aeronautic/core`'s `volume_pass` draws the plumes, and any
+the resolution. `@aeronautic/core`'s `createVolumePass` draws the plumes, and any
 wing's vapor with them, in a pass of their own at a share of the frame and lays
 them back over the scene. The upsample is weighted by depth, so a nozzle's edge
 stays sharp. Close up and astern of a fighter it takes the worst case from
@@ -435,9 +435,8 @@ import { Volumes } from "@aeronautic/core/react";
 ```
 
 `outputNode` is optional: it takes the scene with the plumes on it. Without
-React, make the pass with `volume_pass(scene, camera)`, render its `output`,
+React, make the pass with `createVolumePass(scene, camera)`, render its `output`,
 give `AfterburnerBatch` its `backdrop` and add the batch's mesh to its `scene`.
-`afterburner_pass` is the same pass, under its older name.
 
 ## How it works
 
@@ -451,6 +450,11 @@ This library was written with AI, under human supervision throughout: every
 change was directed, reviewed and checked in the browser by its author.
 Performance was the main goal from the start, and every choice that costs GPU
 time was measured.
+
+## Agent skills
+
+The package ships `add-engine-plumes` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

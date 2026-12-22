@@ -63,5 +63,5 @@ nozzle.
 | [Start here](../installation/)                | You are setting it up.                             |
 | [Guides](../../guides/choosing-parts/)        | You know what you want to do and need to know how. |
 | [Examples](../../examples/the-controls/)      | You want to see it running and copy the code.      |
-| [Reference](../../reference/components/)      | You need every prop, option and function.          |
+| [Reference](../../reference/react/)           | You need every prop, option and function.          |
 | [How it works](../../how-it-works/actuators/) | You want to know how the parts move and are found. |

@@ -19,14 +19,14 @@ const trails = new Contrails({
       [0.75, 0.05, 7],
     ],
   },
-  air: { altitudeM: 11_000, relativeHumidity: 0.66 },
+  air: { altitudeMeters: 11_000, relativeHumidity: 0.66 },
   look: { sunDirection: [5, 10, 5] },
 });
 
 scene.add(trails.mesh);
 
 // Every frame
-trails.updateFlight({ airspeedMPerS: 250, loadFactor: 2 });
+trails.updateFlight({ airspeedMetersPerSecond: 250, loadFactor: 2 });
 ```
 
 The mesh is placed in world space by hand, wherever it is parented, and
@@ -51,16 +51,16 @@ trails.dispose();
 
 `trails.state` says what the physics made of the day:
 
-| field            | what it is                                                        |
-| ---------------- | ----------------------------------------------------------------- |
-| `air`            | The day's air: temperature, pressure, density, vapour.            |
-| `iceHumidity`    | Its humidity over ice. Over 1, a trail persists.                  |
-| `criterion`      | The Schmidt–Appleman criterion: `forms`, `thresholdK`, the slope. |
-| `formation`      | The dilutions at which the plume saturates and freezes.           |
-| `efficiency`     | How much of the fuel's heat pushes the aircraft.                  |
-| `fuelPerMetreKg` | Each engine's fuel per metre flown.                               |
-| `wake`           | The vortex pair: spacing, circulation, descent.                   |
-| `visible`        | Whether a trail forms at all.                                     |
-| `persistent`     | Whether it lasts.                                                 |
+| field                   | what it is                                                             |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `air`                   | The day's air: temperature, pressure, density, vapour.                 |
+| `iceHumidity`           | Its humidity over ice. Over 1, a trail persists.                       |
+| `criterion`             | The Schmidt–Appleman criterion: `forms`, `thresholdKelvin`, the slope. |
+| `formation`             | The dilutions at which the plume saturates and freezes.                |
+| `efficiency`            | How much of the fuel's heat pushes the aircraft.                       |
+| `fuelPerMeterKilograms` | Each engine's fuel per metre flown.                                    |
+| `wake`                  | The vortex pair: spacing, circulation, descent.                        |
+| `visible`               | Whether a trail forms at all.                                          |
+| `persistent`            | Whether it lasts.                                                      |
 
-Every method is in the [reference](../../reference/component/#the-class).
+Every method is in the [reference](../../reference/core/#contrails).

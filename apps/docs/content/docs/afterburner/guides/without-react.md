@@ -15,12 +15,12 @@ import { WebGPURenderer } from "three/webgpu";
 const renderer = new WebGPURenderer({ antialias: false });
 await renderer.init();
 
-const batch = new AfterburnerBatch({ preset: "rocket_kerolox" });
+const batch = new AfterburnerBatch({ preset: "rocket-kerolox" });
 scene.add(batch.mesh);
 
 const nozzle = batch.add({
-  object: engine_bell, // any Object3D: it follows its world matrix
-  params: { nozzleRadiusM: 1.2 },
+  object: engineBell, // any Object3D: it follows its world matrix
+  params: { nozzleRadiusMeters: 1.2 },
 });
 
 nozzle.throttle = 1.05; // the burner part-way in
@@ -37,7 +37,7 @@ object's frame, or a `matrix` you write yourself:
 ```ts
 // On a mesh, wherever it is, at an offset in its frame
 const tail = batch.add({
-  object: engine_node,
+  object: engineNode,
   offset: { position: [0, 0, -4.2], direction: [0, 0, -1] },
 });
 
@@ -45,7 +45,7 @@ tail.setOffset({ position: [0, 0.1, -4.2] });
 tail.setDirection([0, -0.1, -1]);
 
 // Follow something else; attach(null) stops following and holds still
-tail.attach(other_engine);
+tail.attach(otherEngine);
 tail.attach(null);
 
 // Or no object at all: write the world matrix
@@ -59,16 +59,16 @@ free.matrix.makeTranslation(0, 12, 0);
 
 ```ts
 tail.updateParams({ exitMach: 1.6 }); // merge
-tail.setParams({ sootPerM: 2 }, "rocket_kerolox"); // replace, over a preset
+tail.setParams({ sootPerMeter: 2 }, "rocket-kerolox"); // replace, over a preset
 
-batch.updateProfile({ altitudeM: 9000 }); // merge
-batch.setProfile({ altitudeM: 0 }); // replace, over the batch's preset
+batch.updateProfile({ altitudeMeters: 9000 }); // merge
+batch.setProfile({ altitudeMeters: 0 }); // replace, over the batch's preset
 batch.setQuality("medium");
 batch.setHaze(false);
-batch.setHooks(my_hooks);
+batch.setHooks(myHooks);
 
 batch.timeScale = 0.5;
-batch.detailDistanceM = 600;
+batch.detailDistanceMeters = 600;
 ```
 
 ## Removing and cleaning up
@@ -96,15 +96,15 @@ The plume's jet is computed on the CPU too, for gameplay or UI:
 
 ```ts
 import {
-  resolve_afterburner_params,
-  resolve_afterburner_profile,
+  resolveAfterburnerParams,
+  resolveAfterburnerProfile,
 } from "@aeronautic/afterburner";
-import { atmosphere, jet_state } from "@aeronautic/afterburner/physics";
+import { atmosphere, jetState } from "@aeronautic/afterburner/physics";
 
-const params = resolve_afterburner_params({}, "afterburner");
-const profile = resolve_afterburner_profile({ altitudeM: 9000 });
+const params = resolveAfterburnerParams({}, "afterburner");
+const profile = resolveAfterburnerProfile({ altitudeMeters: 9000 });
 
-atmosphere(profile); // { temperatureK, pressure, density, soundMPerS, ram }
-const jet = jet_state(params, 1, profile);
-jet.coreLengthM; // and velocityMPerS, shockSpacingM, sootFormed…
+atmosphere(profile); // { temperatureKelvin, pressure, density, soundMetersPerSecond, ram }
+const jet = jetState(params, 1, profile);
+jet.coreLengthMeters; // and velocityMetersPerSecond, shockSpacingMeters, sootFormed…
 ```

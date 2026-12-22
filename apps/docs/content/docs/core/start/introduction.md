@@ -35,7 +35,9 @@ With one, you wrap the aircraft in a `<FlightProvider>`, write the flight once,
 and every effect inside reads it:
 
 ```tsx
-<FlightProvider initial={{ airspeedMPerS: 200, altitudeM: 3000 }}>
+<FlightProvider
+  initial={{ airspeedMetersPerSecond: 200, altitudeMeters: 3000 }}
+>
   <primitive object={gltf.scene} />
   <ControlSurfaces object={gltf.scene} animations={gltf.animations} />
   <Afterburner position={[0, 0, 6]} />
@@ -66,7 +68,7 @@ as in the browser.
 | [Start here](../installation/)                | You are setting it up.                                      |
 | [Guides](../../guides/one-flight/)            | You know what you want to do and need to know how.          |
 | [Examples](../../examples/one-flight/)        | You want to see it running and copy the code.               |
-| [Reference](../../reference/flight/)          | You need every field, prop and function.                    |
+| [Reference](../../reference/core/)            | You need every field, prop and function.                    |
 | [How it works](../../how-it-works/the-store/) | You want to know how it stays cheap, and what it works out. |
 
 Every distance is in **metres**, every angle in **radians**, every speed in

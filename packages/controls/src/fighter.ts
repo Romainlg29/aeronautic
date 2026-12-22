@@ -1,26 +1,27 @@
 import {
-  add_engine,
+  addEngine,
   type Engine,
   type EngineOptions,
-  engine_sides,
-} from "./engine";
+  engineSides,
+} from "./Engine";
 import {
   ailerons,
   airbrakes,
   canards,
   cockpit,
-  combine_drives,
-  drag_rudders,
+  combineDrives,
+  dragRudders,
   elevators,
   elevons,
   flaps,
   gear,
-  leading_edge_flaps,
+  leadingEdgeFlaps,
   rudders,
   spoilers,
   stabilators,
 } from "./parts";
-import type { ControlDrive, ControlRig } from "./rig";
+import type { ControlDrive } from "./driveOptions";
+import type { ControlRig } from "./ControlRig";
 
 // Every part of a fighter, driven the way a fighter's are: each of the parts,
 // and an engine for each side with a nozzle
@@ -49,8 +50,21 @@ export type FighterControls = ControlDrive & {
  * @param rig The rig
  * @param options How
  * @returns The drives, and the engines
+ * @example
+ * ```tsx
+ * import { Flight } from "@aeronautic/core";
+ * import { ControlRig, fighterControls } from "@aeronautic/controls";
+ * import type { Object3D } from "three";
+ *
+ * declare const model: Object3D;
+ *
+ * const rig = new ControlRig(model, { source: new Flight({ throttle: 1 }) });
+ *
+ * fighterControls(rig);
+ * rig.update(1 / 60);
+ * ```
  */
-export const fighter_controls = (
+export const fighterControls = (
   rig: ControlRig,
   options: FighterControlsOptions = {},
 ): FighterControls => {
@@ -60,11 +74,11 @@ export const fighter_controls = (
     },
   };
 
-  const engines = engine_sides(rig).map((side) =>
-    add_engine(rig, { ...options.engine, side }),
+  const engines = engineSides(rig).map((side) =>
+    addEngine(rig, { ...options.engine, side }),
   );
 
-  const drives = combine_drives([
+  const drives = combineDrives([
     ailerons(rig),
     elevators(rig),
     elevons(rig, tail),
@@ -72,10 +86,10 @@ export const fighter_controls = (
     canards(rig),
     rudders(rig),
     flaps(rig),
-    leading_edge_flaps(rig),
+    leadingEdgeFlaps(rig),
     airbrakes(rig),
     spoilers(rig),
-    drag_rudders(rig),
+    dragRudders(rig),
     gear(rig),
     cockpit(rig),
     {

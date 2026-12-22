@@ -6,20 +6,20 @@ description: "A fighter, an airliner, or yours: the numbers that set its trails,
 `airframe` is what the aircraft is, and everything about its trails that is
 not the day follows from it:
 
-- **`massKg`** and **`liftToDrag`** set the thrust: in level flight the
+- **`massKilograms`** and **`liftToDrag`** set the thrust: in level flight the
   engines push against the drag, the weight over the lift-to-drag ratio.
   Loaded to `n` g, the drag polar of a jet cruising for range,
   parasite drag three times the drag due to lift, makes it `(3 + n²) / 4` of
   that: a quarter less unloaded, the same pushed as pulled.
 - **`fuelPerThrust`** turns that thrust into fuel burnt, and sets the
   engines' efficiency, how much of the fuel's heat pushes the aircraft.
-- **`dryThrustN`** caps it: each engine's sea-level static thrust dry, at
+- **`dryThrustNewtons`** caps it: each engine's sea-level static thrust dry, at
   military power, in newtons, lapsing with the air's pressure at altitude, to
   0.36 of it at 11 km and Mach 0.85. A 9 g pull asks for 21 times the level
   thrust; the default fighter's engines have about 2.3 dry.
-- **`maxThrustN`** is the same with full reheat, what the burner adds to it.
+- **`maxThrustNewtons`** is the same with full reheat, what the burner adds to it.
   For an engine with no reheat, give both the same.
-- **`spanM`** spaces the wake's vortex pair, which carries the trails down.
+- **`spanMeters`** spaces the wake's vortex pair, which carries the trails down.
 - **`engines`** are where the trails start, one each.
 
 ## The defaults: a heavy fighter
@@ -34,20 +34,20 @@ the vortices on either side.
 ```tsx
 <Contrails
   airframe={{
-    massKg: 70_000,
-    spanM: 34,
+    massKilograms: 70_000,
+    spanMeters: 34,
     liftToDrag: 17,
     // A high-bypass fan at cruise
     fuelPerThrust: 16e-6,
     // A CFM56-7B's 27 300 lbf, in newtons, and no reheat
-    maxThrustN: 121_400,
-    dryThrustN: 121_400,
+    maxThrustNewtons: 121_400,
+    dryThrustNewtons: 121_400,
     engines: [
       [-5.75, -1.5, 2],
       [5.75, -1.5, 2],
     ],
   }}
-  flight={{ airspeedMPerS: 230 }}
+  flight={{ airspeedMetersPerSecond: 230 }}
 />
 ```
 
@@ -76,7 +76,7 @@ then what the burner makes, and its fuel what the burner burns, at reheat's
 dearer consumption.
 
 ```tsx
-<Contrails flight={{ airspeedMPerS: 250, throttle: 1.1 }} />
+<Contrails flight={{ airspeedMetersPerSecond: 250, throttle: 1.1 }} />
 ```
 
 Read from a shared `Flight`, the trail lights with the plume: the throttle
@@ -104,6 +104,18 @@ An engine can be an `Object3D`, a node of the model, whose position is read
 every frame: a thrust-vectoring nozzle, or a model whose engines are placed
 by its own animation.
 
+Or put a `<ContrailEngine>` where each one is. It is a group, so inside a
+part that moves it moves with it:
+
+```tsx
+import { ContrailEngine, Contrails } from "@aeronautic/contrails/react";
+
+<Contrails>
+  <ContrailEngine position={[-5.75, -1.5, 2]} />
+  <ContrailEngine position={[5.75, -1.5, 2]} />
+</Contrails>;
+```
+
 ## What it burns
 
 ```tsx
@@ -114,5 +126,5 @@ Hydrogen makes seven times the water for each kilogram, and nearly three times
 the heat: its mixing line is twice as steep, so it trails in air seven degrees
 warmer than kerosene does. With no soot it seeds a hundred times fewer
 crystals, which grow ten times larger from the same air: a trail that dims the
-light half as much. Give `{ waterIndex, heatJPerKg, iceIndex }` for any other
+light half as much. Give `{ waterIndex, heatJoulesPerKilogram, iceIndex }` for any other
 fuel.

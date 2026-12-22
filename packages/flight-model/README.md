@@ -31,20 +31,20 @@ pnpm add @aeronautic/flight-model @aeronautic/wing-vapor @aeronautic/core three@
 ## Quick start
 
 ```tsx
-import { resolve_afterburner_params } from "@aeronautic/afterburner";
-import { create_aircraft } from "@aeronautic/flight-model";
+import { resolveAfterburnerParams } from "@aeronautic/afterburner";
+import { createAircraft } from "@aeronautic/flight-model";
 import { FlightModel } from "@aeronautic/flight-model/react";
 
-const engine = resolve_afterburner_params({ nozzleRadiusM: 0.4 });
+const engine = resolveAfterburnerParams({ nozzleRadiusMeters: 0.4 });
 
-const aircraft = create_aircraft(scene, {
-  massKg: 12_000,
+const aircraft = createAircraft(scene, {
+  massKilograms: 12_000,
   engines: [{ settings: engine, at: nodes.Exhaust }],
 });
 
 <FlightModel
   aircraft={aircraft}
-  initial={{ position: [0, 2000, 0], airspeedMPerS: 200 }}
+  initial={{ position: [0, 2000, 0], airspeedMetersPerSecond: 200 }}
   input={() => pilot.current}
 >
   <primitive object={scene} />
@@ -60,6 +60,11 @@ It is textbook aerodynamics, not CFD: a believable aircraft for a game or a
 simulator, not one to certify. Lift is good to ten or twenty per cent, and drag
 is a first estimate. The docs say
 [what it leaves out](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/what-it-leaves-out/).
+
+## Agent skills
+
+The package ships `fly-an-aircraft` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

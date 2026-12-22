@@ -1,39 +1,39 @@
-import type { Air } from "./dynamics";
-import type { Placement } from "./fleet";
+import type { Air } from "./stateLayout";
+import type { Placement } from "./Fleet";
 import type { Aircraft } from "./types";
 
 // What the page and the worker say to each other
-//
-// One message a frame each way at most. The numbers are in two buffers, the
-// controls and the output. Where the page is cross-origin isolated they are
-// shared, and only the message goes across; elsewhere they are handed over,
-// not copied, and handed back with the answer. Either way the page never
-// touches them while the worker has them: it asks for the next frame only
-// once the last is back
+// See docs/design/flight-model.md
 
-/** To the worker */
+/**
+ * To the worker
+ * @internal
+ */
 export type ToWorker =
   | {
       type: "start";
       aircraft: Aircraft[];
       air: Air;
-      stepHz: number;
+      stepHertz: number;
     }
   | {
       type: "advance";
-      deltaS: number;
+      deltaSeconds: number;
       air: Air;
       placements: Placement[];
       controls: Float64Array;
       output: Float64Array;
     };
 
-/** And back */
+/**
+ * And back
+ * @internal
+ */
 export type FromWorker = {
   type: "advanced";
   controls: Float64Array;
   output: Float64Array;
 
   /** How long it took, milliseconds */
-  tookMs: number;
+  tookMilliseconds: number;
 };

@@ -1,12 +1,5 @@
 // What an aircraft is, once everything about it is worked out
-//
-// `Aircraft` is plain numbers and typed arrays, nothing from three: it is
-// made once, on the main thread, from the model and the engines, and copied
-// whole to a worker. The stepping reads it and never writes it
-//
-// The body's axes are three's: x out along the right wing, y up, z aft. The
-// aircraft flies along -z. Turns are about them, so nose up is positive about
-// x, nose right negative about y, right wing down negative about z
+// See docs/design/flight-model.md
 
 /** A point or a direction, in metres or without a unit */
 export type Vec3 = readonly [number, number, number];
@@ -14,11 +7,11 @@ export type Vec3 = readonly [number, number, number];
 /**
  * An engine, as the afterburner's params describe it. An `AfterburnerParams`
  * is one, so the plume that is drawn is the thrust that pushes, its mixture
- * and all: `resolve_afterburner_params({ propellant })` gives both.
+ * and all: `resolveAfterburnerParams({ propellant })` gives both.
  */
 export type EngineSettings = {
   /** The exit's radius, metres: a shaped exit's is the round one of its area */
-  nozzleRadiusM: number;
+  nozzleRadiusMeters: number;
 
   /** The Mach number at the exit plane */
   exitMach: number;
@@ -27,20 +20,20 @@ export type EngineSettings = {
   pressureRatio: number;
 
   /** The exhaust's static temperature at the exit: full power, and dry */
-  exitTemperatureK: number;
-  dryTemperatureK: number;
+  exitTemperatureKelvin: number;
+  dryTemperatureKelvin: number;
 
   /** The exhaust's ratio of specific heats, and its molar mass */
   gamma: number;
-  molarMassGPerMol: number;
+  molarMassGramsPerMole: number;
 
   /**
    * The exit's temperature the engine was built to run at, if the settings
    * have moved off it: a rocket on another mixture. Its pumps still move the
    * same mass, so a cooler chamber is a lower pressure and less thrust. Left
-   * out, `exitTemperatureK` is what it was built for
+   * out, `exitTemperatureKelvin` is what it was built for
    */
-  designTemperatureK?: number;
+  designTemperatureKelvin?: number;
 };
 
 /**
@@ -56,8 +49,8 @@ export type AircraftEngine = {
   at: Vec3;
 
   /** How far its nozzle turns: nose up and nose right, radians; 0 if fixed */
-  vectorPitchRad: number;
-  vectorYawRad: number;
+  vectorPitchRadians: number;
+  vectorYawRadians: number;
 
   /** What the settings' thrust is multiplied by to meet its rating */
   dryScale: number;
@@ -69,17 +62,17 @@ export type AircraftEngine = {
  */
 export type LiftingSurface = {
   kind: "wing" | "canard" | "tail" | "fin";
-  areaM2: number;
+  areaSquareMeters: number;
 
   /** tan of the leading edge's sweep, for what sideslip does to a wing */
   sweepTan: number;
 
   /** Where it stalls, radians, and over how much more it is wholly separated */
-  stallRad: number;
+  stallRadians: number;
 
   /** Where a leading-edge vortex starts to burst, and is burst to the apex */
-  burstRad: number;
-  burstApexRad: number;
+  burstRadians: number;
+  burstApexRadians: number;
 
   /** How much the wing's downwash takes off its angle, per unit of its lift */
   downwash: number;
@@ -93,11 +86,18 @@ export type LiftingSurface = {
   strips: Float64Array;
 };
 
-/** How finely the Mach tables are cut, and how far they go: Mach 4 */
+/**
+ * How finely the Mach tables are cut, and how far they go: Mach 4
+ * @internal
+ */
 export const MACH_STEP = 0.05;
+/** @internal */
 export const MACH_STEPS = 81;
 
-/** What a strip's numbers are, by offset */
+/**
+ * What a strip's numbers are, by offset
+ * @internal
+ */
 export const STRIP = {
   /** Its leading edge, from the centre of mass, and its chord */
   x: 0,
@@ -127,6 +127,7 @@ export const STRIP = {
   controlAt: 16,
 } as const;
 
+/** @internal */
 export const STRIP_STRIDE = 17;
 
 /**
@@ -138,23 +139,23 @@ export type FlightLimits = {
   minLoadFactor: number;
 
   /** The greatest angle of attack, radians */
-  maxAngleOfAttackRad: number;
+  maxAngleOfAttackRadians: number;
 
   /** Full stick's roll rate, radians a second */
-  rollRateRadPerS: number;
+  rollRateRadiansPerSecond: number;
 
   /** Full pedal's sideslip, radians */
-  sideslipRad: number;
+  sideslipRadians: number;
 };
 
 /**
  * An aircraft, ready to fly.
  */
 export type Aircraft = {
-  massKg: number;
+  massKilograms: number;
 
   /** About the body's x (pitch), y (yaw) and z (roll), kg m² */
-  inertiaKgM2: Vec3;
+  inertiaKilogramSquareMeters: Vec3;
 
   /** The centre of mass in the model's own frame, metres */
   centreOfMass: Vec3;
@@ -162,24 +163,24 @@ export type Aircraft = {
   /** The model's own frame from the body's axes, as a quaternion */
   frame: readonly [number, number, number, number];
 
-  wingAreaM2: number;
-  spanM: number;
+  wingAreaSquareMeters: number;
+  spanMeters: number;
 
   surfaces: LiftingSurface[];
   engines: AircraftEngine[];
 
   /** Parasite drag area by Mach number: skin friction and wave drag, m² */
-  dragAreaM2: Float64Array;
+  dragAreaSquareMeters: Float64Array;
 
   /** The body's own: volume, side area and where that is, aft of the mass */
-  bodyVolumeM3: number;
-  sideAreaM2: number;
-  sideAreaAtM: number;
+  bodyVolumeCubicMeters: number;
+  sideAreaSquareMeters: number;
+  sideAreaAtMeters: number;
 
   /** What the gear, the air brake and the flaps add, all the way out, m² */
-  gearDragM2: number;
-  airbrakeDragM2: number;
-  flapDragM2: number;
+  gearDragSquareMeters: number;
+  airbrakeDragSquareMeters: number;
+  flapDragSquareMeters: number;
 
   limits: FlightLimits;
 
@@ -187,7 +188,7 @@ export type Aircraft = {
   control: "fly-by-wire" | "direct";
 
   /** How fast the engines follow the throttle, seconds */
-  spoolS: number;
+  spoolSeconds: number;
 
   /** How fast the surfaces and nozzles go, in full throws a second */
   controlRate: number;

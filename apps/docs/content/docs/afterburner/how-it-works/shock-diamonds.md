@@ -45,6 +45,6 @@ sheet sees it widened to its own reach across the core, and dimmed to match,
 so a coarse ray averages it rather than flickering through it. Side on it only
 outlines each diamond.
 
-`shock_pinch` also has to be clear of `edge_softness`. The shell blurs the
+`shockPinch` also has to be clear of `edgeSoftness`. The shell blurs the
 surface, so anything cut into that surface shallower than the shell is blurred
 away with it. At a third of the radius, the shell swallowed the cells whole.

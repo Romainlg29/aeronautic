@@ -23,9 +23,9 @@ shows up in the examples straight away, with no build.
 | Where                            | What                                                                       |
 | -------------------------------- | -------------------------------------------------------------------------- |
 | `packages/afterburner/src`       | The library: components, the batch, presets, and the CPU-side physics      |
-| `packages/afterburner/src/tsl`   | The shader, in TSL: the jet, the field, the march                          |
+| `packages/afterburner/src/nodes` | The shader, in TSL: the jet, the field, the march                          |
 | `packages/wing-vapor/src`        | Wing vapor: moist air, condensation, the lift and its pressure field       |
-| `packages/wing-vapor/src/tsl`    | Its shader, in TSL: the same field, node for node                          |
+| `packages/wing-vapor/src/nodes`  | Its shader, in TSL: the same field, node for node                          |
 | `packages/contrails/src`         | Contrails: the Schmidt–Appleman criterion, the plume, the ice and the wake |
 | `packages/lights/src`            | Lights: the rule's arcs and intensities, flashes, the air, glare, beams    |
 | `packages/countermeasures/src`   | Countermeasures: the flare's grain, its flame, its flight, the programs    |
@@ -34,7 +34,9 @@ shows up in the examples straight away, with no build.
 | `packages/core/src`              | The shared flight, the atmosphere and the depth capture                    |
 | `apps/docs`                      | The docs site (Fumadocs on Next.js, exported static)                       |
 | `apps/docs/examples`             | Each live example. Its page runs the file and shows it as the code         |
-| `apps/docs/scripts/reference.ts` | Generates the params, profile and quality reference pages from `types.ts`  |
+| `apps/docs/scripts/reference.ts` | Writes the reference pages from the packages' doc comments                 |
+| `apps/playground`                | The examples full window, and the scenes the picture checks draw           |
+| `packages/*/skills`              | What a coding agent reads to use the package                               |
 
 The docs hold one section per library, `content/docs/afterburner`,
 `content/docs/wing-vapor`, `content/docs/contrails`, `content/docs/lights`,
@@ -42,11 +44,9 @@ The docs hold one section per library, `content/docs/afterburner`,
 `content/docs/controls`,
 `content/docs/flight-model`
 and `content/docs/core`,
-each with its own sidebar. Afterburner's params,
-profile and quality pages are generated from the comments in
-`packages/afterburner/src/types.ts`. Edit the comments there, not the pages.
-Wing vapor's reference is written by hand: change its dials page with
-`packages/wing-vapor/src/types.ts`.
+each with its own sidebar. The
+reference pages are written from the doc comments of each package's exports.
+Edit the comments there, not the pages.
 
 ## Before you open a PR
 
@@ -55,22 +55,31 @@ Run what CI runs:
 ```bash
 pnpm lint
 pnpm fmt          # or fmt:check, which CI uses
+pnpm duplication
+pnpm dead-code
+pnpm build        # first: the packages read core's types from its dist
 pnpm typecheck
 pnpm test
-pnpm build
+pnpm validate:skills
+pnpm check:examples
 pnpm build:docs
 ```
 
-For anything that changes the picture, open the docs (`pnpm dev`), look at the
-affected examples, and check the browser console for shader errors. The tests
-cover the CPU side only. A screenshot or a short clip in the PR helps a lot.
+For anything that changes the picture, run `pnpm test:pictures`, then open the
+docs (`pnpm dev`), look at the affected examples, and check the browser console
+for shader errors. The unit tests cover the CPU side only. A screenshot or a
+short clip in the PR helps a lot.
 
 ## The style
 
-- `snake_case` for functions and variables, `PascalCase` for types and
-  components, `SCREAMING_CASE` for constants.
+[AGENTS.md](AGENTS.md) has the rules in full. In short:
+
+- `camelCase` for functions and variables, `PascalCase` for types, classes and
+  components, `SCREAMING_CASE` for constants. Full words, and whole units:
+  `altitudeMeters`.
+- No file is exempt from the lint, examples and tests included.
 - Comments explain why, in plain sentences, and the physics where there is
-  some. Look at `presets.ts` or `plume-profile.ts` for the tone.
+  some. Look at `presets.ts` or `plumeProfile.ts` for the tone.
 - Every distance is in metres and every param is in SI units. A new dial
   should be a physical quantity rather than an artistic knob where it can be.
 - Keep the library dependency-free beyond its peers (`three`, `react`,

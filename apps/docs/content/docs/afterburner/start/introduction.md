@@ -48,7 +48,7 @@ engine glows orange at the ground and blue-violet up high: see
 | [Tutorial](../../tutorial/first-jet/)         | You want to build a scene from nothing, step by step.  |
 | [Guides](../../guides/placement/)             | You know what you want to do and need to know how.     |
 | [Examples](../../examples/basic-jet/)         | You want to see it running and copy the code.          |
-| [Reference](../../reference/components/)      | You need every prop, method and field.                 |
+| [Reference](../../reference/react/)           | You need every prop, method and field.                 |
 | [How it works](../../how-it-works/the-plume/) | You want to know why the plume is drawn the way it is. |
 
 Every distance in the API is in **metres**.

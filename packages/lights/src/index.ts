@@ -2,21 +2,21 @@
 // in `@aeronautic/lights/react`, the physics behind it in
 // `@aeronautic/lights/physics`
 
+export { Lights } from "./Lights";
+export type {
+  LightsAirframe,
+  LightsFrame,
+  LightsOptions,
+} from "./lightsOptions";
 export {
-  Lights,
-  type LightsAirframe,
-  type LightsFrame,
-  type LightsOptions,
-} from "./lights-core";
-export {
-  default_anticollision,
-  default_light_switches,
-  default_lights_air,
-  default_lights_illuminate,
-  default_lights_look,
-  default_navigation,
+  defaultAnticollision,
+  defaultLightSwitches,
+  defaultLightsAir,
+  defaultLightsIlluminate,
+  defaultLightsLook,
+  defaultNavigation,
   LIGHTS_QUALITY,
-  resolve_lights_quality,
+  resolveLightsQuality,
   type AntiCollisionDials,
   type AntiCollisionLight,
   type BeamLight,
@@ -31,4 +31,4 @@ export {
   type NavigationLight,
 } from "./types";
 export { LAMP, type Lamp, type LampName } from "./beam";
-export { exposure_ev100 } from "@aeronautic/core";
+export { exposureEv100 } from "@aeronautic/core";

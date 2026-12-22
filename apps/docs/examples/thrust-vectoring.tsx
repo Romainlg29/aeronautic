@@ -1,34 +1,19 @@
-import { Flight } from "@aeronautic/core";
-import { FlightProvider } from "@aeronautic/core/react";
 import { ControlSurfaces } from "@aeronautic/controls/react";
-import { type FC, type RefObject, useRef, useState } from "react";
-import { Exhaust, Slider, useFighter } from "./fighter";
-import { Stage } from "./stage";
+import { type FC, type RefObject, useRef } from "react";
+import { Controls, FlightRange, Note } from "./shared/controls";
+import { Exhaust } from "./shared/exhaust";
+import { useFighter } from "./shared/fighter";
+import { FlightStage } from "./shared/flight-stage";
+import { useNewFlight } from "./shared/flights";
 
-// The nozzles, close: each turns on the model's own gimbal, inside one round
-// limit, and its plume turns with it. The petals close down to military power
-// and open wide in reheat
+/** Where an exhaust points, in words. */
+const describe = (pitchDegrees: number, yawDegrees: number) =>
+  `exhaust ${Math.abs(pitchDegrees).toFixed(1)}° ${pitchDegrees >= 0 ? "up" : "down"}, ` +
+  `${Math.abs(yawDegrees).toFixed(1)}° ${yawDegrees >= 0 ? "right" : "left"}`;
 
-/**
- * The fighter, seen from aft and to the side, its nozzles following the stick.
- * @param props Where to say where the exhausts point
- * @returns The model and its parts
- */
-const Fighter: FC<{ readout: RefObject<HTMLSpanElement | null> }> = ({
-  readout,
-}) => {
+/** The fighter, each nozzle turning on the model's own gimbal with the stick. */
+const Fighter: FC<{ line: RefObject<HTMLSpanElement | null> }> = ({ line }) => {
   const { scene, animations } = useFighter();
-
-  // Read in place by each engine, so a new one each render is fine
-  const engine = {
-    onVector: (pitch_deg: number, yaw_deg: number) => {
-      if (!readout.current) return;
-
-      readout.current.textContent =
-        `exhaust ${Math.abs(pitch_deg).toFixed(1)}° ${pitch_deg >= 0 ? "up" : "down"}, ` +
-        `${Math.abs(yaw_deg).toFixed(1)}° ${yaw_deg >= 0 ? "right" : "left"}`;
-    },
-  };
 
   return (
     <>
@@ -36,67 +21,62 @@ const Fighter: FC<{ readout: RefObject<HTMLSpanElement | null> }> = ({
       <ControlSurfaces
         object={scene}
         animations={animations}
-        engine={engine}
+        engine={{
+          onVector: (pitchDegrees, yawDegrees) => {
+            if (!line.current) return;
+
+            line.current.textContent = describe(pitchDegrees, yawDegrees);
+          },
+        }}
         exhaust={<Exhaust />}
       />
     </>
   );
 };
 
-/**
- * Thrust vectoring on the fighter's two nozzles.
- * @returns The example
- */
-export const ThrustVectoring: FC = () => {
-  const [flight] = useState(() => new Flight({ throttle: 1 }));
-  const readout = useRef<HTMLSpanElement>(null);
+/** Thrust vectoring on the fighter's two nozzles, close. */
+const ThrustVectoring: FC = () => {
+  const flight = useNewFlight({ throttle: 1 });
+  const line = useRef<HTMLSpanElement>(null);
 
   return (
-    <FlightProvider flight={flight}>
-      <Stage
-        camera={[7, 0.6, 14]}
-        target={[0, 0, 8]}
-        floor={null}
-        reflections
-        overlay={
-          <>
-            <div className="example-controls">
-              <Slider
-                label="stick, pitch"
-                min={-1}
-                max={1}
-                step={0.01}
-                start={0}
-                write={(f, pitch) => f.set({ pitch })}
-              />
-              <Slider
-                label="pedals"
-                min={-1}
-                max={1}
-                step={0.01}
-                start={0}
-                write={(f, yaw) => f.set({ yaw })}
-              />
-              <Slider
-                label="throttle"
-                min={0}
-                max={1.1}
-                step={0.01}
-                start={1}
-                write={(f, throttle) => f.set({ throttle })}
-              />
-            </div>
-            <span ref={readout} className="example-note">
-              exhaust straight aft
-            </span>
-          </>
-        }
-      >
-        <FlightProvider flight={flight}>
-          <Fighter readout={readout} />
-        </FlightProvider>
-      </Stage>
-    </FlightProvider>
+    <FlightStage
+      flight={flight}
+      camera={[7, 0.6, 14]}
+      target={[0, 0, 8]}
+      floor={null}
+      reflections
+      overlay={
+        <>
+          <Controls>
+            <FlightRange
+              label="stick, pitch"
+              min={-1}
+              max={1}
+              start={0}
+              write={(flown, pitch) => flown.set({ pitch })}
+            />
+            <FlightRange
+              label="pedals"
+              min={-1}
+              max={1}
+              start={0}
+              write={(flown, yaw) => flown.set({ yaw })}
+            />
+            <FlightRange
+              label="throttle"
+              min={0}
+              max={1.1}
+              start={1}
+              write={(flown, throttle) => flown.set({ throttle })}
+            />
+          </Controls>
+          <Note line={line}>exhaust straight aft</Note>
+        </>
+      }
+    >
+      <Fighter line={line} />
+    </FlightStage>
   );
 };
 

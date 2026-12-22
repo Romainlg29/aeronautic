@@ -4,16 +4,16 @@ description: "The same simulation in plain three.js."
 ---
 
 ```ts
-import { create_aircraft, Simulation } from "@aeronautic/flight-model";
+import { createAircraft, Simulation } from "@aeronautic/flight-model";
 
-const aircraft = create_aircraft(model, { massKg: 12_000, engines });
+const aircraft = createAircraft(model, { massKilograms: 12_000, engines });
 const simulation = new Simulation({ aircraft });
 
-simulation.place({ position: [0, 2000, 0], airspeedMPerS: 200 });
+simulation.place({ position: [0, 2000, 0], airspeedMetersPerSecond: 200 });
 
-const frame = (delta_s: number) => {
+const frame = (deltaSeconds: number) => {
   simulation.input({ throttle, pitch, roll, yaw });
-  simulation.update(delta_s);
+  simulation.update(deltaSeconds);
   simulation.pose(model);
   simulation.write(flight); // a core Flight, for the effects
 };
@@ -21,5 +21,5 @@ const frame = (delta_s: number) => {
 
 `dispose()` ends the worker, if it has one.
 
-`engine_thrust` gives one engine's thrust, fuel and exhaust speed in any air,
+`engineThrust` gives one engine's thrust, fuel and exhaust speed in any air,
 with nothing flying.

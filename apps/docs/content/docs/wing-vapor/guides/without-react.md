@@ -12,15 +12,15 @@ import { WingVapor } from "@aeronautic/wing-vapor";
 const vapor = new WingVapor({
   object: jet, // the model, or any node of it
   frame: { forward: [0, 0, -1], up: [0, 1, 0] },
-  airframe: { spanM: 14, massKg: 20_000 },
-  air: { altitudeM: 300, relativeHumidity: 0.9 },
+  airframe: { spanMeters: 14, massKilograms: 20_000 },
+  air: { altitudeMeters: 300, relativeHumidity: 0.9 },
   look: { sunDirection: [5, 10, 5] },
 });
 
 scene.add(vapor.mesh);
 
 // Every frame
-vapor.updateFlight({ airspeedMPerS: 240, angleOfAttackRad: 0.2 });
+vapor.updateFlight({ airspeedMetersPerSecond: 240, angleOfAttackRadians: 0.2 });
 ```
 
 The mesh is placed in world space by hand, wherever it is parented, and

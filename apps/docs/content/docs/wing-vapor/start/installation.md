@@ -32,9 +32,9 @@ side.
 | `@aeronautic/wing-vapor/react`   | `<WingVapor>` and its types.                                                    |
 | `@aeronautic/wing-vapor`         | The plain three.js class, the capture, the quality presets, defaults and types. |
 | `@aeronautic/wing-vapor/physics` | The wing's shape, the condensation and the aerodynamics, for a flight model.    |
-| `@aeronautic/wing-vapor/tsl`     | The vapor field and material in TSL, for a material of your own.                |
+| `@aeronautic/wing-vapor/nodes`   | The vapor field and material in TSL, for a material of your own.                |
 
-The renderer must be three's `WebGPURenderer`. `webgpu_gl()` from
+The renderer must be three's `WebGPURenderer`. `webgpuGl()` from
 `@aeronautic/core/react` makes one for `<Canvas gl>`, or for `<Canvas renderer>`
 on React Three Fiber 10.
 

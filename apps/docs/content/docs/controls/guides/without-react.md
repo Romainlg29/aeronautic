@@ -7,7 +7,7 @@ Everything the components do is a `ControlRig` underneath.
 
 ```ts
 import { Flight } from "@aeronautic/core";
-import { ControlRig, fighter_controls } from "@aeronautic/controls";
+import { ControlRig, fighterControls } from "@aeronautic/controls";
 
 const flight = new Flight({ gear: 1 });
 const rig = new ControlRig(gltf.scene, {
@@ -15,18 +15,18 @@ const rig = new ControlRig(gltf.scene, {
   source: flight,
 });
 
-const controls = fighter_controls(rig);
+const controls = fighterControls(rig);
 
 renderer.setAnimationLoop(() => {
-  const delta_s = clock.getDelta();
+  const deltaSeconds = clock.getDelta();
 
-  flight.set({ pitch: input.stick_y, roll: input.stick_x });
-  rig.update(delta_s);
+  flight.set({ pitch: input.stickY, roll: input.stickX });
+  rig.update(deltaSeconds);
   renderer.render(scene, camera);
 });
 ```
 
-`fighter_controls` is `<FighterControls>`: every part, and an engine for each
+`fighterControls` is `<FighterControls>`: every part, and an engine for each
 side with a nozzle, in `controls.engines`. `controls.dispose()` takes them all
 away.
 
@@ -40,7 +40,7 @@ import {
   elevons,
   gear,
   rudders,
-  add_engine,
+  addEngine,
 } from "@aeronautic/controls";
 
 elevons(rig, { pitchShare: 0.7 });
@@ -48,7 +48,7 @@ rudders(rig);
 gear(rig);
 cockpit(rig);
 
-const left = add_engine(rig, { side: "left" });
+const left = addEngine(rig, { side: "left" });
 ```
 
 A drive has the `parts` it claimed, `refresh()` to read its options again
@@ -97,6 +97,6 @@ offset.
 
 ## Each frame
 
-`rig.update(delta_s)` reads the flight only when its version moved, then moves
+`rig.update(deltaSeconds)` reads the flight only when its version moved, then moves
 every part toward its target. Call it once a frame, after the flight is
 written. `rig.dispose()` stops its clips; the parts stay where they are.

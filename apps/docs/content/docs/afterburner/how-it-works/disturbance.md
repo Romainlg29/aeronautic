@@ -44,7 +44,7 @@ Busemann). Gas that is a share `f` exhaust keeps `f` of the jet's kinetic energy
 but moves at only `f` of its speed, so `f(1 − f)` of that energy is now heat:
 
 ```text
-T = T_air + f · (T_jet − T_air) + 4 f (1 − f) · (afterburningK + Δu² / 8 c_p)
+T = T_air + f · (T_jet − T_air) + 4 f (1 − f) · (afterburningKelvin + Δu² / 8 c_p)
 ```
 
 `Δu` is the jet's speed over the air, and `c_p` its heat capacity. The friction
@@ -65,13 +65,13 @@ eddy at the tail.
 ### The helical mode
 
 A round jet's first instability is helical, not random. The column winds about
-its own axis and the wind runs aft with the flow, so `plume_drift` carries a
+its own axis and the wind runs aft with the flow, so `plumeDrift` carries a
 deterministic corkscrew underneath its broadband noise:
 
 ```glsl
-float turn = TAU * (uHelixTurns * station / v_plume.x - uTime * ...);
+float turn = TAU * (uHelixTurns * station / vPlume.x - uTime * ...);
 
-drift += vec2(cos(turn + seed), sin(turn + seed)) * v_disturb.z;
+drift += vec2(cos(turn + seed), sin(turn + seed)) * vDisturb.z;
 ```
 
 Noise alone gives a plume that wobbles. This is what makes one _turn_.
@@ -79,17 +79,17 @@ Noise alone gives a plume that wobbles. This is what makes one _turn_.
 ### The train starts aft of the lip
 
 A shock train stands about a nozzle diameter downstream of the exit plane,
-never on it. `shock_onset` is that delay, and without it the plume is a string
+never on it. `shockOnset` is that delay, and without it the plume is a string
 of beads that begins inside the can — which is the single thing that made the
 first thin version read as a machined part rather than as gas.
 
-`shock_growth` is the other half: real trains stretch hard as the jet slows, and
+`shockGrowth` is the other half: real trains stretch hard as the jet slows, and
 evenly spaced cells all the way down read as a ruler however well shaded.
 
 ### The cells breathe
 
 The nozzle pressure ratio is never quite steady, so the whole shock train slides
-fore and aft a fraction of a spacing. `cell_jitter` is that. Without it the disks
+fore and aft a fraction of a spacing. `cellJitter` is that. Without it the disks
 are a ruler laid down the plume, and a ruler is the one thing in the picture that
 could not be gas.
 
@@ -99,40 +99,40 @@ This is the piece that took two attempts. A jet does not end in a point. The
 supersonic core closes, and what is left **spreads** as it entrains the air
 around it: a real plume is at its widest where it has stopped being a jet.
 
-`plume_body_radius` is therefore a closing core plus an opening mixing region:
+`plumeBodyRadius` is therefore a closing core plus an opening mixing region:
 
 ```glsl
 float close = pow(max(0.0, 1.0 - along), uTaperPower);
 float spread = uPlumeSpread * along * along;
 
-return v_plume.y * (grow * close + spread);
+return vPlume.y * (grow * close + spread);
 ```
 
 Three things had to follow from it, and none of them work without the others:
 
-- **The chew climbs instead of fading.** It used to fade past `churn_peak`,
+- **The chew climbs instead of fading.** It used to fade past `churnPeak`,
   because chewing a tail that had closed to a fraction of a nozzle punched
   straight through it into rings. The tail has body again, so the reason is
-  gone and the opposite is what is wanted — `tail_churn` makes the mixing
+  gone and the opposite is what is wanted — `tailChurn` makes the mixing
   region a couple of times more agitated than the barrel, which is the real
   difference between a supersonic column and what follows it.
 - **The emission cannot end with the fire.** The burn decay times `1 - t²`
   goes to zero at the tip whatever else happens, so the spread was opening out
   into something completely invisible and the plume still read as a streak that
-  simply stopped. `tail_glow` is a second, dimmer term gated to the same
+  simply stopped. `tailGlow` is a second, dimmer term gated to the same
   region: what is no longer burning but is still hot, which is the part that
   churns.
-- **The diamonds have to be out of the way.** `shock_decay` at 4.2 keeps the
+- **The diamonds have to be out of the way.** `shockDecay` at 4.2 keeps the
   train inside the first third. Left running the whole length it competes with
   the break-up and the plume reads as a rope with beads on it.
 
 The hull follows: with a spread the frustum can no longer close to a point, so
-`hull_taper` returns `spread / (1 + spread)`. Costs about 30% more fragment
+`hullTaper` returns `spread / (1 + spread)`. Costs about 30% more fragment
 work — 3.7MP went from 36.5 to 28.1 fps — which the frame had.
 
 ### The rate a corkscrew can actually be drawn at
 
-`helix_hz`, and emphatically **not** the sway's own speed over its own scale.
+`helixHz`, and emphatically **not** the sway's own speed over its own scale.
 That works out at about seven revolutions a second, which is forty degrees of
 phase between one frame and the next. The real instability genuinely is that
 fast; at sixty frames a second it aliases, and what it looks like is the column

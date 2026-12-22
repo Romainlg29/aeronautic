@@ -1,20 +1,16 @@
 import { Color, type ColorRepresentation } from "three";
-import { propellant_params, type Propellant } from "./propellant";
+import { propellantParams, type Propellant } from "./propellant";
 import {
-  default_afterburner_params,
-  default_afterburner_profile,
-  default_afterburner_quality,
+  defaultAfterburnerParams,
+  defaultAfterburnerProfile,
+  defaultAfterburnerQuality,
   type AfterburnerParams,
   type AfterburnerProfile,
   type AfterburnerQuality,
 } from "./types";
 
 // Presets, and turning partial input into the complete dials the batch draws
-//
-// A preset is an engine *and* a camera: the params ride on each nozzle, and the
-// profile on the batch the nozzle is drawn by. Each is written for one nozzle
-// size and scales to any other — the length, the shock spacing and the eddies
-// are not params at all, they come out of the jet's diameter
+// See docs/design/afterburner.md
 
 const COLOR_KEYS = ["bandColor"] as const;
 
@@ -49,14 +45,11 @@ export type AfterburnerPreset = {
 // yellow-orange, not to where the gas stops glowing at all, which is the cone
 // a pilot or a camera sees and not the long dull tail behind it
 const JET_PROFILE: Partial<AfterburnerProfile> = {
-  visibleTemperatureK: 900,
+  visibleTemperatureKelvin: 900,
 };
 
 // What a rocket shares, against a jet
-//
-// No burner to light, so the gas is as hot at any throttle and a throttled
-// engine is a lower chamber pressure: a more overexpanded bell and a tighter
-// shock train. And a plume seen by day, through a camera stopped well down
+// See docs/design/afterburner.md
 const ROCKET_PROFILE: Partial<AfterburnerProfile> = {
   burnerThreshold: 0,
   idlePressure: 0.45,
@@ -64,10 +57,7 @@ const ROCKET_PROFILE: Partial<AfterburnerProfile> = {
 };
 
 // Every value below is a real engine's, or as near as the open literature has
-// it: exit Mach from the bell's expansion ratio, exit pressure at sea level,
-// exit static temperature from the chamber temperature and the expansion, and
-// the exhaust's gamma and molar mass from its equilibrium composition. What is
-// tuned is the exposure, as it would be for a photograph of each
+// it. Only the exposure is tuned, as for a photograph of each
 
 /**
  * The engines the library ships with.
@@ -86,125 +76,110 @@ export const AFTERBURNER_PRESETS = {
 
   // The same burner as it really is: the mixing layer fully turbulent, the
   // tail breaking up into the air behind it
-  afterburner_turbulent: {
+  "afterburner-turbulent": {
     params: {},
     profile: JET_PROFILE,
   },
 
   // RP-1 and liquid oxygen, a gas-generator first stage at sea level
-  //
-  // Kerosene burns rich, and the gas generator's exhaust richer: the plume is
-  // full of soot, which glows a luminous yellow where the leftover fuel burns
-  // in the air and goes to dark smoke where it has cooled. Expansion ratio 16,
-  // so Mach 3.3 at the exit, a little overexpanded at sea level
-  rocket_kerolox: {
+  // See docs/design/afterburner.md
+  "rocket-kerolox": {
     propellant: { fuel: "kerosene", mixtureRatio: 2.36 },
     params: {
-      nozzleRadiusM: 0.46,
+      nozzleRadiusMeters: 0.46,
       exitMach: 3.3,
       pressureRatio: 0.75,
-      exitTemperatureK: 1750,
-      dryTemperatureK: 1750,
+      exitTemperatureKelvin: 1750,
+      dryTemperatureKelvin: 1750,
       gamma: 1.22,
-      molarMassGPerMol: 22.5,
-      sootPerM: 2.2,
+      molarMassGramsPerMole: 22.5,
+      sootPerMeter: 2.2,
       sootSurvival: 0.6,
-      particlesPerM: 0,
+      particlesPerMeter: 0,
       particleAlbedo: 0,
-      afterburningK: 950,
+      afterburningKelvin: 950,
       bandColor: "#6d78ff",
       bandStrength: 0.04,
       turbulence: 1,
       meander: 0.18,
-      refractionM: 0.08,
+      refractionMeters: 0.08,
     },
     profile: { ...ROCKET_PROFILE, exposure: 1.2 },
   },
 
   // Hydrogen and liquid oxygen, a staged-combustion main engine at sea level
-  //
-  // Water is all it makes, and water barely glows: the plume is nearly clear,
-  // and the air shimmers through it before you see any flame. A 69 to 1 bell
-  // is badly overexpanded at sea level, so the first Mach disk is a hard,
-  // white-hot standing shock just aft of the bell, the gas behind it heated
-  // almost back to chamber temperature
-  rocket_hydrolox: {
+  // See docs/design/afterburner.md
+  "rocket-hydrolox": {
     propellant: { fuel: "hydrogen", mixtureRatio: 6 },
     params: {
-      nozzleRadiusM: 1.15,
+      nozzleRadiusMeters: 1.15,
       exitMach: 4.4,
       pressureRatio: 0.35,
-      exitTemperatureK: 1350,
-      dryTemperatureK: 1350,
+      exitTemperatureKelvin: 1350,
+      dryTemperatureKelvin: 1350,
       gamma: 1.2,
-      molarMassGPerMol: 13.5,
-      sootPerM: 0,
+      molarMassGramsPerMole: 13.5,
+      sootPerMeter: 0,
       sootSurvival: 0,
-      particlesPerM: 0,
+      particlesPerMeter: 0,
       particleAlbedo: 0,
-      afterburningK: 700,
+      afterburningKelvin: 700,
       bandColor: "#b89cff",
       bandStrength: 0.9,
       turbulence: 0.5,
       meander: 0.04,
-      refractionM: 0.3,
+      refractionMeters: 0.3,
     },
     profile: { ...ROCKET_PROFILE, exposure: 8 },
   },
 
   // Methane and liquid oxygen, a full-flow staged-combustion engine at sea level
-  //
-  // Burns nearly clean, so the plume is translucent: the blue-violet of the
-  // radicals in the core, a bright and sharply cut train of diamonds, and a
-  // thin orange where a trace of soot burns out in the air
-  rocket_methalox: {
+  // See docs/design/afterburner.md
+  "rocket-methalox": {
     propellant: { fuel: "methane", mixtureRatio: 3.6 },
     params: {
-      nozzleRadiusM: 0.65,
+      nozzleRadiusMeters: 0.65,
       exitMach: 3.6,
       pressureRatio: 0.85,
-      exitTemperatureK: 1700,
-      dryTemperatureK: 1700,
+      exitTemperatureKelvin: 1700,
+      dryTemperatureKelvin: 1700,
       gamma: 1.2,
-      molarMassGPerMol: 21,
-      sootPerM: 0.12,
+      molarMassGramsPerMole: 21,
+      sootPerMeter: 0.12,
       sootSurvival: 0.15,
-      particlesPerM: 0,
+      particlesPerMeter: 0,
       particleAlbedo: 0,
-      afterburningK: 500,
+      afterburningKelvin: 500,
       bandColor: "#7a5cff",
       bandStrength: 1.6,
       turbulence: 0.6,
       meander: 0.06,
-      refractionM: 0.12,
+      refractionMeters: 0.12,
     },
     profile: { ...ROCKET_PROFILE, exposure: 1.5 },
   },
 
   // A solid rocket booster, ammonium perchlorate with aluminium
-  //
-  // A fifth of the exhaust by mass is molten alumina, which is white and glows
-  // at the gas's own temperature: the plume is an opaque white-yellow column
-  // too dense to see into, and the smoke it leaves scatters the sky
-  solid_booster: {
+  // See docs/design/afterburner.md
+  "solid-booster": {
     params: {
-      nozzleRadiusM: 1.9,
+      nozzleRadiusMeters: 1.9,
       exitMach: 3,
       pressureRatio: 0.9,
-      exitTemperatureK: 2300,
-      dryTemperatureK: 2300,
+      exitTemperatureKelvin: 2300,
+      dryTemperatureKelvin: 2300,
       gamma: 1.18,
-      molarMassGPerMol: 28,
-      sootPerM: 0,
+      molarMassGramsPerMole: 28,
+      sootPerMeter: 0,
       sootSurvival: 0,
-      particlesPerM: 2.5,
+      particlesPerMeter: 2.5,
       particleAlbedo: 0.92,
-      afterburningK: 350,
+      afterburningKelvin: 350,
       bandColor: "#ffcf8a",
       bandStrength: 0.1,
       turbulence: 1.15,
       meander: 0.22,
-      refractionM: 0.12,
+      refractionMeters: 0.12,
     },
     profile: {
       ...ROCKET_PROFILE,
@@ -221,22 +196,22 @@ export const AFTERBURNER_PRESETS = {
     params: {
       exitMach: 2,
       pressureRatio: 1.8,
-      exitTemperatureK: 3200,
-      dryTemperatureK: 1400,
+      exitTemperatureKelvin: 3200,
+      dryTemperatureKelvin: 1400,
       gamma: 1.67,
-      molarMassGPerMol: 39.9,
-      sootPerM: 0,
+      molarMassGramsPerMole: 39.9,
+      sootPerMeter: 0,
       sootSurvival: 0,
-      particlesPerM: 0,
+      particlesPerMeter: 0,
       particleAlbedo: 0,
-      afterburningK: 0,
+      afterburningKelvin: 0,
       bandColor: "#4ee2ff",
       bandStrength: 2.5,
       turbulence: 0.05,
       meander: 0.01,
-      refractionM: 0.03,
+      refractionMeters: 0.03,
     },
-    profile: { burnerThreshold: 0.2, exposure: 2, activationK: 9000 },
+    profile: { burnerThreshold: 0.2, exposure: 2, activationKelvin: 9000 },
   },
 } satisfies Record<string, AfterburnerPreset>;
 
@@ -247,18 +222,26 @@ export type AfterburnerPresetName = keyof typeof AFTERBURNER_PRESETS;
 
 // The params set by the size of the engine, which scale with its nozzle
 // Everything else is the gas, which is no different in a bigger engine
-const METRIC_KEYS = ["refractionM"] as const;
+const METRIC_KEYS = ["refractionMeters"] as const;
 
 /**
  * Look a preset up, by name or as given.
  * @param preset A preset's name, a preset, or nothing for the default look
  * @returns The preset
+ * @example
+ * ```tsx
+ * import { getAfterburnerPreset } from "@aeronautic/afterburner";
+ *
+ * const { params } = getAfterburnerPreset("afterburner");
+ *
+ * console.log(params);
+ * ```
  */
-export const get_afterburner_preset = (
+export const getAfterburnerPreset = (
   preset: AfterburnerPresetName | AfterburnerPreset | undefined,
 ): AfterburnerPreset =>
   preset === undefined
-    ? AFTERBURNER_PRESETS.afterburner_turbulent
+    ? AFTERBURNER_PRESETS["afterburner-turbulent"]
     : typeof preset === "string"
       ? AFTERBURNER_PRESETS[preset]
       : preset;
@@ -266,23 +249,31 @@ export const get_afterburner_preset = (
 /**
  * Fill a partial set of params in, over a preset and the defaults.
  *
- * A `nozzleRadiusM` different from the preset's scales every length the
+ * A `nozzleRadiusMeters` different from the preset's scales every length the
  * preset set with it, unless that length is given explicitly too.
  * @param input What to override
  * @param preset Which look to start from
  * @returns A complete set, with its own colour objects
+ * @example
+ * ```tsx
+ * import { resolveAfterburnerParams } from "@aeronautic/afterburner";
+ *
+ * const params = resolveAfterburnerParams({ exitMach: 1.8 }, "afterburner");
+ *
+ * console.log(params.exitTemperatureKelvin);
+ * ```
  */
-export const resolve_afterburner_params = (
+export const resolveAfterburnerParams = (
   input?: AfterburnerParamsInput,
   preset?: AfterburnerPresetName | AfterburnerPreset,
 ): AfterburnerParams => {
-  const params = default_afterburner_params();
+  const params = defaultAfterburnerParams();
 
-  const look = get_afterburner_preset(preset);
+  const look = getAfterburnerPreset(preset);
 
-  assign_params(params, look.params);
+  assignParams(params, look.params);
 
-  const base_radius = params.nozzleRadiusM;
+  const baseRadius = params.nozzleRadiusMeters;
 
   if (input === undefined) {
     return params;
@@ -294,7 +285,7 @@ export const resolve_afterburner_params = (
   if (propellant !== undefined) {
     Object.assign(
       params,
-      propellant_params(
+      propellantParams(
         propellant,
         look.propellant && {
           params: { ...params },
@@ -304,14 +295,14 @@ export const resolve_afterburner_params = (
     );
   }
 
-  assign_params(params, rest);
+  assignParams(params, rest);
 
   if (
-    input.nozzleRadiusM !== undefined &&
-    base_radius > 0 &&
-    input.nozzleRadiusM !== base_radius
+    input.nozzleRadiusMeters !== undefined &&
+    baseRadius > 0 &&
+    input.nozzleRadiusMeters !== baseRadius
   ) {
-    const scale = input.nozzleRadiusM / base_radius;
+    const scale = input.nozzleRadiusMeters / baseRadius;
 
     for (const key of METRIC_KEYS) {
       if (input[key] === undefined) {
@@ -328,7 +319,7 @@ export const resolve_afterburner_params = (
  * @param params The complete set, written in place
  * @param input What to write
  */
-const assign_params = (
+const assignParams = (
   params: AfterburnerParams,
   input: AfterburnerParamsInput,
 ) => {
@@ -352,14 +343,22 @@ const assign_params = (
  * @param input What to override
  * @param preset Which look to start from
  * @returns A complete profile
+ * @example
+ * ```tsx
+ * import { resolveAfterburnerProfile, AfterburnerBatch } from "@aeronautic/afterburner";
+ *
+ * const profile = resolveAfterburnerProfile({ altitudeMeters: 12_000 });
+ *
+ * new AfterburnerBatch({ profile });
+ * ```
  */
-export const resolve_afterburner_profile = (
+export const resolveAfterburnerProfile = (
   input?: Partial<AfterburnerProfile>,
   preset?: AfterburnerPresetName | AfterburnerPreset,
 ): AfterburnerProfile => {
   const profile = {
-    ...default_afterburner_profile(),
-    ...get_afterburner_preset(preset).profile,
+    ...defaultAfterburnerProfile(),
+    ...getAfterburnerPreset(preset).profile,
   };
 
   if (input !== undefined) {
@@ -382,7 +381,7 @@ export const AFTERBURNER_QUALITY = {
   // A phone, or a sky full of distant plumes
   low: { nearSteps: 32, midSteps: 12, turbulenceOctaves: 1 },
   medium: { nearSteps: 48, midSteps: 16, turbulenceOctaves: 2 },
-  high: default_afterburner_quality(),
+  high: defaultAfterburnerQuality(),
 
   // For a still frame
   ultra: { nearSteps: 112, midSteps: 40, turbulenceOctaves: 3 },
@@ -399,14 +398,22 @@ export type AfterburnerQualityInput =
  * Fill a quality setting in.
  * @param input A name, or what to override over `high`
  * @returns A complete quality, the step counts whole and in range
+ * @example
+ * ```tsx
+ * import { resolveAfterburnerQuality } from "@aeronautic/afterburner";
+ *
+ * const quality = resolveAfterburnerQuality("low");
+ *
+ * console.log(quality.nearSteps);
+ * ```
  */
-export const resolve_afterburner_quality = (
+export const resolveAfterburnerQuality = (
   input?: AfterburnerQualityInput,
 ): AfterburnerQuality => {
   const quality =
     typeof input === "string"
       ? { ...AFTERBURNER_QUALITY[input] }
-      : { ...default_afterburner_quality(), ...input };
+      : { ...defaultAfterburnerQuality(), ...input };
 
   const near = Math.max(1, Math.round(quality.nearSteps));
 

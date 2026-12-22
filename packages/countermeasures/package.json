@@ -15,6 +15,7 @@
     "r3f",
     "react-three-fiber",
     "smoke",
+    "tanstack-intent",
     "three",
     "three.js",
     "threejs",
@@ -35,6 +36,7 @@
   },
   "files": [
     "dist",
+    "skills",
     "README.md",
     "LICENSE"
   ],
@@ -65,6 +67,8 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
+    "check:examples": "node ../../scripts/check-examples.mjs",
+    "validate:skills": "intent validate skills",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "pnpm build"
@@ -72,6 +76,7 @@
   "devDependencies": {
     "@aeronautic/core": "workspace:^",
     "@react-three/fiber": "10.0.0-beta.1",
+    "@tanstack/intent": "0.5.6",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.0",
     "@types/three": "~0.187.0",

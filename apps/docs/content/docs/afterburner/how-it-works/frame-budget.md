@@ -17,7 +17,7 @@ budget = clamp(sqrt(PLUME_STEP_AREA / covered), 0, 1); // PLUME_STEP_AREA = 0.3
 
 A frame then costs about the same however close the camera comes. At that range
 a step's features are many pixels across anyway. The budget rides in the
-`v_outer` varying, along with the jet's thinning. Scaling the canvas's resolution
+`vOuter` varying, along with the jet's thinning. Scaling the canvas's resolution
 (DPR) to hold the frame rate is up to the app, not the library.
 
 The shock train is the exception. Its cells are finer than the stride the
@@ -50,7 +50,7 @@ this matters most astern.
 
 Where it is paid for, it is cheap. The eddies were hashed value noise, eight
 hashes and seven mixes an octave. They now read a 64³ volume of gradient noise
-(`noise-volume.ts`), two independent bytes a texel and 512 KiB in all, built
+(`noiseVolume.ts`), two independent bytes a texel and 512 KiB in all, built
 once at start up as the blackbody lookup is, so the library still ships no
 assets. The volume tiles every 16 noise cells; each octave is offset from the
 last so their tiles do not line up. It is sampled at an explicit level, which is
@@ -78,7 +78,7 @@ burner, 1024×768), the worst case went from 11.1 ms to about
 
 ### Half resolution
 
-The rest of the cost is the pixel count, so `volume_pass` draws the plumes
+The rest of the cost is the pixel count, so `createVolumePass` draws the plumes
 at half of it. The plumes go in a scene of their own. That scene is cleared to
 transparent black whatever the renderer's clear colour, and drawn after the
 opaque scene, so the material reads the scene's depth and colour (for the

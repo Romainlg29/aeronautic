@@ -35,8 +35,8 @@ Each plume picks a tier in the vertex shader, every frame:
 
 | tier   | when                                                          | what it draws            |
 | ------ | ------------------------------------------------------------- | ------------------------ |
-| near   | closer than `detailDistanceM` (900)                           | full march, with eddies  |
-| mid    | up to `cheapDistanceM` (3000)                                 | the march without eddies |
+| near   | closer than `detailDistanceMeters` (900)                      | full march, with eddies  |
+| mid    | up to `cheapDistanceMeters` (3000)                            | the march without eddies |
 | far    | beyond                                                        | a single sample          |
 | culled | under `minScreenFraction` of the screen height, or off screen | nothing                  |
 
@@ -75,7 +75,7 @@ tier's count. So a frame costs about the same however close the camera comes.
    and astern of a fighter, the worst case goes from 6.8 ms to 2.7 ms.
 2. **Quality.** `low` suits phones.
 3. **Haze.** `haze={false}` saves a copy of the frame and some work per pixel.
-4. **`detailDistanceM`.** Drop eddies sooner.
+4. **`detailDistanceMeters`.** Drop eddies sooner.
 5. **Device pixel ratio.** A raymarch costs per pixel. `dpr={[1, 1.5]}` on the
    canvas caps it.
 

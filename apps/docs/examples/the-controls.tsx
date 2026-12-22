@@ -1,21 +1,26 @@
-import { Flight } from "@aeronautic/core";
-import { FlightProvider } from "@aeronautic/core/react";
 import { type ControlRig, ControlSurfaces } from "@aeronautic/controls/react";
 import { type FC, type RefObject, useRef, useState } from "react";
-import { Exhaust, Slider, useFighter } from "./fighter";
-import { Stage } from "./stage";
+import { Controls, FlightRange, Range } from "./shared/controls";
+import { Exhaust } from "./shared/exhaust";
+import { useFighter } from "./shared/fighter";
+import { FlightStage } from "./shared/flight-stage";
+import { useNewFlight } from "./shared/flights";
 
-// The fighter's every moving part, from the flight the sliders write: the
-// stick and the pedals move the elevons, the rudders, the drag rudders and
-// the nozzles; the throttle the nozzles' petals, the lever and the plumes;
-// the levers the flaps, the air brakes and the gear. The canopy is not
-// something a flight knows, so it is moved by hand, through the rig
+/** On the ground, gear down, at idle. */
+const PARKED = { gear: 1, throttle: 0 };
 
-/**
- * The fighter on its wheels, every part driven.
- * @param props Where to put its rig, for the canopy
- * @returns The model and its parts
- */
+/** What each slider writes: the field of the flight and where it runs. */
+const SLIDERS = [
+  { field: "roll", label: "stick, roll", min: -1, max: 1 },
+  { field: "pitch", label: "stick, pitch", min: -1, max: 1 },
+  { field: "yaw", label: "pedals", min: -1, max: 1 },
+  { field: "throttle", label: "throttle", min: 0, max: 1.1 },
+  { field: "flaps", label: "flaps", min: 0, max: 1 },
+  { field: "airbrake", label: "air brake", min: 0, max: 1 },
+  { field: "gear", label: "gear", min: 0, max: 1, step: 1, start: 1 },
+] as const;
+
+/** The fighter on its wheels, every part driven by the flight. */
 const Fighter: FC<{ rig: RefObject<ControlRig | null> }> = ({ rig }) => {
   const { scene, animations } = useFighter();
 
@@ -32,105 +37,53 @@ const Fighter: FC<{ rig: RefObject<ControlRig | null> }> = ({ rig }) => {
   );
 };
 
-/**
- * Every control of the fighter, on sliders.
- * @returns The example
- */
-export const TheControls: FC = () => {
-  // On the ground, gear down, at idle
-  const [flight] = useState(() => new Flight({ gear: 1, throttle: 0 }));
-  const rig = useRef<ControlRig>(null);
-  const [canopy, set_canopy] = useState(0);
+/** The canopy: no flight knows it, so it is moved by hand, through the rig. */
+const Canopy: FC<{ rig: RefObject<ControlRig | null> }> = ({ rig }) => {
+  const [share, setShare] = useState(0);
 
   return (
-    <FlightProvider flight={flight}>
-      <Stage
-        camera={[-14, 6, -12]}
-        target={[0, 0, 2]}
-        floor={-2.2}
-        reflections
-        overlay={
-          <div className="example-controls">
-            <Slider
-              label="stick, roll"
-              min={-1}
-              max={1}
-              step={0.01}
-              start={0}
-              write={(f, roll) => f.set({ roll })}
-            />
-            <Slider
-              label="stick, pitch"
-              min={-1}
-              max={1}
-              step={0.01}
-              start={0}
-              write={(f, pitch) => f.set({ pitch })}
-            />
-            <Slider
-              label="pedals"
-              min={-1}
-              max={1}
-              step={0.01}
-              start={0}
-              write={(f, yaw) => f.set({ yaw })}
-            />
-            <Slider
-              label="throttle"
-              min={0}
-              max={1.1}
-              step={0.01}
-              start={0}
-              write={(f, throttle) => f.set({ throttle })}
-            />
-            <Slider
-              label="flaps"
-              min={0}
-              max={1}
-              step={0.01}
-              start={0}
-              write={(f, flaps) => f.set({ flaps })}
-            />
-            <Slider
-              label="air brake"
-              min={0}
-              max={1}
-              step={0.01}
-              start={0}
-              write={(f, airbrake) => f.set({ airbrake })}
-            />
-            <Slider
-              label="gear"
-              min={0}
-              max={1}
-              step={1}
-              start={1}
-              write={(f, gear) => f.set({ gear })}
-            />
-            <label>
-              canopy
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={1}
-                value={canopy}
-                onChange={(event) => {
-                  const share = event.target.valueAsNumber;
+    <Range
+      label="canopy"
+      min={0}
+      max={1}
+      step={1}
+      value={share}
+      onChange={(next) => {
+        setShare(next);
+        rig.current?.setClip("ANIM_Canopy_Open", next);
+      }}
+    />
+  );
+};
 
-                  set_canopy(share);
-                  rig.current?.setClip("ANIM_Canopy_Open", share);
-                }}
-              />
-            </label>
-          </div>
-        }
-      >
-        <FlightProvider flight={flight}>
-          <Fighter rig={rig} />
-        </FlightProvider>
-      </Stage>
-    </FlightProvider>
+/** Every moving part of the fighter, on sliders. */
+const TheControls: FC = () => {
+  const flight = useNewFlight(PARKED);
+  const rig = useRef<ControlRig>(null);
+
+  return (
+    <FlightStage
+      flight={flight}
+      camera={[-14, 6, -12]}
+      target={[0, 0, 2]}
+      floor={-2.2}
+      reflections
+      overlay={
+        <Controls>
+          {SLIDERS.map(({ field, ...slider }) => (
+            <FlightRange
+              key={field}
+              start={0}
+              {...slider}
+              write={(flown, value) => flown.set({ [field]: value })}
+            />
+          ))}
+          <Canopy rig={rig} />
+        </Controls>
+      }
+    >
+      <Fighter rig={rig} />
+    </FlightStage>
   );
 };
 

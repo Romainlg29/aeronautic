@@ -42,9 +42,9 @@ The handle is stable for the component's life. It's safe to use before the
 nozzle has joined a batch.
 
 The plume doesn't jump to a throttle you write: it eases toward it over the
-batch's `responseS`, a quarter of a second by default, as a real engine spools
+batch's `responseSeconds`, a quarter of a second by default, as a real engine spools
 and a burner lights. `handle.nozzle.drawnThrottle` is where it has got to. Set
-`responseS={0}` on `<AfterburnerBatch>` to follow at once.
+`responseSeconds={0}` on `<AfterburnerBatch>` to follow at once.
 
 <Example name="throttle-ref" />
 
@@ -61,7 +61,7 @@ import {
 const batch = useRef<AfterburnerBatchHandle>(null);
 
 useFrame(() => {
-  batch.current?.updateProfile({ altitudeM: aircraft.position.y });
+  batch.current?.updateProfile({ altitudeMeters: aircraft.position.y });
 });
 
 <AfterburnerBatch ref={batch} preset="afterburner">
@@ -81,7 +81,7 @@ nearest.
 ## Props versus refs
 
 A prop is applied when it changes, and **wins** when it does. If something
-writes `updateParams({ sootPerM })` and the `params` prop later changes,
+writes `updateParams({ sootPerMeter })` and the `params` prop later changes,
 the prop's value replaces it. The same goes for `profile` and
 `updateProfile`. Let one owner set each field: props for settings, refs for
 what a simulation drives.

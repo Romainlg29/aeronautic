@@ -14,7 +14,7 @@ const lights = new Lights({
     navigation: [{ side: "left", at: [-6.8, -0.27, 4.46] }],
     beams: [{ at: [0, -1.3, -6.2], lamp: "taxi" }],
   },
-  air: { visibilityM: 4000 },
+  air: { visibilityMeters: 4000 },
 });
 
 aircraft.add(lights.group);
@@ -37,7 +37,7 @@ nothing if they are what they were. `updateAirframe`, `updateIlluminate` and
 
 ## A volume pass
 
-With core's `volume_pass`, give its `backdrop`, and put the volumes in its
+With core's `createVolumePass`, give its `backdrop`, and put the volumes in its
 scene:
 
 ```ts

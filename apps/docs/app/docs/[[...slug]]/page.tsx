@@ -10,69 +10,48 @@ import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getMDXComponents } from "@/components/mdx";
-import { page_markdown, repository } from "@/lib/shared";
+import { movedPaths, movedTo } from "@/lib/moved";
+import { pageMarkdown, repository } from "@/lib/shared";
 import { source } from "@/lib/source";
 
-// Where each library's docs start
-const STARTS: Record<string, string> = {
-  afterburner: "/docs/afterburner/start/introduction/",
-  "wing-vapor": "/docs/wing-vapor/start/introduction/",
-  controls: "/docs/controls/start/introduction/",
-  core: "/docs/core/start/introduction/",
-};
+type Page = ReturnType<typeof source.getPages>[number];
 
-// The afterburner's sections, which sat at the top of /docs/ before there
-// were several libraries
-const SECTIONS = [
-  "start",
-  "tutorial",
-  "guides",
-  "examples",
-  "reference",
-  "how-it-works",
-];
+const FIRST_LIBRARY = "afterburner";
 
-// The wing vapor's examples, which sat among the afterburner's
-const MOVED: Record<string, string[]> = {
-  "examples/wing-vapor": ["wing-vapor", "examples", "on-the-fighter"],
-  "examples/any-shape": ["wing-vapor", "examples", "any-shape"],
-};
+/** Every library: the first slug of every page. */
+const LIBRARIES = new Set(
+  source.getPages().flatMap(({ slugs }) => slugs[0] ?? []),
+);
 
-/**
- * Where a page from before the split lives now, so old links still land.
- * @param slug The old page's slugs
- * @returns The page's slugs now, or nothing if it never was one
- */
-const moved_to = (slug: string[]): string[] | undefined => {
-  const wing = MOVED[slug.join("/")];
+/** Where a library's docs start. */
+const startOf = (library: string) => `/docs/${library}/start/introduction/`;
 
-  if (wing) return wing;
-
-  if (!SECTIONS.includes(slug[0] ?? "")) return undefined;
-
-  return ["afterburner", ...slug];
-};
+/** What a page is written in: the reference is, by the packages themselves. */
+const sourceUrl = ({ path, slugs: [library, section] }: Page) =>
+  section === "reference"
+    ? `${repository}/tree/main/packages/${library}/src`
+    : `${repository}/blob/main/apps/docs/content/docs/${path}`;
 
 /**
  * One docs page.
  * @param props Its slug
  * @returns The page
  */
-const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
+const DocumentationPage = async (props: PageProps<"/docs/[[...slug]]">) => {
   const { slug } = await props.params;
 
   // /docs/ itself: start at the start
-  if (!slug) redirect(STARTS.afterburner as string);
+  if (slug === undefined) redirect(startOf(FIRST_LIBRARY));
 
   // A library's own root
-  const start = slug.length === 1 ? STARTS[slug[0] as string] : undefined;
+  const [library = ""] = slug;
 
-  if (start) redirect(start);
+  if (slug.length === 1 && LIBRARIES.has(library)) redirect(startOf(library));
 
   const page = source.getPage(slug);
 
   if (!page) {
-    const moved = moved_to(slug);
+    const moved = movedTo(slug);
     const now = moved && source.getPage(moved);
 
     if (now) redirect(`${now.url}/`);
@@ -80,8 +59,8 @@ const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
     notFound();
   }
 
-  const MDX = page.data.body;
-  const markdown = page_markdown(page).url;
+  const Body = page.data.body;
+  const markdown = pageMarkdown(page).url;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
@@ -93,19 +72,22 @@ const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
         <MarkdownCopyButton markdownUrl={markdown} />
         <ViewOptionsPopover
           markdownUrl={markdown}
-          githubUrl={`${repository}/blob/main/apps/docs/content/docs/${page.path}`}
+          githubUrl={sourceUrl(page)}
         />
       </div>
       <DocsBody>
-        <MDX
-          components={getMDXComponents({ a: createRelativeLink(source, page) })}
+        <Body
+          // The element's own name, however short
+          components={getMDXComponents({
+            ["a"]: createRelativeLink(source, page),
+          })}
         />
       </DocsBody>
     </DocsPage>
   );
 };
 
-export default Page;
+export default DocumentationPage;
 
 export const generateStaticParams = () => {
   const pages = source.getPages();
@@ -113,14 +95,14 @@ export const generateStaticParams = () => {
   // The old URLs, each a redirect to where its page is now
   const legacy = [
     ...pages
-      .filter((page) => page.slugs[0] === "afterburner")
+      .filter((page) => page.slugs[0] === FIRST_LIBRARY)
       .map((page) => page.slugs.slice(1)),
-    ...Object.keys(MOVED).map((path) => path.split("/")),
+    ...movedPaths,
   ];
 
   return [
     { slug: [] },
-    ...Object.keys(STARTS).map((library) => ({ slug: [library] })),
+    ...[...LIBRARIES].map((library) => ({ slug: [library] })),
     ...legacy.map((slug) => ({ slug })),
     ...source.generateParams(),
   ];

@@ -1,21 +1,17 @@
+import {
+  velocityThroughAir,
+  attitudeBetween,
+  flightSteps,
+} from "@aeronautic/core";
+import { clamped } from "./math";
 import { Quaternion, Vector3 } from "three";
 import { VORTEX_SPACING } from "./aerodynamics";
 
 // Where the tip vortices are, laid in the air the aircraft flew through
-//
-// A vortex is shed into the air and stays there, sinking slowly, while the
-// aircraft flies on. So a trail is not a line out of the tip but the tip's
-// own path through the air: straight in level flight, a curve in a turn and a
-// corkscrew in a roll. The air, not the world, is what it is laid in: the
-// path is the aircraft's attitude every frame and its airspeed along its
-// flight path, integrated, so a model held still in a showcase trails the
-// same as one flown through a game's world
-//
-// Each frame the trails are laid back along that history and handed to the
-// shader as two polylines in the aircraft's current frame, `TRAIL_POINTS`
-// apiece at even distances along the air
+// See docs/design/wing-vapor.md
 
 // Points along each trail
+/** @internal */
 export const TRAIL_POINTS = 64;
 
 // The most frames of history kept: seconds at any frame rate a trail lasts
@@ -23,18 +19,13 @@ const MAX_SAMPLES = 1024;
 
 // A gap longer than this, a tab in the background, and the history starts
 // again rather than drawing the gap as a straight line
-const MAX_GAP_S = 2;
-
-// The longest one sample of history may stand for. A slow frame is split
-// into steps this long, the attitude turned evenly from the frame before:
-// a roll at a few hundred degrees a second still corkscrews smoothly at ten
-// frames a second
-const MAX_STEP_S = 1 / 30;
+const MAX_GAP_SECONDS = 2;
 
 /**
  * Both trails' centrelines, in the aircraft's canonical frame now: x aft,
- * y up, z out along a wing. Point k is `k * spacingM` along the air from the
+ * y up, z out along a wing. Point k is `k * spacingMeters` along the air from the
  * tip's trailing edge.
+ * @internal
  */
 export type TrailPaths = {
   /** Three floats a point. `positive` trails the tip at +z, `negative` the other */
@@ -42,34 +33,46 @@ export type TrailPaths = {
   negative: Float32Array;
 
   /** How far along the air one point is from the next */
-  spacingM: number;
+  spacingMeters: number;
 };
 
 /**
- * How the trails are laid, the same for every point.
+ * The free stream's direction in the canonical frame.
+ * @internal
  */
-export type TrailLayout = {
-  /** Where the tip's trailing edge is, and its height, in the canonical frame */
-  tipX: number;
-  tipY: number;
-  semispanM: number;
-
-  /** The free stream's direction in the canonical frame */
+export type AirStream = {
   cosAlpha: number;
   sinAlpha: number;
 
-  /** And its sideways component, from a sideslip */
+  /** Its sideways component, from a sideslip */
   flowZ: number;
+};
+
+/**
+ * One trail: its points, three floats each, and how far apart they are.
+ * @internal
+ */
+export type Trail = { points: Float32Array; spacingMeters: number };
+
+/**
+ * How the trails are laid, the same for every point.
+ * @internal
+ */
+export type TrailLayout = AirStream & {
+  /** Where the tip's trailing edge is, and its height, in the canonical frame */
+  tipX: number;
+  tipY: number;
+  semispanMeters: number;
 
   /**
    * How far the vortex sinks, per metre of air, and how long it takes to
    * roll up inboard
    */
   descent: number;
-  rollupM: number;
+  rollupMeters: number;
 
   /** How long the trail is */
-  lengthM: number;
+  lengthMeters: number;
 };
 
 /**
@@ -82,18 +85,18 @@ export type TrailLayout = {
  * @param target Where to write it
  * @returns target
  */
-const shed_offset = (
+const shedOffset = (
   layout: TrailLayout,
   along: number,
   side: number,
   target: Vector3,
 ): Vector3 => {
-  const rolled = 1 - Math.exp(-along / Math.max(layout.rollupM, 1e-3));
+  const rolled = 1 - Math.exp(-along / Math.max(layout.rollupMeters, 1e-3));
 
   return target.set(
     layout.tipX,
     layout.tipY - along * layout.descent,
-    side * layout.semispanM * (1 - (1 - VORTEX_SPACING) * rolled),
+    side * layout.semispanMeters * (1 - (1 - VORTEX_SPACING) * rolled),
   );
 };
 
@@ -103,18 +106,19 @@ const shed_offset = (
  * what a history comes to when the aircraft holds its attitude.
  * @param layout The layout
  * @returns The trails
+ * @internal
  */
-export const straight_trails = (layout: TrailLayout): TrailPaths => {
-  const spacing_m = layout.lengthM / (TRAIL_POINTS - 1);
+export const straightTrails = (layout: TrailLayout): TrailPaths => {
+  const spacingMeters = layout.lengthMeters / (TRAIL_POINTS - 1);
 
   const lay = (side: number) => {
     const points = new Float32Array(TRAIL_POINTS * 3);
     const point = new Vector3();
 
     for (let index = 0; index < TRAIL_POINTS; index++) {
-      const along = index * spacing_m;
+      const along = index * spacingMeters;
 
-      shed_offset(layout, along, side, point);
+      shedOffset(layout, along, side, point);
 
       // The air the vortex was shed into has gone aft, along the stream
       point.x += along * layout.cosAlpha;
@@ -126,7 +130,7 @@ export const straight_trails = (layout: TrailLayout): TrailPaths => {
     return points;
   };
 
-  return { positive: lay(1), negative: lay(-1), spacingM: spacing_m };
+  return { positive: lay(1), negative: lay(-1), spacingMeters };
 };
 
 /**
@@ -145,11 +149,12 @@ type Sample = {
 
 /**
  * The aircraft's path through the air, frame by frame.
+ * @internal
  */
 export class TrailHistory {
-  private _samples: Sample[] = [];
-  private readonly _position = new Vector3();
-  private _flown = 0;
+  protected _samples: Sample[] = [];
+  protected readonly _position = new Vector3();
+  protected _flown = 0;
 
   /** Forget everything: the next frame starts a new trail */
   reset() {
@@ -160,54 +165,41 @@ export class TrailHistory {
 
   /**
    * Fly one frame.
-   * @param delta_s How long the frame was, in seconds
+   * @param deltaSeconds How long the frame was, in seconds
    * @param attitude How the canonical frame is turned in the world now
-   * @param airspeed_m_s How fast it flies through the air
-   * @param cos_alpha The free stream's direction in the canonical frame
-   * @param sin_alpha And its upward component
-   * @param keep_m How much air of trail to keep
-   * @param flow_z The free stream's sideways component, from a sideslip
+   * @param stream The air it flies through: how fast, and which way it comes
+   * @param keepMeters How much air of trail to keep
    */
   advance(
-    delta_s: number,
+    deltaSeconds: number,
     attitude: Quaternion,
-    airspeed_m_s: number,
-    cos_alpha: number,
-    sin_alpha: number,
-    keep_m: number,
-    flow_z = 0,
+    stream: AirStream & { speedMetersPerSecond: number },
+    keepMeters: number,
   ) {
-    if (delta_s > MAX_GAP_S) {
+    const { speedMetersPerSecond } = stream;
+
+    if (deltaSeconds > MAX_GAP_SECONDS) {
       this.reset();
     }
 
-    const previous = this._samples[this._samples.length - 1];
-    const step_s = Math.max(delta_s, 0);
-    const steps = previous
-      ? Math.min(Math.max(Math.ceil(step_s / MAX_STEP_S), 1), 120)
-      : 1;
+    const previous = this._samples.at(-1);
+    const stepSeconds = Math.max(deltaSeconds, 0);
+    const steps = previous ? flightSteps(stepSeconds) : 1;
 
     for (let step = 1; step <= steps; step++) {
-      // Turned evenly from the last frame's attitude to this one's
-      const turned = previous
-        ? scratch_turned.slerpQuaternions(
-            previous.attitude,
-            attitude,
-            step / steps,
-          )
-        : scratch_turned.copy(attitude);
+      const turned = attitudeBetween(
+        previous?.attitude,
+        attitude,
+        step / steps,
+        scratchTurned,
+      );
 
-      // The aircraft flies against the free stream: forward and down from
-      // its nose by the angle of attack
-      const velocity = scratch_vector
-        .set(-cos_alpha, -sin_alpha, -flow_z)
-        .applyQuaternion(turned)
-        .multiplyScalar(airspeed_m_s);
+      const velocity = velocityThroughAir(stream, turned, scratchVector);
 
-      this._position.addScaledVector(velocity, step_s / steps);
-      this._flown += (airspeed_m_s * step_s) / steps;
+      this._position.addScaledVector(velocity, stepSeconds / steps);
+      this._flown += (speedMetersPerSecond * stepSeconds) / steps;
 
-      const last = this._samples[this._samples.length - 1];
+      const last = this._samples.at(-1);
 
       // Nothing has moved: the last sample stands for this frame too
       if (last && this._flown - last.flown < 1e-6) {
@@ -226,7 +218,7 @@ export class TrailHistory {
     // behind it to lay from
     while (
       this._samples.length > 2 &&
-      (this._flown - this._samples[1].flown > keep_m ||
+      (this._flown - this._samples[1].flown > keepMeters ||
         this._samples.length > MAX_SAMPLES)
     ) {
       this._samples.shift();
@@ -244,19 +236,19 @@ export class TrailHistory {
     const samples = this._samples;
 
     if (samples.length < 2) {
-      return straight_trails(layout);
+      return straightTrails(layout);
     }
 
-    const now = samples[samples.length - 1];
-    const into_now = scratch_inverse.copy(now.attitude).invert();
-    const spacing_m = layout.lengthM / (TRAIL_POINTS - 1);
+    const now = samples.at(-1)!;
+    const intoNow = scratchInverse.copy(now.attitude).invert();
+    const spacingMeters = layout.lengthMeters / (TRAIL_POINTS - 1);
 
     const lay = (side: number) => {
       const points = new Float32Array(TRAIL_POINTS * 3);
       let older = samples.length - 1;
 
       for (let index = 0; index < TRAIL_POINTS; index++) {
-        const along = index * spacing_m;
+        const along = index * spacingMeters;
         const flown = now.flown - along;
 
         // The two frames either side of when this air was passed through
@@ -268,21 +260,21 @@ export class TrailHistory {
         const after = samples[Math.min(older + 1, samples.length - 1)];
 
         const span = after.flown - before.flown;
-        const t =
+        const share =
           span > 1e-6
             ? Math.min(Math.max((flown - before.flown) / span, 0), 1)
             : 0;
 
-        const attitude = scratch_attitude.slerpQuaternions(
+        const attitude = scratchAttitude.slerpQuaternions(
           before.attitude,
           after.attitude,
-          t,
+          share,
         );
 
-        const where = scratch_where.lerpVectors(
+        const where = scratchWhere.lerpVectors(
           before.position,
           after.position,
-          t,
+          share,
         );
 
         // Past the oldest frame: straight on, back along its flight path
@@ -290,7 +282,7 @@ export class TrailHistory {
 
         if (beyond > 0) {
           where.addScaledVector(
-            scratch_vector
+            scratchVector
               .set(layout.cosAlpha, layout.sinAlpha, layout.flowZ)
               .applyQuaternion(before.attitude),
             beyond,
@@ -299,11 +291,11 @@ export class TrailHistory {
 
         // The vortex where the tip left it, in the air, then into the frame
         // the aircraft has now
-        const point = shed_offset(layout, along, side, scratch_point)
+        const point = shedOffset(layout, along, side, scratchPoint)
           .applyQuaternion(attitude)
           .add(where)
           .sub(now.position)
-          .applyQuaternion(into_now);
+          .applyQuaternion(intoNow);
 
         point.toArray(points, index * 3);
       }
@@ -311,94 +303,77 @@ export class TrailHistory {
       return points;
     };
 
-    return { positive: lay(1), negative: lay(-1), spacingM: spacing_m };
+    return { positive: lay(1), negative: lay(-1), spacingMeters };
   }
 }
 
 /**
  * A point of a trail, between its points.
- * @param points The trail's points
- * @param spacing_m How far apart they are
+ * @param trail The trail
  * @param along How far along it, metres
  * @param target Where to write it
  * @returns target
+ * @internal
  */
-export const trail_point = (
-  points: Float32Array,
-  spacing_m: number,
+export const trailPoint = (
+  { points, spacingMeters }: Trail,
   along: number,
   target: Vector3,
 ): Vector3 => {
-  const position = Math.min(
-    Math.max(along / Math.max(spacing_m, 1e-6), 0),
+  const position = clamped(
+    along / Math.max(spacingMeters, 1e-6),
+    0,
     TRAIL_POINTS - 1,
   );
   const index = Math.min(Math.floor(position), TRAIL_POINTS - 2);
-  const t = position - index;
 
-  return target.set(
-    points[index * 3] + (points[index * 3 + 3] - points[index * 3]) * t,
-    points[index * 3 + 1] + (points[index * 3 + 4] - points[index * 3 + 1]) * t,
-    points[index * 3 + 2] + (points[index * 3 + 5] - points[index * 3 + 2]) * t,
-  );
+  return target
+    .fromArray(points, index * 3)
+    .lerp(scratchNext.fromArray(points, index * 3 + 3), position - index);
 };
 
 /**
  * The nearest point of a trail to a point, as how far along the trail.
  *
  * Projected onto the straight trail first, then twice onto the trail's own
- * tangent: a trail bends slowly against the width it fogs, so two steps find
- * the nearest point wherever it can matter. The shader does the same.
- * @param points The trail's points
- * @param spacing_m How far apart they are
- * @param layout Which way the stream runs
- * @param x The point
- * @param y And its second coordinate
- * @param z And its third
+ * tangent: it bends slowly against the width it fogs. The shader does the
+ * same.
+ * @param trail The trail
+ * @param stream Which way the stream runs
+ * @param point The point
  * @returns How far along the trail, metres; negative is ahead of its start
+ * @internal
  */
-export const nearest_along = (
-  points: Float32Array,
-  spacing_m: number,
-  layout: Pick<TrailLayout, "cosAlpha" | "sinAlpha" | "flowZ">,
-  x: number,
-  y: number,
-  z: number,
+export const nearestAlong = (
+  trail: Trail,
+  stream: AirStream,
+  point: Vector3,
 ): number => {
-  const length_m = spacing_m * (TRAIL_POINTS - 1);
+  const { points, spacingMeters } = trail;
+  const lengthMeters = spacingMeters * (TRAIL_POINTS - 1);
 
   // Onto the free stream from the trail's start, the tip's trailing edge
   let along =
-    (x - points[0]) * layout.cosAlpha +
-    (y - points[1]) * layout.sinAlpha +
-    (z - points[2]) * layout.flowZ;
+    (point.x - points[0]) * stream.cosAlpha +
+    (point.y - points[1]) * stream.sinAlpha +
+    (point.z - points[2]) * stream.flowZ;
 
-  if (along < 0) {
-    return along;
-  }
+  if (along < 0) return along;
 
   for (let step = 0; step < 2; step++) {
-    const here = Math.min(along, length_m);
-    const at = trail_point(points, spacing_m, here, scratch_a);
-    const next = trail_point(
-      points,
-      spacing_m,
-      Math.min(here + spacing_m, length_m),
-      scratch_b,
-    );
-    const tangent = next.sub(at);
+    const here = Math.min(along, lengthMeters);
+    const at = trailPoint(trail, here, scratchA);
+    const tangent = trailPoint(
+      trail,
+      Math.min(here + spacingMeters, lengthMeters),
+      scratchB,
+    ).sub(at);
     const length = tangent.length();
 
-    if (length < 1e-6) {
-      break;
-    }
+    if (length < 1e-6) break;
 
-    tangent.divideScalar(length);
     along = Math.max(
-      here +
-        (x - at.x) * tangent.x +
-        (y - at.y) * tangent.y +
-        (z - at.z) * tangent.z,
+      here + scratchPoint.subVectors(point, at).dot(tangent) / length,
       0,
     );
   }
@@ -406,14 +381,15 @@ export const nearest_along = (
   return along;
 };
 
-const scratch_vector = new Vector3();
-const scratch_where = new Vector3();
-const scratch_point = new Vector3();
-const scratch_a = new Vector3();
-const scratch_b = new Vector3();
-const scratch_attitude = new Quaternion();
-const scratch_turned = new Quaternion();
-const scratch_inverse = new Quaternion();
+const scratchNext = new Vector3();
+const scratchVector = new Vector3();
+const scratchWhere = new Vector3();
+const scratchPoint = new Vector3();
+const scratchA = new Vector3();
+const scratchB = new Vector3();
+const scratchAttitude = new Quaternion();
+const scratchTurned = new Quaternion();
+const scratchInverse = new Quaternion();
 
 /**
  * How far a stretch of a path bends off the straight line between its ends.
@@ -421,8 +397,9 @@ const scratch_inverse = new Quaternion();
  * @param first The stretch's first point
  * @param last Its last
  * @returns The furthest any point of it is from the line, metres
+ * @internal
  */
-export const path_bend = (
+export const pathBend = (
   points: ArrayLike<number>,
   first: number,
   last: number,
@@ -440,11 +417,14 @@ export const path_bend = (
     const px = points[index * 3] - ax;
     const py = points[index * 3 + 1] - ay;
     const pz = points[index * 3 + 2] - az;
-    const t = Math.min(Math.max((px * dx + py * dy + pz * dz) / length2, 0), 1);
+    const share = Math.min(
+      Math.max((px * dx + py * dy + pz * dz) / length2, 0),
+      1,
+    );
 
     furthest2 = Math.max(
       furthest2,
-      (px - dx * t) ** 2 + (py - dy * t) ** 2 + (pz - dz * t) ** 2,
+      (px - dx * share) ** 2 + (py - dy * share) ** 2 + (pz - dz * share) ** 2,
     );
   }
 

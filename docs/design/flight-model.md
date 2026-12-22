@@ -1,0 +1,81 @@
+# How `@aeronautic/flight-model` works
+
+The reasons and the physics behind the code, moved out of its comments. Each section is named where the code points to it.
+
+## Many aircraft, stepped together, off any clock of their own
+
+Time comes in frames of any length and goes out in whole steps, so the
+flight is the same at 30 frames a second as at 144. What is left of a frame
+is made up by drawing between the last two steps
+
+## The aircraft from the page: told what to do, flown on, and read
+
+Without a worker `update` flies them there and then. With one it sends the
+frame off and shows the last one back, so what is drawn is a frame behind,
+and the page's thread does nothing but copy a few numbers
+
+## A lifting surface's lift and drag at every Mach number, as tables
+
+Slower than sound it is wing-vapor's own: DATCOM's lift slope and
+Polhamus's suction analogy, so the vapour and the flight agree. Past Mach
+1.2 it is linear supersonic theory. While the leading edge is swept behind
+its Mach line the flow still knows it is coming, and the slope is the
+slender delta's 2π cot Λ / E, Stewart's (1946); past that the edge is
+supersonic, the slope is Ackeret's 4/β, and there is no suction left to
+recover or to roll into a vortex. Between Mach 0.9 and 1.2 neither theory
+holds, and the tables go smoothly from one to the other
+
+## From a model and its engines to an aircraft that can be flown
+
+The shape is measured: the wing station by station, a tailplane or a canard,
+the fins, the body and where the control surfaces are. What cannot be seen
+is given: the mass, where it is centred, and the engines. The rest is
+estimated from those two, and can be given instead
+
+## What the page and the worker say to each other
+
+One message a frame each way at most. The numbers are in two buffers, the
+controls and the output. Where the page is cross-origin isolated they are
+shared, and only the message goes across; elsewhere they are handed over,
+not copied, and handed back with the answer. Either way the page never
+touches them while the worker has them: it asks for the next frame only
+once the last is back
+
+## The friendly API
+
+`<FlightModel>` is a group that flies: put the model and its effects in it.
+It is moved first thing in the frame and writes the nearest flight, so
+everything that reads one follows
+
+## What an engine pushes with, from what comes out of it
+
+The settings are the plume's: the exit's size, Mach number, pressure and
+temperature, and the gas. Momentum does the rest. A nozzle passes
+ṁ = p A V / (R T) and, expanded to the air's pressure, pushes with ṁ V, so
+whatever changes the exhaust changes the thrust: a rocket's mixture moves its
+temperature, and with the same mass pumped through, its thrust as √T
+
+A rocket's flow is its chamber's, so its thrust is ṁ V plus the exit's
+pressure over the air's, and climbs as the air thins
+
+A jet's flow is what its inlet swallows. At the same corrected speed that
+goes as δ₀/√θ₀, the inlet's total pressure and temperature over sea level's;
+past θ₀ = 1 the turbine is as hot as it may be, so the fan slows and squeezes
+less. Reheat is the same flow, made hotter: the nozzle opens to pass it,
+which is why it is not the exit as drawn that sets the dry thrust. And the
+air came in at the aircraft's speed, whose momentum comes off: ram drag
+
+## What an aircraft is, once everything about it is worked out
+
+`Aircraft` is plain numbers and typed arrays, nothing from three: it is
+made once, on the main thread, from the model and the engines, and copied
+whole to a worker. The stepping reads it and never writes it
+
+The body's axes are three's: x out along the right wing, y up, z aft. The
+aircraft flies along -z. Turns are about them, so nose up is positive about
+x, nose right negative about y, right wing down negative about z
+
+## The worker's end: import this in a worker's file, and nothing else
+
+It steps the aircraft it is started with when asked, and hands back where
+they are

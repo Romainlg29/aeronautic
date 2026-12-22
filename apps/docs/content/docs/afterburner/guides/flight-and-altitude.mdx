@@ -6,11 +6,11 @@ description: "What altitude, airspeed and the day do to a plume, and how to fly 
 The **profile** puts the engines in the air. Three of its fields describe
 flight:
 
-| field                | default | what it is                                        |
-| -------------------- | ------- | ------------------------------------------------- |
-| `altitudeM`          | `0`     | Metres above sea level.                           |
-| `airspeedMPerS`      | `0`     | How fast the engines move through the air.        |
-| `temperatureOffsetK` | `0`     | How much warmer the day is than the standard day. |
+| field                     | default | what it is                                        |
+| ------------------------- | ------- | ------------------------------------------------- |
+| `altitudeMeters`          | `0`     | Metres above sea level.                           |
+| `airspeedMetersPerSecond` | `0`     | How fast the engines move through the air.        |
+| `temperatureOffsetKelvin` | `0`     | How much warmer the day is than the standard day. |
 
 From these, the International Standard Atmosphere gives the air's pressure,
 temperature and density, to 86 km. `atmosphere(profile)` returns them on the
@@ -27,7 +27,7 @@ emission** (CH and C₂ radicals), and that doesn't depend on the soot.
 A hydrocarbon flame makes soot roughly as the pressure it burns at, to a power
 between one and two. An afterburner burns at about the ambient pressure times
 its inlet's ram. So for an air-breathing engine, the library scales
-`sootPerM` by `(pressure × ram)^1.5`, capped at three times the sea-level
+`sootPerMeter` by `(pressure × ram)^1.5`, capped at three times the sea-level
 value:
 
 | condition           | soot made, against sea level |
@@ -42,7 +42,7 @@ exactly one, so every preset looks there as it was tuned.
 
 That soot is the burner flame's, so a jet only makes it while its exhaust is hot
 enough to be a flame: none at 1200 K, all of it by 1500 K
-(`PLUME_SOOT_FLAME_K`). On dry thrust or with the burner just lighting, it makes
+(`PLUME_SOOT_FLAME_KELVIN`). On dry thrust or with the burner just lighting, it makes
 none. A turbine's combustor runs lean and burns its soot out before the nozzle,
 so a modern engine on dry thrust leaves no visible smoke.
 
@@ -60,7 +60,7 @@ wide and thin. The fuel left in its exhaust also stops burning once there is
 too little oxygen, so a kerosene rocket's bright sheath fades as it climbs.
 
 Whether an engine "breathes" comes out of its own params. An engine whose
-`dryTemperatureK` is well below its `exitTemperatureK` has a burner, so it
+`dryTemperatureKelvin` is well below its `exitTemperatureKelvin` has a burner, so it
 is treated as a jet. Equal temperatures mean a rocket.
 
 ## Airspeed
@@ -86,7 +86,7 @@ The reheat flame itself burns inside the jet pipe, from the spray bars to the
 lip. There the gas is still slow and near its stagnation temperature, a few
 hundred kelvin hotter than it is once it has left the nozzle, so seen from
 astern the exit is the brightest thing in the plume. It is as black as the soot
-a ray crosses in it, `1 − e^(−sootPerM × path)`: the most looking straight up
+a ray crosses in it, `1 − e^(−sootPerMeter × path)`: the most looking straight up
 the tail, less across the pipe from the side. Dry, only the turbine and the
 pipe's wall glow, dull red (`dryGlow`).
 
@@ -110,14 +110,14 @@ const flight = useFlightStore();
 
 useFrame(() => {
   flight.set({
-    altitudeM: aircraft.position.y,
-    airspeedMPerS: aircraft.velocity.length(),
+    altitudeMeters: aircraft.position.y,
+    airspeedMetersPerSecond: aircraft.velocity.length(),
     throttle: input.throttle,
   });
 });
 
-<Afterburner target={left_engine} />
-<Afterburner target={right_engine} />
+<Afterburner target={leftEngine} />
+<Afterburner target={rightEngine} />
 ```
 
 The flight wins over `profile` for the fields it holds. Inside an
@@ -133,14 +133,14 @@ const batch = useRef<AfterburnerBatchHandle>(null);
 
 useFrame(() => {
   batch.current?.updateProfile({
-    altitudeM: aircraft.position.y,
-    airspeedMPerS: aircraft.velocity.length(),
+    altitudeMeters: aircraft.position.y,
+    airspeedMetersPerSecond: aircraft.velocity.length(),
   });
 });
 
 <AfterburnerBatch ref={batch} preset="afterburner">
-  <Afterburner target={left_engine} />
-  <Afterburner target={right_engine} />
+  <Afterburner target={leftEngine} />
+  <Afterburner target={rightEngine} />
 </AfterburnerBatch>;
 ```
 
@@ -149,7 +149,7 @@ useFrame(() => {
 For a fixed altitude, use the prop:
 
 ```tsx
-<AfterburnerBatch preset="afterburner" profile={{ altitudeM: 9000, airspeedMPerS: 250 }}>
+<AfterburnerBatch preset="afterburner" profile={{ altitudeMeters: 9000, airspeedMetersPerSecond: 250 }}>
 ```
 
 ## Engines that go the other way
@@ -168,24 +168,24 @@ const engine = useRef<AfterburnerHandle>(null);
 const last = useRef(-Infinity);
 
 useFrame(() => {
-  const altitude_m = aircraft.position.y;
+  const altitudeMeters = aircraft.position.y;
 
-  if (Math.abs(altitude_m - last.current) < 200) return;
-  last.current = altitude_m;
+  if (Math.abs(altitudeMeters - last.current) < 200) return;
+  last.current = altitudeMeters;
 
   // Clean at the ground, sootier with height. Counters the thinning air,
   // which on its own takes soot away
-  const height = Math.min(altitude_m / 11000, 1);
-  engine.current?.updateParams({ sootPerM: 0.15 + 4 * height });
+  const height = Math.min(altitudeMeters / 11000, 1);
+  engine.current?.updateParams({ sootPerMeter: 0.15 + 4 * height });
 });
 ```
 
-`sootPerM` is the soot at sea level, standing. The pressure scaling is
+`sootPerMeter` is the soot at sea level, standing. The pressure scaling is
 applied on top of it, so this curve has to outrun it to turn the flame orange.
 Watch the result and tune the numbers by eye.
 
 ## The day
 
-`temperatureOffsetK` warms the air at the same pressure. A hot day is a
+`temperatureOffsetKelvin` warms the air at the same pressure. A hot day is a
 thinner one, and that changes the expansion and the haze a little. It matters
 most for rockets standing on the pad.

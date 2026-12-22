@@ -27,7 +27,7 @@ centre. Turn it with `rotation`, or point it with `direction`:
 are given, it wins over `rotation`.
 
 The group's `scale` scales the plume, look and all. Usually you want
-`params={{ nozzleRadiusM }}` instead: it rescales every length of the jet,
+`params={{ nozzleRadiusMeters }}` instead: it rescales every length of the jet,
 the way a bigger engine would.
 
 ## On a node you don't own
@@ -87,12 +87,12 @@ frame. `attach` switches which object it follows:
 
 ```ts
 const tail = batch.add({
-  object: engine_node,
+  object: engineNode,
   offset: { position: [0, 0, -4.2], direction: [0, 0, -1] },
 });
 
 tail.setOffset({ position: [0, 0.1, -4.2] });
-tail.attach(other_engine); // follow something else
+tail.attach(otherEngine); // follow something else
 tail.attach(null); // stop following, and hold where it is now
 ```
 

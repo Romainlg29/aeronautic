@@ -10,9 +10,9 @@ async `gl` factory and initialise the renderer before returning it:
 
 ```tsx
 import { Canvas } from "@react-three/fiber";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
-export const App = () => <Canvas gl={webgpu_gl()}>{/* your scene */}</Canvas>;
+export const App = () => <Canvas gl={webgpuGl()}>{/* your scene */}</Canvas>;
 ```
 
 ## 2. A plume
@@ -55,7 +55,7 @@ up. If your nozzle faces another way, turn the group, or give it a `direction`:
 <Afterburner position={[-14, 0, 0]} direction={[-1, 0, 0]} />
 
 // Pointing straight down, like a rocket
-<Afterburner preset="rocket_kerolox" direction={[0, -1, 0]} />
+<Afterburner preset="rocket-kerolox" direction={[0, -1, 0]} />
 ```
 
 ## Where next

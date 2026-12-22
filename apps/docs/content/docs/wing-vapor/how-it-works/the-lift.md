@@ -26,7 +26,7 @@ a chined fighter or a delta, about half for a round-nosed wing.
 Vortex breakdown marches up the wing as the angle of attack grows, sooner for
 a less swept edge. Behind it the vortex's core swells and stops lifting, so
 the vortex lift goes with it: that is the stall, and why
-`angle_of_attack_for_load` stops at the wing's maximum.
+`angleOfAttackForLoad` stops at the wing's maximum.
 
 ## Circulation
 

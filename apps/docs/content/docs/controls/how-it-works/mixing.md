@@ -21,25 +21,25 @@ A part that goes one way, a flap or an air brake, takes a share of its
 
 Each kind has a positive sense the mixing is written in: trailing edge down,
 a rudder's trailing edge right, an exhaust down and right. A model that calls
-the other way positive says so in its `positive` extra, and `sense_of` turns
+the other way positive says so in its `positive` extra, and `senseOf` turns
 the command round.
 
 A roll needs one more: the left wing's trailing edges go down to roll right,
-the right wing's up. `roll_sense` is `1` on the left, `−1` on the right.
+the right wing's up. `rollSense` is `1` on the left, `−1` on the right.
 
 ## What each part reads
 
 | kind               | command                                                             |
 | ------------------ | ------------------------------------------------------------------- |
-| aileron            | `roll × roll_sense`                                                 |
+| aileron            | `roll × rollSense`                                                  |
 | elevator           | `−pitch`: stick back, trailing edge up                              |
-| elevon, stabilator | `−pitch × share + roll × roll_sense × (1 − share)`, `share` 0.6     |
+| elevon, stabilator | `−pitch × share + roll × rollSense × (1 − share)`, `share` 0.6      |
 | canard             | `pitch`: ahead of the wing, its trailing edge goes down for nose up |
 | rudder             | `yaw`                                                               |
 | flap               | `flaps`                                                             |
-| le_flap            | `(alpha − 2°) × 1.4` past 2°, plus `flaps × max`, in degrees        |
+| leadingEdgeFlap    | `(alpha − 2°) × 1.4` past 2°, plus `flaps × max`, in degrees        |
 | airbrake, spoiler  | `airbrake`                                                          |
-| drag_rudder        | `airbrake`, plus the yaw toward its side, to 1                      |
+| dragRudder         | `airbrake`, plus the yaw toward its side, to 1                      |
 | stick, pedals      | `pitch`, `roll`, `yaw`                                              |
 | throttle lever     | `throttle`, past the reheat detent above 1                          |
 | gear legs          | `1 − gear`, for the parts whose `positive` is a retraction          |

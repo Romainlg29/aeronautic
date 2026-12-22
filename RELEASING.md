@@ -20,7 +20,8 @@ previous release. Afterburner's releases are marked Latest.
 
 ## A new version
 
-1. Bump `version` in `packages/<package>/package.json` and merge it through a
+1. Bump `version` in `packages/<package>/package.json`, and `library_version`
+   in its skills, and merge it through a
    pull request (`main` takes no direct pushes).
 2. Update your `main` and tag the merged commit `<package>-vX.Y.Z`:
 
@@ -95,8 +96,9 @@ Say it's `packages/<name>`, published as `@aeronautic/<name>`.
 3. **The release workflow.** In `.github/workflows/release.yml`, add
    `"<name>-v*"` to `on.push.tags` and `<name>` to the `case` that reads the
    tag.
-4. **The lint.** Add `packages/<name>/src/**` to the library overrides in
-   `.oxlintrc.json`.
+4. **The skill.** Write `packages/<name>/skills/<task-name>/SKILL.md`, and list
+   it in the README's table: see "Keeping the skills current" in
+   [AGENTS.md](AGENTS.md).
 5. **The docs.** In `apps/docs`:
    - add `"@aeronautic/<name>": "workspace:*"` to `package.json`;
    - point each entry of the package at its source in `next.config.ts`
@@ -109,8 +111,7 @@ Say it's `packages/<name>`, published as `@aeronautic/<name>`.
    at the top of this file, and to the versions asked for in
    `.github/ISSUE_TEMPLATE/bug.yml`.
 
-Then run what CI runs (`pnpm lint`, `pnpm fmt:check`, `pnpm build`,
-`pnpm typecheck`, `pnpm test`, `pnpm build:docs`) and merge it through a pull
+Then run what CI runs (see [AGENTS.md](AGENTS.md), Checks) and merge it through a pull
 request.
 
 ### On GitHub

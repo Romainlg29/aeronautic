@@ -16,7 +16,7 @@ other shape.
 <Afterburner
   preset="afterburner"
   params={{
-    nozzleRadiusM: 0.27,
+    nozzleRadiusMeters: 0.27,
     nozzleAspect: 1.4, // width over height
     nozzleSquareness: 2, // 2 an ellipse, higher squarer
     nozzleRoll: 0, // radians about the plume's axis
@@ -36,21 +36,21 @@ The outline is a superellipse, `|u/a|ⁿ + |v/b|ⁿ = 1`. That one family covers
 almost every real nozzle, from ellipses to rounded rectangles, and every
 plume in a batch may have its own, in the same instanced draw.
 
-### Size stays `nozzleRadiusM`
+### Size stays `nozzleRadiusMeters`
 
-For a shaped exit, `nozzleRadiusM` is the radius of the **round exit of the
+For a shaped exit, `nozzleRadiusMeters` is the radius of the **round exit of the
 same area**. The mass flow is the same, so the core length, the shock spacing
 and every other length the jet works out stay right. Every preset's radius
 also fits any outline. To match a model's oval exit of width `w` and height
 `h`:
 
 ```ts
-const nozzle_radius_m = Math.sqrt((w / 2) * (h / 2)); // an ellipse's
-const nozzle_aspect = w / h;
+const nozzleRadiusMeters = Math.sqrt((w / 2) * (h / 2)); // an ellipse's
+const nozzleAspect = w / h;
 ```
 
-For other squarenesses, `nozzle_outline_fit(aspect, squareness)` gives the
-outline's size against that radius. Its `areaScale` times `nozzleRadiusM` is
+For other squarenesses, `nozzleOutlineFit(aspect, squareness)` gives the
+outline's size against that radius. Its `areaScale` times `nozzleRadiusMeters` is
 the outline's mean semi-axis, `√(ab)`.
 
 ### Which way is wide
@@ -107,7 +107,7 @@ const LOBED: AfterburnerHooks = {
   widened by it. Anything past it is cut off, and a reach much larger than the
   outline costs steps.
 
-Keep the outline's area near a unit circle's, `π`, and `nozzleRadiusM` keeps
+Keep the outline's area near a unit circle's, `π`, and `nozzleRadiusMeters` keeps
 its meaning. A hook is the batch's, so every plume in that batch takes the
 outline. Each still turns by its own `nozzleRoll` and relaxes over its own
 `nozzleOutlineLength`, and `nozzleAspect` and `nozzleSquareness` no
@@ -129,8 +129,8 @@ and a `cos` are cheap, but a texture lookup per sample is not.
 ## In your own material
 
 The field reads the outline from `jet.outline` (`PlumeOutlineNodes`) through
-`plume_frame`, so a custom material built from the
+`plumeFrame`, so a custom material built from the
 [TSL](../shader-hooks/#the-tsl-itself) gets it by filling that in, and
-`plume_outline` is the measure on its own. A custom geometry writes the
+`plumeOutline` is the measure on its own. A custom geometry writes the
 `afterburner_outline` and `afterburner_outline_fit` attributes, the second
-from `nozzle_outline_fit`. See the [material helpers](../../reference/helpers/#material).
+from `nozzleOutlineFit`. See the [material helpers](../../reference/nodes/).

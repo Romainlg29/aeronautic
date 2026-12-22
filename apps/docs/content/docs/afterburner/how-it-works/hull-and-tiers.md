@@ -16,7 +16,7 @@ any power at or above one sits under the straight line `1 - t`.
 
 A straight line is a frustum. It needs no rings in the middle, holds whatever a
 caller does to the flare, and throws away most of the back half of what a prism
-would have rasterized. `hull_taper` is the rule, and it is tested against the
+would have rasterized. `hullTaper` is the rule, and it is tested against the
 radius profile at twenty stations rather than asserted. Under a taper power of
 one the curve bulges above that line and no frustum holds it, so the hull goes
 back to being the box the flame is trivially inside and pays the fragments.
@@ -30,14 +30,14 @@ a kilometre, entirely wasted: a 16m flame at 3km is under three pixels, and the
 eddies, the Mach disks and the soft edge each cost exactly as much there as they
 do from the cockpit while surviving none of the rasterization.
 
-`plume_lod` is the rule, and it is a tested pure function rather than a comment,
+`plumeLod` is the rule, and it is a tested pure function rather than a comment,
 because the vertex shader makes the same decision from the same numbers and the
 two must not drift:
 
 | Tier     | When                                    | What it costs                                                                                       |
 | -------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `NEAR`   | inside `detailDistanceM`                | 48 iterations at `high`, sphere traced, an octave of noise per sampled step, the disks in the shape |
-| `MID`    | inside `cheapDistanceM`                 | 16 iterations, laminar, still has the disks                                                         |
+| `NEAR`   | inside `detailDistanceMeters`           | 48 iterations at `high`, sphere traced, an octave of noise per sampled step, the disks in the shape |
+| `MID`    | inside `cheapDistanceMeters`            | 16 iterations, laminar, still has the disks                                                         |
 | `FAR`    | beyond it                               | **one** analytic sample through the thickest part, weighted by the span                             |
 | `CULLED` | under `minScreenFraction` of the screen | the instance is collapsed outside the clip volume and never rasterized                              |
 

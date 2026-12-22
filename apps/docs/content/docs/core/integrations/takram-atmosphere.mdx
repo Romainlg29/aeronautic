@@ -99,7 +99,7 @@ Ellipsoid.WGS84.getNorthUpEastFrame(
   new Geodetic(
     radians(longitude),
     radians(latitude),
-    flight.values.altitudeM,
+    flight.values.altitudeMeters,
   ).toECEF(),
   atmosphere.matrixWorldToECEF.value,
 );
@@ -205,4 +205,6 @@ renderer.contextNode = context({
 The examples' `<Atmosphere>` does all of the above round its children, and
 hands them the light at the aircraft through `useAtmosphereLighting()`.
 
-<Source file="atmosphere.tsx" />
+<Source file="shared/scene-atmosphere.ts" />
+
+<Source file="shared/atmosphere.tsx" />

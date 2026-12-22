@@ -4,18 +4,18 @@ import { fileURLToPath } from "node:url";
 
 // GitHub Pages serves a project site under /<repo>/, and the workflow says
 // which. Locally it is the root
-const base_path = (process.env.BASE_PATH ?? "/").replace(/\/$/, "");
+const basePath = (process.env.BASE_PATH ?? "/").replace(/\/$/, "");
 
 const config: NextConfig = {
   output: "export",
-  basePath: base_path,
+  basePath,
   // Every page is a folder with an index.html, which any static host serves
   trailingSlash: true,
   images: { unoptimized: true },
   // A second mount would make a second WebGPU device for every example
   reactStrictMode: false,
   env: {
-    NEXT_PUBLIC_BASE_PATH: base_path,
+    NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_REPOSITORY_URL:
       process.env.REPOSITORY_URL ?? "https://github.com/Romainlg29/aeronautic",
   },
@@ -35,15 +35,15 @@ const config: NextConfig = {
       "@aeronautic/controls/react":
         "../../packages/controls/src/react/index.tsx",
       "@aeronautic/controls": "../../packages/controls/src/index.ts",
-      "@aeronautic/afterburner/tsl":
-        "../../packages/afterburner/src/tsl/index.ts",
+      "@aeronautic/afterburner/nodes":
+        "../../packages/afterburner/src/nodes/index.ts",
       "@aeronautic/afterburner/react":
         "../../packages/afterburner/src/react/index.tsx",
       "@aeronautic/afterburner/physics":
         "../../packages/afterburner/src/physics.ts",
       "@aeronautic/afterburner": "../../packages/afterburner/src/index.ts",
-      "@aeronautic/wing-vapor/tsl":
-        "../../packages/wing-vapor/src/tsl/index.ts",
+      "@aeronautic/wing-vapor/nodes":
+        "../../packages/wing-vapor/src/nodes/index.ts",
       "@aeronautic/wing-vapor/react":
         "../../packages/wing-vapor/src/react/index.tsx",
       "@aeronautic/wing-vapor/physics":

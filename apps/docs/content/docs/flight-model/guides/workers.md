@@ -11,12 +11,12 @@ import "@aeronautic/flight-model/worker";
 ```
 
 ```tsx
-const make_worker = () =>
+const makeWorker = () =>
   new Worker(new URL("./flight.worker.ts", import.meta.url), {
     type: "module",
   });
 
-<FlightModel aircraft={aircraft} worker={make_worker} />;
+<FlightModel aircraft={aircraft} worker={makeWorker} />;
 ```
 
 ## When it is worth it

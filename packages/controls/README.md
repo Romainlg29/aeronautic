@@ -93,7 +93,7 @@ import { Afterburner } from "@aeronautic/afterburner/react";
 <Airframe object={gltf.scene} animations={gltf.animations}>
   <Elevons pitchShare={0.7} />
   <Rudders />
-  <LeadingEdgeFlaps startDeg={4} />
+  <LeadingEdgeFlaps startDegrees={4} />
   <Airbrakes rate={20} />
   <Gear />
   <Cockpit />
@@ -155,7 +155,7 @@ touching the other:
 
 `<Drive>` drives any parts, with a `from` in the part's unit. `<Clip>` scrubs
 one of the model's clips from the flight, such as
-`<Clip clip="ANIM_Canopy_Open" from={(f) => (f.airspeedMPerS < 5 ? 1 : 0)} />`.
+`<Clip clip="ANIM_Canopy_Open" from={(f) => (f.airspeedMetersPerSecond < 5 ? 1 : 0)} />`.
 
 ## Engines and thrust vectoring
 
@@ -183,7 +183,9 @@ with them.
 <Engine
   side="left"
   throttle={(f) => f.throttle * 0.95}
-  onVector={(pitch_deg, yaw_deg) => hud.set_nozzle(pitch_deg, yaw_deg)}
+  onVector={(pitchDegrees, yawDegrees) =>
+    hud.setNozzle(pitchDegrees, yawDegrees)
+  }
 >
   <Afterburner />
 </Engine>
@@ -193,7 +195,7 @@ The engine is available from a ref, or from `useEngine()` inside it:
 
 - `vectoring`: the limits per axis, their `shape`, and whether the `gimbal` is
   the model's or `virtual`.
-- `pitchDeg` and `yawDeg`: where the exhaust points now, up and right of
+- `pitchDegrees` and `yawDegrees`: where the exhaust points now, up and right of
   straight aft.
 - `parts`: the `pitch`, `yaw` and `petals` parts.
 - `clip`: the nozzle clip.
@@ -262,7 +264,7 @@ rig.value("CTRL_Elevon_Outer_L"); // where it is now
 Pass `source={null}` to the `<Airframe>` to ignore the flight and drive
 everything by hand, or `source={flight}` to follow a flight other than the
 provider's. `rates` sets how fast each kind of part moves, over
-`default_control_rates()`. `settle` jumps to the flight's pose on the first
+`defaultControlRates()`. `settle` jumps to the flight's pose on the first
 read rather than moving there, and is on by default.
 
 ## Without React
@@ -273,18 +275,18 @@ Each part is a function that adds its drive to a rig and returns it, ready to
 ```ts
 import {
   ControlRig,
-  add_engine,
+  addEngine,
   elevons,
-  fighter_controls,
+  fighterControls,
   rudders,
 } from "@aeronautic/controls";
 
 const rig = new ControlRig(scene, { animations, source: flight });
 
-fighter_controls(rig); // or one by one:
+fighterControls(rig); // or one by one:
 elevons(rig, { pitchShare: 0.7 });
 rudders(rig, { side: "left", from: (f) => f.yaw * 0.5 });
-const engine = add_engine(rig, { side: "left" });
+const engine = addEngine(rig, { side: "left" });
 
 rig.drive({ kinds: ["airbrake"], from: (f, part) => part.max * f.airbrake });
 
@@ -296,6 +298,11 @@ rig.update(delta);
 value, the way the part components do. A drive is resolved when it is added or
 removed, never in a frame. A frame reads the flight only when it has changed,
 and allocates nothing.
+
+## Agent skills
+
+The package ships `move-control-surfaces` for coding agents, in `skills/`.
+`npx @tanstack/intent@latest install` wires them in.
 
 ## License
 

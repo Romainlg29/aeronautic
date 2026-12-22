@@ -5,33 +5,20 @@ import {
 } from "@aeronautic/core";
 
 // The landing and taxi lights' beams
-//
-// A lamp's catalogue gives its peak, its beam's spread across and up, and
-// its colour. The spread is the full angle out to a tenth of the peak, as
-// lamp catalogues mostly give it. A sealed-beam lamp's pattern falls off
-// smoothly from its axis, so it is taken as an elliptical Gaussian through
-// those points:
-//
-//   I = I₀ exp(-ln 10 ((θh / (Wh/2))² + (θv / (Wv/2))²)),
-//
-// θh and θv the angles off the axis across and up, Wh and Wv the spreads.
-// The beam lights what it reaches, as I/r², and is seen in the air it
-// crosses: the molecules and the haze scatter a little of it towards the
-// eye, the haze mostly forward, which is why a beam is brightest looking
-// back along it
+// See docs/design/lights.md
 
 /**
  * A lamp, as its catalogue gives it.
  */
 export type Lamp = {
   /** On its axis, candela */
-  peakCd: number;
+  peakCandelas: number;
 
   /** The beam's full width to a tenth of the peak, across and up, degrees */
-  spreadDeg: readonly [number, number];
+  spreadDegrees: readonly [number, number];
 
   /** Its colour temperature, kelvin */
-  temperatureK: number;
+  temperatureKelvin: number;
 };
 
 /**
@@ -42,13 +29,21 @@ export const LAMP = {
    * A 600 W PAR-64 sealed-beam landing lamp: 600 000 cd, 11° across and 12°
    * up. Its tungsten filament is taken at CIE illuminant A's 2856 K
    */
-  landing: { peakCd: 600_000, spreadDeg: [11, 12], temperatureK: 2856 },
+  landing: {
+    peakCandelas: 600_000,
+    spreadDegrees: [11, 12],
+    temperatureKelvin: 2856,
+  },
 
   /**
    * A 250 W PAR-46 taxi floodlight: 75 000 cd over a wide, flat beam, 50°
    * across and 10° up, its filament taken at 2856 K too
    */
-  taxi: { peakCd: 75_000, spreadDeg: [50, 10], temperatureK: 2856 },
+  taxi: {
+    peakCandelas: 75_000,
+    spreadDegrees: [50, 10],
+    temperatureKelvin: 2856,
+  },
 } as const satisfies Record<string, Lamp>;
 
 /** A lamp's name */
@@ -65,8 +60,17 @@ const LN10 = Math.log(10);
  * @param y Up
  * @param z Along the axis
  * @returns Candela
+ * @example
+ * ```tsx
+ * import { LAMP } from "@aeronautic/lights";
+ * import { beamIntensity } from "@aeronautic/lights/physics";
+ *
+ * const result = beamIntensity(LAMP.landing, 0, 0, 1);
+ *
+ * console.log(result);
+ * ```
  */
-export const beam_intensity = (
+export const beamIntensity = (
   lamp: Lamp,
   x: number,
   y: number,
@@ -74,10 +78,10 @@ export const beam_intensity = (
 ): number => {
   if (z <= 0) return 0;
 
-  const across = Math.atan2(x, z) / ((lamp.spreadDeg[0] * Math.PI) / 360);
-  const up = Math.atan2(y, z) / ((lamp.spreadDeg[1] * Math.PI) / 360);
+  const across = Math.atan2(x, z) / ((lamp.spreadDegrees[0] * Math.PI) / 360);
+  const up = Math.atan2(y, z) / ((lamp.spreadDegrees[1] * Math.PI) / 360);
 
-  return lamp.peakCd * Math.exp(-LN10 * (across * across + up * up));
+  return lamp.peakCandelas * Math.exp(-LN10 * (across * across + up * up));
 };
 
 /**
@@ -86,35 +90,58 @@ export const beam_intensity = (
  * @param lamp The lamp
  * @param share 0 to 1
  * @returns Radians, across and up
+ * @example
+ * ```tsx
+ * import { LAMP } from "@aeronautic/lights";
+ * import { beamHalfAngles } from "@aeronautic/lights/physics";
+ *
+ * const result = beamHalfAngles(LAMP.landing, 0.5);
+ *
+ * console.log(result);
+ * ```
  */
-export const beam_half_angles = (
-  lamp: Lamp,
-  share: number,
-): [number, number] => {
+export const beamHalfAngles = (lamp: Lamp, share: number): [number, number] => {
   const reach = Math.sqrt(Math.log10(1 / Math.min(Math.max(share, 1e-12), 1)));
 
   return [
-    Math.min((lamp.spreadDeg[0] * Math.PI * reach) / 360, 1.5),
-    Math.min((lamp.spreadDeg[1] * Math.PI * reach) / 360, 1.5),
+    Math.min((lamp.spreadDegrees[0] * Math.PI * reach) / 360, 1.5),
+    Math.min((lamp.spreadDegrees[1] * Math.PI * reach) / 360, 1.5),
   ];
 };
 
 /**
  * Rayleigh's phase function.
- * @param cos_theta The scattering angle's cosine
+ * @param cosTheta The scattering angle's cosine
  * @returns Per steradian
+ * @example
+ * ```tsx
+ * import { rayleighPhase } from "@aeronautic/lights/physics";
+ *
+ * const result = rayleighPhase(0.5);
+ *
+ * console.log(result);
+ * ```
  */
-export const rayleigh_phase = (cos_theta: number): number =>
-  (3 / (16 * Math.PI)) * (1 + cos_theta * cos_theta);
+export const rayleighPhase = (cosTheta: number): number =>
+  (3 / (16 * Math.PI)) * (1 + cosTheta * cosTheta);
 
 /**
  * Henyey and Greenstein's phase function.
- * @param cos_theta The scattering angle's cosine
- * @param g The asymmetry, -1 to 1
+ * @param cosTheta The scattering angle's cosine
+ * @param asymmetry The asymmetry, -1 to 1
  * @returns Per steradian
+ * @example
+ * ```tsx
+ * import { henyeyGreenstein } from "@aeronautic/lights/physics";
+ *
+ * const result = henyeyGreenstein(0.5, 0.7);
+ *
+ * console.log(result);
+ * ```
  */
-export const henyey_greenstein = (cos_theta: number, g: number): number =>
-  (1 - g * g) / (4 * Math.PI * (1 + g * g - 2 * g * cos_theta) ** 1.5);
+export const henyeyGreenstein = (cosTheta: number, asymmetry: number): number =>
+  (1 - asymmetry * asymmetry) /
+  (4 * Math.PI * (1 + asymmetry * asymmetry - 2 * asymmetry * cosTheta) ** 1.5);
 
 /**
  * How far along a beam its light in the air is worth drawing. Looking back
@@ -123,25 +150,39 @@ export const henyey_greenstein = (cos_theta: number, g: number): number =>
  * faintest luminance worth drawing, nothing shows.
  * @param lamp The lamp
  * @param air The air's extinction
- * @param floor_cd_m2 The faintest luminance worth drawing, cd/m²
+ * @param floorCandelasPerSquareMeter The faintest luminance worth drawing, cd/m²
  * @returns Metres
+ * @example
+ * ```tsx
+ * import { LAMP } from "@aeronautic/lights";
+ * import { beamRange } from "@aeronautic/lights/physics";
+ * import type { Extinction } from "@aeronautic/core";
+ *
+ * declare const air: Extinction;
+ *
+ * const result = beamRange(LAMP.landing, air, 0.01);
+ *
+ * console.log(result);
+ * ```
  */
-export const beam_range = (
+export const beamRange = (
   lamp: Lamp,
   air: Extinction,
-  floor_cd_m2: number,
+  floorCandelasPerSquareMeter: number,
 ): number => {
   let most = 0;
 
   for (let channel = 0; channel < 3; channel++) {
     most = Math.max(
       most,
-      air.rayleigh[channel] * rayleigh_phase(1) +
+      air.rayleigh[channel] * rayleighPhase(1) +
         air.aerosol[channel] *
           AEROSOL_ALBEDO *
-          henyey_greenstein(1, AEROSOL_ASYMMETRY),
+          henyeyGreenstein(1, AEROSOL_ASYMMETRY),
     );
   }
 
-  return (lamp.peakCd * most) / Math.max(floor_cd_m2, 1e-12);
+  return (
+    (lamp.peakCandelas * most) / Math.max(floorCandelasPerSquareMeter, 1e-12)
+  );
 };

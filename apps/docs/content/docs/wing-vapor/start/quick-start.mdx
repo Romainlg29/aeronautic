@@ -10,7 +10,7 @@ and the day:
 ```tsx
 import { Canvas } from "@react-three/fiber";
 import { WingVapor } from "@aeronautic/wing-vapor/react";
-import { webgpu_gl } from "@aeronautic/core/react";
+import { webgpuGl } from "@aeronautic/core/react";
 
 const Jet = () => (
   <group>
@@ -19,21 +19,21 @@ const Jet = () => (
       // The model flies along its local -Z, with +Y up (the defaults)
       forward={[0, 0, -1]}
       airframe={{
-        spanM: 14,
-        rootChordM: 9.2,
-        tipChordM: 1.6,
-        leadingEdgeSweepRad: (55 * Math.PI) / 180,
-        apexM: -5.66, // the leading edge meets the centreline 5.66 m ahead
+        spanMeters: 14,
+        rootChordMeters: 9.2,
+        tipChordMeters: 1.6,
+        leadingEdgeSweepRadians: (55 * Math.PI) / 180,
+        apexMeters: -5.66, // the leading edge meets the centreline 5.66 m ahead
       }}
-      flight={{ airspeedMPerS: 170, angleOfAttackRad: 0.35 }}
-      air={{ altitudeM: 300, relativeHumidity: 0.9 }}
+      flight={{ airspeedMetersPerSecond: 170, angleOfAttackRadians: 0.35 }}
+      air={{ altitudeMeters: 300, relativeHumidity: 0.9 }}
       look={{ sunDirection: [5, 10, 5] }}
     />
   </group>
 );
 
 export const App = () => (
-  <Canvas gl={webgpu_gl()}>
+  <Canvas gl={webgpuGl()}>
     <Jet />
   </Canvas>
 );
@@ -74,8 +74,8 @@ const vapor = useRef<WingVaporHandle>(null);
 
 useFrame(() => {
   vapor.current?.updateFlight({
-    airspeedMPerS: airspeed_m_s,
-    angleOfAttackRad: angle_of_attack_rad,
+    airspeedMetersPerSecond: airspeedMetersPerSecond,
+    angleOfAttackRadians: angleOfAttackRadians,
   });
 });
 

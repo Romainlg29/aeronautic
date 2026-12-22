@@ -5,7 +5,7 @@ export default defineConfig({
     index: "src/index.ts",
     react: "src/react/index.tsx",
     physics: "src/physics.ts",
-    tsl: "src/tsl/index.ts",
+    nodes: "src/nodes/index.ts",
   },
   format: "esm",
   platform: "browser",

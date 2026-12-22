@@ -1,0 +1,127 @@
+---
+name: fly-an-aircraft
+description: >
+  Use when a three.js or React Three Fiber app needs an aircraft that flies by physics from a stick and a throttle: a
+  flight model from a loaded model's shape, thrust from its engines, stalls, g limits, wind and altitude, one aircraft on
+  the main thread or many in a worker; or when an aircraft tumbles, sinks or will not turn.
+metadata:
+  purpose: "Documents @aeronautic/flight-model: createAircraft from a model, <FlightModel> and its pilot input, engines from afterburner settings, the Simulation class, workers, and what to check when it flies badly."
+  type: framework
+  framework: "react"
+  library: "@aeronautic/flight-model"
+  library_version: "0.1.0"
+sources:
+  - "Romainlg29/aeronautic:packages/flight-model/src/Simulation.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/types.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
+requires:
+  - "@aeronautic/core#share-one-flight"
+---
+
+# Fly an aircraft
+
+The aircraft's lift, drag and inertia come from its model's shape, its thrust from its engines' settings. You give the
+mass, where the engines are, and what the pilot does.
+
+## Setup
+
+```sh
+pnpm add @aeronautic/flight-model @aeronautic/wing-vapor @aeronautic/core three@~0.187
+```
+
+```tsx
+import { resolveAfterburnerParams } from "@aeronautic/afterburner";
+import { FlightProvider } from "@aeronautic/core/react";
+import { createAircraft } from "@aeronautic/flight-model";
+import { FlightModel } from "@aeronautic/flight-model/react";
+import { useMemo } from "react";
+import type { Object3D } from "three";
+
+declare const pilot: { throttle: number; pitch: number; roll: number };
+
+export const Jet = ({ model }: { model: Object3D }) => {
+  // Measures the model: once, not in a render
+  const aircraft = useMemo(
+    () =>
+      createAircraft(model, {
+        massKilograms: 12_000,
+        engines: [
+          {
+            settings: resolveAfterburnerParams({ nozzleRadiusMeters: 0.4 }),
+            at: [0, 0, 6],
+          },
+        ],
+      }),
+    [model],
+  );
+
+  return (
+    <FlightProvider>
+      <FlightModel
+        aircraft={aircraft}
+        initial={{ position: [0, 2000, 0], airspeedMetersPerSecond: 200 }}
+        input={() => pilot}
+      >
+        <primitive object={model} />
+      </FlightModel>
+    </FlightProvider>
+  );
+};
+```
+
+The model must be in metres, with its origin at its centre of mass, or give `centreOfMass`.
+
+## Core Patterns
+
+### The pilot
+
+`input` is called every frame: `throttle` 0 to 1.1, `pitch`, `roll` and `yaw` -1 to 1. Return an object you keep, not a
+new one. The flight computer holds the g and the angle of attack inside the aircraft's limits.
+
+### The other effects
+
+`<FlightModel>` writes the nearest `<FlightProvider>`, so plumes, vapor, contrails and surfaces inside it follow with
+nothing passed to them.
+
+### Move it
+
+`ref.current.place({ position, airspeedMetersPerSecond })` puts it somewhere else. `initial` is read once.
+
+### Without React
+
+```ts
+import { Simulation, type Aircraft } from "@aeronautic/flight-model";
+import type { Object3D } from "three";
+
+export const fly = (aircraft: Aircraft, model: Object3D) => {
+  const simulation = new Simulation({ aircraft });
+
+  simulation.place({ position: [0, 2000, 0], airspeedMetersPerSecond: 200 });
+  simulation.input({ throttle: 0.9 });
+
+  return (deltaSeconds: number) => {
+    simulation.update(deltaSeconds);
+    simulation.pose(model);
+  };
+};
+```
+
+### In a worker
+
+Give `worker={() => new Worker(new URL("./flight.worker.ts", import.meta.url), { type: "module" })}`, with a file whose
+one line is `import "@aeronautic/flight-model/worker"`. One aircraft takes about
+0.06 ms a frame and needs none; dozens do. Fly those together, in one `Simulation` given an array of aircraft and one
+worker, not in a `<FlightModel>` each.
+
+## Common Mistakes
+
+- **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.
+- **It sinks.** Too slow for its weight, or the thrust is too low: check `massKilograms` and the engines' settings.
+- **`createAircraft` on every render.** It measures the whole model: memoise it.
+- **A position on the `<FlightModel>`.** It writes its own each frame: use `initial` and `place()`.
+- **Expecting the ground.** There is none: stop it at the terrain yourself, or `place()` it.
+
+## Completion
+
+- Hands off, at 200 m/s and enough thrust, it holds its path.
+- Full aft stick reaches its g limit and holds it, and does not spin.

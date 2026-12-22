@@ -1,29 +1,17 @@
 // The anti-collision lights' flashes, and how bright the eye finds them
-//
-// A flash shorter than a few tenths of a second looks dimmer than its peak:
-// the eye adds light up over about 0.2 s. Blondel and Rey (1911) put it as
-// an effective intensity, the steady light that looks as bright,
-//
-//   Ie = ∫ I dt / (0.2 + t₂ - t₁),
-//
-// over the part of the flash from t₁ to t₂ that makes it largest, which is
-// where the intensity at both ends equals Ie. CS/FAR 25.1401 sets the
-// anti-collision lights' minima in effective intensity, so that is what a
-// light is given by. A 0.2 ms xenon flash of 400 cd effective peaks near
-// 400 000 cd; drawn as that for one frame it would be sixty times too bright,
-// and drawn as 400 cd for one it would be a fifth as bright as it looks. The
-// eye sees a flash as Ie held for 0.2 s + (t₂ - t₁), which carries the
-// flash's whole light, so that is how it is drawn
+// See docs/design/lights.md
 
-/** The Blondel–Rey constant: how long, in seconds, the eye adds light up */
-export const BLONDEL_REY_S = 0.2;
+/**
+ * The Blondel–Rey constant: how long, in seconds, the eye adds light up
+ */
+export const BLONDEL_REY_SECONDS = 0.2;
 
 /**
  * A flash's shape over time.
  *
- * `rectangular` is an LED's: on at its peak for `durationS`, then off.
+ * `rectangular` is an LED's: on at its peak for `durationSeconds`, then off.
  * `exponential` is a flash tube's: at its peak at once, and dying away with
- * `durationS` its time constant.
+ * `durationSeconds` its time constant.
  */
 export type PulseShape = "rectangular" | "exponential";
 
@@ -34,49 +22,69 @@ export type Pulse = {
   shape: PulseShape;
 
   /** An LED's on time, or a flash tube's time constant, in seconds */
-  durationS: number;
+  durationSeconds: number;
 };
 
 /**
  * A flash's intensity at a time, as a share of its peak.
  * @param pulse The flash
- * @param t_s Seconds since it began
+ * @param timeSeconds Seconds since it began
  * @returns 0 to 1
+ * @example
+ * ```tsx
+ * import { type Pulse, pulseAt } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = pulseAt(pulse, 0.01);
+ *
+ * console.log(result);
+ * ```
  */
-export const pulse_at = (pulse: Pulse, t_s: number): number => {
-  if (t_s < 0) return 0;
+export const pulseAt = (pulse: Pulse, timeSeconds: number): number => {
+  if (timeSeconds < 0) return 0;
 
-  const duration = Math.max(pulse.durationS, 1e-9);
+  const duration = Math.max(pulse.durationSeconds, 1e-9);
 
   return pulse.shape === "rectangular"
-    ? t_s < duration
+    ? timeSeconds < duration
       ? 1
       : 0
-    : Math.exp(-t_s / duration);
+    : Math.exp(-timeSeconds / duration);
 };
 
 /**
  * A flash's light between two times since it began, as candela seconds
  * over its peak.
  * @param pulse The flash
- * @param from_s From
- * @param to_s To
+ * @param fromSeconds From
+ * @param toSeconds To
  * @returns ∫ I dt / I_peak, seconds
+ * @example
+ * ```tsx
+ * import { type Pulse, pulseEnergy } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = pulseEnergy(pulse, 0, 0.1);
+ *
+ * console.log(result);
+ * ```
  */
-export const pulse_energy = (
+export const pulseEnergy = (
   pulse: Pulse,
-  from_s: number,
-  to_s: number,
+  fromSeconds: number,
+  toSeconds: number,
 ): number => {
-  const duration = Math.max(pulse.durationS, 1e-9);
-  const a = Math.max(from_s, 0);
-  const b = Math.max(to_s, 0);
+  const duration = Math.max(pulse.durationSeconds, 1e-9);
+  const from = Math.max(fromSeconds, 0);
+  const to = Math.max(toSeconds, 0);
 
-  if (b <= a) return 0;
+  if (to <= from) return 0;
 
   return pulse.shape === "rectangular"
-    ? Math.max(Math.min(b, duration) - a, 0)
-    : duration * (Math.exp(-a / duration) - Math.exp(-b / duration));
+    ? Math.max(Math.min(to, duration) - from, 0)
+    : duration * (Math.exp(-from / duration) - Math.exp(-to / duration));
 };
 
 /**
@@ -84,9 +92,19 @@ export const pulse_energy = (
  * from the flash's start, at which its intensity has fallen to Ie.
  * @param pulse The flash
  * @returns Seconds since it began
+ * @example
+ * ```tsx
+ * import { type Pulse, blondelReyWindow } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = blondelReyWindow(pulse);
+ *
+ * console.log(result);
+ * ```
  */
-export const blondel_rey_window = (pulse: Pulse): number => {
-  const duration = Math.max(pulse.durationS, 1e-9);
+export const blondelReyWindow = (pulse: Pulse): number => {
+  const duration = Math.max(pulse.durationSeconds, 1e-9);
 
   if (pulse.shape === "rectangular") return duration;
 
@@ -94,41 +112,63 @@ export const blondel_rey_window = (pulse: Pulse): number => {
   // e^(-u) (0.2 + τu + τ) = τ, solved for u by Newton's method from
   // u = ln((0.2 + τ) / τ), just below the answer
   const tau = duration;
-  let u = Math.max(Math.log((BLONDEL_REY_S + tau) / tau), 1e-6);
+  let exponent = Math.max(Math.log((BLONDEL_REY_SECONDS + tau) / tau), 1e-6);
 
   for (let step = 0; step < 32; step++) {
-    const e = Math.exp(-u);
-    const f = e * (BLONDEL_REY_S + tau * u + tau) - tau;
-    const df = e * (tau - (BLONDEL_REY_S + tau * u + tau));
-    const next = u - f / df;
+    const decay = Math.exp(-exponent);
+    const residual = decay * (BLONDEL_REY_SECONDS + tau * exponent + tau) - tau;
+    const df = decay * (tau - (BLONDEL_REY_SECONDS + tau * exponent + tau));
+    const next = exponent - residual / df;
 
-    if (!Number.isFinite(next) || Math.abs(next - u) < 1e-12) break;
+    if (!Number.isFinite(next) || Math.abs(next - exponent) < 1e-12) break;
 
-    u = Math.max(next, 0);
+    exponent = Math.max(next, 0);
   }
 
-  return u * tau;
+  return exponent * tau;
 };
 
 /**
  * A flash's effective intensity, as a share of its peak, at its best.
  * @param pulse The flash
  * @returns Ie / I_peak
+ * @example
+ * ```tsx
+ * import { type Pulse, effectiveRatio } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = effectiveRatio(pulse);
+ *
+ * console.log(result);
+ * ```
  */
-export const effective_ratio = (pulse: Pulse): number => {
-  const t2 = blondel_rey_window(pulse);
+export const effectiveRatio = (pulse: Pulse): number => {
+  const t2 = blondelReyWindow(pulse);
 
-  return pulse_energy(pulse, 0, t2) / (BLONDEL_REY_S + t2);
+  return pulseEnergy(pulse, 0, t2) / (BLONDEL_REY_SECONDS + t2);
 };
 
 /**
  * The peak a flash needs for an effective intensity.
  * @param pulse The flash
- * @param effective_cd Its effective intensity, candela
+ * @param effectiveCandelas Its effective intensity, candela
  * @returns Its peak, candela
+ * @example
+ * ```tsx
+ * import { type Pulse, peakIntensity, ANTICOLLISION_CANDELAS } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = peakIntensity(pulse, ANTICOLLISION_CANDELAS);
+ *
+ * console.log(result);
+ * ```
  */
-export const peak_intensity = (pulse: Pulse, effective_cd: number): number =>
-  effective_cd / effective_ratio(pulse);
+export const peakIntensity = (
+  pulse: Pulse,
+  effectiveCandelas: number,
+): number => effectiveCandelas / effectiveRatio(pulse);
 
 /**
  * How long the eye sees a flash as its effective intensity: 0.2 s, and the
@@ -136,56 +176,92 @@ export const peak_intensity = (pulse: Pulse, effective_cd: number): number =>
  * flash's whole light.
  * @param pulse The flash
  * @returns Seconds
+ * @example
+ * ```tsx
+ * import { type Pulse, perceivedDuration } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = perceivedDuration(pulse);
+ *
+ * console.log(result);
+ * ```
  */
-export const perceived_duration = (pulse: Pulse): number =>
-  pulse_energy(pulse, 0, Infinity) / effective_ratio(pulse);
+export const perceivedDuration = (pulse: Pulse): number =>
+  pulseEnergy(pulse, 0, Infinity) / effectiveRatio(pulse);
 
 /**
- * How bright a flashing light is at a moment, as a share of its effective
- * intensity.
- *
- * As the eye sees it, `eye`: one while the flash's light is seen, for
- * `perceived_duration` from each flash's start. As a camera sees it,
- * `camera`: the flash's light that falls within the frame's exposure, over
- * that exposure, so a flash tube's 0.2 ms burst is one frame very bright,
- * as on film.
+ * How bright a flashing light looks at a moment: one while the eye sees the
+ * flash, for `perceivedDuration` from each one's start.
  * @param pulse The flash
- * @param period_s Seconds between flashes
- * @param time_s Seconds since the first flash began
- * @param perception `eye` or `camera`
- * @param exposure_s The frame's exposure, for `camera`, seconds
- * @returns A share of the effective intensity
+ * @param periodSeconds Seconds between flashes
+ * @param timeSeconds Seconds since the first flash began
+ * @returns A share of the effective intensity: 1 or 0
+ * @hot
+ * @example
+ * ```tsx
+ * import { type Pulse, flashSeen } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = flashSeen(pulse, 1, 0.01);
+ *
+ * console.log(result);
+ * ```
  */
-export const flash_at = (
+export const flashSeen = (
   pulse: Pulse,
-  period_s: number,
-  time_s: number,
-  perception: "eye" | "camera",
-  exposure_s = 1 / 60,
+  periodSeconds: number,
+  timeSeconds: number,
 ): number => {
-  const period = Math.max(period_s, 1e-3);
+  const period = Math.max(periodSeconds, 1e-3);
+  const since = timeSeconds - period * Math.floor(timeSeconds / period);
 
-  if (perception === "eye") {
-    const since = time_s - period * Math.floor(time_s / period);
+  return since < perceivedDuration(pulse) ? 1 : 0;
+};
 
-    return since < perceived_duration(pulse) ? 1 : 0;
-  }
-
-  // The exposure ends now; every flash that began within a pulse of it
-  const exposure = Math.max(exposure_s, 1e-6);
-  const from = time_s - exposure;
-  const ratio = effective_ratio(pulse);
+/**
+ * How bright a flashing light is on film: the flash's light that falls within
+ * the frame's exposure, over that exposure. A flash tube's 0.2 ms burst is
+ * one frame very bright.
+ * @param pulse The flash
+ * @param periodSeconds Seconds between flashes
+ * @param timeSeconds Seconds since the first flash began
+ * @param exposureSeconds The frame's exposure, ending now, seconds
+ * @returns A share of the effective intensity
+ * @hot
+ * @example
+ * ```tsx
+ * import { type Pulse, flashFilmed } from "@aeronautic/lights/physics";
+ *
+ * declare const pulse: Pulse;
+ *
+ * const result = flashFilmed(pulse, 1, 0.01, 1 / 60);
+ *
+ * console.log(result);
+ * ```
+ */
+export const flashFilmed = (
+  pulse: Pulse,
+  periodSeconds: number,
+  timeSeconds: number,
+  exposureSeconds = 1 / 60,
+): number => {
+  const period = Math.max(periodSeconds, 1e-3);
+  const exposure = Math.max(exposureSeconds, 1e-6);
+  const from = timeSeconds - exposure;
   let light = 0;
 
+  // Every flash that began within a pulse of the exposure
   for (
     let start = period * Math.floor(from / period);
-    start <= time_s;
+    start <= timeSeconds;
     start += period
   ) {
-    light += pulse_energy(pulse, from - start, time_s - start);
+    light += pulseEnergy(pulse, from - start, timeSeconds - start);
   }
 
-  return light / exposure / ratio;
+  return light / exposure / effectiveRatio(pulse);
 };
 
 /**
@@ -204,8 +280,12 @@ export const ANTICOLLISION_VERTICAL: readonly (readonly [number, number])[] = [
   [75, 0.05],
 ];
 
-/** The anti-collision lights' least effective intensity, candela (25.1401) */
-export const ANTICOLLISION_CD = 400;
+/**
+ * The anti-collision lights' least effective intensity, candela (25.1401)
+ */
+export const ANTICOLLISION_CANDELAS = 400;
 
-/** The flashes a minute the rule allows, at least and at most (25.1401) */
+/**
+ * The flashes a minute the rule allows, at least and at most (25.1401)
+ */
 export const ANTICOLLISION_RATE = [40, 100] as const;

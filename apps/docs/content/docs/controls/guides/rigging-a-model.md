@@ -50,21 +50,21 @@ A part's kind is read from its name and its group together, so either can
 say it: `CTRL_Elevon_Inner_L`, or `CTRL_Surface_03` in group `elevons`. The
 words it looks for, the specific before the general:
 
-| kind                                                   | words                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------- |
-| `nozzle_pitch`, `nozzle_yaw`                           | `nozzle` and `pitch`, or `nozzle` and `yaw`             |
-| `nozzle_petal`                                         | `petal`, or `nozzle` and `flap`                         |
-| `drag_rudder`                                          | `drag rudder`, `split rudder`, `deceleron`, `clamshell` |
-| `elevon`                                               | `elevon`                                                |
-| `stabilator`                                           | `stabilator`, `taileron`, `all moving`                  |
-| `canard`                                               | `canard`, `foreplane`                                   |
-| `aileron`                                              | `aileron`, `flaperon`                                   |
-| `elevator`, `rudder`                                   | `elevator`, `rudder`                                    |
-| `le_flap`                                              | `le flap`, `leading edge flap`, `lef`, `slat`           |
-| `flap`                                                 | `flap`                                                  |
-| `airbrake`, `spoiler`                                  | `air brake`, `speed brake`, `spoiler`                   |
-| `gear_door`, `gear_lever`, `gear`                      | `gear` with `door`, with `lever`, or alone              |
-| `stick_pitch`, `stick_roll`, `pedal`, `throttle_lever` | `stick pitch`, `stick roll`, `pedal`, `throttle`        |
+| kind                                                | words                                                   |
+| --------------------------------------------------- | ------------------------------------------------------- |
+| `nozzlePitch`, `nozzleYaw`                          | `nozzle` and `pitch`, or `nozzle` and `yaw`             |
+| `nozzlePetal`                                       | `petal`, or `nozzle` and `flap`                         |
+| `dragRudder`                                        | `drag rudder`, `split rudder`, `deceleron`, `clamshell` |
+| `elevon`                                            | `elevon`                                                |
+| `stabilator`                                        | `stabilator`, `taileron`, `all moving`                  |
+| `canard`                                            | `canard`, `foreplane`                                   |
+| `aileron`                                           | `aileron`, `flaperon`                                   |
+| `elevator`, `rudder`                                | `elevator`, `rudder`                                    |
+| `leadingEdgeFlap`                                   | `le flap`, `leading edge flap`, `lef`, `slat`           |
+| `flap`                                              | `flap`                                                  |
+| `airbrake`, `spoiler`                               | `air brake`, `speed brake`, `spoiler`                   |
+| `gearDoor`, `gearLever`, `gear`                     | `gear` with `door`, with `lever`, or alone              |
+| `stickPitch`, `stickRoll`, `pedal`, `throttleLever` | `stick pitch`, `stick roll`, `pedal`, `throttle`        |
 
 Wheels and steering are `other`, as is anything unmatched: still a part, to
 drive with `<Drive>` or by hand.
@@ -106,9 +106,9 @@ pivot is what turns. Its limits are a fighter's:
 | aileron, elevator, stabilator, canard | −25 to 25       |
 | elevon, rudder                        | −30 to 30       |
 | flap                                  | 0 to 40         |
-| le_flap                               | −3 to 25        |
+| leadingEdgeFlap                       | −3 to 25        |
 | airbrake, spoiler                     | 0 to 60         |
-| drag_rudder                           | 0 to 50         |
+| dragRudder                            | 0 to 50         |
 
 Searching by name changes the scene graph, as it puts pivots in. Turn it off
 with `<Airframe names={false}>`, or the rig with `rig={false}`, and leave

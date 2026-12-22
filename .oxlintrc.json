@@ -1,60 +1,311 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc", "vitest"],
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "react",
+    "jsdoc",
+    "jsx-a11y",
+    "promise",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "pedantic": "error"
+  },
+  "jsPlugins": [
+    { "name": "aeronautic", "specifier": "./tools/oxlint-aeronautic/index.js" },
+    { "name": "jsdoc-js", "specifier": "eslint-plugin-jsdoc" },
+    { "name": "sonarjs", "specifier": "eslint-plugin-sonarjs" }
+  ],
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2024": true,
+    "node": true
+  },
   "ignorePatterns": [
-    "**/dist",
-    "**/node_modules",
-    "**/.next",
-    "**/out",
-    "**/.source"
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/test-results/**",
+    "**/public/**",
+    "apps/docs/.source/**",
+    "apps/docs/content/**",
+    "tools/oxlint-aeronautic/test/fixtures/**"
   ],
   "rules": {
-    "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn",
-    "react/only-export-components": [
-      "warn",
-      {
-        "allowConstantExport": true
-      }
+    // The aeronautic plugin (tools/oxlint-aeronautic): the repository rules listed in AGENTS.md, under Lint.
+    "aeronautic/comment-length": "error",
+    "aeronautic/no-abbreviations": "error",
+    "aeronautic/no-allocation-in-hot-code": "error",
+    "aeronautic/no-dotted-compound-parts": "error",
+    "aeronautic/no-filler-comments": "error",
+    "aeronautic/no-glsl": "error",
+    "aeronautic/no-hardcoded-urls": "error",
+    "aeronautic/no-new-in-render": "error",
+    "aeronautic/no-object-dictionaries": "error",
+    "aeronautic/no-private-fields": "error",
+    // Pedantic stays on in full except for these, each off for a reason.
+    // prefer-readonly-parameter-types: the maths types are mutable on purpose, three's own API takes them mutable.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // jsdoc require-param, require-returns and the type tags: TypeScript already states the types, and a description that
+    // restates the name is filler. check-param-names below keeps the names that are written honest.
+    "jsdoc/require-param": "off",
+    "jsdoc/require-returns": "off",
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-returns-type": "off",
+    // `@hot` marks a per-frame function for aeronautic/no-allocation-in-hot-code.
+    "jsdoc/check-tag-names": ["error", { "definedTags": ["hot"] }],
+    // A short trailing comment is the clearest place for a unit or a reason.
+    "no-inline-comments": "off",
+    // The u flag changes what an escape means and has no bug behind it here.
+    "require-unicode-regexp": "off",
+    // Arrow shorthand that returns a void call (`() => callback()`) is how callbacks are written here.
+    "typescript/no-confusing-void-expression": "off",
+    "typescript/strict-void-return": "off",
+    // `if (!found) {...} else {...}` often reads best with the short branch first.
+    "no-negated-condition": "off",
+    "unicorn/no-negated-condition": "off",
+    // File size is limited by max-lines; the import count and the class count of a file add no bug to catch.
+    "import/max-dependencies": "off",
+    "max-classes-per-file": "off",
+    // Table-driven tests branch on their cases.
+    "vitest/no-conditional-in-test": "off",
+    // A validator throws one error class for a bad type and a bad range alike, and TypeError would misname state and range errors.
+    "unicorn/prefer-type-error": "off",
+    // `| 0` is the int32 idiom of the hot paths (optimize-javascript skill), and Math.trunc differs past 2^31.
+    "unicorn/prefer-math-trunc": "off",
+    // charCodeAt reads UTF-16 units, which is what the glyph, cluster and hash code wants.
+    "unicorn/prefer-code-point": "off",
+    // parseFloat accepts a trailing unit ("12px") or text from a service, where Number gives NaN.
+    "unicorn/prefer-number-coercion": "off",
+    // A data attribute is greppable by its full name; dataset camel-cases it.
+    "unicorn/prefer-dom-node-dataset": "off",
+    // A const and a type of the same name is the TypeScript idiom for an enum-like object.
+    "no-redeclare": "off",
+    "typescript/strict-boolean-expressions": [
+      "error",
+      { "allowNullableObject": true }
     ],
-    "typescript/no-unused-vars": [
+    "id-length": [
+      "error",
+      { "min": 2, "exceptions": ["i", "j", "k", "x", "y", "z"] }
+    ],
+    "curly": ["error", "multi-line"],
+    "max-lines-per-function": [
+      "error",
+      { "max": 60, "skipBlankLines": true, "skipComments": true }
+    ],
+    "complexity": ["error", 15],
+    "max-depth": ["error", 4],
+    "max-params": ["error", 4],
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "sonarjs/cognitive-complexity": ["error", 15],
+    "sonarjs/no-identical-functions": "error",
+    "sonarjs/no-duplicated-branches": "error",
+    "sonarjs/no-commented-code": "error",
+    "jsdoc-js/check-param-names": [
+      "error",
+      { "disableMissingParamChecks": true, "checkDestructured": false }
+    ],
+    "no-warning-comments": [
+      "error",
+      { "terms": ["todo", "fixme", "xxx"], "location": "anywhere" }
+    ],
+    // Off as in earthkit, the repository these rules come from: each has too many violations that are not bugs, or a
+    // fix that changes behaviour.
+    // react-in-jsx-scope is off for good: the automatic JSX runtime needs no React in scope.
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      { "disallowTypeAnnotations": false }
+    ],
+    "typescript/no-non-null-assertion": "off",
+    "typescript/no-require-imports": "error",
+    "import/no-default-export": "error",
+    "import/no-cycle": "error",
+    "import/no-commonjs": "error",
+    "unicorn/prefer-module": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/jsx-key": "error",
+    "logical-assignment-operators": "error",
+    "typescript/prefer-optional-chain": "error",
+    "prefer-object-has-own": "error",
+    "unicorn/prefer-at": "error",
+    "unicorn/prefer-string-replace-all": "error",
+    "unicorn/prefer-structured-clone": "error",
+    "no-var": "error",
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "prefer-const": ["error", { "destructuring": "all" }],
+    "object-shorthand": "error",
+    "prefer-template": "error",
+    "prefer-exponentiation-operator": "error",
+    "oxc/no-accumulating-spread": "error",
+    "unicorn/prefer-set-has": "error",
+    "no-await-in-loop": "off",
+    "max-lines": [
       "error",
       {
-        "argsIgnorePattern": "^_",
-        "varsIgnorePattern": "^_",
-        "caughtErrorsIgnorePattern": "^_"
+        "max": 400,
+        "skipBlankLines": true,
+        "skipComments": true
       }
     ],
-    "typescript/no-explicit-any": "error"
+    "typescript/no-unsafe-type-assertion": "off",
+    "eslint/no-unused-vars": [
+      "error",
+      {
+        "ignoreRestSiblings": true,
+        "varsIgnorePattern": "^_",
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "unicorn/no-useless-spread": "off",
+    "jsdoc/require-yields": "off",
+    "vitest/expect-expect": [
+      "error",
+      { "assertFunctionNames": ["expect", "expect*"] }
+    ],
+    "oxc/no-map-spread": "off",
+    "typescript/prefer-nullish-coalescing": "off",
+    "typescript/consistent-return": "off",
+    "promise/always-return": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/hooks": "off",
+    "react/memo-dependencies": "off",
+    "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "react/use-memo": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "vitest/no-conditional-expect": "off",
+    "typescript/no-unnecessary-type-conversion": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/no-unsafe-enum-assignment": "off",
+    "typescript/restrict-template-expressions": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "typescript/no-unnecessary-type-parameters": "off",
+    "typescript/require-array-sort-compare": "off",
+    "import/no-unassigned-import": "off",
+    "vitest/valid-expect": "off",
+    "typescript/no-misused-spread": "off",
+    "import/default": "off",
+    "vitest/require-to-throw-message": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-unnecessary-type-assertion": "off",
+    "react/react-in-jsx-scope": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "typescript/unbound-method": "off",
+    "no-shadow": "off",
+    "no-underscore-dangle": "off",
+    "typescript/no-unsafe-class-instance-assignment": "off",
+    "react/immutability": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off"
   },
   "overrides": [
     {
-      "files": ["apps/docs/examples/**", "apps/docs/components/**"],
+      // Plain JavaScript (the browser checks, scripts) has no types to read: playwright's page is `any` there.
+      "files": ["**/*.{js,mjs,cjs}"],
       "rules": {
-        "react/immutability": "off"
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/strict-boolean-expressions": "off"
       }
     },
     {
-      "files": ["apps/docs/app/**"],
+      "files": ["packages/*/src/react/**/*.tsx"],
+      "plugins": ["react-perf"],
       "rules": {
-        "react/only-export-components": "off"
+        "react-perf/jsx-no-new-object-as-prop": "error",
+        "react-perf/jsx-no-new-array-as-prop": "error",
+        "react-perf/jsx-no-new-function-as-prop": "error",
+        "react-perf/jsx-no-jsx-as-prop": "error"
+      }
+    },
+    {
+      "files": ["**/*.tsx"],
+      "rules": {
+        "max-lines": [
+          "error",
+          { "max": 200, "skipBlankLines": true, "skipComments": true }
+        ]
       }
     },
     {
       "files": [
-        "packages/core/src/**",
-        "packages/afterburner/src/**",
-        "packages/wing-vapor/src/**",
-        "packages/contrails/src/**",
-        "packages/lights/src/**",
-        "packages/countermeasures/src/**",
-        "packages/controls/src/**",
-        "packages/flight-model/src/**"
+        "**/*.config.ts",
+        "**/*.config.mjs",
+        "**/*.config.js",
+        "tools/oxlint-aeronautic/index.js",
+        "apps/docs/app/**/{page,layout,not-found,loading,error,route,sitemap,robots}.{ts,tsx}"
       ],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      // The docs load each live example and the landing scene with next/dynamic, which takes a default export
+      "files": [
+        "apps/docs/examples/**",
+        "apps/docs/components/landing/**",
+        "apps/docs/components/hero/**"
+      ],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      // Every export carries JSDoc, and every exported function, class and component an @example that
+      // `pnpm check:examples` typechecks. An export outside the entry points says `@internal` instead.
+      "files": ["packages/*/src/**"],
+      "jsPlugins": [{ "name": "jsdoc-js", "specifier": "eslint-plugin-jsdoc" }],
       "rules": {
-        "react/only-export-components": "off",
-        "react/immutability": "off",
-        "react/refs": "off"
+        "jsdoc-js/require-jsdoc": [
+          "error",
+          {
+            "publicOnly": { "esm": true },
+            "require": {
+              "FunctionDeclaration": true,
+              "ClassDeclaration": true,
+              "ArrowFunctionExpression": true,
+              "FunctionExpression": true
+            },
+            "contexts": [
+              "TSInterfaceDeclaration",
+              "TSTypeAliasDeclaration",
+              "TSEnumDeclaration",
+              "ExportNamedDeclaration > VariableDeclaration"
+            ]
+          }
+        ],
+        "jsdoc-js/require-example": [
+          "error",
+          {
+            "contexts": [
+              "ExportNamedDeclaration > FunctionDeclaration",
+              "ExportNamedDeclaration > ClassDeclaration",
+              "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression"
+            ],
+            "exemptedBy": ["internal", "inheritdoc"],
+            "checkConstructors": false,
+            "exemptNoArguments": false
+          }
+        ]
       }
     }
   ]
