@@ -21,7 +21,7 @@ body:
     attributes:
       label: Versions
       description: "@aeronautic/afterburner, @aeronautic/wing-vapor, @aeronautic/contrails, @aeronautic/lights, @aeronautic/countermeasures, @aeronautic/controls, three, @react-three/fiber and react"
-      placeholder: "@aeronautic/afterburner 0.6.0, three 0.187.0, fiber 9.8.1, react 19.3.0"
+      placeholder: "@aeronautic/afterburner 0.6.0, three 0.187.0, fiber 9.8.2, react 19.3.0"
     validations:
       required: true
   - type: input
