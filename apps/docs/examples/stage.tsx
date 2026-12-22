@@ -2,7 +2,6 @@ import type { AfterburnerBatch } from "@aeronautic/afterburner";
 import type { ContrailLook, Contrails } from "@aeronautic/contrails";
 import type { Lights } from "@aeronautic/lights";
 import type { VaporLook, WingVapor } from "@aeronautic/wing-vapor";
-import { OrbitControls } from "@react-three/drei";
 import { Moon, Sun } from "lucide-react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -10,6 +9,7 @@ import {
   type ReactNode,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -24,6 +24,7 @@ import {
   type Texture,
   type Vector3Tuple,
 } from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { pass } from "three/tsl";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -33,6 +34,58 @@ import { CAMERA_FAR_M } from "@/lib/camera";
 // What every live example on these pages shares: a WebGPU canvas, the tone
 // map and bloom the plumes are graded for, an orbit camera, and a frame loop
 // that only runs while the example is on screen, so a page of them stays cheap
+
+/**
+ * Orbit the camera with the mouse, round a point. Other components find the
+ * controls in `useThree`'s `controls`.
+ * @param props The point, whether it can be panned, and how near and far the
+ *   camera goes
+ * @returns Nothing
+ */
+export const Orbit: FC<{
+  target?: Vector3Tuple;
+  enablePan?: boolean;
+  minDistance?: number;
+  maxDistance?: number;
+}> = ({
+  target: [x, y, z] = [0, 0, 0],
+  enablePan: enable_pan = true,
+  minDistance: min_distance = 0,
+  maxDistance: max_distance = Infinity,
+}) => {
+  const { camera, renderer, events, set } = useThree();
+  const controls = useMemo(() => new OrbitControls(camera), [camera]);
+
+  // Where the canvas listens, so what is laid over it doesn't orbit
+  const element = (events.connected ?? renderer.domElement) as HTMLElement;
+
+  useLayoutEffect(() => {
+    controls.enableDamping = true;
+    controls.enablePan = enable_pan;
+    controls.minDistance = min_distance;
+    controls.maxDistance = max_distance;
+  }, [controls, enable_pan, min_distance, max_distance]);
+
+  // By value, so a target written inline doesn't undo a pan on every render
+  useLayoutEffect(() => {
+    controls.target.set(x, y, z);
+  }, [controls, x, y, z]);
+
+  useEffect(() => {
+    controls.connect(element);
+    set({ controls });
+
+    return () => {
+      set({ controls: null });
+      controls.dispose();
+    };
+  }, [controls, element, set]);
+
+  // Before anything that reads the camera
+  useFrame(() => void controls.update(), { before: "update" });
+
+  return null;
+};
 
 /**
  * Draw the frame through bloom, then AgX.
@@ -394,7 +447,7 @@ export const Stage: FC<StageProps> = ({
         {reflections && <Reflections />}
         {/* A loaded model streams in, the plumes around it waiting for it */}
         <Suspense fallback={null}>{children}</Suspense>
-        <OrbitControls target={target} makeDefault />
+        <Orbit target={target} />
         <Grade />
       </Canvas>
       {overlay}

@@ -53,12 +53,13 @@ React Three Fiber 10).
 inside the model, and say where the lights are:
 
 ```tsx
-import { useGLTF } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Lights } from "@aeronautic/lights/react";
 import { useMemo } from "react";
 
 export const Jet = () => {
-  const { scene, nodes } = useGLTF("/jet.glb");
+  const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
 
   // Nodes of the model, read every frame, or positions in metres. A lamp
   // points along its node's -Z

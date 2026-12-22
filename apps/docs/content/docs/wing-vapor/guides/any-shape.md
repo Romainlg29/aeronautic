@@ -6,7 +6,7 @@ description: "Measure the aircraft from its own geometry, in the page or at buil
 Rather than typing the planform in, let the package measure the model:
 
 ```tsx
-const { scene } = useGLTF("/jet.glb");
+const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
 <group>
   <primitive object={scene} />

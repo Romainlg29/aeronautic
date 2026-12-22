@@ -1,4 +1,3 @@
-import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   Countermeasures,
@@ -27,6 +26,7 @@ import {
 } from "react";
 import { type Group, LoopOnce } from "three";
 import { base_path } from "@/lib/shared";
+import { useClips, useModel } from "./model";
 import { Aim, Stage } from "./stage";
 
 const MODEL = `${base_path}/fighter.glb`;
@@ -118,10 +118,10 @@ const FlaringFighter: FC<{
   chaffed: number;
   readout: RefObject<HTMLSpanElement | null>;
 }> = ({ settings, fired, chaffed, readout }) => {
-  const { scene, animations } = useGLTF(MODEL);
+  const { scene, animations } = useModel(MODEL);
   const body = useRef<Group>(null);
   const flares = useRef<CountermeasuresHandle>(null);
-  const { actions } = useAnimations(animations, body);
+  const actions = useClips(animations, scene);
 
   useEffect(() => {
     // The afterburner cones and the pylons are meant hidden, flagged so in

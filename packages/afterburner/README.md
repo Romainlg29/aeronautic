@@ -248,7 +248,7 @@ else not in your JSX, pass it as `target`. The nozzle then sits on it, and
 `position` and `rotation` (or `direction`) are in its frame:
 
 ```tsx
-const { nodes } = useGLTF("/jet.glb");
+const { nodes } = useLoader(GLTFLoader, "/jet.glb");
 
 <Afterburner
   target={nodes.Engine}

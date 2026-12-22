@@ -58,12 +58,13 @@ React Three Fiber 10).
 inside the model, and give it the engines, the flight and the day:
 
 ```tsx
-import { useGLTF } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Contrails } from "@aeronautic/contrails/react";
 import { useMemo } from "react";
 
 export const Jet = () => {
-  const { scene, nodes } = useGLTF("/jet.glb");
+  const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
 
   // Nodes of the model, read every frame, or positions in metres
   const airframe = useMemo(

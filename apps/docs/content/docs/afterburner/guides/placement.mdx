@@ -37,7 +37,7 @@ For a node of a loaded model, or anything else outside your JSX, pass it as
 `direction` are then in **its** frame:
 
 ```tsx
-const { nodes } = useGLTF("/fighter.glb");
+const { nodes } = useLoader(GLTFLoader, "/fighter.glb");
 
 <Afterburner
   target={nodes.FX_Exhaust_L}

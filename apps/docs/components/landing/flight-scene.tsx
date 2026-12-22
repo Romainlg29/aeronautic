@@ -1,4 +1,3 @@
-import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   AfterburnerBatch,
@@ -42,6 +41,7 @@ import {
   BLACKBODY_2000K_CD_M2,
   DAY_EXPOSURE,
   Grade,
+  Orbit,
   Reflections,
 } from "@/examples/stage";
 import { CAMERA_FAR_M } from "@/lib/camera";
@@ -567,14 +567,12 @@ const FlightScene: FC<{ sky: Sky; level: Level; flight: Flight } & Pilot> = ({
           />
         </Suspense>
       </FlightProvider>
-      <OrbitControls
+      <Orbit
         // Looking a little below it, so it sits above the page's title
         target={[0, -3, 4]}
         enablePan={false}
-        enableDamping
         minDistance={10}
         maxDistance={90}
-        makeDefault
       />
       <Viewpoint level={level} />
       <Grade />

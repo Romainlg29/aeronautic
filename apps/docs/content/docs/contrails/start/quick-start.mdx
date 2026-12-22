@@ -50,7 +50,7 @@ An engine can be a node of the model as well as a position. Its position is
 read every frame, so a trail follows a nozzle that moves:
 
 ```tsx
-const { scene, nodes } = useGLTF("/jet.glb");
+const { scene, nodes } = useLoader(GLTFLoader, "/jet.glb");
 const airframe = useMemo(
   () => ({ engines: [nodes.Exhaust_L, nodes.Exhaust_R] }),
   [nodes],

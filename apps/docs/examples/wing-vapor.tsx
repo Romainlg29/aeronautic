@@ -1,4 +1,3 @@
-import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { moist_air } from "@aeronautic/core";
 import { WingVapor, type WingVaporHandle } from "@aeronautic/wing-vapor/react";
@@ -6,6 +5,7 @@ import { angle_of_attack_for_load } from "@aeronautic/wing-vapor/physics";
 import { type FC, type RefObject, useEffect, useRef, useState } from "react";
 import { type Group, LoopOnce, type Mesh, type Object3D } from "three";
 import { base_path } from "@/lib/shared";
+import { useClips, useModel } from "./model";
 import { Stage } from "./stage";
 
 const MODEL = `${base_path}/fighter.glb`;
@@ -93,11 +93,11 @@ const Fighter: FC<{
   flight: Flight;
   readout: RefObject<HTMLSpanElement | null>;
 }> = ({ flight, readout }) => {
-  const { scene, animations } = useGLTF(MODEL);
+  const { scene, animations } = useModel(MODEL);
   const body = useRef<Group>(null);
   const vapor = useRef<WingVaporHandle>(null);
   const roll = useRef<Group>(null);
-  const { actions } = useAnimations(animations, body);
+  const actions = useClips(animations, scene);
 
   useEffect(() => {
     // The afterburner cones and the pylons are meant hidden, flagged so in

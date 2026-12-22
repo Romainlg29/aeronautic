@@ -111,7 +111,7 @@ and set `vapor.object` to the object it follows.
 Rather than typing the planform in, let the package measure the model:
 
 ```tsx
-const { scene } = useGLTF("/jet.glb");
+const { scene } = useLoader(GLTFLoader, "/jet.glb");
 
 <group>
   <primitive object={scene} />

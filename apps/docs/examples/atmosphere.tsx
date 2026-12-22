@@ -1,4 +1,3 @@
-import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { volume_pass } from "@aeronautic/core";
 import { useFlightStore, VolumePassContext } from "@aeronautic/core/react";
@@ -54,7 +53,7 @@ import {
   type WebGPURenderer,
 } from "three/webgpu";
 import { CAMERA_FAR_M } from "@/lib/camera";
-import { useOnScreen } from "./stage";
+import { Orbit, useOnScreen } from "./stage";
 
 // Takram's atmosphere under the aeronautic effects: its sky, its aerial
 // perspective and its sunlight, with the plumes and the vapour in the same
@@ -611,7 +610,7 @@ export const AtmosphereStage: FC<AtmosphereStageProps> = ({
         <Atmosphere {...atmosphere}>
           <Suspense fallback={null}>{children}</Suspense>
         </Atmosphere>
-        <OrbitControls target={target} makeDefault />
+        <Orbit target={target} />
       </Canvas>
       {overlay}
     </div>
