@@ -26,7 +26,9 @@ const Layout = ({ children }: { children: ReactNode }) => {
       tree={tree}
       {...baseOptions()}
       tabs={false}
-      sidebar={{ banner: <PackagePicker options={packageOptions(tree)} /> }}
+      sidebar={{
+        banner: <PackagePicker key="packages" options={packageOptions(tree)} />,
+      }}
     >
       {children}
     </DocsLayout>
