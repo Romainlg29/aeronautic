@@ -94,12 +94,6 @@ const FAR = 1e5;
 // so their distances are not quite Euclidean
 const BOUND_SAFETY = 0.85;
 
-// How near a ray comes to a tip's tube before the tip is looked up, and how far
-// past it still is. Its own distance slows the march down as it closes in; a
-// jump straight to the tube lands neighbouring pixels in step with each other,
-// and the wing's thin fog beside it then shows bands
-const TIP_APPROACH_M = 2;
-
 // What one station's loading is held within, in a roll or a sideslip, as on
 // the CPU
 const SIDE_LOADING: [number, number] = [0.2, 1.8];
@@ -174,13 +168,18 @@ const karman_tsien = (incompressible: F, beta: F, kt: F): F =>
  * @param spacing How far apart its points are
  * @returns The point
  */
-const trail_at = (trails: Texture, row: number, along: F, spacing: F): V3 => {
+const trail_at = (
+  trails: Texture,
+  row: Node<"int">,
+  along: F,
+  spacing: F,
+): V3 => {
   const position = clamp(along.div(max(spacing, 1e-6)), 0, TRAIL_POINTS - 1);
   const index = min(floor(position), TRAIL_POINTS - 2);
   const t = position.sub(index);
 
-  const a = textureLoad(trails, ivec2(int(index), int(row))).xyz;
-  const b = textureLoad(trails, ivec2(int(index).add(1), int(row))).xyz;
+  const a = textureLoad(trails, ivec2(int(index), row)).xyz;
+  const b = textureLoad(trails, ivec2(int(index).add(1), row)).xyz;
 
   return mix(a, b, t) as unknown as V3;
 };
@@ -197,7 +196,7 @@ const trail_at = (trails: Texture, row: number, along: F, spacing: F): V3 => {
  */
 const trail_span = (
   trails: Texture,
-  row: number,
+  row: Node<"int">,
   along: F,
   spacing: F,
 ): [V3, V3] => {
@@ -207,11 +206,11 @@ const trail_span = (
 
   // On the last segment the next point is the trail's end: the third texel
   // is the second again, and mixing it with itself gives it
-  const a = textureLoad(trails, ivec2(int(index), int(row))).xyz;
-  const b = textureLoad(trails, ivec2(int(index).add(1), int(row))).xyz;
+  const a = textureLoad(trails, ivec2(int(index), row)).xyz;
+  const b = textureLoad(trails, ivec2(int(index).add(1), row)).xyz;
   const c = textureLoad(
     trails,
-    ivec2(int(min(index.add(2), TRAIL_POINTS - 1)), int(row)),
+    ivec2(int(min(index.add(2), TRAIL_POINTS - 1)), row),
   ).xyz;
 
   return [mix(a, b, t) as unknown as V3, mix(b, c, t) as unknown as V3];
@@ -310,9 +309,9 @@ const tip_side = (
   trails: Texture,
   tip: TipNodes,
   p: V3,
-  side: 1 | -1,
+  side: F,
 ): V3 => {
-  const row = tip.row + (side > 0 ? 0 : 1);
+  const row = int(select(side.greaterThan(0), tip.row, tip.row + 1)).toVar();
 
   const tip_le = tip.leading;
   const tip_te = tip_le.add(tip.chord);
@@ -323,7 +322,7 @@ const tip_side = (
   // `nearest_along` does
   // From the trail's start, the tip's trailing edge, along the stream: the
   // first point itself, one texel
-  const start = textureLoad(trails, ivec2(int(0), int(row))).xyz;
+  const start = textureLoad(trails, ivec2(int(0), row)).xyz;
   const along = p
     .sub(start)
     .dot(vec3(f.cosAlpha, f.sinAlpha, f.flowZ))
@@ -419,6 +418,9 @@ type Span = { enter: F; leave: F };
 export type VaporSpans = {
   /** The tips' of the +z side, the wing's and the second's, then the -z's */
   tips: [Span, Span];
+
+  /** How many sides' tips to look up: none when none fog */
+  sides: Node<"int">;
 
   /** Every part's together: past it the ray is in clear air to the end */
   enter: F;
@@ -576,6 +578,11 @@ export const vapor_spans = (
 
   return {
     tips: [positive, negative],
+    sides: select(
+      bounds.negativeEnd.equal(0).and(bounds.end.greaterThanEqual(0)),
+      int(0),
+      int(2),
+    ),
     enter: min(rest.enter, min(positive.enter, negative.enter)),
     leave: max(rest.leave, max(positive.leave, negative.leave)),
   };
@@ -590,7 +597,7 @@ export const vapor_spans = (
  * @returns The deficit, the distance outside the nearest tube and the step
  */
 export const tip_vortex = (f: VaporFieldNodes, trails: Texture, p: V3): V3 =>
-  tip_vortices(f, trails, p, [1, -1]);
+  tip_vortices(f, trails, p, [float(1), float(-1)]);
 
 /**
  * Some of the tip vortices at one point.
@@ -604,7 +611,7 @@ const tip_vortices = (
   f: VaporFieldNodes,
   trails: Texture,
   p: V3,
-  sides: readonly (1 | -1)[],
+  sides: readonly F[],
 ): V3 => {
   const deficit = float(0).toVar();
   const outside = float(FAR).toVar();
@@ -999,7 +1006,7 @@ export const vapor_field_parts = (
     VaporEffects,
     "tipVortices" | "leadingEdgeVortices" | "wing" | "cone"
   >,
-  ray?: { spans: VaporSpans; t: F },
+  ray?: { spans: VaporSpans },
 ): Part & { untipped: F } => {
   const folded = vec3(point.x, point.y, abs(point.z));
 
@@ -1032,27 +1039,40 @@ export const vapor_field_parts = (
     };
 
     if (ray) {
-      const { t, spans } = ray;
+      const { spans } = ray;
       const inside = untipped.lessThanEqual(0);
 
-      // The two sides' trails are a span apart, and past its own tube a tip
-      // only matters to what another part makes
-      spans.tips.forEach((span, index) => {
-        const tip = vec3(
-          0,
-          select(t.lessThan(span.enter), span.enter.sub(t), float(FAR)),
-          FAR,
-        ).toVar();
-        const near = t
-          .greaterThanEqual(span.enter.sub(TIP_APPROACH_M))
-          .and(t.lessThanEqual(span.leave.add(TIP_APPROACH_M)));
+      const tips = vec3(0, FAR, FAR).toVar();
 
-        If(near.or(inside), () => {
-          tip.assign(tip_vortices(f, trails, point, [index === 0 ? 1 : -1]));
-        });
+      // One side after the other, in a loop so that the shader holds the
+      // trails' lookups once. A ray that misses a side's tubes needs nothing
+      // of it but what it adds to another part's fog
+      Loop(
+        { start: int(0), end: spans.sides, type: "int", condition: "<" },
+        ({ i }: { i: Node<"int"> }) => {
+          const crossed = select(
+            i.equal(0),
+            spans.tips[0].enter.lessThan(spans.tips[0].leave),
+            spans.tips[1].enter.lessThan(spans.tips[1].leave),
+          );
 
-        add_tips(tip);
-      });
+          If(crossed.or(inside), () => {
+            const tip = tip_vortices(f, trails, point, [
+              select(i.equal(0), float(1), float(-1)),
+            ]).toVar();
+
+            tips.assign(
+              vec3(
+                tips.x.add(tip.x),
+                min(tips.y, tip.y),
+                select(tip.y.lessThan(tips.y), tip.z, tips.z),
+              ),
+            );
+          });
+        },
+      );
+
+      add_tips(tips);
     } else {
       add_tips(tip_vortex(f, trails, point));
     }

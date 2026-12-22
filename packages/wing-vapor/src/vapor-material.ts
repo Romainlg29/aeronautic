@@ -693,7 +693,6 @@ export const create_vapor_material = (
         const point = camera.add(direction.mul(t)).toVar();
         const sample = vapor_field_parts(f, shape, trails, point, effects, {
           spans,
-          t,
         });
 
         // How far the nearest part is: in clear air that is all the march
@@ -707,9 +706,17 @@ export const create_vapor_material = (
 
         const footprint = t.mul(PIXEL_STEP).toVar();
 
-        // Clear air: skip to the nearest part that could fog
+        // Clear air: skip to the nearest part that could fog, each pixel by
+        // its own share of the way. Skipping all of it, neighbours would come
+        // in at the same depth, and where the fog is thinner than a step they
+        // would all find it or all miss it: a band
         If(outside.greaterThan(0), () => {
-          t.addAssign(max(outside, max(footprint, 0.05)));
+          t.addAssign(
+            max(
+              outside.mul(jitter.mul(0.3).add(0.7)),
+              max(footprint, 0.05).mul(jitter.mul(0.8).add(0.2)),
+            ),
+          );
           inside.assign(0);
           Continue();
         });

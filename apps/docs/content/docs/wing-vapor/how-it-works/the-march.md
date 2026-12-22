@@ -14,7 +14,11 @@ cylinder for the vapor cone, a box for the wing's surface, and straight tubes
 for the leading-edge vortices and three stretches of each tip's trail, each as
 much wider as its stretch bends. A ray that crosses none is dropped there and
 then, and one that does marches only from the first to the last. A tip's trail
-is only looked up along the part of the ray that may be in it.
+is only looked up by a ray that crosses its tubes, or inside another part's fog.
+
+Each pixel skips its own share of the clear air ahead, so that neighbours come
+into thin fog at different depths: fine grain, where they would otherwise show
+bands.
 
 Wherever the pressure is low enough:
 
