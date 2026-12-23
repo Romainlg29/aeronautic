@@ -10,8 +10,10 @@ name: Release
 #
 # Only the maintainer releases. The guards, from GitHub's side to npm's:
 # - a tag ruleset lets only the maintainer create release tags
-# - the job only runs for the maintainer's own push, and waits in the `npm`
-#   environment for the maintainer's approval
+# - the jobs only run for the maintainer's own push, and publish waits in the
+#   `npm` environment for the maintainer's approval
+# - the job that runs the dependencies' code can't reach npm, and the one that
+#   can runs none of it
 # - npm trusted publishing (OIDC) publishes with provenance, so no npm token is
 #   stored anywhere, and each package is set to require 2FA and disallow tokens
 #
@@ -46,19 +48,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Runs the dependencies' code (install, tests, build), and can only read the
+  # repository
+  build:
     if: github.repository_owner == 'Romainlg29' && github.actor == 'Romainlg29' && github.triggering_actor == 'Romainlg29'
     runs-on: ubuntu-latest
-    outputs:
-      package: ${{ steps.tag.outputs.package }}
-      version: ${{ steps.tag.outputs.version }}
-    environment:
-      name: npm
-      url: https://www.npmjs.com/package/@aeronautic/${{ steps.tag.outputs.package }}
-    permissions:
-      contents: read
-      # For npm's trusted publishing and provenance
-      id-token: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,32 +63,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-          registry-url: https://registry.npmjs.org
-
-      # The tag names the package and the version being published:
-      # <package>-vX.Y.Z, where <package> is a folder in packages/
-      - name: Read the package and version from the tag
-        id: tag
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          package="${TAG%-v*}"
-          tag_version="${TAG##*-v}"
-          case "$package" in
-            core | afterburner | wing-vapor | contrails | lights | countermeasures | controls | flight-model) ;;
-            *)
-              echo "Tag $TAG doesn't name a package that's released from here" >&2
-              exit 1
-              ;;
-          esac
-          version=$(node -p "require('./packages/$package/package.json').version")
-          if [ "$tag_version" != "$version" ]; then
-            echo "Tag $TAG doesn't match $package's version $version" >&2
-            exit 1
-          fi
-          echo "package=$package" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       - run: pnpm install --frozen-lockfile
       # Built first: packages that depend on @aeronautic/core resolve its
       # types and code from its dist, as they would once installed
@@ -105,24 +74,54 @@ jobs:
       - run: pnpm test
       - run: pnpm validate:skills
       - run: pnpm check:examples
+      - name: Read the package from the tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "package=${TAG%-v*}" >> "$GITHUB_OUTPUT"
+      # Download it from the run's page to read what is about to be
+      # published, before approving
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: packages/${{ steps.tag.outputs.package }}/dist
+          if-no-files-found: error
+          retention-days: 7
 
-      # Trusted publishing needs npm 11.5.1 or later
-      - run: npm install --global npm@^11.5.1 # zizmor: ignore[adhoc-packages]
-      # Only what an install needs: dist, README, LICENSE and a package.json
-      # without the scripts and dev dependencies. pnpm packs it, so a
-      # workspace:^ dependency on core becomes the version it's at; npm
-      # publishes the tarball, for trusted publishing
-      - name: Publish
-        working-directory: packages/${{ steps.tag.outputs.package }}
-        run: |
-          npm pkg delete scripts devDependencies
-          tarball=$(pnpm pack --json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).filename")
-          tar -xOzf "$tarball" package/package.json
-          if tar -xOzf "$tarball" package/package.json | grep -q '"workspace:'; then
-            echo "The packed package.json still names a workspace: version" >&2
-            exit 1
-          fi
-          npm publish "$tarball" --access public --provenance --ignore-scripts
+  # Can publish to npm, so it installs nothing: a dependency's code running
+  # here could publish with its identity. Only dist comes from the build
+  publish:
+    needs: build
+    if: github.repository_owner == 'Romainlg29' && github.actor == 'Romainlg29' && github.triggering_actor == 'Romainlg29'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      package: ${{ steps.publish.outputs.package }}
+      version: ${{ steps.publish.outputs.version }}
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@aeronautic/${{ steps.publish.outputs.package }}
+    permissions:
+      contents: read
+      # For npm's trusted publishing and provenance
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Node 24 brings an npm recent enough for trusted publishing (11.5.1)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: built
+      # Checks the tag against the package's version, then publishes
+      - id: publish
+        run: node scripts/publish.mjs built
 
   # The GitHub release for the tag, once the package is on npm. A job of its
   # own, so the one that can write to the repo never touches npm
