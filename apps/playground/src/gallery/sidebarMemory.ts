@@ -1,14 +1,16 @@
 import { type RefObject, useLayoutEffect } from "react";
+import type { SheetStop } from "./useSheet";
 
 /**
  * What the sidebar keeps from one example to the next, each mounting one of its
- * own: the filter, where the list was scrolled, and whether the link just
- * followed takes the focus back.
+ * own: the filter, where the list was scrolled, whether the link just followed
+ * takes the focus back, and how high the phone's sheet is.
  */
 export const sidebarMemory = {
   filter: "",
   scrollTop: null as number | null,
   refocus: false,
+  stop: "half" as SheetStop,
 };
 
 const GAP_PIXELS = 8;
