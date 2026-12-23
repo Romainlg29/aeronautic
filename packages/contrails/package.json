@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/contrails",
-  "version": "0.2.0",
+  "version": "1.0.0-beta.0",
   "description": "Physically based contrails for three.js and React Three Fiber: the Schmidt–Appleman criterion, the exhaust mixing out as measured behind airliners, and the ice held at saturation, thicker with the fuel a lit afterburner burns, so a trail forms, lasts or fades as the day says, drawn in TSL for WebGPU",
   "keywords": [
     "afterburner",

@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/afterburner"
-  library_version: "0.7.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/afterburner/src/AfterburnerBatch.ts"
   - "Romainlg29/aeronautic:packages/afterburner/src/presets.ts"
@@ -29,7 +29,7 @@ texture: size, exit speed, pressure and temperature decide its length, its diamo
 ## Setup
 
 ```sh
-pnpm add @aeronautic/afterburner @aeronautic/core three@~0.187
+pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.187
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`), and a filmic tone map such as

@@ -1,6 +1,6 @@
 # @aeronautic/flight-model
 
-[![npm](https://img.shields.io/npm/v/@aeronautic/flight-model)](https://www.npmjs.com/package/@aeronautic/flight-model)
+[![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)
 [![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -25,7 +25,7 @@ other packages' effects and control surfaces follow.
 ## Install
 
 ```bash
-pnpm add @aeronautic/flight-model @aeronautic/wing-vapor @aeronautic/core three@~0.187
+pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
 ```
 
 ## Quick start

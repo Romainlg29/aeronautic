@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/contrails"
-  library_version: "0.2.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/contrails/src/Contrails.ts"
   - "Romainlg29/aeronautic:packages/contrails/src/types.ts"
@@ -27,7 +27,7 @@ saturation. Give the engines, the flight and the day, and it does or does not fo
 ## Setup
 
 ```sh
-pnpm add @aeronautic/contrails @aeronautic/core three@~0.187
+pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.187
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`) and a camera whose far plane reaches the

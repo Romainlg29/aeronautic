@@ -1,8 +1,8 @@
 # @aeronautic/contrails
 
-## 0.2.0
+## 1.0.0-beta.0
 
-### Minor Changes
+### Major Changes
 
 - **Breaking: every public name changed.** Names are camelCase and
   spell their unit (`altitudeM` is `altitudeMeters`), and there are no aliases

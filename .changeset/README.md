@@ -8,7 +8,8 @@ CI refuses a change under a package's `src` without one. When it changes
 nothing for users, a refactor for instance, add an empty one with
 `pnpm changeset --empty`.
 
-Below 1.0, a minor is for what breaks and for new features, a patch for fixes.
+A major is for what breaks, a minor for new features, a patch for fixes. While
+1.0 is in beta, each of them gives the next beta.
 
 `pnpm version-packages` turns the pending changesets into versions and each
 package's `CHANGELOG.md`, which ships on npm and is the GitHub release's notes:
