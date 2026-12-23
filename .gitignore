@@ -12,7 +12,7 @@ next-env.d.ts
 .env*
 coverage
 # Written by check:examples, and left behind when it is stopped
-packages/*/.examples
+.examples
 # Written by next dev
 apps/docs/AGENTS.md
 apps/docs/CLAUDE.md

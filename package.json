@@ -18,12 +18,13 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
-    "validate:skills": "pnpm -r --if-present validate:skills",
-    "check:examples": "pnpm -r --if-present check:examples",
+    "test": "vitest run",
+    "validate:skills": "node scripts/validate-skills.mjs",
+    "check:examples": "node scripts/check-examples.mjs",
     "test:pictures": "pnpm --filter playground test:pictures"
   },
   "devDependencies": {
+    "@tanstack/intent": "0.5.6",
     "eslint": "^10.17.0",
     "eslint-plugin-jsdoc": "65.7.5",
     "eslint-plugin-sonarjs": "4.2.3",
@@ -32,10 +33,11 @@
     "oxfmt": "^0.71.0",
     "oxlint": "^1.98.0",
     "tsrs": "7.1.0",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.4"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.15"
   },
   "packageManager": "pnpm@11.9.0"
 }

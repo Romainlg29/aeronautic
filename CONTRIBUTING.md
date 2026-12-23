@@ -7,7 +7,7 @@ read it, you understand it, and you've checked it runs.
 
 ## Setup
 
-You need Node 22 or later (CI uses 24) and pnpm 11 (`corepack enable` picks
+You need Node 22.15 or later (CI uses 24) and pnpm 11 (`corepack enable` picks
 the version from `package.json`).
 
 ```bash
