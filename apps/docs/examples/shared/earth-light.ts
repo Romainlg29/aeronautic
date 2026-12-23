@@ -12,13 +12,21 @@ const SECONDS_BETWEEN_READINGS = 0.5;
 const LEAST_CHANGE_EV = 0.05;
 
 /**
- * The darkest the camera is exposed for: soon after sunset. A night is
- * thousands of times darker, and metered all the way down it comes out white.
+ * Under this the camera opens up for only a share of what is lost, so that dusk
+ * is dimmer than the day and night dimmer than dusk, and never less than for
+ * the darkest: a night metered all the way down comes out white.
  */
-const DARKEST_EV100 = 7;
+const DUSK_EV100 = 12;
+const DUSK_FOLLOWED = 0.6;
+const DARKEST_EV100 = 5.5;
 
-/** How far under the meter a moonlit night is kept: exposed as a day, it is one. */
-const MOONLIT_DARKER_EV = 3;
+const exposedEv100 = (metered: number) =>
+  metered > DUSK_EV100
+    ? metered
+    : Math.max(
+        DUSK_EV100 + DUSK_FOLLOWED * (metered - DUSK_EV100),
+        DARKEST_EV100,
+      );
 
 const createReading = (): SunAndSkyIlluminance => ({
   sun: new Vector3(),
@@ -60,17 +68,13 @@ class EarthMeter {
     light.sun.multiplyScalar(1 - atmosphere.sunOcclusion);
 
     const direction = this.addMoonlight(atmosphere);
-    const isMoonlit = direction !== atmosphere.sunDirectionECEF;
     const { sky, ev100 } = meterLight(light, at.normalize().dot(direction));
 
     return {
       sunDirection: direction.toArray(),
       sun: light.sun.toArray(),
       sky,
-      ev100: Math.max(
-        ev100 + (isMoonlit ? MOONLIT_DARKER_EV : 0),
-        DARKEST_EV100,
-      ),
+      ev100: exposedEv100(ev100),
     };
   }
 
