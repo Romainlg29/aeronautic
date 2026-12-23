@@ -4,7 +4,7 @@ export default defineConfig({
   entry: { index: "src/index.ts", react: "src/react/index.tsx" },
   format: "esm",
   platform: "browser",
-  dts: true,
+  dts: { generator: "tsrs" },
   clean: true,
   // Not minified, so no source maps: the published code reads as it is
   sourcemap: false,

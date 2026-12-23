@@ -12,6 +12,8 @@ const config: NextConfig = {
   // Every page is a folder with an index.html, which any static host serves
   trailingSlash: true,
   images: { unoptimized: true },
+  // CI typechecks every pull request, so the build does not check it again
+  typescript: { ignoreBuildErrors: true },
   // A second mount would make a second WebGPU device for every example
   reactStrictMode: false,
   env: {

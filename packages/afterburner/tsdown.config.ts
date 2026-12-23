@@ -9,7 +9,7 @@ export default defineConfig({
   },
   format: "esm",
   platform: "browser",
-  dts: true,
+  dts: { generator: "tsrs" },
   clean: true,
   // Not minified, so no source maps: the published code reads as it is
   sourcemap: false,
