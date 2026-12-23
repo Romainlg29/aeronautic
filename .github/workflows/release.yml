@@ -43,8 +43,9 @@ permissions:
 # reach a release
 cache-mode: none
 
+# One group a tag: in a shared one, a new tag cancels the run that is queued
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
