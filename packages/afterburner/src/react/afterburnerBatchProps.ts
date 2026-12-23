@@ -1,4 +1,4 @@
-import type { VolumePass } from "@aeronautic/core";
+import type { VolumeTarget } from "@aeronautic/core";
 import type { ReactNode, Ref } from "react";
 import type { AfterburnerBatch as Batch } from "../AfterburnerBatch";
 import type { AfterburnerBatchOptions } from "../afterburnerBatchOptions";
@@ -22,7 +22,7 @@ export type AfterburnerBatchProps = Omit<
    * lower resolution, composited over the scene. Changing it rebuilds the
    * batch. By default the nearest `<Volumes>`'s; null draws in the scene itself
    */
-  pass?: VolumePass | null;
+  pass?: VolumeTarget | null;
 
   /** The batch, for its stats or to drive it directly */
   ref?: Ref<AfterburnerBatchHandle>;

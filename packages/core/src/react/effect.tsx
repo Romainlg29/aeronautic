@@ -5,7 +5,7 @@ import type { Flight } from "../Flight";
 import { checkRenderer } from "../dev";
 import { pickSettings } from "../settings";
 
-import type { SceneBackdrop, VolumePass } from "../volumePass";
+import type { SceneBackdrop, VolumeTarget } from "../volumePass";
 import { useProvidedFlight } from "./FlightProvider";
 import { rendererOf } from "./rendererOf";
 import { useStableValue } from "./stable";
@@ -36,11 +36,12 @@ export type EffectProps = Omit<ThreeElements["group"], "ref"> & {
   flight?: Flight | null;
 
   /**
-   * Draw in passes of its own, from `createVolumePass`. By default the nearest
+   * Draw in passes of its own, from `createVolumePass` or
+   * `createVolumeLayer`. By default the nearest
    * `<Volumes>`'s; null draws in the scene itself. Changing it rebuilds the
    * effect
    */
-  pass?: VolumePass | null;
+  pass?: VolumeTarget | null;
 };
 
 /** Where an effect is drawn. */
@@ -52,7 +53,7 @@ export type EffectScene = {
   backdrop: SceneBackdrop | undefined;
 
   /** The pass, if they are drawn in one */
-  pass: VolumePass | null;
+  pass: VolumeTarget | null;
 };
 
 /**
@@ -64,7 +65,7 @@ export type EffectScene = {
  */
 export const useEffectScene = (
   component: string,
-  given?: VolumePass | null,
+  given?: VolumeTarget | null,
 ): EffectScene => {
   const scene = useThree((state) => state.scene);
   const renderer = useThree(rendererOf);

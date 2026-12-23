@@ -80,7 +80,8 @@ Earthkit's world is ECEF, the earth-centred frame, 6.4 × 10⁶ m from its
 origin. In an app that is a globe already, the camera is in that frame as it
 is, and `createBackdropNode(camera)` takes it: earthkit's
 [own playground](https://romainlg29.github.io/earthkit/playground/?example=afterburner)
-draws a plume over its terrain that way.
+draws a plume over its terrain that way. With its clouds and weather as well,
+see [a whole earthkit world](/docs/core/integrations/earthkit-world).
 
 A scene round its own origin can stay there, where a float is precise. Only
 the atmosphere has to see it from the earth, so give it a camera of its own:

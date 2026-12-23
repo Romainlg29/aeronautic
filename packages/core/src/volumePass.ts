@@ -38,9 +38,10 @@ export type VolumePassOptions = {
 };
 
 /**
- * The opaque scene and the volumes in passes of their own, composited.
+ * What an effect needs of the pass its volumes are drawn in: what
+ * `createVolumePass` and `createVolumeLayer` both make.
  */
-export type VolumePass = {
+export type VolumeTarget = {
   /**
    * Where the volumes' meshes go instead of the scene: a plume batch's, a
    * wing's vapour. Their components put them there when given this pass
@@ -48,32 +49,38 @@ export type VolumePass = {
   scene: Scene;
 
   /**
-   * What the volumes read the opaque scene from: its colour as
-   * `backdropNode` made it, and its depth
+   * What the volumes read the opaque scene from: its colour, as whatever is
+   * drawn before them made it, and its depth
    */
   backdrop: SceneBackdrop;
 
-  /** The scene at full resolution, without the volumes */
-  scenePass: PassNode;
-
   /** The volumes alone, premultiplied, at the reduced resolution */
   volumePass: PassNode;
-
-  /**
-   * The two composited at full resolution, for a render pipeline's output or
-   * whatever comes after it, bloom say
-   */
-  output: Vector4Node;
 
   /** Free what the passes draw to. Drawn again, they make it anew */
   dispose: () => void;
 };
 
 /**
+ * The opaque scene and the volumes in passes of their own, composited.
+ */
+export type VolumePass = VolumeTarget & {
+  /** The scene at full resolution, without the volumes */
+  scenePass: PassNode;
+
+  /**
+   * The two composited at full resolution, for a render pipeline's output or
+   * whatever comes after it, bloom say
+   */
+  output: Vector4Node;
+};
+
+/**
  * The volumes' own scene, fogged as the one they are drawn over. Cleared to
  * nothing, whatever the renderer's clear colour, so what is left is them.
+ * @internal
  */
-const createVolumeScene = (scene: Object3D): Scene => {
+export const createVolumeScene = (scene: Object3D): Scene => {
   const volumeScene = new Scene();
   const keptColor = new Color();
   let keptAlpha = 1;

@@ -12,6 +12,7 @@ import {
   createVolumePass,
   type VolumePass,
   type VolumePassOptions,
+  type VolumeTarget,
 } from "../volumePass";
 import { useInstance } from "./useInstance";
 import { useFrameOrder } from "./frameOrder";
@@ -23,10 +24,10 @@ import { sharedContext } from "./sharedContext";
 /**
  * The pass the effects inside draw their volumes in, from `createVolumePass`:
  * every plume and wing's vapour that is not given a `pass` of its own goes
- * into it. `<Volumes>` provides one; provide your own with
- * `<VolumePassContext value={…}>` round the scene, and render `pass.output`
+ * into it. `<Volumes>` provides one; provide your own, or a `createVolumeLayer`,
+ * with `<VolumePassContext value={…}>` round the scene
  */
-export const VolumePassContext = sharedContext<VolumePass | null>(
+export const VolumePassContext = sharedContext<VolumeTarget | null>(
   "volume-pass",
   null,
 );
@@ -45,7 +46,7 @@ export const VolumePassContext = sharedContext<VolumePass | null>(
  * };
  * ```
  */
-export const useVolumePass = (): VolumePass | null =>
+export const useVolumePass = (): VolumeTarget | null =>
   useContext(VolumePassContext);
 
 /**

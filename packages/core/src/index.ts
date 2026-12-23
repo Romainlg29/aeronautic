@@ -66,7 +66,13 @@ export {
   type SceneBackdrop,
   type VolumePass,
   type VolumePassOptions,
+  type VolumeTarget,
 } from "./volumePass";
+export {
+  createVolumeLayer,
+  type VolumeLayer,
+  type VolumeLayerOptions,
+} from "./volumeLayer";
 export { chromaticityRgb, planckian, type Chromaticity } from "./blackbody";
 export { exposureEv100 } from "./exposure";
 export {

@@ -86,6 +86,26 @@ pipeline.outputNode = split.output;
 </VolumePassContext>;
 ```
 
+### In a pipeline that draws the scene itself
+
+A globe or an engine often owns its scene pass, and lets a step be put among
+its own. `createVolumeLayer` draws only the volumes, and `composite` is that
+step: it takes the frame so far, as a texture, and the opaque scene's depth.
+
+```ts
+const layer = createVolumeLayer(scene, camera);
+
+// Wherever the pipeline builds its frame, and each time it does
+frame = layer.composite({ color: convertToTexture(frame), depth });
+```
+
+Put it after the haze and the sky, which would be drawn over the volumes, and
+before the bloom. The effects take it as they take a pass: `<VolumePassContext
+value={layer}>`, or `layer.scene` and `layer.backdrop`. When the pipeline is
+built again, the same backdrop points at the new frame, so no effect is
+rebuilt. [A whole earthkit world](/docs/core/integrations/earthkit-world) does
+this.
+
 ## Options
 
 | option            | default | what it is                                                                     |

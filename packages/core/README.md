@@ -180,6 +180,10 @@ in front of a flame stays sharp. In React, `<Volumes>` does it all:
 `initialOutputNode` is optional, and read once. With a render pipeline of your own, use the pass's
 `output` as its output and put the pass in a `VolumePassContext`.
 
+In a pipeline that draws the scene itself, a globe's say, `createVolumeLayer`
+draws only the volumes, and its `composite` is a step to put among that
+pipeline's own.
+
 ## Agent skills
 
 The package ships `share-one-flight`, `draw-volumes`, `upgrade-names` for coding agents, in `skills/`.

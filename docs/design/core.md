@@ -176,3 +176,16 @@ front of a flame keeps its edge rather than wearing a fringe of fire.
 Hand the result to the effects' components as `pass`, or put their meshes in
 `pass.scene` and build them with `backdrop: pass.backdrop`, and use
 `pass.output` as the render pipeline's output.
+
+### In a pipeline of someone else's
+
+`createVolumeLayer` is the same composite without the scene pass, for a
+pipeline that has its own: earthkit's, whose clouds and rain are steps of it.
+The effects are built before that pipeline is, and it builds its output again
+whenever a step comes or goes. So the layer's `backdrop` is two texture nodes
+made at once, on placeholders, whose `value` `composite` points at the frame it
+is given. A node swapped for another would compile every effect again; a
+texture swapped in a node only binds again.
+
+The frame is given as a texture, and not as any node, so that whoever builds
+it can free it: earthkit frees what a build made once nothing shows it.

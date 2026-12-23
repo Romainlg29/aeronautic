@@ -11,6 +11,7 @@
     "typecheck": "next typegen && node ../../node_modules/tsrs/bin/tsrs --noEmit"
   },
   "dependencies": {
+    "3d-tiles-renderer": "0.5.4",
     "@aeronautic/afterburner": "workspace:*",
     "@aeronautic/contrails": "workspace:*",
     "@aeronautic/controls": "workspace:*",
@@ -20,8 +21,13 @@
     "@aeronautic/lights": "workspace:*",
     "@aeronautic/wing-vapor": "workspace:*",
     "@earthkit/baked-atmosphere": "0.1.0-beta.0",
+    "@earthkit/clouds": "0.1.0-beta.0",
     "@earthkit/globe": "0.1.0-beta.0",
+    "@earthkit/postprocessing": "0.1.0-beta.0",
+    "@earthkit/water": "0.1.0-beta.0",
+    "@earthkit/weather": "0.1.0-beta.0",
     "@react-three/fiber": "10.0.0-beta.1",
+    "@react-three/tsl": "10.0.0-beta.1",
     "@tanstack/react-hotkeys": "^0.12.1",
     "fumadocs-core": "16.15.17",
     "fumadocs-mdx": "15.4.5",

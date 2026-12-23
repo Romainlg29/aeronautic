@@ -142,3 +142,12 @@
     aspect-ratio: 4 / 5;
   }
 }
+
+.example-credits a {
+  color: inherit;
+  pointer-events: auto;
+}
+
+.earthkit-attribution-toggle {
+  pointer-events: auto;
+}
