@@ -14,7 +14,8 @@ const kilonewtons = (
 /** What it is doing, and what is turning it. */
 export const FlightReadout: FC<{
   model: RefObject<FlightModelHandle | null>;
-}> = ({ model }) => {
+  className?: string;
+}> = ({ model, className = "" }) => {
   const forces = useRef<HTMLSpanElement>(null);
   const mach = useFlight(
     (flight) => flight.mach.toFixed(2),
@@ -47,7 +48,7 @@ export const FlightReadout: FC<{
   });
 
   return (
-    <span className="example-note">
+    <span className={`example-note ${className}`}>
       Mach {mach} · {altitude} m · {load} g · {alpha}° angle of attack
       <br />
       <span ref={forces} />

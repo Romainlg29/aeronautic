@@ -7,8 +7,8 @@ description: "The fighter over a real city: earthkit's terrain, 3D Tiles, sea, c
 
 [Earthkit's atmosphere](/docs/core/integrations/earthkit-atmosphere) puts a
 scene under its sky. This page goes the other way: the aircraft flies in
-earthkit's world, on its globe, with everything earthkit draws. Drag to look
-round, change the weather, and turn the day over.
+earthkit's world, on its globe, with everything earthkit draws, and
+[you fly it](/docs/core/examples/over-yokohama).
 
 ```bash
 pnpm add -E @earthkit/globe@0.1.0-beta.0 @earthkit/clouds@0.1.0-beta.0 @earthkit/water@0.1.0-beta.0 @earthkit/weather@0.1.0-beta.0 @earthkit/postprocessing@0.1.0-beta.0 @react-three/tsl@10.0.0-beta.1
@@ -45,10 +45,41 @@ positions out in 64 bits before the GPU sees them, and the effects keep their
 own near their aircraft, so they need nothing more. The aircraft sits in an
 `<Anchor>`, whose children are in metres east, north and up of a place.
 
-The camera is the example's own, held in the frame of the aircraft. It is
-placed before earthkit's `update`, which picks the tiles to load for it.
+`<FlightModel>` flies it in there, in a group turned so that +Y is up and -Z is
+north, which is how the model has them. The frame is flat and the Earth is not:
+35 km out they are 100 m apart, and the example puts the fighter back.
 
-<Source file="parts/turning-fighter.tsx" />
+The camera is the example's own, held in a frame that turns after the aircraft.
+It is placed once the aircraft has flown and before earthkit's `update`, which
+picks the tiles to load for it: `useFrameOrder(-1)` is between the two.
+
+<Source file="parts/piloted-fighter.tsx" />
+
+The flight model knows no ground. `earth.queryTerrainElevation` gives the
+terrain's height under the aircraft, for the example to start over when it has
+flown into it.
+
+<Source file="parts/ground-watch.ts" />
+
+## Loading it fast
+
+- **The sky** is there from the first frame: `<AtmosphereStandInSky>` draws an
+  approximate one while the real one's tables load. `initialPrecomputedTextures`
+  has those in a file of 3 MB, in place of seconds of work for the GPU, and the
+  next visit finds them in the browser.
+- **The file is this weather's.** The one in `@earthkit/baked-atmosphere` is for
+  earthkit's default air, and each weather has its own haze, so earthkit would
+  leave it aside. `useAtmosphereInstance().exportTextures()` wrote this one, in
+  fair weather. The other weathers work theirs out when you first pick them.
+- **The ground goes first.** The city is not asked for until `useEarthLoaded`
+  says the first view is there. Loaded together, the city's thousand tiles kept
+  the ground waiting.
+- **The fighter is held still** until then too. Flown on, it asks for more
+  ground than has come.
+
+<Source file="parts/fair-sky.ts" />
+
+<Source file="over-yokohama.tsx" />
 
 ## The light where it flies
 

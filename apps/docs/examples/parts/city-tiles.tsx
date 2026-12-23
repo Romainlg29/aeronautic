@@ -15,7 +15,7 @@ import type {
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 /** How far a tile may be from the real thing on screen before a finer one. */
-const ERROR_TARGET_PIXELS = 12;
+const ERROR_TARGET_PIXELS = 16;
 
 /** What the city may keep on the GPU, and what it is trimmed back to. */
 const MOST_BYTES = 300 * 2 ** 20;

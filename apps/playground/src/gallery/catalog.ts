@@ -30,9 +30,9 @@ export const CATALOG: readonly CatalogGroup[] = [
       {
         name: "over-yokohama",
         title: "Over Yokohama",
-        hint: "earthkit",
+        hint: "W A S D",
         description:
-          "The fighter in a whole earthkit world: terrain, the city in 3D Tiles, waves, clouds and weather. Its rain falls over the plumes.",
+          "Fly the fighter in a whole earthkit world: terrain, the city in 3D Tiles, waves, clouds and weather. W A S D for the stick, R and F for the throttle.",
       },
       {
         name: "atmosphere-plume",
@@ -184,7 +184,7 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Fly the fighter",
         hint: "W A S D",
         description:
-          "Flown by its own wing and engines, in a worker. Drag the stick, or click it and use the keys.",
+          "Flown by its own wing and engines, in a worker. Drag the stick, or use the keys.",
       },
     ],
   },

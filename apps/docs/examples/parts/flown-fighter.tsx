@@ -1,13 +1,6 @@
-import { resolveAfterburnerParams } from "@aeronautic/afterburner";
-import { findSurfaces } from "@aeronautic/controls";
 import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
-import { degreesToRadians } from "@aeronautic/core";
 import { useFrameOrder, useInstance } from "@aeronautic/core/react";
-import {
-  buildAircraft,
-  measureShape,
-  type PilotInput,
-} from "@aeronautic/flight-model";
+import type { PilotInput } from "@aeronautic/flight-model";
 import {
   FlightModel,
   type FlightModelHandle,
@@ -18,66 +11,20 @@ import {
   WingVaporDefaults,
 } from "@aeronautic/wing-vapor/react";
 import { useFrame } from "@react-three/fiber";
-import { type FC, type RefObject, useMemo, useRef } from "react";
-import {
-  type Camera,
-  type GridHelper,
-  Object3D,
-  Vector3,
-  type Vector3Tuple,
-} from "three";
+import { type FC, type RefObject, useRef } from "react";
+import { type Camera, type GridHelper, Object3D, Vector3 } from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Exhaust } from "../shared/exhaust";
-import { airframeOnly, useFighter } from "../shared/fighter";
+import { useFighter } from "../shared/fighter";
+import { useAircraft } from "../shared/flown-aircraft";
 import { useOrbit } from "../shared/orbit";
 import { type StartName, STARTS } from "./starts";
-
-/** The engine the plumes draw, sized as the exit modelled. */
-const ENGINE = resolveAfterburnerParams({ nozzleRadiusMeters: 0.29 });
-const ENGINES_AT: Vector3Tuple[] = [
-  [-0.75, 0.05, 7],
-  [0.75, 0.05, 7],
-];
-
-/** The gimbal's own limits, as the model gives them. */
-const GIMBAL = {
-  pitchRadians: degreesToRadians(4),
-  yawRadians: degreesToRadians(9.5),
-};
 
 const GRID_SQUARE_METERS = 500;
 const LOWEST_METERS = 30;
 
 const makeWorker = () =>
   new Worker(new URL("flight.worker.ts", import.meta.url), { type: "module" });
-
-/** The fighter as what flies: its shape off the model, its thrust its plumes'. */
-const useAircraft = (scene: Object3D, isVectoring: boolean) => {
-  // Before the surfaces are driven: measured as the model rests
-  const shape = useMemo(
-    () =>
-      measureShape(scene, {
-        filter: airframeOnly,
-        surfaces: findSurfaces(scene),
-      }),
-    [scene],
-  );
-
-  const aircraft = useMemo(
-    () =>
-      buildAircraft(shape, {
-        massKilograms: 20_000,
-        engines: ENGINES_AT.map((at) => ({
-          settings: ENGINE,
-          at,
-          vectoring: isVectoring ? GIMBAL : undefined,
-        })),
-      }),
-    [shape, isVectoring],
-  );
-
-  return { shape, aircraft };
-};
 
 /** Takes the camera along with what it watches, wherever it is turned to. */
 class Chase {
