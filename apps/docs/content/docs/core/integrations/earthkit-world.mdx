@@ -89,6 +89,12 @@ Its sky is the one under the clouds, but its sun is the one above them: take
 `atmosphere.sunOcclusion` off it for the vapor. The same reading exposes the
 camera, so a storm is dim and not black.
 
+Neither counts the moon, which earthkit does draw. The example adds it from
+`atmosphere.context.nightSky`, or the vapor would be black in front of a moonlit
+city. It keeps moonlight three stops under the meter, so that a night looks like
+one, and never exposes for less than EV 7, soon after sunset: a night is
+thousands of times darker, and a camera that follows it down shows only white.
+
 <Source file="shared/earth-light.ts" />
 
 ## The world
