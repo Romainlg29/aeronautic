@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/wing-vapor"
-  library_version: "0.4.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/wing-vapor/src/WingVapor.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/wingVaporOptions.ts"
@@ -29,7 +29,7 @@ dew point. So the vapor comes and goes by itself: give it the shape, the flight 
 ## Setup
 
 ```sh
-pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187
+pnpm add @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

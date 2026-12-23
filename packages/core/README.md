@@ -21,7 +21,7 @@ Every other `@aeronautic` package depends on it, so it is installed with them.
 ## Install
 
 ```bash
-pnpm add @aeronautic/core
+pnpm add @aeronautic/core@beta
 ```
 
 Its peer dependencies are `three` 0.187.x, plus `react` 19 and

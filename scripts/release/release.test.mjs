@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getDependencyReleaseLine, getReleaseLine } from "../changelog.mjs";
-import { findVersion, readManifest, readNotes, readTag } from "./packages.mjs";
-import { keepBelowOne } from "./plan.mjs";
+import {
+  distributionTag,
+  findVersion,
+  readManifest,
+  readNotes,
+  readTag,
+} from "./packages.mjs";
 
 const changelog = `# @aeronautic/core
 
@@ -44,41 +49,11 @@ void test("refuses a version the changelog leaves out", () => {
   assert.throws(() => readNotes("core", "99.0.0"), /says nothing under/);
 });
 
-const release = (name, type, oldVersion, newVersion) => ({
-  name,
-  type,
-  oldVersion,
-  newVersion,
-  changesets: [],
-});
-
-void test("keeps a package below 1.0 when only its peer left its range", () => {
-  const { releases } = keepBelowOne({
-    changesets: [{ releases: [{ name: "core", type: "minor" }] }],
-    releases: [
-      release("core", "minor", "0.3.0", "0.4.0"),
-      release("lights", "major", "0.3.1", "1.0.0"),
-      release("controls", "major", "1.2.0", "2.0.0"),
-    ],
-  });
-
-  assert.deepEqual(
-    releases.map(({ type, newVersion }) => [type, newVersion]),
-    [
-      ["minor", "0.4.0"],
-      ["minor", "0.4.0"],
-      ["major", "2.0.0"],
-    ],
-  );
-});
-
-void test("gives 1.0.0 to the package whose changeset asks for it", () => {
-  const { releases } = keepBelowOne({
-    changesets: [{ releases: [{ name: "lights", type: "major" }] }],
-    releases: [release("lights", "major", "0.3.1", "1.0.0")],
-  });
-
-  assert.equal(releases[0].newVersion, "1.0.0");
+void test("publishes a prerelease under its own npm tag", () => {
+  assert.equal(distributionTag("1.0.0-beta.0"), "beta");
+  assert.equal(distributionTag("1.0.0-alpha.12"), "alpha");
+  assert.equal(distributionTag("1.0.0"), "latest");
+  assert.throws(() => distributionTag("1.0.0-0"), /names no npm tag/);
 });
 
 void test("writes a changeset as one list item", () => {

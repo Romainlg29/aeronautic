@@ -9,16 +9,21 @@ the day: the look comes out of them.
 
 **[Docs and live examples](https://romainlg29.github.io/aeronautic/)**
 
-| Package                                                          | npm                                                                                                                           | What it draws                                                        |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`@aeronautic/afterburner`](packages/afterburner#readme)         | [![npm](https://img.shields.io/npm/v/@aeronautic/afterburner)](https://www.npmjs.com/package/@aeronautic/afterburner)         | Jet afterburners and rocket exhaust plumes                           |
-| [`@aeronautic/wing-vapor`](packages/wing-vapor#readme)           | [![npm](https://img.shields.io/npm/v/@aeronautic/wing-vapor)](https://www.npmjs.com/package/@aeronautic/wing-vapor)           | Vortex trails, shock vapor and the vapor cone a wing pulls in air    |
-| [`@aeronautic/contrails`](packages/contrails#readme)             | [![npm](https://img.shields.io/npm/v/@aeronautic/contrails)](https://www.npmjs.com/package/@aeronautic/contrails)             | Engine contrails that form, sink, spread and persist as the day says |
-| [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
-| [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
-| [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
-| [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
-| [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
+| Package                                                          | npm                                                                                                                                | What it draws                                                        |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`@aeronautic/afterburner`](packages/afterburner#readme)         | [![npm](https://img.shields.io/npm/v/@aeronautic/afterburner/beta)](https://www.npmjs.com/package/@aeronautic/afterburner)         | Jet afterburners and rocket exhaust plumes                           |
+| [`@aeronautic/wing-vapor`](packages/wing-vapor#readme)           | [![npm](https://img.shields.io/npm/v/@aeronautic/wing-vapor/beta)](https://www.npmjs.com/package/@aeronautic/wing-vapor)           | Vortex trails, shock vapor and the vapor cone a wing pulls in air    |
+| [`@aeronautic/contrails`](packages/contrails#readme)             | [![npm](https://img.shields.io/npm/v/@aeronautic/contrails/beta)](https://www.npmjs.com/package/@aeronautic/contrails)             | Engine contrails that form, sink, spread and persist as the day says |
+| [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
+| [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
+| [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
+| [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
+| [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
+
+> **1.0 is in beta.** Install with `@beta`, as below. Without it you get the last
+> 0.x, whose names are not the ones here: the
+> [upgrade guide](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/)
+> has the way over. Something can still change before 1.0.0.
 
 Each installs on its own, with the same peers: `@aeronautic/core`, `three`
 0.187, plus `react` 19 and `@react-three/fiber` 9 (or 10) for the components
@@ -38,7 +43,7 @@ shock diamonds (Mach diamonds), heat haze, soot and eddies. Every plume in a
 batch is one instanced draw.
 
 ```bash
-pnpm add @aeronautic/afterburner @aeronautic/core three@~0.187 @react-three/fiber
+pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
 ```
 
 `<Afterburner>` is a group where a nozzle sits. The plume streams out along the
@@ -76,7 +81,7 @@ works out the pressure round the aircraft from its planform, its airspeed and
 its angle of attack, and expands the day's moist air through it.
 
 ```bash
-pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187 @react-three/fiber
+pnpm add @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
 ```
 
 Put `<WingVapor>` at the aircraft's reference point. It can measure the
@@ -126,7 +131,7 @@ it forms is the **Schmidt–Appleman criterion** for the day and the engines;
 whether it lasts is the air's **humidity over ice**.
 
 ```bash
-pnpm add @aeronautic/contrails @aeronautic/core three@~0.187 @react-three/fiber
+pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
 ```
 
 Put `<Contrails>` at the aircraft's reference point, with an engine for each
@@ -168,7 +173,7 @@ the ground and showing in the air, and the **glare** the eye spreads round
 each, dimmed and reddened by the day's haze.
 
 ```bash
-pnpm add @aeronautic/lights @aeronautic/core three@~0.187 @react-three/fiber
+pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
 ```
 
 Put `<Lights>` at the aircraft's reference point, with its lights:
@@ -215,7 +220,7 @@ second, sinking at a fifth of a metre a second where it was let go, glittering i
 the sun and flashing at its reflection.
 
 ```bash
-pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.187 @react-three/fiber
+pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
 ```
 
 Put `<Countermeasures>` at the aircraft's reference point, and fire it:

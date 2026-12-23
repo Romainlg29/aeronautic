@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/controls"
-  library_version: "0.2.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/controls/src/Airframe.ts"
   - "Romainlg29/aeronautic:packages/controls/src/react/AirframeParts.tsx"
@@ -25,7 +25,7 @@ stick, the pedals, the flaps, the gear, the throttle.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/controls @aeronautic/core three@~0.187
+pnpm add @aeronautic/controls@beta @aeronautic/core@beta three@~0.187
 ```
 
 ```tsx

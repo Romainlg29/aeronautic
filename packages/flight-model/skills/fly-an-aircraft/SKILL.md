@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/flight-model"
-  library_version: "0.1.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/FlightModel.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/types.ts"
@@ -26,7 +26,7 @@ mass, where the engines are, and what the pilot does.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/flight-model @aeronautic/wing-vapor @aeronautic/core three@~0.187
+pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
 ```
 
 ```tsx

@@ -10,7 +10,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/core"
-  library_version: "0.3.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/volumePass.ts"
   - "Romainlg29/aeronautic:packages/core/src/volumeLayer.ts"
@@ -27,7 +27,7 @@ draws them all at a share of the frame and lays them back over the scene, weight
 ## Setup
 
 ```sh
-pnpm add @aeronautic/core three@~0.187
+pnpm add @aeronautic/core@beta three@~0.187
 ```
 
 ```tsx

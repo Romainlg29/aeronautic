@@ -25,7 +25,7 @@ frame allocates.
 ## Install
 
 ```bash
-pnpm add @aeronautic/controls @aeronautic/core three@~0.187
+pnpm add @aeronautic/controls@beta @aeronautic/core@beta three@~0.187
 ```
 
 The peer dependencies are `@aeronautic/core`, `three`

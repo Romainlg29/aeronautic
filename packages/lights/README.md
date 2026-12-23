@@ -1,6 +1,6 @@
 # @aeronautic/lights
 
-[![npm](https://img.shields.io/npm/v/@aeronautic/lights)](https://www.npmjs.com/package/@aeronautic/lights)
+[![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)
 [![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -37,7 +37,7 @@ lights are worked out. This README is the short version.
 ## Install
 
 ```bash
-pnpm add @aeronautic/lights @aeronautic/core three@~0.187
+pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.187
 ```
 
 The same peer dependencies as the other packages: `@aeronautic/core`, `three`

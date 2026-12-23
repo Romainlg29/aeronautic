@@ -9,7 +9,7 @@ metadata:
   purpose: "Documents Flight and FlightProvider, the store every @aeronautic effect reads, its units and signs, tracking a moving object, the hooks that read it, and the atmosphere functions."
   type: core
   library: "@aeronautic/core"
-  library_version: "0.3.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/Flight.ts"
   - "Romainlg29/aeronautic:packages/core/src/atmosphere.ts"
@@ -24,7 +24,7 @@ frame by itself, so write the flight once and pass nothing to the effects.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/core three@~0.187
+pnpm add @aeronautic/core@beta three@~0.187
 ```
 
 The effects need three's `WebGPURenderer`. In React Three Fiber, `webgpuGl()` makes one:

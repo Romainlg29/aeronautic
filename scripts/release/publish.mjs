@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import {
+  distributionTag,
   packagesDirectory,
   readManifest,
   readNotes,
@@ -89,6 +90,8 @@ execFileSync(
     "publish",
     "--access",
     "public",
+    "--tag",
+    distributionTag(manifest.version),
     "--ignore-scripts",
     ...(flags.includes("--dry-run") ? ["--dry-run"] : ["--provenance"]),
   ],

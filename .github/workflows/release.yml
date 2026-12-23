@@ -152,10 +152,14 @@ jobs:
         run: |
           node scripts/release/notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
 
-          # Afterburner stays the repo's "Latest" release
-          latest=false
-          if [ "$PACKAGE" = afterburner ]; then latest=true; fi
+          # Afterburner stays the repo's "Latest" release, and a prerelease is
+          # never it
+          kind=--latest=false
+          case "$VERSION" in
+            *-*) kind=--prerelease ;;
+            *) if [ "$PACKAGE" = afterburner ]; then kind=--latest; fi ;;
+          esac
 
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "@aeronautic/$PACKAGE $VERSION" "--latest=$latest" \
+            --title "@aeronautic/$PACKAGE $VERSION" "$kind" \
             --notes-file "$RUNNER_TEMP/notes.md"

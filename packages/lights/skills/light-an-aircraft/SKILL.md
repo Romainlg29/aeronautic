@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/lights"
-  library_version: "0.3.0"
+  library_version: "1.0.0-beta.0"
 sources:
   - "Romainlg29/aeronautic:packages/lights/src/Lights.ts"
   - "Romainlg29/aeronautic:packages/lights/src/types.ts"
@@ -27,7 +27,7 @@ say where the lights are and how bright the scene is.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/lights @aeronautic/core three@~0.187
+pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.187
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).
