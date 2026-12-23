@@ -48,9 +48,10 @@ jobs:
           - run: pnpm dead-code
       - parallel:
           - run: pnpm test
+          # The skills' frontmatter, size and links
+          - run: pnpm validate:skills
           # Every code sample in the skills and the doc comments, typechecked
           # against the source
-          - run: pnpm validate:skills
           - run: pnpm check:examples
           # The docs, built when the pull request changes the site or a
           # dependency. Otherwise only their reference pages are written, which

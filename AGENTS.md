@@ -92,22 +92,28 @@ pnpm build                            # before the typecheck: packages resolve c
 pnpm typecheck                        # before the lint: it writes the docs' route types
 pnpm lint
 pnpm duplication && pnpm dead-code    # jscpd and knip, against baselines that only shrink. Both are empty: keep them so
-pnpm test
-pnpm validate:skills                  # every sample in the skills, against the source
-pnpm check:examples                   # every @example, against the source
+pnpm test                             # every package in one Vitest run; in a package, only its own
+pnpm validate:skills                  # the skills' frontmatter, size and links
+pnpm check:examples                   # every @example and every sample in the skills, against the source
 pnpm build:docs
 pnpm test:pictures                    # local only: draws each scene in Chromium and compares it with its reference
 ```
 
 `typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7, and oxlint
-uses its `tsrs-lint` for the type-aware rules. TypeScript 6 stays for what needs its compiler API: `validate:skills`,
-`scripts/reference.ts`, Next.js and editors. tsdown calls its tsrs support experimental: when you bump either, compare
-`dist/**/*.d.ts` with a build on `generator: "tsc"`.
+uses its `tsrs-lint` for the type-aware rules. TypeScript 6 stays for what needs its compiler API: `check:examples`, which
+reads the comments with it, `scripts/reference.ts`, Next.js and editors. tsdown calls its tsrs support experimental: when
+you bump either, compare `dist/**/*.d.ts` with a build on `generator: "tsc"`.
+
+Test files share a worker's modules (`vitest.config.ts`), so a test must undo what it changes outside itself: spies, stubbed
+globals, module state. A file that calls `vi.mock` or `vi.resetModules` gets a worker of its own.
+
+`pnpm build` runs one process a package, in the order they depend on each other. tsdown's `workspace` option builds them all
+at once, faster, but tsrs then writes `any` for a type inferred from a package that is not built yet, with no error.
 
 CI runs all but the last on every pull request, and builds the docs only when `apps/docs`, a dependency, a package's
 `package.json` or a workflow changed. Otherwise it runs `pnpm --filter docs generate`, so run `pnpm build:docs` yourself when
-a change to a package could break the site's bundle, such as a worker. Run it yourself when a change reaches a shader or a frame's numbers, and
-look at the pictures it says have changed.
+a change to a package could break the site's bundle, such as a worker. Run `pnpm test:pictures` yourself when a change
+reaches a shader or a frame's numbers, and look at the pictures it says have changed.
 
 ## Keeping the skills current
 
@@ -115,7 +121,7 @@ The skills are part of the public API. When a public name, a default, a prop or 
 
 1. Update every skill, guide and README that mentions it (`grep -r <name> packages/*/skills apps/docs/content`). Each skill
    lists the files it is derived from under `sources:`.
-2. Run `pnpm validate:skills`.
+2. Run `pnpm validate:skills` and `pnpm check:examples`.
 3. A new feature an app's developer would ask an agent about gets a section in an existing skill, or a new
    `skills/<task-name>/SKILL.md`: a "Use when…" description, then Setup, Core Patterns, Common Mistakes and Completion, under
    500 lines. List it in the README's table.

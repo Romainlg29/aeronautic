@@ -8,7 +8,7 @@
         "tools/oxlint-aeronautic/{index.js,test/rules.test.mjs}"
       ],
       "ignore": ["tools/oxlint-aeronautic/test/fixtures/**"],
-      "ignoreDependencies": ["jscpd"]
+      "ignoreDependencies": ["jscpd", "@tanstack/intent"]
     },
     "packages/*": {},
     "apps/docs": {

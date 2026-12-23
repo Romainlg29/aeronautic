@@ -8,6 +8,13 @@ const basePath = (process.env.BASE_PATH ?? "/").replace(/\/$/, "");
 
 const config: NextConfig = {
   output: "export",
+  // Only out is published: the server's code runs once, to write the pages, so
+  // it is neither minified nor traced. CI does not keep the cache
+  experimental: {
+    serverMinification: false,
+    turbopackFileSystemCacheForBuild: false,
+  },
+  outputFileTracingExcludes: { "*": ["**/*"] },
   basePath,
   // Every page is a folder with an index.html, which any static host serves
   trailingSlash: true,
