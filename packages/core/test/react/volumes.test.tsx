@@ -2,7 +2,7 @@ import type { ReconcilerRoot } from "@react-three/fiber";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Node, RenderPipeline } from "three/webgpu";
-import type { VolumePass } from "../../src/volumePass";
+import type { VolumePass, VolumeTarget } from "../../src/volumePass";
 import { useVolumePass, Volumes, type VolumesProps } from "../../src/react";
 import { createTestRoot } from "./createTestRoot";
 
@@ -11,7 +11,7 @@ import { createTestRoot } from "./createTestRoot";
 
 let root: ReconcilerRoot<HTMLCanvasElement>;
 let render: ReturnType<typeof vi.spyOn>;
-let seen: (VolumePass | null)[];
+let seen: (VolumeTarget | null)[];
 
 const Effect = () => {
   seen.push(useVolumePass());

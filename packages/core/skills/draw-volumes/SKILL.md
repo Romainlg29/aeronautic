@@ -3,15 +3,17 @@ name: draw-volumes
 description: >
   Use when plumes, wing vapor, contrails or other @aeronautic volumes cost too much GPU time, when they must be drawn at
   half resolution with sharp edges, bloomed or graded with post-processing, or combined with a sky or an atmosphere's
-  aerial perspective behind them, in three.js or React Three Fiber on WebGPU.
+  aerial perspective behind them, or drawn inside a render pipeline another library owns (earthkit's globe, clouds and
+  weather), in three.js or React Three Fiber on WebGPU.
 metadata:
-  purpose: "Documents Volumes and createVolumePass: the reduced-resolution, depth-aware pass the raymarched effects share, its output and backdrop nodes, and using it in a render pipeline of your own."
+  purpose: "Documents Volumes, createVolumePass and createVolumeLayer: the reduced-resolution, depth-aware pass the raymarched effects share, its output and backdrop nodes, and using it in a render pipeline of your own."
   type: framework
   framework: "react"
   library: "@aeronautic/core"
   library_version: "0.3.0"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/volumePass.ts"
+  - "Romainlg29/aeronautic:packages/core/src/volumeLayer.ts"
   - "Romainlg29/aeronautic:packages/core/src/react/Volumes.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -88,6 +90,55 @@ export const drawWithVolumes = (
 ```
 
 In React, put the pass in a `<VolumePassContext value={split}>` round the effects.
+
+### Inside a pipeline another library owns
+
+When something else draws the scene (earthkit's `<RenderPipeline>`, with its clouds and rain), draw only the volumes with
+`createVolumeLayer`, and put its `composite` among that pipeline's steps: after the haze, the sky and the clouds, before
+rain and bloom. Give `composite` the frame so far as a texture. It may be called again whenever the pipeline is rebuilt.
+
+```tsx
+import { createVolumeLayer } from "@aeronautic/core";
+import { useInstance, VolumePassContext } from "@aeronautic/core/react";
+import { useEarth } from "@earthkit/globe/react";
+import { useThree } from "@react-three/fiber";
+import { type ReactNode, useLayoutEffect } from "react";
+import { convertToTexture } from "three/tsl";
+import type { TextureNode } from "three/webgpu";
+
+export const EarthVolumes = ({ children }: { children: ReactNode }) => {
+  const earth = useEarth();
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const layer = useInstance(
+    () => createVolumeLayer(scene, camera),
+    [scene, camera],
+  );
+
+  useLayoutEffect(
+    () =>
+      earth.renderPasses.register({
+        name: "aeronautic-volumes",
+        stage: "radiance",
+        // Clouds are at -100, rain at -50
+        order: -75,
+        build: ({ color, depth, disposeOnRebuild }) => {
+          const drawn = convertToTexture(color) as unknown as TextureNode;
+
+          disposeOnRebuild(drawn);
+
+          return layer.composite({
+            color: drawn,
+            depth: depth as unknown as TextureNode,
+          });
+        },
+      }),
+    [earth, layer],
+  );
+
+  return <VolumePassContext value={layer}>{children}</VolumePassContext>;
+};
+```
 
 ### Leave one effect out
 

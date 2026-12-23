@@ -1,0 +1,81 @@
+---
+title: A whole earthkit world
+description: "The fighter over a real city: earthkit's terrain, 3D Tiles, sea, clouds and weather, with the plumes and the vapor drawn among them."
+---
+
+<Example name="over-tokyo-bay" />
+
+[Earthkit's atmosphere](/docs/core/integrations/earthkit-atmosphere) puts a
+scene under its sky. This page goes the other way: the aircraft flies in
+earthkit's world, on its globe, with everything earthkit draws. Drag to look
+round, change the weather, and turn the day over.
+
+```bash
+pnpm add -E @earthkit/globe@0.1.0-beta.0 @earthkit/clouds@0.1.0-beta.0 @earthkit/water@0.1.0-beta.0 @earthkit/weather@0.1.0-beta.0 @earthkit/postprocessing@0.1.0-beta.0 @react-three/tsl@10.0.0-beta.1
+```
+
+`<RenderPipeline>` needs `@react-three/tsl`, at your React Three Fiber's
+version.
+
+## One step in earthkit's pipeline
+
+The clouds, the rain and the lightning are steps of earthkit's
+`<RenderPipeline>`, so it has to draw the frame, and `<Volumes>` cannot.
+`createVolumeLayer` makes the volumes a step of it too. Where it goes is what
+matters:
+
+| step                      | order | why                                                         |
+| ------------------------- | ----- | ----------------------------------------------------------- |
+| the haze and the sky      | first | They fill every pixel with no depth: a plume has none.      |
+| the clouds                | -100  | They reach to the opaque scene, so they too would cover it. |
+| **the plumes, the vapor** | -75   | Over all of that, and refracting it where they are hot.     |
+| the rain, the lightning   | -50   | They fall in front.                                         |
+
+<Source file="shared/earth-volumes.tsx" />
+
+A cloud between the camera and the aircraft is therefore behind its plume.
+That is right for a camera that flies with it, and wrong for one that watches
+it go through a cloud from afar.
+
+## The aircraft on the globe
+
+Earthkit's world is in metres from the middle of the Earth, 6.4 × 10⁶ of them,
+where a 32-bit float is half a metre coarse. `<Earth>` has the renderer work
+positions out in 64 bits before the GPU sees them, and the effects keep their
+own near their aircraft, so they need nothing more. The aircraft sits in an
+`<Anchor>`, whose children are in metres east, north and up of a place.
+
+The camera is the example's own, held in the frame of the aircraft. It is
+placed before earthkit's `update`, which picks the tiles to load for it.
+
+<Source file="parts/turning-fighter.tsx" />
+
+## The light where it flies
+
+`getSunAndSkyIlluminance` gives the sun and the sky at the aircraft, on the
+CPU, as in [one unit of light](/docs/core/integrations/earthkit-atmosphere#one-unit-of-light).
+Its sky is the one under the clouds, but its sun is the one above them: take
+`atmosphere.sunOcclusion` off it for the vapor. The same reading exposes the
+camera, so a storm is dim and not black.
+
+<Source file="shared/earth-light.ts" />
+
+## The world
+
+The weather is one preset round it all: it sets the clouds, the wind on the
+sea, the haze and what falls.
+
+<Source file="parts/tokyo-bay.tsx" />
+
+The city is Kōtō in Tokyo, from Japan's open
+[Project PLATEAU](https://www.mlit.go.jp/plateau/), in 3D Tiles with
+photographs on its walls. The published earthkit has no 3D Tiles layer yet, so
+the example draws them with
+[3DTilesRenderer](https://github.com/NASA-AMMOS/3DTilesRendererJS), which
+earthkit's terrain is built on, and earthkit lights them. Give it a cache of
+its own: the default one is shared with the terrain, and a city fills it.
+
+<Source file="parts/city-tiles.tsx" />
+
+All of the data is loaded from its makers' servers and needs no key. Each asks
+to be credited, which earthkit's `<AttributionControl>` does.

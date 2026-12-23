@@ -1,5 +1,5 @@
 {
   "title": "Integrations",
   "icon": "Plug",
-  "pages": ["earthkit-atmosphere"]
+  "pages": ["earthkit-atmosphere", "earthkit-world"]
 }
