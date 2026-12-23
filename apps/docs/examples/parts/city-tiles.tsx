@@ -79,7 +79,7 @@ const createTiles = (url: string) => {
 
 /**
  * A city in 3D Tiles on earthkit's globe, lit by its sun and seen through its
- * air. Its next release has a `<Tileset>` that does this and more.
+ * air. Written before earthkit had its `<Tileset>`, which does this and more.
  */
 export const CityTiles: FC<{
   url: string;

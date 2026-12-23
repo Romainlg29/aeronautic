@@ -25,7 +25,11 @@ import type { AtmosphereLighting } from "../shared/atmosphere-meter";
 import { LUMINANCE_SCALE, PLUME_EXPOSURE } from "../shared/atmosphere-units";
 import { useChaseCamera } from "../shared/chase-camera";
 import { Exhaust } from "../shared/exhaust";
-import { useFlyingFighter, useLensesUnlit } from "../shared/fighter";
+import {
+  useFlyingFighter,
+  useGlassInDepth,
+  useLensesUnlit,
+} from "../shared/fighter";
 import { ALL_LIGHTS_ON, FighterLights } from "../shared/fighter-lights";
 import { useAircraft } from "../shared/flown-aircraft";
 import { TrailingFrame } from "../shared/trailing-frame";
@@ -82,6 +86,7 @@ const FlownFighter: FC<FlownProps> = ({
   const isReady = useWorldReady(LONGEST_HOLD_SECONDS);
 
   useLensesUnlit(scene);
+  useGlassInDepth(scene);
 
   return (
     <FlightModel

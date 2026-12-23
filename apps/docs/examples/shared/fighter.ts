@@ -95,3 +95,35 @@ export const useLensesUnlit = (scene: Object3D) => {
     };
   }, [scene]);
 };
+
+const GLASS = "Canopy_Glass_Gold";
+
+/**
+ * Has the canopy's glass write its depth. Earthkit draws its haze and clouds
+ * over a finished frame by how far each pixel is, and glass that leaves the
+ * depth of what is behind it is drawn over by the cloud there.
+ */
+export const useGlassInDepth = (glazed: Object3D) => {
+  useLayoutEffect(() => {
+    let glass: MeshStandardMaterial | null = null;
+
+    glazed.traverse((node) => {
+      const material = (node as Partial<Mesh>).material as
+        | MeshStandardMaterial
+        | undefined;
+
+      if (material?.name === GLASS) glass = material;
+    });
+
+    const setDepthWrite = (depthWrite: boolean) => {
+      if (!glass) return;
+
+      glass.depthWrite = depthWrite;
+      glass.needsUpdate = true;
+    };
+
+    setDepthWrite(true);
+
+    return () => setDepthWrite(false);
+  }, [glazed]);
+};
