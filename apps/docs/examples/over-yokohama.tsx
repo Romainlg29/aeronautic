@@ -37,7 +37,8 @@ const START = {
   angleOfAttackRadians: degreesToRadians(12),
   pitch: 0.6,
 };
-const START_HOUR = 7.5;
+/** Late in the afternoon: a high sun leaves the plumes pale and the city flat. */
+const START_HOUR = 17.75;
 
 /**
  * Each, and how far to open the camera over what its meter says, in stops: the

@@ -4,11 +4,12 @@ import {
   RasterDemSource,
   RasterTileSource,
   Terrain,
+  useEarthLoaded,
 } from "@earthkit/globe/react";
 import { Water, WaterWaveMesh, WaterWaves } from "@earthkit/water/react";
 import { Lightning, Precipitation } from "@earthkit/weather/effects/react";
 import { WeatherClouds, WeatherWater } from "@earthkit/weather/react";
-import type { FC } from "react";
+import { type FC, useEffect, useState } from "react";
 import { CityTiles } from "./city-tiles";
 
 /** Over the harbour, east of Minato Mirai's towers. */
@@ -51,7 +52,39 @@ export const BUILDINGS_CREDIT = link(
   "Project PLATEAU, MLIT Japan",
 );
 
-/** The ground, its photographs, and the buildings in 3D Tiles. */
+/** How long the city waits for a ground that never says it has loaded. */
+const LONGEST_WAIT_MILLISECONDS = 30_000;
+
+/**
+ * The buildings in 3D Tiles, once there is ground to stand them on: loaded
+ * together, their thousand tiles come first and the ground is last.
+ */
+const City: FC = () => {
+  const isGroundLoaded = useEarthLoaded();
+  const [hasWaited, setHasWaited] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setHasWaited(true),
+      LONGEST_WAIT_MILLISECONDS,
+    );
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!isGroundLoaded && !hasWaited) return null;
+
+  return BUILDINGS.map((url) => (
+    <CityTiles
+      key={url}
+      url={url}
+      center={CENTER}
+      loweredByMeters={GEOID_METERS}
+    />
+  ));
+};
+
+/** The ground, its photographs, and the city. */
 export const Yokohama: FC = () => (
   <>
     <Terrain>
@@ -70,14 +103,7 @@ export const Yokohama: FC = () => (
         attribution={PHOTOGRAPHS_CREDIT}
       />
     </Imagery>
-    {BUILDINGS.map((url) => (
-      <CityTiles
-        key={url}
-        url={url}
-        center={CENTER}
-        loweredByMeters={GEOID_METERS}
-      />
-    ))}
+    <City />
   </>
 );
 
