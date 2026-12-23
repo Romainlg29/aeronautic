@@ -3,7 +3,7 @@ title: A whole earthkit world
 description: "The fighter over a real city: earthkit's terrain, 3D Tiles, sea, clouds and weather, with the plumes and the vapor drawn among them."
 ---
 
-<Example name="over-tokyo-bay" />
+<Example name="over-yokohama" />
 
 [Earthkit's atmosphere](/docs/core/integrations/earthkit-atmosphere) puts a
 scene under its sky. This page goes the other way: the aircraft flies in
@@ -65,11 +65,12 @@ camera, so a storm is dim and not black.
 The weather is one preset round it all: it sets the clouds, the wind on the
 sea, the haze and what falls.
 
-<Source file="parts/tokyo-bay.tsx" />
+<Source file="parts/yokohama.tsx" />
 
-The city is Kōtō in Tokyo, from Japan's open
-[Project PLATEAU](https://www.mlit.go.jp/plateau/), in 3D Tiles with
-photographs on its walls. The published earthkit has no 3D Tiles layer yet, so
+The city is Yokohama, from Japan's open
+[Project PLATEAU](https://www.mlit.go.jp/plateau/), in 3D Tiles. The set
+with photographs on its walls has textures of 8192 pixels square, hundreds of
+megabytes a tile, so this is the bare one. The published earthkit has no 3D Tiles layer yet, so
 the example draws them with
 [3DTilesRenderer](https://github.com/NASA-AMMOS/3DTilesRendererJS), which
 earthkit's terrain is built on, and earthkit lights them. Give it a cache of
@@ -77,6 +78,10 @@ its own, and queues to parse in: the default ones are shared with the terrain,
 which a city pushes out of the cache and keeps waiting.
 
 <Source file="parts/city-tiles.tsx" />
+
+The ground is measured from the sea and the buildings from the ellipsoid, which
+is 36.1 m under the sea there, so the city is let down by as much. A
+`<QuantizedMeshSource>` already counts it.
 
 All of the data is loaded from its makers' servers and needs no key. Each asks
 to be credited, which earthkit's `<AttributionControl>` does.

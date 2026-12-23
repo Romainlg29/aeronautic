@@ -13,11 +13,11 @@ import { WeatherProvider } from "@earthkit/weather/react";
 import { type FC, type ReactNode, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
 import {
-  BayWeather,
+  HarborWeather,
   BUILDINGS_CREDIT,
   CENTER,
-  TokyoBay,
-} from "./parts/tokyo-bay";
+  Yokohama,
+} from "./parts/yokohama";
 import { TurningFighter } from "./parts/turning-fighter";
 import { exposureAt, START_EV100 } from "./shared/atmosphere-units";
 import { Choice, Controls, FlightRange, Range } from "./shared/controls";
@@ -37,24 +37,27 @@ const START = {
   angleOfAttackRadians: degreesToRadians(12),
   pitch: 0.6,
 };
-const START_HOUR = 15.5;
+const START_HOUR = 7.5;
 
-/** Over what the meter says, in stops: the sea and the city are dark. */
-const OPENED_BY_EV = 0.75;
-
+/**
+ * Each, and how far to open the camera over what its meter says, in stops: the
+ * sea is dark on a clear day, and a storm metered as grey is not one.
+ */
 const WEATHERS = {
-  clear: { label: "Clear" },
-  fair: { label: "Fair" },
-  hazy: { label: "Hazy" },
-  overcast: { label: "Overcast" },
-  rain: { label: "Rain" },
-  storm: { label: "Storm" },
-  snow: { label: "Snow" },
-} satisfies Partial<Record<WeatherPreset, { label: string }>>;
+  clear: { label: "Clear", openedByEv: 0.75 },
+  fair: { label: "Fair", openedByEv: 0.75 },
+  hazy: { label: "Hazy", openedByEv: 0.5 },
+  overcast: { label: "Overcast", openedByEv: 0 },
+  rain: { label: "Rain", openedByEv: -0.5 },
+  storm: { label: "Storm", openedByEv: -1.25 },
+  snow: { label: "Snow", openedByEv: 0 },
+} satisfies Partial<
+  Record<WeatherPreset, { label: string; openedByEv: number }>
+>;
 
 type WeatherName = keyof typeof WEATHERS;
 
-/** Tokyo is nine hours ahead of UTC, the year round. */
+/** Japan is nine hours ahead of UTC, the year round. */
 const dateAt = (hour: number) =>
   new Date(Date.UTC(2026, 5, 21) + (hour - 9) * 3_600_000);
 
@@ -62,20 +65,20 @@ const clockAt = (hour: number) =>
   `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, "0")}`;
 
 /** The world, the fighter in it, and the camera exposed for the light there. */
-const Scene: FC = () => {
+const Scene: FC<{ openedByEv: number }> = ({ openedByEv }) => {
   const place = useRef<Group>(null);
   const light = useEarthLight(place);
 
   return (
     <>
-      <TokyoBay />
+      <Yokohama />
       <RenderPipeline>
         <Atmosphere
-          exposure={exposureAt((light?.ev100 ?? START_EV100) - OPENED_BY_EV)}
+          exposure={exposureAt((light?.ev100 ?? START_EV100) - openedByEv)}
         >
           <AtmosphereStandInSky />
         </Atmosphere>
-        <BayWeather />
+        <HarborWeather />
         <EarthVolumes>
           <TurningFighter place={place} light={light} />
         </EarthVolumes>
@@ -104,7 +107,7 @@ const Panel: FC<PanelProps> = ({ hour, onHour, weather, onWeather }) => (
       onChange={onWeather}
     />
     <Range
-      label="time in Tokyo"
+      label="time in Yokohama"
       reading={clockAt(hour)}
       min={4}
       max={20}
@@ -158,11 +161,11 @@ const World: FC<{ hour: number; children: ReactNode }> = ({
 };
 
 /**
- * The fighter turning hard over Tokyo Bay, in a world that is all earthkit's:
+ * The fighter turning hard over Yokohama, in a world that is all earthkit's:
  * its terrain, its sea and its sky, the city in 3D Tiles, and its weather,
  * whose rain falls over the plumes and the vapour.
  */
-const OverTokyoBay: FC = () => {
+const OverYokohama: FC = () => {
   const flight = useNewFlight(START);
   const [hour, setHour] = useState(START_HOUR);
   const [weather, setWeather] = useState<WeatherName>("fair");
@@ -184,7 +187,7 @@ const OverTokyoBay: FC = () => {
         >
           <Earth>
             <WeatherProvider preset={weather}>
-              <Scene />
+              <Scene openedByEv={WEATHERS[weather].openedByEv} />
             </WeatherProvider>
           </Earth>
         </ExampleCanvas>
@@ -193,4 +196,4 @@ const OverTokyoBay: FC = () => {
   );
 };
 
-export default OverTokyoBay;
+export default OverYokohama;

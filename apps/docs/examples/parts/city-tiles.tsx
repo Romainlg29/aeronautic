@@ -1,3 +1,4 @@
+import { degreesToRadians } from "@aeronautic/core";
 import { useInstance } from "@aeronautic/core/react";
 import { useEarth, useEarthFrame } from "@earthkit/globe/react";
 import { useThree } from "@react-three/fiber";
@@ -41,7 +42,9 @@ const createQueue = ({ maxJobs, priorityCallback }: PriorityQueue) => {
   return queue;
 };
 
-/** Walls and roofs in their photographs' colours: no metal, no gloss. */
+/** What the buildings are painted: weathered concrete, no metal, no gloss. */
+const CONCRETE = "#cdc6ba";
+
 const paintMatte = (model: Object3D) => {
   model.traverse((node) => {
     const material = (node as Partial<Mesh>).material as
@@ -50,10 +53,14 @@ const paintMatte = (model: Object3D) => {
 
     if (!material) return;
 
+    material.color.set(CONCRETE);
     material.metalness = 0;
     material.roughness = 1;
   });
 };
+
+/** One for every city, for as long as the page: it keeps a decoder's worker. */
+const dracoLoader = new DRACOLoader();
 
 const createTiles = (url: string) => {
   const tiles = new TilesRenderer(url);
@@ -63,7 +70,7 @@ const createTiles = (url: string) => {
   tiles.processNodeQueue = createQueue(tiles.processNodeQueue);
   tiles.errorTarget = ERROR_TARGET_PIXELS;
   tiles.registerPlugin(
-    new GLTFExtensionsPlugin({ dracoLoader: new DRACOLoader() }),
+    new GLTFExtensionsPlugin({ dracoLoader, autoDispose: false }),
   );
   tiles.addEventListener("load-model", ({ scene }) => paintMatte(scene));
 
@@ -74,7 +81,19 @@ const createTiles = (url: string) => {
  * A city in 3D Tiles on earthkit's globe, lit by its sun and seen through its
  * air. Its next release has a `<Tileset>` that does this and more.
  */
-export const CityTiles: FC<{ url: string }> = ({ url }) => {
+export const CityTiles: FC<{
+  url: string;
+
+  /** Where it is, for which way is down */
+  center: { longitudeDegrees: number; latitudeDegrees: number };
+
+  /** How far to let it down: its heights are over the ellipsoid */
+  loweredByMeters: number;
+}> = ({
+  url,
+  center: { longitudeDegrees, latitudeDegrees },
+  loweredByMeters,
+}) => {
   const earth = useEarth();
   const renderer = useThree((state) => state.renderer);
   const camera = useThree((state) => state.camera);
@@ -89,6 +108,20 @@ export const CityTiles: FC<{ url: string }> = ({ url }) => {
       earth.remove(tiles.group);
     };
   }, [earth, tiles, camera]);
+
+  useLayoutEffect(() => {
+    const longitude = degreesToRadians(longitudeDegrees);
+    const latitude = degreesToRadians(latitudeDegrees);
+
+    tiles.group.position
+      .set(
+        Math.cos(latitude) * Math.cos(longitude),
+        Math.cos(latitude) * Math.sin(longitude),
+        Math.sin(latitude),
+      )
+      .multiplyScalar(-loweredByMeters);
+    tiles.group.updateMatrixWorld(true);
+  }, [tiles, longitudeDegrees, latitudeDegrees, loweredByMeters]);
 
   useEarthFrame(() => {
     // Typed for the older renderer, and reads only its size

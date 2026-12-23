@@ -23,11 +23,11 @@ import {
 } from "../shared/fighter";
 import { ALL_LIGHTS_ON, FighterLights } from "../shared/fighter-lights";
 import { LevelTurn } from "./level-turn";
-import { CENTER, SEA_LEVEL_METERS } from "./tokyo-bay";
+import { CENTER } from "./yokohama";
 
 const FORWARD: Vector3Tuple = [0, 0, -1];
 const RADIUS_METERS = 1200;
-const START_RADIANS = 0.2;
+const START_RADIANS = 2.8;
 
 /** Off the lead's wing, near enough for the vapour, the city past it. */
 const CAMERA = {
@@ -103,8 +103,8 @@ const useTurn = (flight: Flight) =>
   }, [flight]);
 
 /**
- * The fighter in a hard turn over the bay, the camera with it. It is placed in
- * metres east, north and up of the bay by earthkit's `<Anchor>`.
+ * The fighter in a hard turn over the harbour, the camera with it. It is placed in
+ * metres east, north and up of its middle by earthkit's `<Anchor>`.
  */
 export const TurningFighter: FC<{
   /** Where it is, for the light to be read there */
@@ -151,13 +151,7 @@ export const TurningFighter: FC<{
   );
 
   return (
-    <Anchor
-      position={[
-        CENTER.longitudeDegrees,
-        CENTER.latitudeDegrees,
-        SEA_LEVEL_METERS,
-      ]}
-    >
+    <Anchor position={[CENTER.longitudeDegrees, CENTER.latitudeDegrees, 0]}>
       <group ref={place}>
         <group ref={banked} rotation-order="ZXY">
           <Suspense fallback={null}>

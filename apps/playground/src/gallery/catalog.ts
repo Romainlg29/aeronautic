@@ -28,8 +28,8 @@ export const CATALOG: readonly CatalogGroup[] = [
     title: "Under a real sky",
     entries: [
       {
-        name: "over-tokyo-bay",
-        title: "Over Tokyo Bay",
+        name: "over-yokohama",
+        title: "Over Yokohama",
         hint: "earthkit",
         description:
           "The fighter in a whole earthkit world: terrain, the city in 3D Tiles, waves, clouds and weather. Its rain falls over the plumes.",
