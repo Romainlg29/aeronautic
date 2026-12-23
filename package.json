@@ -31,7 +31,7 @@
     "knip": "^6.57.0",
     "oxfmt": "^0.71.0",
     "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.1.2000",
+    "tsrs": "7.1.0",
     "typescript": "~6.0.2"
   },
   "engines": {

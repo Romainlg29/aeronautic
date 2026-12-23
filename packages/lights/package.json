@@ -68,7 +68,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../node_modules/tsrs/bin/tsrs --noEmit",
     "check:examples": "node ../../scripts/check-examples.mjs",
     "validate:skills": "intent validate skills",
     "test": "vitest run",
@@ -84,7 +84,7 @@
     "@types/three": "~0.187.0",
     "react": "^19.3.0",
     "three": "~0.187.0",
-    "tsdown": "^0.23.0",
+    "tsdown": "^0.23.7",
     "typescript": "~6.0.2",
     "vitest": "^4.1.4"
   },

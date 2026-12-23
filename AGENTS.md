@@ -99,7 +99,14 @@ pnpm build:docs
 pnpm test:pictures                    # local only: draws each scene in Chromium and compares it with its reference
 ```
 
-CI runs all but the last on every pull request. Run it yourself when a change reaches a shader or a frame's numbers, and
+`typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7, and oxlint
+uses its `tsrs-lint` for the type-aware rules. TypeScript 6 stays for what needs its compiler API: `validate:skills`,
+`scripts/reference.ts`, Next.js and editors. tsdown calls its tsrs support experimental: when you bump either, compare
+`dist/**/*.d.ts` with a build on `generator: "tsc"`.
+
+CI runs all but the last on every pull request, and builds the docs only when `apps/docs`, a dependency, a package's
+`package.json` or a workflow changed. Otherwise it runs `pnpm --filter docs generate`, so run `pnpm build:docs` yourself when
+a change to a package could break the site's bundle, such as a worker. Run it yourself when a change reaches a shader or a frame's numbers, and
 look at the pictures it says have changed.
 
 ## Keeping the skills current

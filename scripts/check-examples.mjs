@@ -17,6 +17,8 @@ const workspaceDirectory = resolve(packageDirectory, "../..");
 const examplesDirectory = join(packageDirectory, ".examples");
 const require = createRequire(join(packageDirectory, "package.json"));
 const ts = require("typescript");
+// Checks many times faster than TypeScript 6, which still parses the comments: tsrs has no such API
+const compiler = join(workspaceDirectory, "node_modules/tsrs/bin/tsrs");
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
@@ -123,7 +125,7 @@ writeExamples(examples);
 
 const { status, stdout, stderr } = spawnSync(
   process.execPath,
-  [require.resolve("typescript/bin/tsc"), "-p", examplesDirectory],
+  [compiler, "-p", examplesDirectory],
   { encoding: "utf8" },
 );
 
