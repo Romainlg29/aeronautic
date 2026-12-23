@@ -1,5 +1,6 @@
-import { degreesToRadians } from "@aeronautic/core";
 import { FlightProvider } from "@aeronautic/core/react";
+import type { PilotInput } from "@aeronautic/flight-model";
+import type { FlightModelHandle } from "@aeronautic/flight-model/react";
 import {
   Atmosphere,
   AtmosphereStandInSky,
@@ -10,7 +11,14 @@ import {
 } from "@earthkit/globe/react";
 import type { WeatherPreset } from "@earthkit/weather";
 import { WeatherProvider } from "@earthkit/weather/react";
-import { type FC, type ReactNode, useMemo, useRef, useState } from "react";
+import {
+  type FC,
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Group } from "three";
 import {
   HarborWeather,
@@ -18,25 +26,21 @@ import {
   CENTER,
   Yokohama,
 } from "./parts/yokohama";
-import { TurningFighter } from "./parts/turning-fighter";
+import { FAIR_AIR, FAIR_SKY_TABLES } from "./parts/fair-sky";
+import { FlightReadout } from "./parts/flight-readout";
+import { PilotedFighter, START } from "./parts/piloted-fighter";
+import { Stick } from "./parts/stick";
 import { exposureAt, START_EV100 } from "./shared/atmosphere-units";
+import { ThrottleRange } from "./parts/throttle-range";
 import { Choice, Controls, FlightRange, Range } from "./shared/controls";
 import { useEarthLight } from "./shared/earth-light";
 import { EarthVolumes } from "./shared/earth-volumes";
 import { useNewFlight } from "./shared/flights";
 import { ExampleCanvas } from "./shared/stage";
 
-const START = {
-  altitudeMeters: 320,
-  airspeedMetersPerSecond: 215,
-  temperatureOffsetKelvin: 10,
-  relativeHumidity: 0.9,
-  throttle: 1.1,
+/** A humid summer day: what a hard pull needs to show. */
+const DAY = { temperatureOffsetKelvin: 10, relativeHumidity: 0.9 };
 
-  // The stick held back, for the turn
-  angleOfAttackRadians: degreesToRadians(12),
-  pitch: 0.6,
-};
 /** Late in the afternoon: a high sun leaves the plumes pale and the city flat. */
 const START_HOUR = 17.75;
 
@@ -65,8 +69,16 @@ const dateAt = (hour: number) =>
 const clockAt = (hour: number) =>
   `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, "0")}`;
 
+type Flown = {
+  pilot: RefObject<Partial<PilotInput>>;
+  model: RefObject<FlightModelHandle | null>;
+};
+
 /** The world, the fighter in it, and the camera exposed for the light there. */
-const Scene: FC<{ openedByEv: number }> = ({ openedByEv }) => {
+const Scene: FC<Flown & { openedByEv: number }> = ({
+  openedByEv,
+  ...flown
+}) => {
   const place = useRef<Group>(null);
   const light = useEarthLight(place);
 
@@ -75,13 +87,20 @@ const Scene: FC<{ openedByEv: number }> = ({ openedByEv }) => {
       <Yokohama />
       <RenderPipeline>
         <Atmosphere
+          initialParameters={FAIR_AIR}
+          initialPrecomputedTextures={FAIR_SKY_TABLES}
           exposure={exposureAt((light?.ev100 ?? START_EV100) - openedByEv)}
         >
           <AtmosphereStandInSky />
         </Atmosphere>
         <HarborWeather />
         <EarthVolumes>
-          <TurningFighter place={place} light={light} />
+          <PilotedFighter
+            {...flown}
+            place={place}
+            light={light}
+            temperatureOffsetKelvin={DAY.temperatureOffsetKelvin}
+          />
         </EarthVolumes>
       </RenderPipeline>
       <AttributionControl
@@ -93,14 +112,17 @@ const Scene: FC<{ openedByEv: number }> = ({ openedByEv }) => {
 };
 
 type PanelProps = {
+  pilot: Flown["pilot"];
   hour: number;
   onHour: (hour: number) => void;
   weather: WeatherName;
   onWeather: (weather: WeatherName) => void;
 };
 
-const Panel: FC<PanelProps> = ({ hour, onHour, weather, onWeather }) => (
+const Panel: FC<PanelProps> = ({ pilot, hour, onHour, weather, onWeather }) => (
   <Controls>
+    <Stick pilot={pilot} />
+    <ThrottleRange pilot={pilot} />
     <Choice
       label="weather"
       table={WEATHERS}
@@ -117,26 +139,10 @@ const Panel: FC<PanelProps> = ({ hour, onHour, weather, onWeather }) => (
       onChange={onHour}
     />
     <FlightRange
-      label="altitude"
-      unit=" m"
-      min={230}
-      max={3000}
-      step={10}
-      start={START.altitudeMeters}
-      write={(flight, altitudeMeters) => flight.set({ altitudeMeters })}
-    />
-    <FlightRange
-      label="throttle"
-      min={0}
-      max={1.1}
-      start={START.throttle}
-      write={(flight, throttle) => flight.set({ throttle })}
-    />
-    <FlightRange
       label="humidity"
       min={0.4}
       max={1}
-      start={START.relativeHumidity}
+      start={DAY.relativeHumidity}
       write={(flight, relativeHumidity) => flight.set({ relativeHumidity })}
     />
   </Controls>
@@ -162,12 +168,14 @@ const World: FC<{ hour: number; children: ReactNode }> = ({
 };
 
 /**
- * The fighter turning hard over Yokohama, in a world that is all earthkit's:
+ * The fighter, yours to fly over Yokohama, in a world that is all earthkit's:
  * its terrain, its sea and its sky, the city in 3D Tiles, and its weather,
  * whose rain falls over the plumes and the vapour.
  */
 const OverYokohama: FC = () => {
-  const flight = useNewFlight(START);
+  const flight = useNewFlight(DAY);
+  const pilot = useRef<Partial<PilotInput>>({ throttle: START.throttle });
+  const model = useRef<FlightModelHandle>(null);
   const [hour, setHour] = useState(START_HOUR);
   const [weather, setWeather] = useState<WeatherName>("fair");
 
@@ -178,17 +186,25 @@ const OverYokohama: FC = () => {
           fov={50}
           reversedDepthBuffer
           overlay={
-            <Panel
-              hour={hour}
-              onHour={setHour}
-              weather={weather}
-              onWeather={setWeather}
-            />
+            <>
+              <Panel
+                pilot={pilot}
+                hour={hour}
+                onHour={setHour}
+                weather={weather}
+                onWeather={setWeather}
+              />
+              <FlightReadout model={model} className="example-over-credits" />
+            </>
           }
         >
           <Earth>
             <WeatherProvider preset={weather}>
-              <Scene openedByEv={WEATHERS[weather].openedByEv} />
+              <Scene
+                pilot={pilot}
+                model={model}
+                openedByEv={WEATHERS[weather].openedByEv}
+              />
             </WeatherProvider>
           </Earth>
         </ExampleCanvas>

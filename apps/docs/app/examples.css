@@ -143,6 +143,11 @@
   }
 }
 
+/* Clear of the credits, on the line under it */
+.example .example-over-credits {
+  bottom: 1.9rem;
+}
+
 .example-credits a {
   color: inherit;
   pointer-events: auto;

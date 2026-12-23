@@ -190,6 +190,10 @@
     inset: 0.75rem 0.75rem auto;
   }
 
+  .gallery .example-over-credits {
+    top: 2.75rem;
+  }
+
   .gallery .example-card {
     --sheet-peek: 140px;
     --sheet-half: 45%;
