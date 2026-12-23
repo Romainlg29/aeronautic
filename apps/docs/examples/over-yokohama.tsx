@@ -93,15 +93,16 @@ const Scene: FC<Flown & { openedByEv: number }> = ({
         >
           <AtmosphereStandInSky />
         </Atmosphere>
-        <HarborWeather />
-        <EarthVolumes>
-          <PilotedFighter
-            {...flown}
-            place={place}
-            light={light}
-            temperatureOffsetKelvin={DAY.temperatureOffsetKelvin}
-          />
-        </EarthVolumes>
+        <HarborWeather>
+          <EarthVolumes around={place}>
+            <PilotedFighter
+              {...flown}
+              place={place}
+              light={light}
+              temperatureOffsetKelvin={DAY.temperatureOffsetKelvin}
+            />
+          </EarthVolumes>
+        </HarborWeather>
       </RenderPipeline>
       <AttributionControl
         className="example-note example-credits"
