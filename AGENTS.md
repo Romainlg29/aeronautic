@@ -92,6 +92,7 @@ pnpm build                            # before the typecheck: packages resolve c
 pnpm typecheck                        # before the lint: it writes the docs' route types
 pnpm lint
 pnpm duplication && pnpm dead-code    # jscpd and knip, against baselines that only shrink. Both are empty: keep them so
+pnpm test:scripts                     # the release scripts' own tests
 pnpm test                             # every package in one Vitest run; in a package, only its own
 pnpm validate:skills                  # the skills' frontmatter, size and links
 pnpm check:examples                   # every @example and every sample in the skills, against the source
@@ -128,5 +129,7 @@ The skills are part of the public API. When a public name, a default, a prop or 
 
 ## Releases
 
-Each package has its own version and publishes from its own tag: see [RELEASING.md](RELEASING.md). There are no changesets.
+Each package has its own version and publishes from its own tag: see [RELEASING.md](RELEASING.md). A change to what a
+package does adds a changeset (`pnpm changeset`, or `--empty` when users see no difference): see
+[.changeset/README.md](.changeset/README.md). `pnpm version-packages` spends them, in a pull request of its own.
 Never publish from a local machine, and never push a tag: only the maintainer releases.

@@ -11,10 +11,10 @@ the package's `version`, and publishes with provenance through npm's trusted
 publishing: no npm token is stored anywhere. A first job runs every check and
 builds, with no access to npm. A second one, which installs nothing, waits for
 the maintainer's approval in the `npm` environment and publishes that build with
-`scripts/publish.mjs`. Before approving, you can download the build from the
+`scripts/release/publish.mjs`. Before approving, you can download the build from the
 run's page. Once the package is on npm, it
-creates the GitHub release for the tag, with notes since that package's
-previous release. Afterburner's releases are marked Latest.
+creates the GitHub release for the tag, with what the package's `CHANGELOG.md`
+says of that version. A run stops at once if the changelog doesn't have it. Afterburner's releases are marked Latest.
 
 - [A new version](#a-new-version)
 - [When a release run fails](#when-a-release-run-fails)
@@ -23,9 +23,11 @@ previous release. Afterburner's releases are marked Latest.
 
 ## A new version
 
-1. Bump `version` in `packages/<package>/package.json`, and `library_version`
-   in its skills, and merge it through a
-   pull request (`main` takes no direct pushes).
+1. Run `pnpm version-packages` on a branch, read what it wrote, and merge it
+   through a pull request (`main` takes no direct pushes). From the
+   [changesets](.changeset/README.md) merged since the last time, it bumps each
+   package's `version` and its skills' `library_version`, and writes its
+   `CHANGELOG.md`.
 2. Update your `main` and tag the merged commit `<package>-vX.Y.Z`:
 
    ```bash
@@ -51,8 +53,9 @@ package needs a new core:
 2. Then release each package that needs it, so it is packed against that core.
 
 A minor or major core release (0.1 to 0.2) leaves every package still asking
-for the old one out of range. Release a new version of each of them after it,
-even with no other change, or they can't be installed beside the new core.
+for the old one out of range. `pnpm version-packages` gives each of them a minor
+for it, even with no other change. Release them all after core, or they can't be
+installed beside the new one.
 
 ## When a release run fails
 
@@ -88,7 +91,8 @@ Say it's `packages/<name>`, published as `@aeronautic/<name>`.
 ### In the repo
 
 1. **The package.** Copy `packages/controls`: `package.json`, `tsconfig.json`,
-   `tsdown.config.ts`, `vitest.config.ts`, `LICENSE` and a `README.md`. In
+   `tsdown.config.ts`, `vitest.config.ts`, `LICENSE`, a `README.md` and a
+   `CHANGELOG.md` with its first version. In
    `package.json`, set `name`, `version` (start at `0.1.0`), `description`,
    `keywords`, `homepage`, `repository.directory` and `exports`. Keep
    `files`, `publishConfig.access: "public"` and a `@aeronautic/core`
@@ -162,7 +166,7 @@ up from your machine, with your 2FA code.
     ```bash
     git tag <name>-v0.1.0
     git push origin <name>-v0.1.0
-    gh release create <name>-v0.1.0 --target main --latest=false --notes "First release: …"
+    gh release create <name>-v0.1.0 --target main --latest=false --notes "$(node scripts/release/notes.mjs <name>-v0.1.0)"
     ```
 
 From the next version on, it releases like the others: see

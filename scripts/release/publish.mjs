@@ -1,6 +1,6 @@
 // Publishes the package a release tag names, without running or installing any dependency: only `dist` comes from the build
 // job, the rest from the checkout. Run by .github/workflows/release.yml; `--dry-run` publishes nothing.
-//   GITHUB_REF_NAME=core-v0.5.0 node scripts/publish.mjs <built dist folder> [--dry-run]
+//   GITHUB_REF_NAME=core-v0.5.0 node scripts/release/publish.mjs <built dist folder> [--dry-run]
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
@@ -8,40 +8,16 @@ import {
   existsSync,
   lstatSync,
   readdirSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-
-const packages = resolve(import.meta.dirname, "../packages");
-
-const readManifest = (folder) =>
-  JSON.parse(readFileSync(join(packages, folder, "package.json"), "utf8"));
-
-/** The folder and manifest behind a `<package>-vX.Y.Z` tag. */
-const readTag = (tag) => {
-  const [, folder, version] = /^([a-z-]+)-v(\d.*)$/.exec(tag) ?? [];
-
-  if (
-    folder === undefined ||
-    !existsSync(join(packages, folder, "package.json"))
-  ) {
-    throw new Error(
-      `Tag ${tag} names no package: use <folder in packages/>-vX.Y.Z.`,
-    );
-  }
-
-  const manifest = readManifest(folder);
-
-  if (manifest.version !== version) {
-    throw new Error(
-      `Tag ${tag} doesn't match ${folder}'s version ${manifest.version}: tag the commit that bumps it.`,
-    );
-  }
-
-  return { folder, manifest };
-};
+import {
+  packagesDirectory,
+  readManifest,
+  readNotes,
+  readTag,
+} from "./packages.mjs";
 
 /** Takes `dist` from the build job, which ran the dependencies' code: files only, so no link reaches outside it. */
 const takeBuilt = (source, directory) => {
@@ -91,9 +67,11 @@ const installable = ({
 
 const [built, ...flags] = process.argv.slice(2);
 const { folder, manifest } = readTag(process.env.GITHUB_REF_NAME ?? "");
-const directory = join(packages, folder);
+const directory = join(packagesDirectory, folder);
 const published = `${JSON.stringify(installable(manifest), null, 2)}\n`;
 
+// It ships in the package: refuse to publish a version it leaves out
+readNotes(folder, manifest.version);
 takeBuilt(resolve(built), directory);
 writeFileSync(join(directory, "package.json"), published);
 console.log(published);

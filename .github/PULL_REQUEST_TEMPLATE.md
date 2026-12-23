@@ -18,4 +18,5 @@ did ("wrote the first draft of the preset", "none"). -->
 - [ ] The checks in AGENTS.md pass
 - [ ] I looked at the affected docs examples, and the console has no errors
 - [ ] I've read and understood every line of this PR
+- [ ] A changeset says what changed, if a package did (`pnpm changeset`)
 - [ ] Docs, READMEs and skills are updated, if the change is user-facing

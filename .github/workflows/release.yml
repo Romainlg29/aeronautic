@@ -17,10 +17,10 @@ name: Release
 # - npm trusted publishing (OIDC) publishes with provenance, so no npm token is
 #   stored anywhere, and each package is set to require 2FA and disallow tokens
 #
-# Once it's published, a GitHub release is created for the tag, with notes
-# generated from the PRs and commits since that package's previous tag
+# Once it's published, a GitHub release is created for the tag, with what the
+# package's CHANGELOG.md says of the version
 #
-# See CONTRIBUTING.md, "Releasing", for the one-time setup
+# See RELEASING.md for the steps and the one-time setup
 
 on:
   push:
@@ -63,6 +63,15 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # First, as it takes a second: the tag, the package's version and its
+      # changelog must agree. Its notes are what the GitHub release will say
+      - name: Read the package and the notes from the tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/release/notes.mjs "$TAG"
+          echo "package=${TAG%-v*}" >> "$GITHUB_OUTPUT"
       - run: pnpm install --frozen-lockfile
       # Built first: packages that depend on @aeronautic/core resolve its
       # types and code from its dist, as they would once installed
@@ -74,11 +83,6 @@ jobs:
       - run: pnpm test
       - run: pnpm validate:skills
       - run: pnpm check:examples
-      - name: Read the package from the tag
-        id: tag
-        env:
-          TAG: ${{ github.ref_name }}
-        run: echo "package=${TAG%-v*}" >> "$GITHUB_OUTPUT"
       # Download it from the run's page to read what is about to be
       # published, before approving
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,7 +125,7 @@ jobs:
           path: built
       # Checks the tag against the package's version, then publishes
       - id: publish
-        run: node scripts/publish.mjs built
+        run: node scripts/release/publish.mjs built
 
   # The GitHub release for the tag, once the package is on npm. A job of its
   # own, so the one that can write to the repo never touches npm
@@ -132,6 +136,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -139,23 +150,12 @@ jobs:
           PACKAGE: ${{ needs.publish.outputs.package }}
           VERSION: ${{ needs.publish.outputs.version }}
         run: |
-          # The package's previous release, newest first. Afterburner was
-          # tagged vX.Y.Z before the repo held more than one package, so those
-          # count as its releases too
-          previous=""
-          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
-            case "$tag" in
-              "$TAG") ;;
-              "$PACKAGE"-v*) previous="$tag"; break ;;
-              v*) if [ "$PACKAGE" = afterburner ]; then previous="$tag"; break; fi ;;
-            esac
-          done
+          node scripts/release/notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
 
           # Afterburner stays the repo's "Latest" release
           latest=false
           if [ "$PACKAGE" = afterburner ]; then latest=true; fi
 
-          args=(--repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
-            --title "@aeronautic/$PACKAGE $VERSION" "--latest=$latest")
-          if [ -n "$previous" ]; then args+=(--notes-start-tag "$previous"); fi
-          gh release create "$TAG" "${args[@]}"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "@aeronautic/$PACKAGE $VERSION" "--latest=$latest" \
+            --notes-file "$RUNNER_TEMP/notes.md"
