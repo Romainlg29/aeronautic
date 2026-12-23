@@ -33,6 +33,21 @@ export const readTag = (tag) => {
   return { folder, manifest };
 };
 
+/** The npm tag a version goes under: `beta` for `1.0.0-beta.0`, so a plain install doesn't get it, `latest` for `1.0.0`. */
+export const distributionTag = (version) => {
+  if (!version.includes("-")) return "latest";
+
+  const [, name] = /^[\d.]+-([a-z]+)\.\d+$/.exec(version) ?? [];
+
+  if (name === undefined) {
+    throw new Error(
+      `Version ${version} names no npm tag: use one like 1.0.0-beta.0.`,
+    );
+  }
+
+  return name;
+};
+
 /** What a changelog says under `## <version>`, without the heading. Empty when it has no such version. */
 export const findVersion = (changelog, version) => {
   const lines = changelog.split(/\r?\n/);

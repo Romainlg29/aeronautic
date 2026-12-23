@@ -1,6 +1,6 @@
 # @aeronautic/afterburner
 
-[![npm](https://img.shields.io/npm/v/@aeronautic/afterburner)](https://www.npmjs.com/package/@aeronautic/afterburner)
+[![npm](https://img.shields.io/npm/v/@aeronautic/afterburner/beta)](https://www.npmjs.com/package/@aeronautic/afterburner)
 [![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -30,7 +30,7 @@ in humid air, see
 ## Install
 
 ```bash
-pnpm add @aeronautic/afterburner @aeronautic/core three@~0.187
+pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.187
 ```
 
 Peer dependencies: `@aeronautic/core`, `three` 0.187.x, plus `react` 19 and

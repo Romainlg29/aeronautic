@@ -1,0 +1,17 @@
+{
+  "mode": "pre",
+  "tag": "beta",
+  "initialVersions": {
+    "docs": "0.0.0",
+    "playground": "0.0.0",
+    "@aeronautic/afterburner": "1.0.0-beta.0",
+    "@aeronautic/contrails": "1.0.0-beta.0",
+    "@aeronautic/controls": "1.0.0-beta.0",
+    "@aeronautic/core": "1.0.0-beta.0",
+    "@aeronautic/countermeasures": "1.0.0-beta.0",
+    "@aeronautic/flight-model": "1.0.0-beta.0",
+    "@aeronautic/lights": "1.0.0-beta.0",
+    "@aeronautic/wing-vapor": "1.0.0-beta.0"
+  },
+  "changesets": []
+}

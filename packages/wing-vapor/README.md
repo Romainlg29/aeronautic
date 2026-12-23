@@ -1,6 +1,6 @@
 # @aeronautic/wing-vapor
 
-[![npm](https://img.shields.io/npm/v/@aeronautic/wing-vapor)](https://www.npmjs.com/package/@aeronautic/wing-vapor)
+[![npm](https://img.shields.io/npm/v/@aeronautic/wing-vapor/beta)](https://www.npmjs.com/package/@aeronautic/wing-vapor)
 [![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -39,7 +39,7 @@ forms. This README is the short version. For the jet and rocket plumes, see
 ## Install
 
 ```bash
-pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187
+pnpm add @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
 ```
 
 The same peer dependencies as `@aeronautic/afterburner`: `@aeronautic/core`,

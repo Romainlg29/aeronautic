@@ -1,43 +1,26 @@
-// Applies the pending changesets (`pnpm version-packages`): each package's version, its CHANGELOG.md and its skills'
-// `library_version`.
+// Applies the pending changesets (`pnpm version-packages`): each package's version and CHANGELOG.md, which changesets
+// writes, then its skills' `library_version`.
+import { execFileSync } from "node:child_process";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
-import applyReleasePlan from "@changesets/apply-release-plan";
-import { read as readConfig } from "@changesets/config";
-import getReleasePlan from "@changesets/get-release-plan";
-import { getPackages } from "@manypkg/get-packages";
-import { keepBelowOne } from "./release/plan.mjs";
+import { join, resolve } from "node:path";
+import { packagesDirectory, readManifest } from "./release/packages.mjs";
 
-const root = resolve(import.meta.dirname, "..");
-const packages = await getPackages(root);
-const plan = keepBelowOne(await getReleasePlan(root));
+execFileSync("pnpm", ["changeset", "version"], {
+  cwd: resolve(import.meta.dirname, ".."),
+  stdio: "inherit",
+});
 
-if (plan.changesets.length === 0) {
-  throw new Error("No changeset is pending: add one with `pnpm changeset`.");
-}
+for (const skill of globSync("*/skills/**/SKILL.md", {
+  cwd: packagesDirectory,
+})) {
+  const path = join(packagesDirectory, skill);
+  const { version } = readManifest(skill.split(/[\\/]/)[0]);
 
-const directories = new Map(
-  packages.packages.map(({ dir, packageJson }) => [packageJson.name, dir]),
-);
-
-await applyReleasePlan(plan, packages, await readConfig(root, packages));
-
-for (const { name, oldVersion, newVersion, type } of plan.releases) {
-  if (type === "none") continue;
-
-  const directory = directories.get(name);
-
-  for (const skill of globSync("skills/**/SKILL.md", { cwd: directory })) {
-    const path = join(directory, skill);
-
-    writeFileSync(
-      path,
-      readFileSync(path, "utf8").replace(
-        `library_version: "${oldVersion}"`,
-        `library_version: "${newVersion}"`,
-      ),
-    );
-  }
-
-  console.log(`${basename(directory)}: ${oldVersion} to ${newVersion}`);
+  writeFileSync(
+    path,
+    readFileSync(path, "utf8").replace(
+      /library_version: ".*"/,
+      `library_version: "${version}"`,
+    ),
+  );
 }

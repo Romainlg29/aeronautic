@@ -14,9 +14,11 @@ the maintainer's approval in the `npm` environment and publishes that build with
 `scripts/release/publish.mjs`. Before approving, you can download the build from the
 run's page. Once the package is on npm, it
 creates the GitHub release for the tag, with what the package's `CHANGELOG.md`
-says of that version. A run stops at once if the changelog doesn't have it. Afterburner's releases are marked Latest.
+says of that version. A version such as 1.0.0-beta.0 goes under npm's `beta` tag
+and is marked as a prerelease. A run stops at once if the changelog doesn't have it. Afterburner's stable releases are marked Latest.
 
 - [A new version](#a-new-version)
+- [The 1.0 beta](#the-10-beta)
 - [When a release run fails](#when-a-release-run-fails)
 - [A new package](#a-new-package)
 - [One-time setup](#one-time-setup)
@@ -39,23 +41,38 @@ says of that version. A run stops at once if the changelog doesn't have it. Afte
 
 3. Approve the run in the Actions tab.
 
-**One tag at a time.** The workflow lets one release run wait at a time: a
-second tag pushed while the first waits for approval cancels the waiting one.
-Push a tag, approve its run, then push the next.
+Each tag has a run of its own, so several can wait for approval at once. Push the
+tags one by one: GitHub starts no run when more than three are pushed together.
+Approve a package only once those it takes as peers are on npm.
 
 **Core first.** The others take `@aeronautic/core` as a peer, written
 `workspace:^` in the repo. Packing replaces it with a caret on the core version
-at the time, so afterburner packed against core 0.1.0 asks for `^0.1.0`. Below
-1.0 a caret holds the minor, so `^0.1.0` takes 0.1.x and not 0.2.0. When a
-package needs a new core:
+at the time, so afterburner packed against core 1.0.0 asks for `^1.0.0`, which
+takes every 1.x. `^1.0.0-beta.0` takes the later betas of 1.0.0, 1.0.0 and every
+1.x, and no beta of 1.1. When a package needs a new core:
 
 1. Release core.
 2. Then release each package that needs it, so it is packed against that core.
 
-A minor or major core release (0.1 to 0.2) leaves every package still asking
-for the old one out of range. `pnpm version-packages` gives each of them a minor
-for it, even with no other change. Release them all after core, or they can't be
-installed beside the new one.
+A major core release leaves every package still asking for the old one out of
+range. `pnpm version-packages` gives each of them a major for it, even with no
+other change. Release them all after core, or they can't be installed beside the
+new one.
+
+## The 1.0 beta
+
+Changesets is in prerelease mode (`.changeset/pre.json`), so
+`pnpm version-packages` writes 1.0.0-beta.1, then 1.0.0-beta.2, whatever the
+bump asked for. A version with a suffix publishes under the npm tag it names,
+`beta`, so a plain `pnpm add` still installs the last stable one, and its GitHub
+release is marked as a prerelease.
+
+To release 1.0.0, in one pull request:
+
+1. Run `pnpm changeset pre exit`, then `pnpm version-packages`.
+2. Take `@beta` out of the install commands and `/beta` out of the npm badges
+   (`git grep -E '@beta|/beta\)'`), and the note on the beta out of `README.md`,
+   core's installation page and the upgrade guide.
 
 ## When a release run fails
 
@@ -81,9 +98,6 @@ can be run again.
   Move a tag only while its version isn't on npm. Once it is, the version is
   spent: bump to the next one instead.
 
-- **Cancelled before it started**: another tag replaced it in the queue (see
-  "One tag at a time"). Re-run it once the other run is done.
-
 ## A new package
 
 Say it's `packages/<name>`, published as `@aeronautic/<name>`.
@@ -93,7 +107,8 @@ Say it's `packages/<name>`, published as `@aeronautic/<name>`.
 1. **The package.** Copy `packages/controls`: `package.json`, `tsconfig.json`,
    `tsdown.config.ts`, `vitest.config.ts`, `LICENSE`, a `README.md` and a
    `CHANGELOG.md` with its first version. In
-   `package.json`, set `name`, `version` (start at `0.1.0`), `description`,
+   `package.json`, set `name`, `version` (start at `1.0.0-beta.0`
+   during the beta, and add it to `initialVersions` in `.changeset/pre.json`), `description`,
    `keywords`, `homepage`, `repository.directory` and `exports`. Keep
    `files`, `publishConfig.access: "public"` and a `@aeronautic/core`
    dependency as `workspace:^`, in `devDependencies` and in
@@ -145,13 +160,13 @@ up from your machine, with your 2FA code.
    cd packages/<name>
    npm pkg delete scripts devDependencies
    pnpm pack
-   npm publish aeronautic-<name>-0.1.0.tgz --access public
+   npm publish aeronautic-<name>-1.0.0-beta.0.tgz --access public --tag beta
    git restore package.json
-   rm aeronautic-<name>-0.1.0.tgz
+   rm aeronautic-<name>-1.0.0-beta.0.tgz
    ```
 
-   Check it on npmjs.com: its `@aeronautic/core` should read `^0.1.0` (or
-   whatever core is at), never `workspace:^`.
+   Check it on npmjs.com: its `@aeronautic/core` should read `^1.0.0-beta.0`
+   (or whatever core is at), never `workspace:^`.
 
 10. **Set it up on npmjs.com**, in the package's settings:
     - add a trusted publisher: GitHub Actions, `Romainlg29/aeronautic`,
@@ -164,9 +179,9 @@ up from your machine, with your 2FA code.
     run: reject it at the approval step, the version is already on npm.
 
     ```bash
-    git tag <name>-v0.1.0
-    git push origin <name>-v0.1.0
-    gh release create <name>-v0.1.0 --target main --latest=false --notes "$(node scripts/release/notes.mjs <name>-v0.1.0)"
+    git tag <name>-v1.0.0-beta.0
+    git push origin <name>-v1.0.0-beta.0
+    gh release create <name>-v1.0.0-beta.0 --verify-tag --prerelease --notes "$(node scripts/release/notes.mjs <name>-v1.0.0-beta.0)"
     ```
 
 From the next version on, it releases like the others: see

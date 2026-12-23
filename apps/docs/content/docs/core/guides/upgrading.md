@@ -3,8 +3,9 @@ title: Upgrading
 description: "One look for every package: what moved, the script that renames most of it, and what it can't."
 ---
 
-Every package has the same look now. Upgrade every `@aeronautic/*` package
-together: there are no aliases for the old names.
+Every package has the same look in 1.0, which is in beta: install each with
+`@beta`, as in `pnpm add @aeronautic/core@beta`. Upgrade every `@aeronautic/*`
+package together: there are no aliases for the old names.
 
 - **Names are camelCase and spell their unit.** `altitudeM` is
   `altitudeMeters`, `moist_air` is `moistAir`.

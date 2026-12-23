@@ -1,6 +1,6 @@
 # @aeronautic/contrails
 
-[![npm](https://img.shields.io/npm/v/@aeronautic/contrails)](https://www.npmjs.com/package/@aeronautic/contrails)
+[![npm](https://img.shields.io/npm/v/@aeronautic/contrails/beta)](https://www.npmjs.com/package/@aeronautic/contrails)
 [![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -42,7 +42,7 @@ trails form. This README is the short version.
 ## Install
 
 ```bash
-pnpm add @aeronautic/contrails @aeronautic/core three@~0.187
+pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.187
 ```
 
 The same peer dependencies as the other packages: `@aeronautic/core`, `three`

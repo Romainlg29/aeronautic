@@ -1,6 +1,6 @@
 # @aeronautic/countermeasures
 
-[![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures)](https://www.npmjs.com/package/@aeronautic/countermeasures)
+[![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures)
 [![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -52,7 +52,7 @@ said to be.
 ## Install
 
 ```bash
-pnpm add @aeronautic/countermeasures @aeronautic/core three@~0.187
+pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.187
 ```
 
 The same peer dependencies as the other packages: `@aeronautic/core`, `three`

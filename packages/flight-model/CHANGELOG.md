@@ -1,8 +1,8 @@
 # @aeronautic/flight-model
 
-## 0.1.0
+## 1.0.0-beta.0
 
-### Minor Changes
+### Major Changes
 
 - The first version: an aircraft flown by its own shape and its own engines. ([#47](https://github.com/Romainlg29/aeronautic/pull/47))
   Lift, drag and moments come from the wing, tail, fins and control surfaces

@@ -11,8 +11,11 @@ them. That way every package and your own code share one copy, with one
 `<FlightProvider>`:
 
 ```bash
-pnpm add @aeronautic/core
+pnpm add @aeronautic/core@beta
 ```
+
+1.0 is in beta. Without `@beta` you get the last 0.x, whose names are not the
+ones in these docs: see [Upgrading](../../guides/upgrading/).
 
 Install the peer dependencies too, if you don't have them yet:
 

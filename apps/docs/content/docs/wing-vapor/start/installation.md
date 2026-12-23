@@ -6,7 +6,7 @@ description: "Install the package and its peer dependencies."
 ## From npm
 
 ```bash
-pnpm add @aeronautic/wing-vapor @aeronautic/core three@~0.187
+pnpm add @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
 ```
 
 For the React component, add React Three Fiber too, if you don't have it yet:
@@ -15,12 +15,12 @@ For the React component, add React Three Fiber too, if you don't have it yet:
 pnpm add @react-three/fiber react react-dom
 ```
 
-| peer                 | version | needed for                     |
-| -------------------- | ------- | ------------------------------ |
-| `@aeronautic/core`   | 0.1     | everything: the flight and air |
-| `three`              | 0.187.x | everything                     |
-| `react`              | 19      | `@aeronautic/wing-vapor/react` |
-| `@react-three/fiber` | 9 or 10 | `@aeronautic/wing-vapor/react` |
+| peer                 | version  | needed for                     |
+| -------------------- | -------- | ------------------------------ |
+| `@aeronautic/core`   | 1.0 beta | everything: the flight and air |
+| `three`              | 0.187.x  | everything                     |
+| `react`              | 19       | `@aeronautic/wing-vapor/react` |
+| `@react-three/fiber` | 9 or 10  | `@aeronautic/wing-vapor/react` |
 
 They are the same as `@aeronautic/afterburner`'s, so the two install side by
 side.
