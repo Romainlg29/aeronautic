@@ -41,9 +41,9 @@ and is marked as a prerelease. A run stops at once if the changelog doesn't have
 
 3. Approve the run in the Actions tab.
 
-**One tag at a time.** The workflow lets one release run wait at a time: a
-second tag pushed while the first waits for approval cancels the waiting one.
-Push a tag, approve its run, then push the next.
+Each tag has a run of its own, so several can wait for approval at once. Push the
+tags one by one: GitHub starts no run when more than three are pushed together.
+Approve a package only once those it takes as peers are on npm.
 
 **Core first.** The others take `@aeronautic/core` as a peer, written
 `workspace:^` in the repo. Packing replaces it with a caret on the core version
@@ -97,9 +97,6 @@ can be run again.
 
   Move a tag only while its version isn't on npm. Once it is, the version is
   spent: bump to the next one instead.
-
-- **Cancelled before it started**: another tag replaced it in the queue (see
-  "One tag at a time"). Re-run it once the other run is done.
 
 ## A new package
 
