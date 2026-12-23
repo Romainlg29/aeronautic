@@ -7,9 +7,12 @@ and `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`,
 same.
 
 Pushing a tag runs `.github/workflows/release.yml`. It checks the tag against
-the package's `version`, runs every check, waits for the maintainer's approval
-in the `npm` environment, and publishes with provenance through npm's trusted
-publishing: no npm token is stored anywhere. Once the package is on npm, it
+the package's `version`, and publishes with provenance through npm's trusted
+publishing: no npm token is stored anywhere. A first job runs every check and
+builds, with no access to npm. A second one, which installs nothing, waits for
+the maintainer's approval in the `npm` environment and publishes that build with
+`scripts/publish.mjs`. Before approving, you can download the build from the
+run's page. Once the package is on npm, it
 creates the GitHub release for the tag, with notes since that package's
 previous release. Afterburner's releases are marked Latest.
 
@@ -94,8 +97,7 @@ Say it's `packages/<name>`, published as `@aeronautic/<name>`.
 2. **The build.** Add `--filter @aeronautic/<name>` to `build` in the root
    `package.json`, after core.
 3. **The release workflow.** In `.github/workflows/release.yml`, add
-   `"<name>-v*"` to `on.push.tags` and `<name>` to the `case` that reads the
-   tag.
+   `"<name>-v*"` to `on.push.tags`.
 4. **The skill.** Write `packages/<name>/skills/<task-name>/SKILL.md`, and list
    it in the README's table: see "Keeping the skills current" in
    [AGENTS.md](AGENTS.md).
