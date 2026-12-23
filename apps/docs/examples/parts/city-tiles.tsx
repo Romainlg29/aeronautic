@@ -1,7 +1,7 @@
 import { useInstance } from "@aeronautic/core/react";
 import { useEarth, useEarthFrame } from "@earthkit/globe/react";
 import { useThree } from "@react-three/fiber";
-import { LRUCache } from "3d-tiles-renderer/core";
+import { LRUCache, PriorityQueue } from "3d-tiles-renderer/core";
 import { TilesRenderer } from "3d-tiles-renderer/three";
 import { GLTFExtensionsPlugin } from "3d-tiles-renderer/three/plugins";
 import { type FC, useLayoutEffect } from "react";
@@ -20,7 +20,7 @@ const ERROR_TARGET_PIXELS = 12;
 const MOST_BYTES = 300 * 2 ** 20;
 const LEAST_BYTES = 0.75 * MOST_BYTES;
 
-/** A budget of its own: the default is one with the ground's, which it fills. */
+/** A cache of its own: the default is one with the ground's, which it fills. */
 const createCache = ({ unloadPriorityCallback }: LRUCache) => {
   const cache = new LRUCache();
 
@@ -29,6 +29,16 @@ const createCache = ({ unloadPriorityCallback }: LRUCache) => {
   cache.unloadPriorityCallback = unloadPriorityCallback;
 
   return cache;
+};
+
+/** A queue of its own too, for the ground not to wait behind the city. */
+const createQueue = ({ maxJobs, priorityCallback }: PriorityQueue) => {
+  const queue = new PriorityQueue();
+
+  queue.maxJobs = maxJobs;
+  queue.priorityCallback = priorityCallback;
+
+  return queue;
 };
 
 /** Walls and roofs in their photographs' colours: no metal, no gloss. */
@@ -49,6 +59,8 @@ const createTiles = (url: string) => {
   const tiles = new TilesRenderer(url);
 
   tiles.lruCache = createCache(tiles.lruCache);
+  tiles.parseQueue = createQueue(tiles.parseQueue);
+  tiles.processNodeQueue = createQueue(tiles.processNodeQueue);
   tiles.errorTarget = ERROR_TARGET_PIXELS;
   tiles.registerPlugin(
     new GLTFExtensionsPlugin({ dracoLoader: new DRACOLoader() }),

@@ -8,7 +8,7 @@ import {
   WingVaporCapture,
   WingVaporDefaults,
 } from "@aeronautic/wing-vapor/react";
-import { Anchor } from "@earthkit/globe/react";
+import { Anchor, useEarthLoaded } from "@earthkit/globe/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, Suspense, useRef } from "react";
 import type { Group, PerspectiveCamera, Vector3Tuple } from "three";
@@ -42,6 +42,9 @@ const FAR_METERS = 1e8;
 
 /** A tab that slept does not fly on for as long. */
 const LONGEST_STEP_SECONDS = 0.1;
+
+/** How long it waits for the ground: flown on, it asks for more of it. */
+const LONGEST_HOLD_SECONDS = 15;
 
 /** What `Lights` draws in the air: the landing and taxi lights are stowed. */
 const IN_THE_AIR = { ...ALL_LIGHTS_ON, landing: false, taxi: false };
@@ -112,6 +115,8 @@ export const TurningFighter: FC<{
   const turn = useTurn(flight);
   const chase = useChaseCamera(CAMERA);
   const banked = useRef<Group>(null);
+  const isLoaded = useEarthLoaded();
+  const heldSeconds = useRef(0);
 
   // Before earthkit picks the tiles to load for the camera
   useFrame(
@@ -120,8 +125,12 @@ export const TurningFighter: FC<{
 
       const seconds = Math.min(deltaSeconds, LONGEST_STEP_SECONDS);
 
+      const isHeld = !isLoaded && heldSeconds.current < LONGEST_HOLD_SECONDS;
+
+      if (isHeld) heldSeconds.current += seconds;
+
       turn.fly(
-        seconds,
+        isHeld ? 0 : seconds,
         flight.values.altitudeMeters,
         place.current,
         banked.current,

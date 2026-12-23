@@ -39,6 +39,9 @@ const START = {
 };
 const START_HOUR = 15.5;
 
+/** Over what the meter says, in stops: the sea and the city are dark. */
+const OPENED_BY_EV = 0.75;
+
 const WEATHERS = {
   clear: { label: "Clear" },
   fair: { label: "Fair" },
@@ -67,7 +70,9 @@ const Scene: FC = () => {
     <>
       <TokyoBay />
       <RenderPipeline>
-        <Atmosphere exposure={exposureAt(light?.ev100 ?? START_EV100)}>
+        <Atmosphere
+          exposure={exposureAt((light?.ev100 ?? START_EV100) - OPENED_BY_EV)}
+        >
           <AtmosphereStandInSky />
         </Atmosphere>
         <BayWeather />

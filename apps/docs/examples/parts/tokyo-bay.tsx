@@ -7,11 +7,7 @@ import {
   Terrain,
 } from "@earthkit/globe/react";
 import { Water, WaterWaveMesh, WaterWaves } from "@earthkit/water/react";
-import {
-  LensDroplets,
-  Lightning,
-  Precipitation,
-} from "@earthkit/weather/effects/react";
+import { Lightning, Precipitation } from "@earthkit/weather/effects/react";
 import { WeatherClouds, WeatherWater } from "@earthkit/weather/react";
 import type { FC } from "react";
 import { CityTiles } from "./city-tiles";
@@ -56,7 +52,7 @@ export const TokyoBay: FC = () => (
     <Imagery>
       <RasterTileSource
         url={PHOTOGRAPHS}
-        levels={19}
+        levels={18}
         attribution={PHOTOGRAPHS_CREDIT}
       />
     </Imagery>
@@ -78,6 +74,5 @@ export const BayWeather: FC = () => (
     </Water>
     <Precipitation />
     <Lightning />
-    <LensDroplets />
   </>
 );

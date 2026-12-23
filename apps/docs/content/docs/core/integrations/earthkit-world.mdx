@@ -73,7 +73,8 @@ photographs on its walls. The published earthkit has no 3D Tiles layer yet, so
 the example draws them with
 [3DTilesRenderer](https://github.com/NASA-AMMOS/3DTilesRendererJS), which
 earthkit's terrain is built on, and earthkit lights them. Give it a cache of
-its own: the default one is shared with the terrain, and a city fills it.
+its own, and queues to parse in: the default ones are shared with the terrain,
+which a city pushes out of the cache and keeps waiting.
 
 <Source file="parts/city-tiles.tsx" />
 
