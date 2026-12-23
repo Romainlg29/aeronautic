@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node scripts/reference.ts && next dev",
     "build": "node scripts/reference.ts && next build",
+    "generate": "node scripts/reference.ts",
     "preview": "serve out",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && node ../../node_modules/tsrs/bin/tsrs --noEmit"
   },
   "dependencies": {
     "3d-tiles-renderer": "0.5.4",
@@ -32,7 +33,7 @@
     "fumadocs-mdx": "15.4.5",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.17",
     "lucide-react": "^1.47.0",
-    "next": "16.3.8",
+    "next": "16.4.5",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "three": "~0.187.0"
