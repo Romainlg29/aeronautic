@@ -5,6 +5,7 @@ import { ExampleFilter } from "./ExampleFilter";
 import { ExampleList } from "./ExampleList";
 import { useNavigation } from "./navigation";
 import { sidebarMemory, useSidebarScroll } from "./sidebarMemory";
+import { useSheet } from "./useSheet";
 
 const REPOSITORY_URL = "https://github.com/Romainlg29/aeronautic";
 
@@ -57,47 +58,55 @@ const SidebarHeader: FC = () => (
 /**
  * The gallery's one panel over the scene, the height of the window: every
  * example in groups, the open one's controls in place under its name. On a
- * phone `.example-sheet` makes it a sheet at the bottom, in gallery.css.
+ * phone it is a sheet at the bottom: `useSheet`, and gallery.css.
  */
 export const Sidebar: FC<{ controls: HTMLElement }> = ({ controls }) => {
   const { current } = useNavigation();
   const [filter, setFilter] = useState(sidebarMemory.filter);
   const nav = useRef<HTMLElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const { stop, raise, step, handle } = useSheet(card);
 
   useSidebarScroll(nav);
 
   return (
-    <div className="example-sheet">
-      <span className="example-sheet-stop example-sheet-stop-peek" />
-      <span className="example-sheet-stop example-sheet-stop-half" />
-      <span className="example-sheet-stop example-sheet-stop-full" />
-      <section
-        aria-label={current.title}
-        className={cn(
-          "example-card absolute z-10 flex w-[min(340px,calc(100vw-84px))] flex-col overflow-hidden rounded-xl border bg-[oklch(0.17_0_0)] text-[13px] leading-normal text-foreground shadow-2xl shadow-black/50 [contain:layout_paint]",
-          "top-[max(12px,env(safe-area-inset-top))] bottom-[max(12px,env(safe-area-inset-bottom))] left-[max(12px,env(safe-area-inset-left))]",
-        )}
-      >
-        <h1 className="sr-only">{current.title}</h1>
-        <SidebarHeader />
-        <ExampleFilter
-          value={filter}
-          onChange={(value) => {
-            sidebarMemory.filter = value;
-            setFilter(value);
-          }}
+    <section
+      ref={card}
+      aria-label={current.title}
+      data-stop={stop}
+      className={cn(
+        "example-card absolute z-10 flex w-[min(340px,calc(100vw-84px))] flex-col overflow-hidden rounded-xl border bg-[oklch(0.17_0_0)] text-[13px] leading-normal text-foreground shadow-2xl shadow-black/50 [contain:layout_paint]",
+        "top-[max(12px,env(safe-area-inset-top))] bottom-[max(12px,env(safe-area-inset-bottom))] left-[max(12px,env(safe-area-inset-left))]",
+      )}
+    >
+      <h1 className="sr-only">{current.title}</h1>
+      <div className="example-handle" {...handle}>
+        <button
+          type="button"
+          className="example-grabber"
+          aria-label={stop === "full" ? "Lower the panel" : "Raise the panel"}
+          onClick={step}
         />
-        <nav
-          ref={nav}
-          aria-label="Examples"
-          onScroll={(event) => {
-            sidebarMemory.scrollTop = event.currentTarget.scrollTop;
-          }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 [scrollbar-color:var(--color-muted)_transparent] [scrollbar-width:thin]"
-        >
-          <ExampleList filter={filter} controls={controls} />
-        </nav>
-      </section>
-    </div>
+        <SidebarHeader />
+      </div>
+      <ExampleFilter
+        value={filter}
+        onFocus={raise}
+        onChange={(value) => {
+          sidebarMemory.filter = value;
+          setFilter(value);
+        }}
+      />
+      <nav
+        ref={nav}
+        aria-label="Examples"
+        onScroll={(event) => {
+          sidebarMemory.scrollTop = event.currentTarget.scrollTop;
+        }}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 [scrollbar-color:var(--color-muted)_transparent] [scrollbar-width:thin]"
+      >
+        <ExampleList filter={filter} controls={controls} />
+      </nav>
+    </section>
   );
 };

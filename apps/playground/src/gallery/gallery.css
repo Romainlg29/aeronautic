@@ -174,12 +174,7 @@
   box-shadow: 0 0 0 4px oklch(0.556 0 0 / 0.5);
 }
 
-/* Off phones the sheet's scroller and its stops are not there: the card is the sidebar */
-.example-sheet {
-  display: contents;
-}
-
-.example-sheet-stop {
+.example-grabber {
   display: none;
 }
 
@@ -189,119 +184,73 @@
   }
 }
 
-/*
- * On a phone the sidebar is a bottom sheet, dragged between a peek, half the
- * screen and nearly all of it. CSS only: a scroller over the whole screen lets
- * taps through to the scene, and snaps its card to one of the three stops.
- */
+/* On a phone the sidebar is a bottom sheet: useSheet.ts drags it between these */
 @media (max-width: 600px) {
-  :root {
-    --example-sheet-peek: 112px;
-    --example-sheet-half: 45svh;
-    --example-sheet-full: 88svh;
-  }
-
   .gallery .example-note {
     inset: 0.75rem 0.75rem auto;
   }
 
-  .example-sheet {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scroll-snap-type: y mandatory;
-    scrollbar-width: none;
-    pointer-events: none;
-    scroll-timeline: --example-sheet y;
-  }
+  .gallery .example-card {
+    --sheet-peek: 140px;
+    --sheet-half: 45%;
+    --sheet-full: 88%;
 
-  .example-sheet::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* The band above the card at its lowest: only its peek is on screen */
-  .example-sheet::before {
-    content: "";
-    display: block;
-    height: calc(100svh - var(--example-sheet-peek));
-  }
-
-  .example-sheet-stop {
-    display: block;
-    position: absolute;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    scroll-snap-align: start;
-  }
-
-  .example-sheet-stop-peek {
-    top: 0;
-  }
-
-  /* Where the browser supports it the sheet opens here; elsewhere at its peek */
-  .example-sheet-stop-half {
-    top: calc(var(--example-sheet-half) - var(--example-sheet-peek));
-    scroll-initial-target: nearest;
-  }
-
-  .example-sheet-stop-full {
-    top: calc(var(--example-sheet-full) - var(--example-sheet-peek));
-  }
-
-  .example-sheet .example-card {
-    position: relative;
-    inset: auto;
+    inset: auto 0 0;
     width: auto;
-    height: var(--example-sheet-full);
-    padding-top: 4px;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: var(--sheet-half);
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.55);
-    pointer-events: auto;
+    transition: height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  /* The grabber */
-  .example-card::before {
+  .gallery .example-card[data-stop="peek"] {
+    height: var(--sheet-peek);
+  }
+
+  .gallery .example-card[data-stop="full"] {
+    height: var(--sheet-full);
+  }
+
+  .gallery .example-card[data-dragging] {
+    transition: none;
+  }
+
+  .gallery .example-card nav {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The finger drags the sheet here, never the page */
+  .example-handle {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .example-grabber {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 24px;
+    margin-bottom: -10px;
+  }
+
+  .example-grabber::before {
     content: "";
-    position: absolute;
-    top: 6px;
-    left: 50%;
     width: 36px;
     height: 4px;
-    margin-left: -18px;
     border-radius: 2px;
-    background: var(--muted);
+    background: oklch(0.45 0 0);
+  }
+
+  /* An iPhone zooms the page into a field with smaller text */
+  .example-card input[type="search"] {
+    font-size: 16px;
   }
 }
 
-/*
- * The card is as tall as the sheet at full height, so below it a part is off
- * screen: the list gets that room at its end, less of it as the sheet rises.
- */
-@supports (animation-timeline: scroll()) {
-  @media (max-width: 600px) {
-    body:has(.example-sheet) {
-      timeline-scope: --example-sheet;
-    }
-
-    .example-card nav {
-      animation: example-sheet-room linear both;
-      animation-timeline: --example-sheet;
-    }
-  }
-}
-
-@keyframes example-sheet-room {
-  from {
-    padding-bottom: calc(var(--example-sheet-full) - var(--example-sheet-peek));
-  }
-
-  to {
-    padding-bottom: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .gallery .example-card {
+    transition: none;
   }
 }

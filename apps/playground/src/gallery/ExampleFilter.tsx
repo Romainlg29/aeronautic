@@ -8,7 +8,10 @@ const isTyping = ({ target }: KeyboardEvent) =>
 export const ExampleFilter: FC<{
   value: string;
   onChange: (value: string) => void;
-}> = ({ value, onChange }) => {
+
+  /** Makes room for the list over a phone's keyboard */
+  onFocus: () => void;
+}> = ({ value, onChange, onFocus }) => {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -30,6 +33,7 @@ export const ExampleFilter: FC<{
       <input
         ref={input}
         type="search"
+        onFocus={onFocus}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Filter examples"
