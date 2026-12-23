@@ -11,12 +11,18 @@ import { isTyping } from "../shared/is-typing";
 
 const KNOB_TRAVEL_PIXELS = 36;
 
+/**
+ * A key is all or nothing. All of the roll is past upright in half a second,
+ * and a pull from there goes into the ground; this much stops at a steep turn.
+ */
+const KEY_ROLL = 0.3;
+
 /** What each key pushes, and which way. */
 const KEYS = new Map<string, [axis: "pitch" | "roll" | "yaw", push: number]>([
   ["s", ["pitch", 1]],
   ["w", ["pitch", -1]],
-  ["d", ["roll", 1]],
-  ["a", ["roll", -1]],
+  ["d", ["roll", KEY_ROLL]],
+  ["a", ["roll", -KEY_ROLL]],
   ["e", ["yaw", 1]],
   ["q", ["yaw", -1]],
 ]);

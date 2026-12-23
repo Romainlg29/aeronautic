@@ -39,7 +39,7 @@ import { useNewFlight } from "./shared/flights";
 import { ExampleCanvas } from "./shared/stage";
 
 /** A humid summer day: what a hard pull needs to show. */
-const DAY = { temperatureOffsetKelvin: 10, relativeHumidity: 0.9 };
+const DAY = { temperatureOffsetKelvin: 10, relativeHumidity: 0.85 };
 
 /** Late in the afternoon: a high sun leaves the plumes pale and the city flat. */
 const START_HOUR = 17.75;

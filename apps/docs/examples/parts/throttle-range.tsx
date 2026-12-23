@@ -33,8 +33,11 @@ export const ThrottleRange: FC<{ pilot: RefObject<Partial<PilotInput>> }> = ({
 
     const key = event.key.toLowerCase();
 
-    if (key === "r") throttleTo(throttle + STEP);
-    if (key === "f") throttleTo(throttle - STEP);
+    if (key !== "r" && key !== "f") return;
+
+    // Or a list with the focus goes to its entry by that letter
+    event.preventDefault();
+    throttleTo(throttle + (key === "r" ? STEP : -STEP));
   });
 
   useEffect(() => {

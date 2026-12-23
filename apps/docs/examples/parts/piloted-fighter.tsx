@@ -35,7 +35,7 @@ import { CENTER } from "./yokohama";
 
 /** Over the hills, the low sun behind, Minato Mirai's towers and the bay ahead. */
 export const START: Placed & { throttle: number } = {
-  position: [-5000, 420, 1500],
+  position: [-5000, 700, 1500],
   headingDegrees: 63,
   airspeedMetersPerSecond: 200,
   throttle: 0.9,
