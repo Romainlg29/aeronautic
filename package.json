@@ -11,6 +11,7 @@
     "dev:playground": "pnpm --filter playground dev",
     "lint": "oxlint",
     "test:lint-plugin": "node --test tools/oxlint-aeronautic/test/rules.test.mjs",
+    "test:scripts": "node --test scripts/release/release.test.mjs",
     "duplication": "node scripts/baseline.mjs duplication",
     "duplication:update": "node scripts/baseline.mjs duplication --update",
     "dead-code": "node scripts/baseline.mjs dead-code",
@@ -21,9 +22,16 @@
     "test": "vitest run",
     "validate:skills": "node scripts/validate-skills.mjs",
     "check:examples": "node scripts/check-examples.mjs",
-    "test:pictures": "pnpm --filter playground test:pictures"
+    "test:pictures": "pnpm --filter playground test:pictures",
+    "changeset": "changeset",
+    "version-packages": "node scripts/versionPackages.mjs"
   },
   "devDependencies": {
+    "@changesets/apply-release-plan": "^7.1.1",
+    "@changesets/cli": "^2.31.1",
+    "@changesets/config": "^3.1.4",
+    "@changesets/get-release-plan": "^4.0.16",
+    "@manypkg/get-packages": "^1.1.3",
     "@tanstack/intent": "0.5.6",
     "eslint": "^10.17.0",
     "eslint-plugin-jsdoc": "65.7.5",

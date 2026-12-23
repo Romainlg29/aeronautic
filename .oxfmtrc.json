@@ -8,6 +8,8 @@
     "**/out",
     "**/.source",
     "tools/oxlint-aeronautic/test/fixtures",
+    "**/CHANGELOG.md",
+    ".changeset/*.md",
     "pnpm-lock.yaml"
   ]
 }

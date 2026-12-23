@@ -70,6 +70,13 @@ docs (`pnpm dev`), look at the affected examples, and check the browser console
 for shader errors. The unit tests cover the CPU side only. A screenshot or a
 short clip in the PR helps a lot.
 
+## Say what changed
+
+A PR that changes what a published package does adds a changeset, which becomes
+its line in the package's changelog: run `pnpm changeset`, and see
+[.changeset/README.md](.changeset/README.md). CI asks for one when a package's
+`src` changes. Docs, playground and tests need none.
+
 ## The style
 
 [AGENTS.md](AGENTS.md) has the rules in full. In short:

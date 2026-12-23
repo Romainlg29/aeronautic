@@ -21,8 +21,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The pull request's merge commit and its base, for the docs step to
-          # compare
+          # The pull request's merge commit and its base, for the docs and
+          # changeset steps to compare
           fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -42,6 +42,13 @@ jobs:
           - run: pnpm fmt:check
           # The lint plugin's own tests
           - run: pnpm test:lint-plugin
+          # What the release scripts read and write
+          - run: pnpm test:scripts
+          # A change under a package's src needs a changeset, or an empty one
+          - name: Changeset
+            run: |
+              if [ "$GITHUB_EVENT_NAME" = push ]; then exit 0; fi
+              pnpm changeset status --since=HEAD^1
           # jscpd (copied code) and knip (unused files, exports and
           # dependencies), against baselines that only shrink
           - run: pnpm duplication

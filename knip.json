@@ -4,6 +4,7 @@
     ".": {
       "entry": [
         "scripts/*.mjs",
+        "scripts/release/{notes,publish,release.test}.mjs",
         "scripts/migrate/rename.mjs",
         "tools/oxlint-aeronautic/{index.js,test/rules.test.mjs}"
       ],

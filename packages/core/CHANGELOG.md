@@ -1,0 +1,38 @@
+# @aeronautic/core
+
+## 0.3.0
+
+### Minor Changes
+
+- **Breaking: every public name changed.** Names are camelCase and
+  spell their unit (`altitudeM` is `altitudeMeters`), and there are no aliases
+  for the old ones. Upgrade every `@aeronautic/*` package together. A script
+  renames most of an app, and the
+  [upgrade guide](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/)
+  has the rest. ([#50](https://github.com/Romainlg29/aeronautic/pull/50), [#52](https://github.com/Romainlg29/aeronautic/pull/52))
+- **Breaking:** `useFlight()` is the flight and throws outside a
+  `<FlightProvider>`; it replaces `useFlightStore()`. `initial` is
+  `initialValues`, `wind` is `windMetersPerSecond` and `hz` is
+  `maximumHertz`. ([#52](https://github.com/Romainlg29/aeronautic/pull/52))
+- `<Volumes>` draws the plumes and the vapor inside it at half resolution, with
+  no render pipeline to write. ([#49](https://github.com/Romainlg29/aeronautic/pull/49))
+- `createVolumeLayer` draws only the volumes, to composite in a render pipeline
+  of your own. ([#57](https://github.com/Romainlg29/aeronautic/pull/57))
+- `useFrameOrder()` keeps one frame order on React Three Fiber 9 and 10, which
+  read a priority the opposite way. On 10, everything that read the flight was a
+  frame late. ([#45](https://github.com/Romainlg29/aeronautic/pull/45))
+- Ships three agent skills, `share-one-flight`, `draw-volumes` and
+  `upgrade-names`, for a coding agent to read. ([#50](https://github.com/Romainlg29/aeronautic/pull/50))
+
+### Patch Changes
+
+- The half-resolution pass evens its dither out, so it shows no dots, and skips
+  the pixels with no volume near them. ([#48](https://github.com/Romainlg29/aeronautic/pull/48))
+- A volume drawn at half resolution shows over a canvas with no background; it
+  disappeared. ([#51](https://github.com/Romainlg29/aeronautic/pull/51))
+- Trails upload only the vertices laid since the last frame, not the whole
+  buffer. ([#46](https://github.com/Romainlg29/aeronautic/pull/46))
+
+## Earlier versions
+
+See the [GitHub releases](https://github.com/Romainlg29/aeronautic/releases?q=core-v&expanded=true).
