@@ -1,6 +1,9 @@
 import { useInstance } from "@aeronautic/core/react";
 import type { Atmosphere } from "@earthkit/globe";
-import type { SunAndSkyIlluminance } from "@earthkit/globe/atmosphere";
+import {
+  getOvercastSkyIlluminance,
+  type SunAndSkyIlluminance,
+} from "@earthkit/globe/atmosphere";
 import { useAtmosphere, useEarthFrame } from "@earthkit/globe/react";
 import { type RefObject, useState } from "react";
 import { type Object3D, Vector3 } from "three";
@@ -39,6 +42,7 @@ class EarthMeter {
   protected readonly at = new Vector3();
   protected readonly light = createReading();
   protected readonly moonlight = createReading();
+  protected readonly up = new Vector3();
   protected secondsSince = Infinity;
 
   /**
@@ -80,14 +84,16 @@ class EarthMeter {
 
   /**
    * Adds the moon as earthkit draws it, brightened as an eye used to the dark
-   * sees it: `getSunAndSkyIlluminance` leaves it out.
+   * sees it: `getSunAndSkyIlluminance` leaves it out. Clouds take the moon away
+   * as they do the sun, and glow with what they let through.
    * @returns Towards the brighter of the two, the one `light.sun` is left with
    */
   protected addMoonlight(atmosphere: Atmosphere): Vector3 {
-    const { at, light, moonlight } = this;
+    const { at, up, light, moonlight } = this;
     const { nightSky } = atmosphere.context;
     const moonDirection = nightSky.moonDirection.value;
-    const share = nightSky.drawnMoonlightShare * (1 - atmosphere.sunOcclusion);
+    const { sunOcclusion } = atmosphere;
+    const share = nightSky.drawnMoonlightShare;
 
     // The moon's is the sun's light, from the moon and so much less of it
     atmosphere.illuminance.getSunAndSkyIlluminance(
@@ -95,8 +101,21 @@ class EarthMeter {
       moonDirection,
       moonlight,
     );
-    light.sky.addScaledVector(moonlight.sky, share);
     moonlight.sun.multiplyScalar(share);
+    moonlight.sky.multiplyScalar(share);
+
+    const height = Math.max(up.copy(at).normalize().dot(moonDirection), 0);
+
+    for (const axis of ["x", "y", "z"] as const) {
+      light.sky[axis] += getOvercastSkyIlluminance(
+        moonlight.sky[axis],
+        moonlight.sun[axis] * height,
+        1,
+        sunOcclusion,
+      );
+    }
+
+    moonlight.sun.multiplyScalar(1 - sunOcclusion);
 
     if (moonlight.sun.y <= light.sun.y) return atmosphere.sunDirectionECEF;
 
