@@ -8,7 +8,7 @@ import {
 import { Water, WaterWaveMesh, WaterWaves } from "@earthkit/water/react";
 import { Lightning, Precipitation } from "@earthkit/weather/effects/react";
 import { WeatherClouds, WeatherWater } from "@earthkit/weather/react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import { useWorldReady } from "../shared/world-ready";
 import { CityTiles } from "./city-tiles";
 
@@ -97,12 +97,16 @@ export const Yokohama: FC = () => (
   </>
 );
 
-/** The clouds, the sea and what falls, all from the weather round them. */
-export const HarborWeather: FC = () => (
+/**
+ * The clouds, the sea and what falls, all from the weather round them. Its
+ * children are inside the clouds, for the effects that fade in them.
+ */
+export const HarborWeather: FC<{ children: ReactNode }> = ({ children }) => (
   <>
     <Clouds>
       <CloudShadows />
       <WeatherClouds />
+      {children}
     </Clouds>
     <Water preset="coastal">
       <WeatherWater />
