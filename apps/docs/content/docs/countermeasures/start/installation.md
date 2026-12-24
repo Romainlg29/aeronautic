@@ -6,7 +6,7 @@ description: "Install the package and its peer dependencies."
 ## From npm
 
 ```bash
-pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.188
 ```
 
 For the React component, add React Three Fiber too, if you don't have it yet:
@@ -18,7 +18,7 @@ pnpm add @react-three/fiber react react-dom
 | peer                 | version  | needed for                            |
 | -------------------- | -------- | ------------------------------------- |
 | `@aeronautic/core`   | 1.0 beta | everything: the flight, air and glare |
-| `three`              | 0.187.x  | everything                            |
+| `three`              | 0.188.x  | everything                            |
 | `react`              | 19       | `@aeronautic/countermeasures/react`   |
 | `@react-three/fiber` | 9 or 10  | `@aeronautic/countermeasures/react`   |
 

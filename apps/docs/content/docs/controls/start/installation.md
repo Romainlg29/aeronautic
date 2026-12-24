@@ -6,7 +6,7 @@ description: "Install the package and its peers."
 ## From npm
 
 ```bash
-pnpm add @aeronautic/controls@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/controls@beta @aeronautic/core@beta three@~0.188
 ```
 
 [`@aeronautic/core`](../../../core/start/installation/) holds the flight it
@@ -20,7 +20,7 @@ pnpm add @react-three/fiber react react-dom
 | peer                 | version  | needed for                   |
 | -------------------- | -------- | ---------------------------- |
 | `@aeronautic/core`   | 1.0 beta | everything                   |
-| `three`              | 0.187.x  | everything                   |
+| `three`              | 0.188.x  | everything                   |
 | `react`              | 19       | `@aeronautic/controls/react` |
 | `@react-three/fiber` | 9 or 10  | `@aeronautic/controls/react` |
 

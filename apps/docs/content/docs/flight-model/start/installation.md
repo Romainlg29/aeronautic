@@ -4,7 +4,7 @@ description: "Install the package and its peer dependencies."
 ---
 
 ```bash
-pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.188
 ```
 
 For the React component, add React Three Fiber too:

@@ -24,7 +24,7 @@ frame by itself, so write the flight once and pass nothing to the effects.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/core@beta three@~0.188
 ```
 
 The effects need three's `WebGPURenderer`. In React Three Fiber, `webgpuGl()` makes one:

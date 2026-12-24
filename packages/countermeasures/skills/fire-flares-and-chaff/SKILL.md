@@ -27,7 +27,7 @@ fire a program.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

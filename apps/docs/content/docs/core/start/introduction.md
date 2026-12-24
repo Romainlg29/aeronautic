@@ -58,7 +58,7 @@ See [The store](../../how-it-works/the-store/).
 
 ## Requirements
 
-- three 0.187.x.
+- three 0.188.x.
 - For `@aeronautic/core/react`: React 19 and React Three Fiber 9 (or 10).
 
 The atmosphere and the capture need no renderer, so they run in Node as well

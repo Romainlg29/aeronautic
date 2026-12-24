@@ -29,7 +29,7 @@ texture: size, exit speed, pressure and temperature decide its length, its diamo
 ## Setup
 
 ```sh
-pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`), and a filmic tone map such as

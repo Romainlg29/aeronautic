@@ -65,9 +65,9 @@
   "devDependencies": {
     "@react-three/fiber": "10.0.0-beta.1",
     "@types/react": "^19.3.0",
-    "@types/three": "~0.187.0",
+    "@types/three": "~0.188.0",
     "react": "^19.3.0",
-    "three": "~0.187.0",
+    "three": "~0.188.0",
     "tsdown": "^0.23.7",
     "typescript": "~6.0.2",
     "vitest": "^4.1.4"
@@ -75,7 +75,7 @@
   "peerDependencies": {
     "@react-three/fiber": "^9.0.0 || ^10.0.0-alpha.0",
     "react": "^19.0.0",
-    "three": ">=0.187.0 <0.188.0"
+    "three": ">=0.188.0 <0.189.0"
   },
   "peerDependenciesMeta": {
     "@react-three/fiber": {
