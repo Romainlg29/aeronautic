@@ -1,4 +1,4 @@
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 import { REPOSITORY } from "./entry-points.ts";
 
 const SOURCE_URL = "https://github.com/Romainlg29/aeronautic/blob/main/";

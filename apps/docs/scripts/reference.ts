@@ -4,7 +4,7 @@
 
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 import { describeExport } from "./reference/describe.ts";
 import {
   type EntryPoint,

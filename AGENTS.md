@@ -101,9 +101,9 @@ pnpm test:pictures                    # local only: draws each scene in Chromium
 ```
 
 `typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7, and oxlint
-uses its `tsrs-lint` for the type-aware rules. TypeScript 6 stays for what needs its compiler API: `check:examples`, which
-reads the comments with it, `scripts/reference.ts`, Next.js and editors. tsdown calls its tsrs support experimental: when
-you bump either, compare `dist/**/*.d.ts` with a build on `generator: "tsc"`.
+uses its `tsrs-lint` for the type-aware rules. `typescript` is 7 too, which no longer has TypeScript 6's compiler API:
+`check:examples` and `scripts/reference.ts`, which read the comments with it, import `@typescript/typescript6`. tsdown calls
+its tsrs support experimental: when you bump either, compare `dist/**/*.d.ts` with a build on `generator: "tsc"`.
 
 Test files share a worker's modules (`vitest.config.ts`), so a test must undo what it changes outside itself: spies, stubbed
 globals, module state. A file that calls `vi.mock` or `vi.resetModules` gets a worker of its own.
