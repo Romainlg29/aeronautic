@@ -14,9 +14,6 @@ importers:
       '@tanstack/intent':
         specifier: 0.5.7
         version: 0.5.7
-      '@typescript/typescript6':
-        specifier: ^6.0.2
-        version: 6.0.2
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)
@@ -147,9 +144,6 @@ importers:
       '@types/three':
         specifier: ~0.187.0
         version: 0.187.0
-      '@typescript/typescript6':
-        specifier: ^6.0.2
-        version: 6.0.2
       postcss:
         specifier: ^8.5.35
         version: 8.5.35
@@ -2410,10 +2404,6 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
-
-  '@typescript/typescript6@6.0.2':
-    resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
-    hasBin: true
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -5852,10 +5842,6 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
-
-  '@typescript/typescript6@6.0.2':
-    dependencies:
-      '@typescript/old': typescript@6.0.3
 
   '@ungap/structured-clone@1.4.0': {}
 

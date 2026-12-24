@@ -4,7 +4,13 @@
 
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import ts from "@typescript/typescript6";
+import {
+  API,
+  JsxEmit,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+} from "typescript/sync";
 import { describeExport } from "./reference/describe.ts";
 import {
   type EntryPoint,
@@ -20,30 +26,42 @@ const MIGRATE = `${REPOSITORY}scripts/migrate/`;
 const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
 
 const sections = readSections();
-const program = ts.createProgram(
-  sections.flatMap(({ entryPoints }) =>
-    entryPoints.map(({ file }) => REPOSITORY + file),
-  ),
-  {
-    target: ts.ScriptTarget.ESNext,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.ReactJSX,
-    strict: true,
-    skipLibCheck: true,
-    noEmit: true,
-    // The sources of the other packages, so no build is needed first
-    paths: Object.fromEntries(
-      sections.flatMap(({ entryPoints }) =>
-        entryPoints.map(({ importPath, file }) => [
-          importPath,
-          [REPOSITORY + file],
-        ]),
-      ),
-    ),
-  },
-);
-const checker = program.getTypeChecker();
+const compiler = new API();
+const [project] = compiler
+  .createSnapshot({
+    createPrograms: [
+      {
+        rootFiles: sections.flatMap(({ entryPoints }) =>
+          entryPoints.map(({ file }) => REPOSITORY + file),
+        ),
+        compilerOptions: {
+          target: ScriptTarget.ESNext,
+          module: ModuleKind.ESNext,
+          moduleResolution: ModuleResolutionKind.Bundler,
+          jsx: JsxEmit.ReactJSX,
+          strict: true,
+          skipLibCheck: true,
+          noEmit: true,
+          // The sources of the other packages, so no build is needed first
+          paths: Object.fromEntries(
+            sections.flatMap(({ entryPoints }) =>
+              entryPoints.map(({ importPath, file }) => [
+                importPath,
+                [REPOSITORY + file],
+              ]),
+            ),
+          ),
+        },
+      },
+    ],
+  })
+  .getProjects();
+
+if (project === undefined) {
+  throw new Error("TypeScript made no project of the packages");
+}
+
+const { checker, program } = project;
 
 const entriesOf = ({ file }: EntryPoint) => {
   const source = program.getSourceFile(REPOSITORY + file);

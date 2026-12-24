@@ -1,11 +1,38 @@
-import ts from "@typescript/typescript6";
+import {
+  type ClassDeclaration,
+  type Declaration,
+  type Expression,
+  getCombinedModifierFlags,
+  isClassDeclaration,
+  isIntersectionTypeNode,
+  isObjectLiteralExpression,
+  isParameterDeclaration,
+  isPropertyDeclaration,
+  isPropertySignatureDeclaration,
+  isTypeAliasDeclaration,
+  isTypeLiteralNode,
+  isVariableDeclaration,
+  type Node,
+  type TypeNode,
+  type VariableDeclaration,
+} from "typescript/ast";
+import {
+  type Checker,
+  type JSDocTagInfo,
+  ModifierFlags,
+  type Signature,
+  SignatureKind,
+  type Symbol as DeclaredSymbol,
+  SymbolFlags,
+  TypeFormatFlags,
+} from "typescript/sync";
 import { REPOSITORY } from "./entry-points.ts";
 
 const SOURCE_URL = "https://github.com/Romainlg29/aeronautic/blob/main/";
 const TYPE_FORMAT =
-  ts.TypeFormatFlags.NoTruncation |
-  ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
-  ts.TypeFormatFlags.WriteArrowStyleSignature;
+  TypeFormatFlags.NoTruncation |
+  TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
+  TypeFormatFlags.WriteArrowStyleSignature;
 
 export type Kind =
   | "Component"
@@ -32,15 +59,18 @@ export type Entry = {
 };
 
 /** What reads the declarations: one program over every package. */
-export type Reader = { checker: ts.TypeChecker };
+export type Reader = { checker: Checker };
 
-const tagText = (tag: ts.JSDocTagInfo) =>
-  ts.displayPartsToString(tag.text).trim();
+const tagText = (tag: JSDocTagInfo) => (tag.text ?? "").trim();
 
-const descriptionOf = ({ checker }: Reader, symbol: ts.Symbol) =>
-  ts.displayPartsToString(symbol.getDocumentationComment(checker)).trim();
+/** Where a symbol is first declared: the compiler sends it when asked. */
+const declarationOf = (symbol: DeclaredSymbol) =>
+  symbol.declarations[0]?.resolve();
 
-const typeText = ({ checker }: Reader, symbol: ts.Symbol, at: ts.Node) =>
+const descriptionOf = ({ checker }: Reader, symbol: DeclaredSymbol) =>
+  symbol.getDocumentationComment(checker).trim();
+
+const typeText = ({ checker }: Reader, symbol: DeclaredSymbol, at: Node) =>
   checker.typeToString(
     checker.getTypeOfSymbolAtLocation(symbol, at),
     at,
@@ -48,48 +78,48 @@ const typeText = ({ checker }: Reader, symbol: ts.Symbol, at: ts.Node) =>
   );
 
 /** The type as it is written, or as it is inferred where it is not. */
-const declaredType = (reader: Reader, symbol: ts.Symbol, at: ts.Node) => {
-  const declaration = symbol.valueDeclaration;
+const declaredType = (reader: Reader, symbol: DeclaredSymbol, at: Node) => {
+  const declaration = symbol.valueDeclaration?.resolve();
   const written =
     declaration &&
-    (ts.isPropertySignature(declaration) ||
-      ts.isPropertyDeclaration(declaration) ||
-      ts.isParameter(declaration))
+    (isPropertySignatureDeclaration(declaration) ||
+      isPropertyDeclaration(declaration) ||
+      isParameterDeclaration(declaration))
       ? declaration.type?.getText()
       : undefined;
 
   return written ?? typeText(reader, symbol, at);
 };
 
-const isOptional = (symbol: ts.Symbol) =>
-  (symbol.flags & ts.SymbolFlags.Optional) !== 0;
+const isOptional = (symbol: DeclaredSymbol) =>
+  (symbol.flags & SymbolFlags.Optional) !== 0;
 
-const toField = (reader: Reader, symbol: ts.Symbol, at: ts.Node): Field => ({
+const toField = (reader: Reader, symbol: DeclaredSymbol, at: Node): Field => ({
   name: `${symbol.name}${isOptional(symbol) ? "?" : ""}`,
   type: declaredType(reader, symbol, at),
   description: descriptionOf(reader, symbol),
 });
 
 /** Whether a member is for an app: not protected, nor marked internal. */
-const isPublic = (symbol: ts.Symbol) => {
-  const declaration = symbol.declarations?.[0];
-  const hidden = ts.ModifierFlags.Private | ts.ModifierFlags.Protected;
+const isPublic = ({ checker }: Reader, symbol: DeclaredSymbol) => {
+  const declaration = declarationOf(symbol);
+  const hidden = ModifierFlags.Private | ModifierFlags.Protected;
 
   return (
     declaration !== undefined &&
-    (ts.getCombinedModifierFlags(declaration) & hidden) === 0 &&
+    (getCombinedModifierFlags(declaration) & hidden) === 0 &&
     !symbol.name.startsWith("_") &&
-    !symbol.getJsDocTags().some(({ name }) => name === "internal")
+    !symbol.getJsDocTags(checker).some(({ name }) => name === "internal")
   );
 };
 
 /** The fields a type states itself, without what it takes from others. */
-const ownFields = (reader: Reader, node: ts.TypeNode): Field[] => {
-  if (ts.isIntersectionTypeNode(node)) {
+const ownFields = (reader: Reader, node: TypeNode): Field[] => {
+  if (isIntersectionTypeNode(node)) {
     return node.types.flatMap((type) => ownFields(reader, type));
   }
 
-  if (!ts.isTypeLiteralNode(node)) return [];
+  if (!isTypeLiteralNode(node)) return [];
 
   return reader.checker
     .getTypeAtLocation(node)
@@ -97,14 +127,15 @@ const ownFields = (reader: Reader, node: ts.TypeNode): Field[] => {
     .map((symbol) => toField(reader, symbol, node));
 };
 
-const parametersText = (reader: Reader, signature: ts.Signature, at: ts.Node) =>
-  signature.parameters
+const parametersText = (reader: Reader, signature: Signature, at: Node) =>
+  signature
+    .getParameters()
     .map((parameter) => {
       const { name, type } = toField(reader, parameter, at);
-      const declaration = parameter.valueDeclaration;
+      const declaration = parameter.valueDeclaration?.resolve();
       const isGiven =
         declaration !== undefined &&
-        ts.isParameter(declaration) &&
+        isParameterDeclaration(declaration) &&
         declaration.initializer !== undefined;
 
       // A destructured parameter has no name of its own
@@ -112,9 +143,14 @@ const parametersText = (reader: Reader, signature: ts.Signature, at: ts.Node) =>
     })
     .join(", ");
 
-const callText = (reader: Reader, signature: ts.Signature, at: ts.Node) => {
-  const generics = signature.typeParameters
-    ?.map((parameter) => parameter.symbol.declarations?.[0]?.getText())
+const callText = (reader: Reader, signature: Signature, at: Node) => {
+  const generics = signature
+    .getTypeParameters()
+    .map((parameter) => {
+      const symbol = parameter.getSymbol();
+
+      return symbol && declarationOf(symbol)?.getText();
+    })
     .join(", ");
   const returned = reader.checker.typeToString(
     signature.getReturnType(),
@@ -122,40 +158,42 @@ const callText = (reader: Reader, signature: ts.Signature, at: ts.Node) => {
     TYPE_FORMAT,
   );
 
-  return `${generics === undefined ? "" : `<${generics}>`}(${parametersText(reader, signature, at)}): ${returned}`;
+  return `${generics === "" ? "" : `<${generics}>`}(${parametersText(reader, signature, at)}): ${returned}`;
 };
 
 type Described = Pick<Entry, "kind" | "signature" | "fields">;
 
 const describeClass = (
   reader: Reader,
-  name: string,
-  declaration: ts.ClassDeclaration,
+  symbol: DeclaredSymbol,
+  declaration: ClassDeclaration,
 ): Described => {
   const { checker } = reader;
-  const type = checker.getTypeAtLocation(declaration);
   const constructed = checker
-    .getTypeOfSymbolAtLocation(type.symbol, declaration)
-    .getConstructSignatures()
+    .getSignaturesOfType(
+      checker.getTypeOfSymbolAtLocation(symbol, declaration),
+      SignatureKind.Construct,
+    )
     .map(
       (signature) =>
-        `new ${name}(${parametersText(reader, signature, declaration)})`,
+        `new ${symbol.name}(${parametersText(reader, signature, declaration)})`,
     );
-  const members = type.symbol.members ?? new Map<string, ts.Symbol>();
 
   return {
     kind: "Class",
     signature: constructed.join("\n"),
-    fields: [...members.values()]
-      .filter((member) => /^[a-z]/i.test(member.name) && isPublic(member))
+    fields: [...symbol.getMembers().values()]
+      .filter(
+        (member) => /^[a-z]/i.test(member.name) && isPublic(reader, member),
+      )
       .map((member) => toField(reader, member, declaration)),
   };
 };
 
 /** Defaults and tables read best as they are written. */
-const isWrittenOut = (name: string, node: ts.Expression | undefined) =>
+const isWrittenOut = (name: string, node: Expression | undefined) =>
   node !== undefined &&
-  (name.startsWith("default") || ts.isObjectLiteralExpression(node));
+  (name.startsWith("default") || isObjectLiteralExpression(node));
 
 const kindOfFunction = (name: string, isReact: boolean): Kind => {
   if (/^use[A-Z]/.test(name)) return "Hook";
@@ -165,14 +203,15 @@ const kindOfFunction = (name: string, isReact: boolean): Kind => {
 
 const describeValue = (
   reader: Reader,
-  symbol: ts.Symbol,
-  declaration: ts.VariableDeclaration,
+  symbol: DeclaredSymbol,
+  declaration: VariableDeclaration,
 ): Described => {
   const { name } = symbol;
   const isReact = declaration.getSourceFile().fileName.includes("/react/");
-  const calls = reader.checker
-    .getTypeOfSymbolAtLocation(symbol, declaration)
-    .getCallSignatures();
+  const calls = reader.checker.getSignaturesOfType(
+    reader.checker.getTypeOfSymbolAtLocation(symbol, declaration),
+    SignatureKind.Call,
+  );
   const kind = calls.length > 0 ? kindOfFunction(name, isReact) : "Constant";
 
   if (isWrittenOut(name, declaration.initializer)) {
@@ -197,18 +236,18 @@ const describeValue = (
 
 const describeDeclaration = (
   reader: Reader,
-  symbol: ts.Symbol,
-  declaration: ts.Declaration,
+  symbol: DeclaredSymbol,
+  declaration: Declaration,
 ): Described | undefined => {
-  if (ts.isClassDeclaration(declaration)) {
-    return describeClass(reader, symbol.name, declaration);
+  if (isClassDeclaration(declaration)) {
+    return describeClass(reader, symbol, declaration);
   }
 
-  if (ts.isVariableDeclaration(declaration)) {
+  if (isVariableDeclaration(declaration)) {
     return describeValue(reader, symbol, declaration);
   }
 
-  if (!ts.isTypeAliasDeclaration(declaration)) return undefined;
+  if (!isTypeAliasDeclaration(declaration)) return undefined;
 
   const fields = ownFields(reader, declaration.type);
   const signature = declaration.getText().replace(/^export /, "");
@@ -221,7 +260,7 @@ const describeDeclaration = (
   };
 };
 
-const linkTo = (declaration: ts.Declaration) => {
+const linkTo = (declaration: Declaration) => {
   const file = declaration.getSourceFile();
   const { line } = file.getLineAndCharacterOfPosition(declaration.getStart());
 
@@ -231,19 +270,21 @@ const linkTo = (declaration: ts.Declaration) => {
 /** Reads one export of an entry point, or nothing for what is not ours. */
 export const describeExport = (
   reader: Reader,
-  exported: ts.Symbol,
+  exported: DeclaredSymbol,
 ): Entry | undefined => {
   const { checker } = reader;
-  const isAlias = (exported.flags & ts.SymbolFlags.Alias) !== 0;
+  const isAlias = (exported.flags & SymbolFlags.Alias) !== 0;
   const symbol = isAlias ? checker.getAliasedSymbol(exported) : exported;
-  const declaration = symbol.declarations?.[0];
+  const declaration = declarationOf(symbol);
 
   if (!declaration || declaration.getSourceFile().isDeclarationFile) {
     return undefined;
   }
 
+  const tags = symbol.getJsDocTags(checker);
+
   // Shared between our own packages, and free to change
-  if (symbol.getJsDocTags().some(({ name }) => name === "internal")) {
+  if (tags.some(({ name }) => name === "internal")) {
     return undefined;
   }
 
@@ -251,7 +292,6 @@ export const describeExport = (
 
   if (!described) return undefined;
 
-  const tags = symbol.getJsDocTags(checker);
   const parameters = tags
     .filter(({ name }) => name === "param")
     .map((tag) => {
