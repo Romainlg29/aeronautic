@@ -11,7 +11,7 @@ import { useWeather } from "@earthkit/weather/react";
 import { type RefObject, useState } from "react";
 import { type Object3D, Vector3 } from "three";
 import { type AtmosphereLighting, meterLight } from "./atmosphere-meter";
-import { radianceInsideDeck } from "./storm-deck";
+import { beamLostInDeck, openShareAt, radianceInsideDeck } from "./storm-deck";
 
 const SECONDS_BETWEEN_READINGS = 0.5;
 
@@ -41,20 +41,28 @@ const createReading = (): SunAndSkyIlluminance => ({
   skyAvailable: false,
 });
 
+const AXES = ["x", "y", "z"] as const;
+
+/** The green of what a sunlit cloud would show, to compare two readings by. */
+const brightnessOf = ({ sun, sky }: AtmosphereLighting) =>
+  sky[1] + sun[1] / (2 * Math.PI);
+
 /** Whether two readings differ enough to render the effects again. */
 const hasChanged = (last: AtmosphereLighting, next: AtmosphereLighting) =>
   Math.abs(last.ev100 - next.ev100) >= LEAST_CHANGE_EV ||
-  Math.abs(next.sky[1] - last.sky[1]) > LEAST_CHANGE_EV * last.sky[1];
+  Math.abs(brightnessOf(next) - brightnessOf(last)) >
+    LEAST_CHANGE_EV * brightnessOf(last);
 
 /** An incident light meter carried by something on earthkit's globe. */
 class EarthMeter {
   protected readonly at = new Vector3();
-  protected readonly light = createReading();
-  protected readonly moonlight = createReading();
   protected readonly up = new Vector3();
 
-  /** What falls on the clouds' tops, which lights them inside */
-  protected readonly onTop = new Vector3();
+  /** The sun's light and the moon's, each with its sky, over the clouds */
+  protected readonly sunlight = createReading();
+  protected readonly moonlight = createReading();
+  protected readonly under = createReading();
+  protected readonly here = createReading();
   protected secondsSince = Infinity;
 
   /**
@@ -77,94 +85,115 @@ class EarthMeter {
     weather: WeatherState,
     object: Object3D,
   ): AtmosphereLighting | null {
-    const { at, up, light, onTop } = this;
+    const { at, up, under, here } = this;
+    const { sunOcclusion, overcastTopMeters } = atmosphere;
 
     at.setFromMatrixPosition(object.matrixWorld);
     up.copy(at).normalize();
-    onTop.set(0, 0, 0);
-    atmosphere.illuminance.getSunAndSkyIlluminance(
-      at,
-      atmosphere.sunDirectionECEF,
-      light,
-    );
+    this.readOverClouds(atmosphere);
 
-    if (!light.skyAvailable) return null;
+    if (!this.sunlight.skyAvailable) return null;
 
-    this.putUnderClouds(light, atmosphere.sunDirectionECEF, atmosphere);
+    const height = getHeightAboveEllipsoidMeters(at);
+    const open = openShareAt(weather, overcastTopMeters, height);
+    const beamLost = beamLostInDeck(weather, height) * (1 - open);
+    const inside = radianceInsideDeck(weather, height) * (1 - open);
 
-    const direction = this.addMoonlight(atmosphere);
-    const { sky, ev100 } = meterLight(light, up.dot(direction));
-    const inside = radianceInsideDeck(
-      weather,
-      getHeightAboveEllipsoidMeters(at),
-    );
+    // The camera stays exposed for under the clouds, where it is darkest
+    const direction = this.putUnderClouds(atmosphere, sunOcclusion, under);
+    const { ev100 } = meterLight(under, up.dot(direction));
+
+    this.putUnderClouds(atmosphere, sunOcclusion * (1 - open), here);
+    here.sun.multiplyScalar(1 - beamLost);
+
+    const { sky } = meterLight(here, up.dot(direction));
 
     return {
       sunDirection: direction.toArray(),
-      sun: light.sun.toArray(),
-      // The camera stays exposed for under the deck, where it is darkest
+      sun: here.sun.toArray(),
       sky: [
-        Math.max(sky[0], onTop.x * inside),
-        Math.max(sky[1], onTop.y * inside),
-        Math.max(sky[2], onTop.z * inside),
+        Math.max(sky[0], this.fallingOnTop("x", atmosphere) * inside),
+        Math.max(sky[1], this.fallingOnTop("y", atmosphere) * inside),
+        Math.max(sky[2], this.fallingOnTop("z", atmosphere) * inside),
       ],
       ev100: exposedEv100(ev100),
     };
   }
 
   /**
-   * Turns a clear sky's light into what is left of it under the clouds: they
-   * take the sun or the moon away, and glow with what they let through.
+   * Reads the sun and the moon as they are over the clouds, the moon as
+   * earthkit draws it, brightened as an eye used to the dark sees it:
+   * `atmosphere.getSunAndSkyIlluminance` leaves it out.
    */
-  protected putUnderClouds(
-    reading: SunAndSkyIlluminance,
-    direction: Vector3,
-    { sunOcclusion }: Atmosphere,
-  ) {
-    const { sun, sky } = reading;
-    const height = Math.max(this.up.dot(direction), 0);
-
-    this.onTop.add(sky).addScaledVector(sun, height);
-
-    for (const axis of ["x", "y", "z"] as const) {
-      sky[axis] = getOvercastSkyIlluminance(
-        sky[axis],
-        sun[axis] * height,
-        1,
-        sunOcclusion,
-      );
-    }
-
-    sun.multiplyScalar(1 - sunOcclusion);
-  }
-
-  /**
-   * Adds the moon as earthkit draws it, brightened as an eye used to the dark
-   * sees it: `getSunAndSkyIlluminance` leaves it out.
-   * @returns Towards the brighter of the two, the one `light.sun` is left with
-   */
-  protected addMoonlight(atmosphere: Atmosphere): Vector3 {
-    const { at, light, moonlight } = this;
-    const { nightSky } = atmosphere.context;
-    const moonDirection = nightSky.moonDirection.value;
+  protected readOverClouds({
+    illuminance,
+    context: { nightSky },
+    sunDirectionECEF,
+  }: Atmosphere) {
+    const { at, sunlight, moonlight } = this;
     const share = nightSky.drawnMoonlightShare;
 
+    illuminance.getSunAndSkyIlluminance(at, sunDirectionECEF, sunlight);
+
     // The moon's is the sun's light, from the moon and so much less of it
-    atmosphere.illuminance.getSunAndSkyIlluminance(
+    illuminance.getSunAndSkyIlluminance(
       at,
-      moonDirection,
+      nightSky.moonDirection.value,
       moonlight,
     );
     moonlight.sun.multiplyScalar(share);
     moonlight.sky.multiplyScalar(share);
-    this.putUnderClouds(moonlight, moonDirection, atmosphere);
-    light.sky.add(moonlight.sky);
+  }
 
-    if (moonlight.sun.y <= light.sun.y) return atmosphere.sunDirectionECEF;
+  protected heightOf(direction: Vector3) {
+    return Math.max(this.up.dot(direction), 0);
+  }
 
-    light.sun.copy(moonlight.sun);
+  /** What falls on the clouds' tops, which lights them inside. */
+  protected fallingOnTop(
+    axis: (typeof AXES)[number],
+    { sunDirectionECEF, context }: Atmosphere,
+  ) {
+    const { sunlight, moonlight } = this;
+    const moonDirection = context.nightSky.moonDirection.value;
 
-    return moonDirection;
+    return (
+      sunlight.sky[axis] +
+      sunlight.sun[axis] * this.heightOf(sunDirectionECEF) +
+      moonlight.sky[axis] +
+      moonlight.sun[axis] * this.heightOf(moonDirection)
+    );
+  }
+
+  /**
+   * Writes what is left of the light under clouds that hide so much of the sky:
+   * they take the sun and the moon away, and glow with what they let through.
+   * @returns Towards the brighter of the two, the one `target.sun` is left with
+   */
+  protected putUnderClouds(
+    { sunDirectionECEF, context }: Atmosphere,
+    occlusion: number,
+    target: SunAndSkyIlluminance,
+  ): Vector3 {
+    const { sunlight, moonlight } = this;
+    const moonDirection = context.nightSky.moonDirection.value;
+    const isMoonlit = moonlight.sun.y > sunlight.sun.y;
+
+    for (const axis of AXES) {
+      target.sky[axis] = getOvercastSkyIlluminance(
+        sunlight.sky[axis] + moonlight.sky[axis],
+        sunlight.sun[axis] * this.heightOf(sunDirectionECEF) +
+          moonlight.sun[axis] * this.heightOf(moonDirection),
+        1,
+        occlusion,
+      );
+    }
+
+    target.sun
+      .copy(isMoonlit ? moonlight.sun : sunlight.sun)
+      .multiplyScalar(1 - occlusion);
+
+    return isMoonlit ? moonDirection : sunDirectionECEF;
   }
 }
 
