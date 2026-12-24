@@ -1,13 +1,13 @@
 // Reads the examples out of the packages: the `@example` blocks of their source, and the code fences of their skills.
 import { readFileSync } from "node:fs";
-import ts from "@typescript/typescript6";
+import { getJSDocTags, getTextOfJSDocComment } from "typescript/ast";
+import { API } from "typescript/sync";
+
+const compiler = new API();
 
 /** The code of an `@example`, out of its fence if it has one. */
 const codeOf = (tag) => {
-  const comment =
-    typeof tag.comment === "string"
-      ? tag.comment
-      : (tag.comment ?? []).map(({ text }) => text).join("");
+  const comment = getTextOfJSDocComment(tag.comment) ?? "";
   const fence = /```[^\n]*\n([\s\S]*?)```/.exec(comment);
 
   return (fence === null ? comment : fence[1]).trim();
@@ -15,16 +15,10 @@ const codeOf = (tag) => {
 
 /** Every `@example` of a file's own statements, with the line of its tag. */
 export const readSourceExamples = (file) => {
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(file, "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-  );
+  const { sourceFile: source } = compiler.createSourceFileFromFile(file);
 
   return source.statements.flatMap((statement) =>
-    ts
-      .getJSDocTags(statement)
+    getJSDocTags(statement)
       .filter((tag) => tag.tagName.text === "example")
       .map((tag) => ({
         code: `${codeOf(tag)}\nexport {};\n`,
