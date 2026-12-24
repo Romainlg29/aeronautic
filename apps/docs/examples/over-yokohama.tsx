@@ -19,7 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Group } from "three";
+import { type Group, MathUtils } from "three";
 import {
   HarborWeather,
   BUILDINGS_CREDIT,
@@ -62,6 +62,19 @@ const WEATHERS = {
 
 type WeatherName = keyof typeof WEATHERS;
 
+/** From this light down to that, in EV, a grey weather is closed down for less. */
+const DAY_EV100 = 12;
+const NIGHT_EV100 = 7;
+
+/**
+ * How far to open the camera in a weather: what is taken off a storm for it not
+ * to come out pale by day would leave nothing to see of it at night.
+ */
+const openedAt = (ev100: number, openedByEv: number) =>
+  openedByEv > 0
+    ? openedByEv
+    : openedByEv * MathUtils.smoothstep(ev100, NIGHT_EV100, DAY_EV100);
+
 /** Japan is nine hours ahead of UTC, the year round. */
 const dateAt = (hour: number) =>
   new Date(Date.UTC(2026, 5, 21) + (hour - 9) * 3_600_000);
@@ -81,6 +94,7 @@ const Scene: FC<Flown & { openedByEv: number }> = ({
 }) => {
   const place = useRef<Group>(null);
   const light = useEarthLight(place);
+  const ev100 = light?.ev100 ?? START_EV100;
 
   return (
     <>
@@ -89,7 +103,7 @@ const Scene: FC<Flown & { openedByEv: number }> = ({
         <Atmosphere
           initialParameters={FAIR_AIR}
           initialPrecomputedTextures={FAIR_SKY_TABLES}
-          exposure={exposureAt((light?.ev100 ?? START_EV100) - openedByEv)}
+          exposure={exposureAt(ev100 - openedAt(ev100, openedByEv))}
         >
           <AtmosphereStandInSky />
         </Atmosphere>
