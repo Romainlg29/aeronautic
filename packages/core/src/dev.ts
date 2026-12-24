@@ -4,7 +4,7 @@ import { REVISION } from "three";
 // See docs/design/core.md
 
 /** The three.js release the libraries are built against */
-export const THREE_REVISION = "187";
+export const THREE_REVISION = "188";
 
 const said = new Set<string>();
 

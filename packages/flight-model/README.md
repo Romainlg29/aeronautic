@@ -25,7 +25,7 @@ other packages' effects and control surfaces follow.
 ## Install
 
 ```bash
-pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.188
 ```
 
 ## Quick start
