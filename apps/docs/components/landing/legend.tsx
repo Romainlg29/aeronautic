@@ -1,10 +1,13 @@
-import { formatForDisplay } from "@tanstack/react-hotkeys";
+import {
+  type IndividualKey,
+  useFormatForDisplay,
+} from "@tanstack/react-hotkeys";
 import type { FC } from "react";
 import { cn } from "@/lib/cn";
 import { useKeyHold } from "./keyboard";
 
 /** The keys, and what they do. */
-const LEGEND: [keys: string[], does: string][] = [
+const LEGEND: [keys: IndividualKey[], does: string][] = [
   [["W", "S", "ArrowUp", "ArrowDown"], "Pitch"],
   [["A", "D", "ArrowLeft", "ArrowRight"], "Roll"],
   [["Q", "E"], "Yaw"],
@@ -17,8 +20,9 @@ const LEGEND: [keys: string[], does: string][] = [
 ];
 
 /** One key, lit while it is held. */
-const Key: FC<{ name: string }> = ({ name }) => {
+const Key: FC<{ name: IndividualKey }> = ({ name }) => {
   const isDown = useKeyHold(name);
+  const formatForDisplay = useFormatForDisplay();
 
   return (
     <kbd

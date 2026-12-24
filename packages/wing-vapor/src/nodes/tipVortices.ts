@@ -98,10 +98,7 @@ type TipNodes = {
  * @param which Which surface
  * @returns Its tips
  */
-const tipNodes = (
-  field: VaporFieldNodes,
-  which: "wing" | "second",
-): TipNodes =>
+const tipNodes = (field: VaporFieldNodes, which: "wing" | "second"): TipNodes =>
   which === "wing"
     ? {
         leading: field.tipLeadingMeters,
