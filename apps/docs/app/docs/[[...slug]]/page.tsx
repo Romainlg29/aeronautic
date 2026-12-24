@@ -59,11 +59,11 @@ const DocumentationPage = async (props: PageProps<"/docs/[[...slug]]">) => {
     notFound();
   }
 
-  const Body = page.data.body;
+  const { body: Body, toc } = await page.data.load();
   const markdown = pageMarkdown(page).url;
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage toc={toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">
         {page.data.description}

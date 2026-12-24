@@ -1,7 +1,6 @@
 "use client";
 
-import { useDocsSearch } from "fumadocs-core/search/client";
-import { staticClient } from "fumadocs-core/search/client/orama-static";
+import { useStaticSearch } from "fumadocs-core/search/client/orama-static";
 import {
   SearchDialogClose,
   SearchDialogContent,
@@ -15,8 +14,8 @@ import {
 } from "fumadocs-ui/components/dialog/search";
 import { basePath } from "@/lib/shared";
 
-// The index is built once, at export, and searched in the browser
-const client = staticClient({ from: `${basePath}/search.json` });
+/** The index, built once, at export, and searched in the browser. */
+const INDEX = { from: `${basePath}/search.json` };
 
 /**
  * The search dialog, over the static index.
@@ -24,13 +23,13 @@ const client = staticClient({ from: `${basePath}/search.json` });
  * @returns The dialog
  */
 export const SearchDialog = (props: SharedProps) => {
-  const { search, setSearch, query } = useDocsSearch({ client });
+  const { search, onSearchChange, isLoading, data } = useStaticSearch(INDEX);
 
   return (
     <Dialog
       search={search}
-      onSearchChange={setSearch}
-      isLoading={query.isLoading}
+      onSearchChange={onSearchChange}
+      isLoading={isLoading}
       {...props}
     >
       <SearchDialogOverlay />
@@ -40,7 +39,7 @@ export const SearchDialog = (props: SharedProps) => {
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList items={query.data !== "empty" ? query.data : null} />
+        <SearchDialogList items={data?.items ?? null} />
       </SearchDialogContent>
     </Dialog>
   );

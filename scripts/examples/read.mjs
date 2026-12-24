@@ -1,6 +1,6 @@
 // Reads the examples out of the packages: the `@example` blocks of their source, and the code fences of their skills.
 import { readFileSync } from "node:fs";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 
 /** The code of an `@example`, out of its fence if it has one. */
 const codeOf = (tag) => {
