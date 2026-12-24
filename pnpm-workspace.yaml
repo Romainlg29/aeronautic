@@ -10,12 +10,12 @@ minimumReleaseAge: 4320
 
 # Our own packages, needed on the day they came out: these versions only
 minimumReleaseAgeExclude:
-  - "@earthkit/baked-atmosphere@0.1.0-beta.4"
-  - "@earthkit/clouds@0.1.0-beta.4"
-  - "@earthkit/globe@0.1.0-beta.4"
-  - "@earthkit/postprocessing@0.1.0-beta.4"
-  - "@earthkit/water@0.1.0-beta.4"
-  - "@earthkit/weather@0.1.0-beta.4"
+  - "@earthkit/baked-atmosphere@0.1.0-beta.6"
+  - "@earthkit/clouds@0.1.0-beta.6"
+  - "@earthkit/globe@0.1.0-beta.6"
+  - "@earthkit/postprocessing@0.1.0-beta.6"
+  - "@earthkit/water@0.1.0-beta.6"
+  - "@earthkit/weather@0.1.0-beta.6"
 
 # Refuse a version whose trust evidence (trusted publisher / provenance) is weaker than an earlier release
 trustPolicy: no-downgrade
