@@ -73,6 +73,9 @@ const Hud = () => {
 is none. For a HUD that sits outside the Canvas, see
 [Round the HUD too](../one-flight/#round-the-hud-too).
 
+For one on the cockpit's glass, with its horizon on the world's, see
+[`@aeronautic/hud`](../../../hud/start/introduction/).
+
 ## What it knows
 
 Beyond what is written, a flight works out:

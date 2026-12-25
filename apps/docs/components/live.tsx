@@ -32,6 +32,7 @@ const EXAMPLES = {
   "the-controls": load(() => import("@/examples/the-controls")),
   "thrust-vectoring": load(() => import("@/examples/thrust-vectoring")),
   "fly-the-fighter": load(() => import("@/examples/fly-the-fighter")),
+  "cockpit-hud": load(() => import("@/examples/cockpit-hud")),
   "over-yokohama": load(() => import("@/examples/over-yokohama")),
   "atmosphere-plume": load(() => import("@/examples/atmosphere-plume")),
   "atmosphere-vapor": load(() => import("@/examples/atmosphere-vapor")),

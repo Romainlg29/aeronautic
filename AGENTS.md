@@ -18,6 +18,8 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
 - `packages/flight-model`: the aircraft flown, on the page or in a worker (`src/worker.ts`).
+- `packages/hud`: the cockpit's head-up display. `src/symbols` is one file a symbol, `src/HudPen.ts` the strokes they are
+  written with, `src/nodes` the collimated drawing of them.
 - In each: `src/index.ts` is the vanilla three.js entry, `src/react` the components, `src/physics.ts` the formulas,
   `src/nodes` the TSL, `skills/` the Agent Skills shipped in the npm package, `test/` the unit tests. An export goes in the
   entry that fits what it is for.

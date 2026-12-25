@@ -23,6 +23,7 @@ const ALL = [
   "lights",
   "countermeasures",
   "controls",
+  "hud",
 ];
 
 const ARGUMENTS = [
