@@ -95,7 +95,8 @@ const leaveAt = (
   const isCarried = birth.kind !== PUFF_KIND.drops;
   const drift = tires._drift;
 
-  birth.bornSeconds = tires._timeSeconds - (1 - share) * tires._deltaSeconds;
+  birth.bornSeconds =
+    tires._timer.timeSeconds - (1 - share) * tires._timer.deltaSeconds;
   tires._puffs.add(
     birth,
     before.x +
@@ -121,10 +122,9 @@ const leaveAt = (
  */
 const leaveSmoke = (tires: Tires, track: TireTrack) => {
   const spacing = tires._quality.spacingMeters / SMOKE_FINER;
-  const rolled = track.speedMetersPerSecond * tires._deltaSeconds;
   const start = track.airborneShare;
 
-  track.smokeMeters += rolled * (1 - start);
+  track.smokeMeters += track.movedMeters * (1 - start);
 
   const isDone = track.slide.slipMetersPerSecond <= 0;
   const due = Math.floor(track.smokeMeters / spacing);
@@ -240,9 +240,8 @@ const throwWater = (
 const leaveSpray = (tires: Tires, track: TireTrack) => {
   const spacing = tires._quality.spacingMeters;
   const start = track.airborneShare;
-  const rolled = track.speedMetersPerSecond * tires._deltaSeconds * (1 - start);
 
-  track.sprayMeters += rolled;
+  track.sprayMeters += track.movedMeters * (1 - start);
 
   const due = Math.floor(track.sprayMeters / spacing);
 
@@ -276,13 +275,22 @@ const spinWheel = (tires: Tires, track: TireTrack): boolean => {
     hydroplaningSpeed(track.pressurePascals, false),
   );
 
+  // Once it has kept up it keeps up, however the speed is read: it smokes no
+  // more until it has left the runway
+  if (track.isSpunUp) {
+    track.treadMetersPerSecond = speed;
+
+    return false;
+  }
+
   // Faster than the runway it does not smoke: it coasts down to it
   slide.slipMetersPerSecond = Math.max(speed - track.treadMetersPerSecond, 0);
   slide.treadKilograms = track.treadKilograms;
   slide.dragNewtons =
     slidingFriction(runway, hydroplanes) * Math.max(track.loadNewtons, 0);
-  slideTread(slide, tires._deltaSeconds * (1 - track.airborneShare));
+  slideTread(slide, tires._timer.deltaSeconds * (1 - track.airborneShare));
   track.treadMetersPerSecond = speed - slide.slipMetersPerSecond;
+  track.isSpunUp = slide.slipMetersPerSecond <= 0;
   track.smokeSquareMeters +=
     rubberWorn(slide.slidJoules) *
     SMOKE_SHARE *
@@ -315,7 +323,7 @@ export const rollTire = (tires: Tires, track: TireTrack): boolean => {
     return false;
   }
 
-  up.copy(tires._runway.ground.normal);
+  up.copy(tires._ground.normal);
   across.crossVectors(track.heading, up);
 
   const hydroplanes = spinWheel(tires, track);

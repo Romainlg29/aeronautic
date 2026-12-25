@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @aeronautic/core --filter @aeronautic/afterburner --filter @aeronautic/wing-vapor --filter @aeronautic/contrails --filter @aeronautic/lights --filter @aeronautic/countermeasures --filter @aeronautic/tires --filter @aeronautic/controls --filter @aeronautic/flight-model build",
+    "build": "pnpm --filter @aeronautic/core --filter @aeronautic/afterburner --filter @aeronautic/wing-vapor --filter @aeronautic/contrails --filter @aeronautic/lights --filter @aeronautic/countermeasures --filter @aeronautic/gunfire --filter @aeronautic/controls --filter @aeronautic/flight-model --filter @aeronautic/hud --filter @aeronautic/tires build",
     "build:docs": "pnpm --filter docs build",
     "build:playground": "pnpm --filter playground build",
     "dev": "pnpm --filter docs dev",

@@ -1,0 +1,12 @@
+{
+  "title": "Guides",
+  "icon": "BookOpen",
+  "pages": [
+    "symbols",
+    "customising",
+    "your-own",
+    "the-glass",
+    "brightness",
+    "without-react"
+  ]
+}

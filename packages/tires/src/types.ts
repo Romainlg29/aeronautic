@@ -1,4 +1,4 @@
-import { Plane, Vector3, type Object3D } from "three";
+import type { Object3D, Plane } from "three";
 
 /**
  * Where a wheel is: its axle in the aircraft's frame, in metres, or a node of
@@ -49,11 +49,15 @@ export type Tire = {
  * The runway.
  */
 export type TireRunway = {
+  /** How high the ground is, world y, metres. 0 by default */
+  groundY: number;
+
   /**
-   * The ground, in world space, its normal up. Read every frame, so it can be
-   * moved in place. By default y = 0
+   * The ground as a plane in world space, its normal up, over `groundY`: for a
+   * runway that slopes, or one on a globe. Read every frame, so it can be moved
+   * in place. null by default
    */
-  ground: Plane;
+  ground: Plane | null;
 
   /**
    * The water standing on it, over its texture, in metres. 0 is dry; 3 mm is a
@@ -97,9 +101,6 @@ export type TireLook = {
   /** The sky's light, the same from every direction */
   skyColor: readonly [number, number, number];
   skyIntensity: number;
-
-  /** A multiplier on the light they scatter */
-  exposure: number;
 };
 
 /**
@@ -107,7 +108,8 @@ export type TireLook = {
  * @internal
  */
 export const defaultTireRunway = (): TireRunway => ({
-  ground: new Plane(new Vector3(0, 1, 0), 0),
+  groundY: 0,
+  ground: null,
   waterDepthMeters: 0,
   dryFriction: 0.5,
   wetFriction: 0.2,
@@ -133,7 +135,6 @@ export const defaultTireLook = (): TireLook => ({
   sunIntensity: 3,
   skyColor: [0.55, 0.68, 0.9],
   skyIntensity: 1,
-  exposure: 1,
 });
 
 /**

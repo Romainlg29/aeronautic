@@ -1,3 +1,4 @@
+import { SteadyVelocity } from "@aeronautic/core";
 import { Vector3, type Object3D, type Plane } from "three";
 import { wheelInertia, type Slide } from "./spinUp";
 import type { Tire } from "./types";
@@ -20,7 +21,11 @@ const WIDTH_METERS = 0.25;
 const PRESSURE_PASCALS = 1.4e6;
 const LOAD_NEWTONS = 60e3;
 
+/** The slowest physics steps: a jump between two is not a cut */
+const SLOWEST_STEP_SECONDS = 1 / 30;
+
 const axle = new Vector3();
+const over = new Vector3();
 
 /**
  * One tire followed over the ground: whether it touches, how fast it goes, and
@@ -34,9 +39,15 @@ export class TireTrack {
   readonly contact = new Vector3();
   readonly before = new Vector3();
 
-  /** Which way it goes over the ground, unit length, and how fast */
-  readonly heading = new Vector3();
+  /**
+   * Which way it goes over the ground, unit length, and how fast: kept over
+   * the frames between two steps of the app's physics
+   */
+  readonly heading = new Vector3(0, 0, -1);
   speedMetersPerSecond = 0;
+
+  /** How far it went this frame, which between two steps is nowhere */
+  movedMeters = 0;
 
   isOnGround = false;
 
@@ -48,6 +59,9 @@ export class TireTrack {
 
   /** The tread's speed, the wheel's turning times its radius */
   treadMetersPerSecond = 0;
+
+  /** Whether its wheel has kept up with the runway since it touched */
+  isSpunUp = false;
   readonly slide: Slide = {
     treadKilograms: 1,
     dragNewtons: 0,
@@ -63,8 +77,8 @@ export class TireTrack {
 
   protected _heightMeters = 0;
 
-  // Two frames before it can tell a landing: one to be seen, one to be moved
-  protected _framesSeen = 0;
+  protected _isSeen = false;
+  protected readonly _velocity = new SteadyVelocity(FASTEST_METERS_PER_SECOND);
 
   constructor(tire: Tire) {
     this.tire = tire;
@@ -97,10 +111,13 @@ export class TireTrack {
 
   /** Start over: the next frame only looks where it is */
   reset() {
-    this._framesSeen = 0;
+    this._isSeen = false;
+    this._velocity.reset();
     this.isOnGround = false;
+    this.isSpunUp = false;
     this.hasTouchedDown = false;
     this.speedMetersPerSecond = 0;
+    this.movedMeters = 0;
     this.treadMetersPerSecond = 0;
     this.smokeMeters = 0;
     this.smokeSquareMeters = 0;
@@ -122,31 +139,23 @@ export class TireTrack {
     this.place(group, ground);
     this.hasTouchedDown = false;
     this.airborneShare = 0;
-    this.measure(deltaSeconds);
+    this.measure(ground, deltaSeconds);
+    this.isOnGround = this.touches();
 
-    if (this._framesSeen === 0) {
-      this.isOnGround = this.touches();
-      this._framesSeen = 1;
+    // First seen on the ground, it was rolling already
+    if (!this._isSeen) {
+      this._isSeen = true;
+      this.isSpunUp = this.isOnGround;
 
       return;
     }
 
-    this.isOnGround = this.touches();
-
-    // Seen rolling the first time it moves: its wheel already turns
-    if (this._framesSeen === 1) {
-      this._framesSeen = 2;
-
-      if (wasOnGround) this.treadMetersPerSecond = this.speedMetersPerSecond;
-    }
-
-    if (this.isOnGround && !wasOnGround) {
+    if (!this.isOnGround) {
+      this.isSpunUp = false;
+      this.treadMetersPerSecond *= Math.exp(-deltaSeconds / COASTING_SECONDS);
+    } else if (!wasOnGround) {
       this.hasTouchedDown = true;
       this.airborneShare = this.shareBefore(lastHeight);
-    }
-
-    if (!this.isOnGround) {
-      this.treadMetersPerSecond *= Math.exp(-deltaSeconds / COASTING_SECONDS);
     }
   }
 
@@ -166,12 +175,6 @@ export class TireTrack {
         : this.radiusMeters;
 
     this.contact.copy(axle).addScaledVector(ground.normal, -down);
-    this.heading
-      .subVectors(this.contact, this.before)
-      .projectOnVector(ground.normal)
-      .negate()
-      .add(this.contact)
-      .sub(this.before);
   }
 
   /** @hot */
@@ -179,21 +182,29 @@ export class TireTrack {
     return this.tire.isOnGround ?? this._heightMeters <= TOUCH_METERS;
   }
 
-  /** @hot */
-  protected measure(deltaSeconds: number) {
-    const meters = this.heading.length();
-    const speed = deltaSeconds > 0 ? meters / deltaSeconds : 0;
+  /**
+   * How far and how fast it went, over the ground.
+   * @hot
+   */
+  protected measure({ normal }: Plane, deltaSeconds: number) {
+    over.subVectors(this.contact, this.before).projectOnPlane(normal);
+    this.movedMeters = this._isSeen ? over.length() : 0;
 
-    if (
-      this._framesSeen > 0 &&
-      (deltaSeconds > LONGEST_FRAME_SECONDS ||
-        speed > FASTEST_METERS_PER_SECOND)
-    ) {
+    const farthest =
+      FASTEST_METERS_PER_SECOND * Math.max(deltaSeconds, SLOWEST_STEP_SECONDS);
+
+    if (deltaSeconds > LONGEST_FRAME_SECONDS || this.movedMeters > farthest) {
       this.reset();
     }
 
-    this.speedMetersPerSecond = this._framesSeen > 0 ? speed : 0;
-    if (meters > 0) this.heading.multiplyScalar(1 / meters);
+    over
+      .copy(this._velocity.read(this.contact, deltaSeconds))
+      .projectOnPlane(normal);
+    this.speedMetersPerSecond = over.length();
+
+    if (this.speedMetersPerSecond > 0) {
+      this.heading.copy(over).divideScalar(this.speedMetersPerSecond);
+    }
   }
 
   /**

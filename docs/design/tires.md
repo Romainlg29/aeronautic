@@ -5,8 +5,9 @@ The reasons and the physics behind the code, moved out of its comments. Each sec
 ## Why a package of its own
 
 The smoke is made by a wheel and a runway, not by an engine or a flare, so it fits none of the others' classes or settings.
-Its puffs are thrown and slowed one by one, where contrails lays its along a path in the air, so they share no code either:
-contrails' puffs are read from the trail they belong to.
+Its puffs are thrown and slowed one by one, where contrails lays its along a path in the air: contrails' are read from the
+trail they belong to. What they share, the quads, the closed form, the sort and the clock, is in core
+([core.md](core.md), "Puffs and lines").
 
 It follows how the object moves in the world, unlike the other effects, which fly on the flight's airspeed. A runway is fixed
 to the ground: with any wind the airspeed is not the speed over it, and a puff laid by it would slide along the runway.
@@ -36,6 +37,17 @@ and asymmetry (0.6), how much of the aircraft's speed it leaves with (0.3), and 
 
 With them a fighter's main tire at 70 m/s wears 2 to 4 g and hides a few square metres. If a measured opacity turns up,
 `SMOKE_SHARE` is the number to change.
+
+## The speed over the ground, and one smoke a landing
+
+The speed was first the metres of a frame over its seconds. An app whose physics steps at 60 Hz and draws at 144 then shows a
+wheel that stops and starts: each start slipped anew, and six seconds of rolling made 623 m² of smoke where 3.3 were due. A
+second's pause with the clock running did the same once. Two things stop it:
+
+- The speed is core's `SteadyVelocity`, the slope of the last fifth of a second, and the heading is kept with it. What is laid
+  a metre, the puffs and the water, goes by the metres really moved: those add up whatever the frames.
+- A wheel that has kept up is `isSpunUp`, and turns with the runway until it leaves it. A tire first seen on the ground is so
+  from the start.
 
 ## Hydroplaning
 
@@ -68,8 +80,7 @@ an approximation, good while one of the two speeds is small.
 
 ## The puffs, each a Gaussian blob met in closed form
 
-As contrails': the ray's miss sets the depth, and the part of the ray in front of the scene and the camera is summed. A smooth
-step over four σ stands in for the error function. One octave of noise, fixed to the puff and the world's axes, tears each one:
+Core's `gaussianPuff`: the ray's miss sets the depth, and the part of the ray in front of the scene and the camera is summed. One octave of noise, fixed to the puff and the world's axes, tears each one:
 smooth puffs read as a row of balls, which is what we drew first.
 
 Everything is worked out on the CPU, for each camera, and sent in its view space. In a shader it would need the world's positions as

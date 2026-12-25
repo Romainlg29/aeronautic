@@ -2,13 +2,15 @@ import type { Tires } from "./Tires";
 import { rollTire } from "./leavePuffs";
 
 /** @hot */
-const stepClock = (tires: Tires) => {
-  const now = performance.now();
-  const last = tires._lastMilliseconds;
+const readGround = ({ _ground: ground, _runway: runway }: Tires) => {
+  if (runway.ground) {
+    ground.copy(runway.ground);
 
-  tires._deltaSeconds = last >= 0 ? ((now - last) / 1000) * tires.timeScale : 0;
-  tires._lastMilliseconds = now;
-  tires._timeSeconds += tires._deltaSeconds;
+    return;
+  }
+
+  ground.normal.set(0, 1, 0);
+  ground.constant = -runway.groundY;
 };
 
 /**
@@ -23,9 +25,9 @@ export const tick = (tires: Tires, frame: number) => {
 
   tires._frameNumber = frame;
   tires._readAir();
-  stepClock(tires);
+  readGround(tires);
 
-  const delta = tires._deltaSeconds;
+  const delta = tires._timer.step(tires.timeScale);
   const wind = tires._air.windMetersPerSecond;
 
   tires._drift.x += wind[0] * delta;
@@ -40,7 +42,7 @@ export const tick = (tires: Tires, frame: number) => {
   let hydroplanes = false;
 
   for (const track of tires._tracks) {
-    track.follow(tires.group, tires._runway.ground, delta);
+    track.follow(tires.group, tires._ground, delta);
 
     if (!track.isOnGround) continue;
 

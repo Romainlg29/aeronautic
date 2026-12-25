@@ -1,4 +1,8 @@
 import {
+  createQuadGeometry,
+  DepthSort,
+  EFFECT_RENDER_ORDER,
+  EffectTimer,
   isUnchanged,
   moistAir,
   pickSettings,
@@ -9,6 +13,7 @@ import {
 import {
   Group,
   Mesh,
+  Plane,
   Vector3,
   type InstancedBufferGeometry,
   type PerspectiveCamera,
@@ -18,7 +23,6 @@ import { PuffPool } from "./PuffPool";
 import { TireTrack } from "./TireTrack";
 import { layPuffs } from "./layPuffs";
 import {
-  createPuffGeometry,
   createPuffMaterial,
   createSunUniform,
   PUFF_ATTRIBUTES,
@@ -52,7 +56,7 @@ const HUMIDITY = 0.6;
  * they throw on a wet one.
  *
  * Add `tires.group` to the aircraft's model and move the aircraft: a tire
- * touches down as it reaches the `ground`. It needs three's `WebGPURenderer`,
+ * touches down as it reaches the ground, `groundY`. It needs three's `WebGPURenderer`,
  * either backend.
  * @example
  * ```tsx
@@ -77,7 +81,7 @@ export class Tires extends StatefulEffect<TiresState> {
   /** The smoke and the spray. Its `userData.tires` is this */
   readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
 
-  /** How fast its clock runs, one being real time */
+  /** How fast its clock runs, one being real time, over `effectClock`'s */
   timeScale = 1;
 
   /** The flight the air is read from. null reads the settings */
@@ -104,7 +108,7 @@ export class Tires extends StatefulEffect<TiresState> {
   /** @internal */
   _puffs: PuffPool;
   /** @internal */
-  _order: Float64Array;
+  _order: DepthSort;
   /** @internal */
   _attributes: Float32Array[] = [];
   /** @internal */
@@ -116,21 +120,19 @@ export class Tires extends StatefulEffect<TiresState> {
   _densityKilogramsPerCubicMeter = 1.225;
   protected _airFrom = Number.NaN;
 
+  /** The runway, from `ground` or `groundY`. @internal */
+  readonly _ground = new Plane(new Vector3(0, 1, 0), 0);
   /** @internal */
-  _timeSeconds = 0;
-  /** @internal */
-  _deltaSeconds = 0;
+  readonly _timer = new EffectTimer();
   /** @internal */
   _frameNumber = -1;
-  /** @internal */
-  _lastMilliseconds = -1;
 
   constructor(options: TiresOptions = {}) {
     super();
     this.readSettings(options);
     this._quality = resolveTireQuality(options.quality);
     this._puffs = new PuffPool(this._quality.puffs);
-    this._order = new Float64Array(this._puffs.capacity).fill(Infinity);
+    this._order = new DepthSort(this._puffs.capacity);
     this._tracks = (options.tires ?? defaultTires()).map(
       (tire) => new TireTrack(tire),
     );
@@ -141,13 +143,13 @@ export class Tires extends StatefulEffect<TiresState> {
     this.group.userData.tires = this;
 
     this.mesh = new Mesh(
-      createPuffGeometry(this._puffs.capacity),
+      createQuadGeometry("puff", this._puffs.capacity, PUFF_ATTRIBUTES),
       createPuffMaterial(this._sunView, options.backdrop),
     );
     this.mesh.name = "TirePuffs";
     this.mesh.userData.tires = this;
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 1;
+    this.mesh.renderOrder = EFFECT_RENDER_ORDER;
     this.mesh.onBeforeRender = (renderer, scene, camera) => {
       tick(this, (renderer as unknown as WebGPURenderer).info.frame);
       layPuffs(this, scene, camera as PerspectiveCamera);
@@ -210,9 +212,13 @@ export class Tires extends StatefulEffect<TiresState> {
 
     this._quality = next;
     this._puffs = new PuffPool(next.puffs);
-    this._order = new Float64Array(this._puffs.capacity).fill(Infinity);
+    this._order = new DepthSort(this._puffs.capacity);
     this.mesh.geometry.dispose();
-    this.mesh.geometry = createPuffGeometry(this._puffs.capacity);
+    this.mesh.geometry = createQuadGeometry(
+      "puff",
+      this._puffs.capacity,
+      PUFF_ATTRIBUTES,
+    );
     this.readAttributes();
   }
 
@@ -222,7 +228,6 @@ export class Tires extends StatefulEffect<TiresState> {
    */
   clear() {
     this._puffs.clear();
-    this._order.fill(Infinity);
     this._drift.set(0, 0, 0);
 
     for (const track of this._tracks) track.reset();

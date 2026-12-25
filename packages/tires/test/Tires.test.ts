@@ -132,6 +132,64 @@ describe("A touchdown", () => {
   });
 });
 
+describe("A touchdown the app's physics steps", () => {
+  /** The frames at 144 Hz, the aircraft moved at another rate. */
+  const step = (tires: Tires, seconds: number, rate: number) => {
+    const { position } = tires.group;
+    const start = position.z;
+    const frames = Math.round(seconds * 144);
+
+    for (let index = 1; index <= frames; index++) {
+      const time = Math.floor((index / 144) * rate + 1e-6) / rate;
+
+      position.z = start - SPEED * time;
+      position.y = Math.max(1 - 2 * time, 0);
+      render(tires, 1 / 144);
+    }
+  };
+
+  it("smokes once, as much as one moved every frame", () => {
+    const smooth = approach();
+
+    fly(smooth, 0.8, 2, 144);
+
+    for (const rate of [30, 50, 60]) {
+      const tires = approach();
+
+      step(tires, 0.8, rate);
+
+      const { smoke } = sections(tires);
+
+      expect(smoke / sections(smooth).smoke).toBeGreaterThan(0.8);
+      expect(smoke / sections(smooth).smoke).toBeLessThan(1.2);
+      step(tires, 3, rate);
+      expect(sections(tires).smoke).toBe(smoke);
+    }
+  });
+
+  it("does not smoke again after the aircraft was held still", () => {
+    const tires = approach();
+
+    fly(tires, 0.8, 2);
+
+    const { smoke } = sections(tires);
+
+    for (let index = 0; index < 60; index++) render(tires, 1 / 60);
+    fly(tires, 1);
+    expect(sections(tires).smoke).toBe(smoke);
+    expect(tires.state.touchdowns).toBe(1);
+  });
+
+  it("throws the same water", () => {
+    const smooth = approach({ waterDepthMeters: 1e-3 });
+    const stepped = approach({ waterDepthMeters: 1e-3 });
+
+    fly(smooth, 1.5, 2, 144);
+    step(stepped, 1.5, 60);
+    expect(sections(stepped).drops / sections(smooth).drops).toBeCloseTo(1, 1);
+  });
+});
+
 describe("What counts as a touchdown", () => {
   it("is not one for an aircraft that starts on its wheels", () => {
     const tires = new Tires({ tires: [{ at: [0, RADIUS, 0] }] });
@@ -169,6 +227,18 @@ describe("What counts as a touchdown", () => {
 
     expect(tires.state.touchdowns).toBe(1);
     expect(tires._puffs.origins[1]).toBeCloseTo(100 - RADIUS);
+  });
+
+  it("finds a runway higher up", () => {
+    const touchdowns = [0, 0.5].map((groundY) => {
+      const tires = approach({ groundY });
+
+      fly(tires, 0.35, 2);
+
+      return tires.state.touchdowns;
+    });
+
+    expect(touchdowns).toEqual([0, 1]);
   });
 
   it("finds a runway that is not level", () => {
@@ -297,10 +367,10 @@ describe("What is drawn", () => {
 
 describe("Tires' settings", () => {
   it("replaces them all", () => {
-    const tires = new Tires({ waterDepthMeters: 3e-3, exposure: 2 });
+    const tires = new Tires({ waterDepthMeters: 3e-3, skyIntensity: 2 });
 
-    tires.setSettings({ exposure: 3 });
-    expect(tires.settings).toEqual({ exposure: 3 });
+    tires.setSettings({ skyIntensity: 3 });
+    expect(tires.settings).toEqual({ skyIntensity: 3 });
     expect(tires._runway.waterDepthMeters).toBe(0);
   });
 

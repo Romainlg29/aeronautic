@@ -1,11 +1,14 @@
-import { fogFactor } from "@aeronautic/core";
+import {
+  fogFactor,
+  henyeyGreenstein,
+  SeenMiddle,
+  sendQuads,
+} from "@aeronautic/core";
 import {
   Vector3,
   type Color,
   type Fog,
   type FogExp2,
-  type InstancedBufferAttribute,
-  type InstancedBufferGeometry,
   type Matrix4,
   type Object3D,
   type PerspectiveCamera,
@@ -32,9 +35,6 @@ const OLDEST_SECONDS = 30;
 const EDDY_SHARE = Math.SQRT1_2;
 const STRAY_SIGMAS = EDDY_SHARE * Math.sqrt(6);
 
-/** Further than this none is told apart from the next, in millimetres */
-const FARTHEST_MILLIMETERS = 1e8;
-
 /**
  * How each kind meets the light: what it scatters rather than absorbs, and how
  * far forward. Smoke's is an estimate; water absorbs nothing
@@ -51,6 +51,7 @@ const start: CloudStart = {
 const motion: PuffMotion = { travelMeters: 0, fallenMeters: 0, sigmaMeters: 0 };
 const at = new Vector3();
 const sun = new Vector3();
+const middle = new SeenMiddle();
 
 /** The scene's fog while its puffs are laid */
 const air: { fog: Fog | FogExp2 | null } = { fog: null };
@@ -64,7 +65,7 @@ const air: { fog: Fog | FogExp2 | null } = { fog: null };
  */
 const scatterEddy = (tires: Tires, puff: number, isAloft: boolean) => {
   const { strays } = tires._puffs;
-  const { normal } = tires._runway.ground;
+  const { normal } = tires._ground;
   const spread = STRAY_SIGMAS * motion.sigmaMeters;
   const first = puff * 3;
 
@@ -95,8 +96,8 @@ const scatterEddy = (tires: Tires, puff: number, isAloft: boolean) => {
  */
 const movePuff = (tires: Tires, puff: number): number => {
   const { _puffs: puffs } = tires;
-  const { normal } = tires._runway.ground;
-  const age = tires._timeSeconds - puffs.bornSeconds[puff];
+  const { normal } = tires._ground;
+  const age = tires._timer.timeSeconds - puffs.bornSeconds[puff];
   const isDrops = puffs.kinds[puff] === PUFF_KIND.drops;
   const first = puff * 3;
 
@@ -142,14 +143,6 @@ const movePuff = (tires: Tires, puff: number): number => {
   );
 };
 
-/** Henyey and Greenstein's phase, per steradian. @hot */
-const phase = (cosine: number, asymmetry: number) => {
-  const square = asymmetry * asymmetry;
-  const turned = 1 + square - 2 * asymmetry * cosine;
-
-  return (1 - square) / (4 * Math.PI * turned * Math.sqrt(turned));
-};
-
 /**
  * Write the light a puff scatters: the sun's, once, and the sky's with what of
  * the sun's has been scattered before.
@@ -167,8 +160,8 @@ const lightPuff = (tires: Tires, slot: number, puff: number, tau: number) => {
   const distance = Math.max(at.length(), 1e-3);
   const fogged = fogFactor(air.fog, Math.max(-at.z, 0));
   const albedo = isSmoke ? SMOKE_ALBEDO : 1;
-  const kept = (1 - fogged) * look.exposure * albedo;
-  const single = phase(
+  const kept = (1 - fogged) * albedo;
+  const single = henyeyGreenstein(
     at.dot(sun) / distance,
     isSmoke ? SMOKE_ASYMMETRY : WATER_ASYMMETRY,
   );
@@ -204,53 +197,21 @@ const addFog = (
  * Line the puffs up, the farthest first, dropping those that are gone.
  * @param tires Whose they are
  * @param toView The camera's
- * @returns How many
  * @hot
  */
-const sortPuffs = (tires: Tires, toView: Matrix4): number => {
+const sortPuffs = (tires: Tires, toView: Matrix4) => {
   const { _puffs: puffs, _order: order } = tires;
-  let count = 0;
+
+  order.begin();
 
   for (let puff = 0; puff < puffs.used; puff++) {
-    order[puff] = Infinity;
-
     if (puffs.sections[puff] <= 0) continue;
 
-    if (movePuff(tires, puff) < FAINTEST) {
-      puffs.sections[puff] = 0;
-      continue;
-    }
-
-    const depth = Math.max(-at.applyMatrix4(toView).z, 0) * 1000;
-
-    // Which one, behind how far it is: a plain sort of numbers lines them up
-    order[puff] =
-      Math.floor(Math.max(FARTHEST_MILLIMETERS - depth, 0)) * puffs.capacity +
-      puff;
-    count++;
+    if (movePuff(tires, puff) < FAINTEST) puffs.sections[puff] = 0;
+    else order.add(puff, -at.applyMatrix4(toView).z);
   }
 
-  if (count > 0) order.sort();
-
-  return count;
-};
-
-/**
- * Send what was laid to the GPU, and only that.
- * @param geometry The puffs' geometry
- * @param count How many
- * @hot
- */
-const upload = (geometry: InstancedBufferGeometry, count: number) => {
-  geometry.instanceCount = count;
-
-  for (const name of PUFF_ATTRIBUTES) {
-    const values = geometry.getAttribute(name) as InstancedBufferAttribute;
-
-    values.clearUpdateRanges();
-    values.addUpdateRange(0, count * 4);
-    values.needsUpdate = true;
-  }
+  order.end();
 };
 
 /**
@@ -266,7 +227,7 @@ export const layPuffs = (
   scene: Object3D,
   camera: PerspectiveCamera,
 ) => {
-  const { _puffs: puffs, _order: order, mesh } = tires;
+  const { _order: order, mesh } = tires;
   const places = tires._attributes[0];
   const direct = tires._attributes[1];
   const toView = camera.matrixWorldInverse;
@@ -278,18 +239,14 @@ export const layPuffs = (
     .transformDirection(toView);
   tires._sunView.value.copy(sun);
 
-  const count = sortPuffs(tires, toView);
+  sortPuffs(tires, toView);
+  middle.begin();
 
-  // One of nothing, never none: see `createPuffGeometry`
-  if (count === 0) {
-    direct[3] = 0;
-    upload(mesh.geometry, 1);
+  // One of nothing, never none: see `sendQuads`
+  if (order.count === 0) direct[3] = 0;
 
-    return;
-  }
-
-  for (let index = 0; index < count; index++) {
-    const puff = order[index] % puffs.capacity;
+  for (let index = 0; index < order.count; index++) {
+    const puff = order.at(index);
     const tau = movePuff(tires, puff);
     const slot = index * 4;
 
@@ -298,8 +255,10 @@ export const layPuffs = (
     places[slot + 1] = at.y;
     places[slot + 2] = at.z;
     places[slot + 3] = motion.sigmaMeters;
+    middle.add(at.x, at.y, at.z, motion.sigmaMeters);
     lightPuff(tires, slot, puff, tau);
   }
 
-  upload(mesh.geometry, count);
+  sendQuads(mesh.geometry, PUFF_ATTRIBUTES, order.count);
+  middle.sort(mesh, camera.matrixWorld);
 };

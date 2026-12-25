@@ -3,7 +3,7 @@
 Only the maintainer publishes to npm. Each package in `packages/` is released
 on its own, from a tag naming it: `core-vX.Y.Z` publishes `@aeronautic/core`,
 and `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`,
-`countermeasures-v*`, `tires-v*`, `controls-v*` and `flight-model-v*` the
+`countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*`, `hud-v*` and `tires-v*` the
 same.
 
 Pushing a tag runs `.github/workflows/release.yml`. It checks the tag against
@@ -195,11 +195,12 @@ Already done for this repo; kept for a fork or a rebuild.
 - **Environment:** Settings → Environments → New environment `npm`, with
   **Required reviewers** set to yourself and **Deployment branches and tags**
   limited to the `core-v*`, `afterburner-v*`, `wing-vapor-v*`,
-  `contrails-v*`, `lights-v*`, `countermeasures-v*`, `tires-v*`, `controls-v*` and
-  `flight-model-v*` tag patterns.
+  `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`,
+  `controls-v*`, `flight-model-v*`, `hud-v*` and `tires-v*` tag patterns.
 - **Tag ruleset:** Settings → Rules → Rulesets → New tag ruleset targeting
-  `v*`, `core-v*`, `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`,
-  `lights-v*`, `countermeasures-v*`, `tires-v*`, `controls-v*` and `flight-model-v*`,
+  `v*`, `core-v*`, `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`,
+  `countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*`,
+  `hud-v*` and `tires-v*`,
   restricting creations, updates and deletions, with no bypass list except
   Repository admin.
 - **Branch ruleset** on `main`: require a pull request and the CI check.

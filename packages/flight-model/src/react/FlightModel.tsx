@@ -1,4 +1,4 @@
-import type { Flight } from "@aeronautic/core";
+import { effectClock, type Flight } from "@aeronautic/core";
 import {
   splitSettings,
   useEffectFlight,
@@ -140,7 +140,7 @@ export const FlightModel: FC<FlightModelProps> = ({
     if (!group.current) return;
 
     if (latestInput.current) model.input(latestInput.current());
-    if (!paused) model.update(delta);
+    if (!paused) model.update(delta * effectClock.timeScale);
 
     model.pose(group.current);
 

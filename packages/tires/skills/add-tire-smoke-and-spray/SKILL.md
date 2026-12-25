@@ -4,7 +4,7 @@ description: >
   Use when an aircraft in three.js or React Three Fiber lands, takes off or rolls on a runway: smoke from the tires at
   touchdown, water spray and mist from the wheels on a wet runway, hydroplaning, or a cue for the touchdown's sound.
 metadata:
-  purpose: "Documents @aeronautic/tires: <Tires> and <Tire>, the ground plane, contacts from a physics engine, a wet runway, the touchdown count, clearing, and the vanilla class."
+  purpose: "Documents @aeronautic/tires: <Tires> and <Tire>, the ground, contacts from a physics engine, a wet runway, the touchdown count, clearing, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/tires"
@@ -50,18 +50,15 @@ node of the model, and follows its gear leg.
 
 ### Where the ground is
 
-A plane in world space, y = 0 by default, read every frame:
+`groundY` is its height, world y, 0 by default:
 
 ```tsx
 import { Tires } from "@aeronautic/tires/react";
-import { Plane, Vector3 } from "three";
 
-const RUNWAY = new Plane(new Vector3(0, 1, 0), -12);
-
-export const HighRunway = () => <Tires ground={RUNWAY} />;
+export const HighRunway = () => <Tires groundY={12} />;
 ```
 
-A `Plane`'s constant is negative for ground above the origin: this one is at y = 12.
+For a runway that slopes, or one on a globe, `ground` takes a three.js `Plane` in world space over it, read every frame.
 
 ### Contacts from a physics engine
 
@@ -144,8 +141,10 @@ export const addTires = (jet: Object3D) => {
 - **No smoke: the aircraft stands still.** A model held in place while the world scrolls past has no speed over the ground.
   Move the aircraft.
 - **No smoke: it started on its wheels.** A tire first seen on the ground is taken to be rolling already.
-- **Smoke in the air, or never.** The wheels never reach the `ground`: check its height, and that `radiusMeters` is the
+- **Smoke in the air, or never.** The wheels never reach the ground: check `groundY`, and that `radiusMeters` is the
   model's.
+- **Holding the aircraft still to pause.** The smoke in the air goes on. `<EffectClock timeScale={0}>` from
+  `@aeronautic/core/react` holds it with every other effect.
 - **Smoke left behind after a restart.** Call `clear()` when you move the aircraft back to the approach.
 - **Expecting smoke on a wet runway.** From half a millimetre of water there is none, only spray.
 

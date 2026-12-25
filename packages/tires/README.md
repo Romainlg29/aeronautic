@@ -37,7 +37,7 @@ WebGL 2 by itself.
 
 Put `<Tires>` inside the aircraft, with a `<Tire>` at each wheel's axle, and move
 the aircraft as you already do. A tire touches down when it reaches the
-`ground`, y = 0 by default:
+ground, `groundY`, 0 by default:
 
 ```tsx
 import { Tire, Tires } from "@aeronautic/tires/react";
@@ -58,18 +58,21 @@ export const Jet = () => (
 
 Each is a physical quantity in SI units, and a prop of its own:
 
-- **The runway**: `ground`, a plane in world space, `waterDepthMeters`,
-  `dryFriction` and `wetFriction`.
+- **The runway**: `groundY`, or `ground`, a plane, for one that slopes,
+  `waterDepthMeters`, `dryFriction` and `wetFriction`.
 - **The air**: `altitudeMeters`, `windMetersPerSecond` and
   `turbulenceSquareMetersPerCubicSecond`.
-- **The light**: `sunDirection`, `sunColor`, `sunIntensity`, `skyColor`,
-  `skyIntensity` and `exposure`, as contrails'.
+- **The light**: `sunDirection`, `sunColor`, `sunIntensity`, `skyColor` and
+  `skyIntensity`, as contrails'.
 - **Each `<Tire>`**: `radiusMeters`, `widthMeters`, `pressurePascals`,
   `momentOfInertiaKilogramSquareMeters`, `loadNewtons`, and `isOnGround` for an app
   that knows its contacts.
 
 `useTires` gives `touchdowns`, a sound's cue, `tiresOnGround`,
 `isHydroplaning` and `clear()`.
+
+`timeScale` slows or holds the tires alone, `<EffectClock>` from core every
+effect.
 
 ## Agent skills
 
