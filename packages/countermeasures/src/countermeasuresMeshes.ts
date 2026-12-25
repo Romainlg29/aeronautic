@@ -2,6 +2,7 @@ import {
   createGlareGeometry,
   createGlareMaterial,
   type GlareUniforms,
+  EFFECT_RENDER_ORDER,
   type SceneBackdrop,
 } from "@aeronautic/core";
 import {
@@ -31,7 +32,8 @@ export type CountermeasuresMesh = Mesh<BufferGeometry, MeshBasicNodeMaterial>;
 
 type Drawn = {
   name: string;
-  renderOrder: number;
+  /** Whether it is on the eye, over everything, rather than in the scene */
+  isGlare?: boolean;
   geometry: BufferGeometry;
   material: MeshBasicNodeMaterial;
   draw: (
@@ -48,7 +50,7 @@ const createMesh = (countermeasures: Countermeasures, drawn: Drawn) => {
   mesh.name = drawn.name;
   mesh.userData.countermeasures = countermeasures;
   mesh.frustumCulled = false;
-  mesh.renderOrder = drawn.renderOrder;
+  mesh.renderOrder = drawn.isGlare === true ? 2 : EFFECT_RENDER_ORDER;
   mesh.material.side = DoubleSide;
   mesh.onBeforeRender = (renderer, scene, camera) => {
     // Drawn from another scene, a volume pass's, its corners are still laid
@@ -99,34 +101,33 @@ export const createMeshes = (
 ) => {
   const geometries = createGeometries(countermeasures.quality);
 
+  // Sorted from one place, so drawn in the order they are made: the light over
+  // the smoke it is in
   return {
-    glare: createMesh(countermeasures, {
-      name: "CountermeasuresGlare",
-      renderOrder: 2,
-      geometry: geometries.glare,
-      material: createGlareMaterial(uniforms, backdrop),
-      draw: drawGlare,
-    }),
-    trail: createMesh(countermeasures, {
-      name: "CountermeasuresTrail",
-      renderOrder: 1,
-      geometry: geometries.trail,
-      material: createTrailMaterial(backdrop),
-      draw: drawTrail,
-    }),
     smoke: createMesh(countermeasures, {
       name: "CountermeasuresSmoke",
-      renderOrder: 0,
       geometry: geometries.smoke,
       material: createSmokeMaterial(backdrop),
       draw: drawSmoke,
     }),
     clouds: createMesh(countermeasures, {
       name: "CountermeasuresChaff",
-      renderOrder: 0,
       geometry: geometries.clouds,
       material: createChaffMaterial(backdrop),
       draw: drawChaff,
+    }),
+    trail: createMesh(countermeasures, {
+      name: "CountermeasuresTrail",
+      geometry: geometries.trail,
+      material: createTrailMaterial(backdrop),
+      draw: drawTrail,
+    }),
+    glare: createMesh(countermeasures, {
+      name: "CountermeasuresGlare",
+      isGlare: true,
+      geometry: geometries.glare,
+      material: createGlareMaterial(uniforms, backdrop),
+      draw: drawGlare,
     }),
   };
 };

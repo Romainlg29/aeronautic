@@ -8,6 +8,7 @@ import {
   scratchScale,
 } from "./contrailsScratch";
 import { work } from "./plumeState";
+import { sortTrails } from "./sortTrails";
 import { layTrails } from "./trailLaying";
 
 /**
@@ -83,17 +84,13 @@ const readFlight = (contrails: Contrails) => {
  * @hot
  */
 const stepClock = (contrails: Contrails) => {
-  const now = performance.now();
-  const last = contrails._lastMilliseconds;
-
-  contrails._lastMilliseconds = now;
   contrails.mesh.matrixWorld.decompose(
     scratchPosition,
     scratchRotation,
     scratchScale,
   );
   contrails._history.advance(
-    last >= 0 ? ((now - last) / 1000) * contrails.timeScale : 0,
+    contrails._timer.step(contrails.timeScale),
     scratchRotation,
     contrails._trailFlight,
     contrails._lengthSeconds,
@@ -129,9 +126,11 @@ export const follow = (
   writeSceneFog(uniforms.fog, scene);
 
   // The clock, once a frame however many cameras draw it
-  if (renderer.info.frame === contrails._frameNumber) return;
+  if (renderer.info.frame !== contrails._frameNumber) {
+    contrails._frameNumber = renderer.info.frame;
+    readFlight(contrails);
+    stepClock(contrails);
+  }
 
-  contrails._frameNumber = renderer.info.frame;
-  readFlight(contrails);
-  stepClock(contrails);
+  sortTrails(contrails, camera);
 };
