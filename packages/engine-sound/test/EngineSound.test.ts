@@ -105,9 +105,11 @@ describe("EngineSound, moved by stepped physics", () => {
       const made = create({ nozzles: [{ at: [0, 0, 0], preset: "airliner" }] });
       const heard: number[] = [];
 
+      // Far enough for the angle to hold, near enough for the sound of the
+      // aircraft once it moves to have come: after 15 s
       made.place(0, -50, isListenerMoved ? 5000 : -5000);
 
-      for (let frame = 1; frame <= 5 * 144; frame++) {
+      for (let frame = 1; frame <= 18 * 144; frame++) {
         // 250 m/s, moved sixty times a second
         const meters = (250 * Math.floor((frame / 144) * 60 + 1e-6)) / 60;
 
@@ -116,7 +118,9 @@ describe("EngineSound, moved by stepped physics", () => {
 
         made.object.updateMatrixWorld();
         made.sound.update(1 / 144);
-        if (frame > 144) heard.push(made.context.players[5].frequency.value);
+        if (frame > 15.5 * 144) {
+          heard.push(made.context.players[5].frequency.value);
+        }
       }
 
       expect(Math.max(...heard) / Math.min(...heard)).toBeLessThan(1.05);
