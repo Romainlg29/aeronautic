@@ -102,11 +102,8 @@ const measureRoll = (
  */
 const stepClock = (vapor: WingVapor) => {
   const { field } = vapor._state;
-  const now = performance.now();
-  const last = vapor._lastMilliseconds;
-  const deltaSeconds = last >= 0 ? ((now - last) / 1000) * vapor.timeScale : 0;
+  const deltaSeconds = vapor._timer.step(vapor.timeScale);
 
-  vapor._lastMilliseconds = now;
   vapor.uniforms.time.value += Math.min(MAX_DELTA_SECONDS, deltaSeconds);
   vapor.mesh.matrixWorld.decompose(
     scratchPosition,

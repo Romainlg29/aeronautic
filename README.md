@@ -19,6 +19,7 @@ the day: the look comes out of them.
 | [`@aeronautic/gunfire`](packages/gunfire#readme)                 | [![npm](https://img.shields.io/npm/v/@aeronautic/gunfire/beta)](https://www.npmjs.com/package/@aeronautic/gunfire)                 | Muzzle flash, tracers and gun smoke, to visual estimates             |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
+| [`@aeronautic/hud`](packages/hud#readme)                         | [![npm](https://img.shields.io/npm/v/@aeronautic/hud/beta)](https://www.npmjs.com/package/@aeronautic/hud)                         | A cockpit's head-up display, lying on the world as a real one does   |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
 
 > **1.0 is in beta.** Install with `@beta`, as below. Without it you get the last
@@ -157,6 +158,11 @@ export const Jet = () => (
   </group>
 );
 ```
+
+The same package draws **missile smoke**: `<MissileSmoke>` once round the
+missiles, and a `<MissileMotor>` in each. What the motor burns sets how dense
+its trail is, and the trail stays in the air once the missile is gone. See
+[Missile smoke](https://romainlg29.github.io/aeronautic/docs/contrails/guides/missile-smoke/).
 
 [Contrails docs](https://romainlg29.github.io/aeronautic/docs/contrails/start/introduction/)
 · [README](packages/contrails/README.md)
@@ -298,6 +304,21 @@ in a worker.
 · [README](packages/flight-model/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/the-forces/)
 
+## Head-up display
+
+A cockpit's **HUD**, collimated: a pitch ladder on the real horizon, the
+**flight path marker** on what the aircraft will fly into, and the airspeed,
+altitude, heading and bank round them. The symbols stay on the world as the
+head moves, and show only through the glass.
+
+```bash
+pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+[Head-up display docs](https://romainlg29.github.io/aeronautic/docs/hud/start/introduction/)
+· [README](packages/hud/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/hud/how-it-works/collimation/)
+
 ## Agent skills
 
 Every package ships [Agent Skills](https://agentskills.io), versioned with the code, their samples typechecked in CI. Wire
@@ -312,17 +333,18 @@ npx @tanstack/intent@latest load @aeronautic/afterburner#add-engine-plumes
 Without it, point your agent at
 `node_modules/@aeronautic/<package>/skills/<name>/SKILL.md`.
 
-| Package                                                          | Skills                                              |
-| ---------------------------------------------------------------- | --------------------------------------------------- |
-| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `draw-volumes`, `upgrade-names` |
-| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                 |
-| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                    |
-| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
-| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
-| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
-| [`@aeronautic/gunfire`](packages/gunfire/skills)                 | `fire-a-gun`                                        |
-| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
-| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
+| Package                                                          | Skills                                                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names` |
+| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                                     |
+| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                                        |
+| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`, `add-missile-smoke`                                    |
+| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                                     |
+| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                                                 |
+| [`@aeronautic/gunfire`](packages/gunfire/skills)                 | `fire-a-gun`                                                            |
+| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                 |
+| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                                       |
+| [`@aeronautic/hud`](packages/hud/skills)                         | `add-a-cockpit-hud`                                                     |
 
 Coming from an earlier version? See
 [Upgrading](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/).
@@ -337,6 +359,7 @@ Coming from an earlier version? See
 - [`packages/gunfire`](packages/gunfire): `@aeronautic/gunfire`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
+- [`packages/hud`](packages/hud): `@aeronautic/hud`.
 - [`packages/core`](packages/core): `@aeronautic/core`, which the others
   depend on.
 - [`apps/docs`](apps/docs): a [Fumadocs](https://fumadocs.dev) site (Next.js,
@@ -412,7 +435,7 @@ as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
 the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
+`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*` or `hud-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 

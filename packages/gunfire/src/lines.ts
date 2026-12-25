@@ -1,8 +1,8 @@
-import {
+import { createQuadGeometry, sendQuads } from "@aeronautic/core";
+import type {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
-  Float32BufferAttribute,
-  type Vector3,
+  Vector3,
 } from "three";
 
 // Everything the guns draw is a Gaussian swept along a line
@@ -14,33 +14,13 @@ const written = (geometry: InstancedBufferGeometry, name: string) =>
   geometry.getAttribute(name) as InstancedBufferAttribute;
 
 /**
- * Room for so many lines, each one instance of a quad.
+ * Room for so many lines.
  * @param count The most lines
  * @returns The geometry
  * @internal
  */
-export const createLineGeometry = (count: number): InstancedBufferGeometry => {
-  const geometry = new InstancedBufferGeometry();
-
-  // Which end, and which side
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3),
-  );
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-
-  for (const name of ATTRIBUTES) {
-    geometry.setAttribute(
-      name,
-      new InstancedBufferAttribute(new Float32Array(Math.max(count, 1) * 4), 4),
-    );
-  }
-
-  // One line of nothing, so the pipeline is built before the first round
-  geometry.instanceCount = 1;
-
-  return geometry;
-};
+export const createLineGeometry = (count: number): InstancedBufferGeometry =>
+  createQuadGeometry("line", count, ATTRIBUTES);
 
 /**
  * Lay one end of a line.
@@ -95,15 +75,5 @@ export const linesLaid = (geometry: InstancedBufferGeometry, count: number) => {
   // Still drawn with none, as a line that gives no light
   if (count === 0) written(geometry, "lineLight").setXYZW(0, 0, 0, 0, 0);
 
-  const drawn = Math.max(count, 1);
-
-  for (const name of ATTRIBUTES) {
-    const attribute = written(geometry, name);
-
-    attribute.clearUpdateRanges();
-    attribute.addUpdateRange(0, drawn * 4);
-    attribute.needsUpdate = true;
-  }
-
-  geometry.instanceCount = drawn;
+  sendQuads(geometry, ATTRIBUTES, count);
 };

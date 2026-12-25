@@ -1,4 +1,4 @@
-import { SightLine } from "@aeronautic/core";
+import { henyeyGreenstein, SeenMiddle, SightLine } from "@aeronautic/core";
 import { Vector3, type Object3D, type PerspectiveCamera } from "three";
 import type { Gunfire } from "../Gunfire";
 import { layEnd, layLight, linesLaid } from "../lines";
@@ -10,6 +10,7 @@ import { step, type Renderer } from "../step";
 const FORWARD = 0.6;
 
 const sight = new SightLine();
+const middle = new SeenMiddle();
 const point = new Vector3();
 const sun = new Vector3();
 const color: [number, number, number] = [0, 0, 0];
@@ -23,15 +24,15 @@ const layPoint = (
 ) => {
   point.copy(at).add(gunfire._drift).add(gunfire._origin);
   sight.to(point, gunfire._extinction);
-  layEnd(
-    gunfire.smoke.geometry,
-    line,
-    sight.view,
-    Math.max(
-      smokeWidth(gunfire, bornSeconds),
-      sight.pixelRadians * sight.distanceMeters,
-    ),
+
+  const { view } = sight;
+  const sigma = Math.max(
+    smokeWidth(gunfire, bornSeconds),
+    sight.pixelRadians * sight.distanceMeters,
   );
+
+  layEnd(gunfire.smoke.geometry, line, view, sigma);
+  middle.add(view.x, view.y, view.z, sigma);
 };
 
 /**
@@ -44,9 +45,7 @@ const lightSmoke = (gunfire: Gunfire) => {
   // The cosine the sun's light turns through on its way to the camera
   const cosine =
     point.sub(sight.camera).dot(sun) / Math.max(sight.distanceMeters, 1e-3);
-  const spread = 1 + FORWARD * FORWARD - 2 * FORWARD * cosine;
-  const phase =
-    (1 - FORWARD * FORWARD) / (4 * Math.PI * spread * Math.sqrt(spread));
+  const phase = henyeyGreenstein(cosine, FORWARD);
 
   for (let channel = 0; channel < 3; channel++) {
     color[channel] =
@@ -69,6 +68,25 @@ const drawLength = (gunfire: Gunfire, index: number, smoke: SmokeLength) => {
     color,
     smoke.squareMeters * sight.meanTransmission,
   );
+};
+
+/**
+ * Sort the smoke and the light from the middle of the smoke and the muzzles.
+ * @hot
+ */
+const sortMeshes = (gunfire: Gunfire, camera: PerspectiveCamera) => {
+  const { smokeRadiusMeters } = gunfire._values;
+
+  for (const gun of gunfire._guns) {
+    point
+      .copy(gun.position)
+      .add(gunfire._origin)
+      .applyMatrix4(camera.matrixWorldInverse);
+    middle.add(point.x, point.y, point.z, smokeRadiusMeters);
+  }
+
+  middle.sort(gunfire.smoke, camera.matrixWorld);
+  middle.sort(gunfire.light, camera.matrixWorld);
 };
 
 /**
@@ -96,9 +114,13 @@ export const drawSmoke = (
     sun.fromArray(gunfire._values.sunDirection).normalize();
   }
 
+  middle.begin();
+
   for (let index = 0; index < count; index++) {
     drawLength(gunfire, index, smoke.items[index]);
   }
+
+  sortMeshes(gunfire, camera);
 
   linesLaid(gunfire.smoke.geometry, count);
 };

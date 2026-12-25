@@ -125,6 +125,11 @@ export const DayGun = () => (
 );
 ```
 
+### Pausing
+
+`<EffectClock timeScale={0}>` from `@aeronautic/core/react` holds it with every other effect, and `timeScale` on `<Gunfire>`
+slows this one alone.
+
 ### Without React
 
 ```ts

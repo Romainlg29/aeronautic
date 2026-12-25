@@ -1,6 +1,7 @@
 import {
   createGlareGeometry,
   createGlareMaterial,
+  EFFECT_RENDER_ORDER,
   type SceneBackdrop,
 } from "@aeronautic/core";
 import {
@@ -52,13 +53,14 @@ export const createGunMeshes = (gunfire: Gunfire, backdrop?: SceneBackdrop) => {
     gunfire.quality,
     gunfire.muzzles.length,
   );
-  const light: LineMesh = new Mesh(
-    geometries.light,
-    createLineMaterial("light", backdrop),
-  );
+  // The smoke first: sorted from the same place, it is drawn before the light
   const smoke: LineMesh = new Mesh(
     geometries.smoke,
     createLineMaterial("smoke", backdrop),
+  );
+  const light: LineMesh = new Mesh(
+    geometries.light,
+    createLineMaterial("light", backdrop),
   );
   const glare: GunMesh = new Mesh(
     geometries.glare,
@@ -68,9 +70,9 @@ export const createGunMeshes = (gunfire: Gunfire, backdrop?: SceneBackdrop) => {
   light.name = "GunfireLight";
   smoke.name = "GunfireSmoke";
   glare.name = "GunfireGlare";
-  smoke.renderOrder = 0;
-  light.renderOrder = 1;
-  glare.renderOrder = 2;
+  smoke.renderOrder = EFFECT_RENDER_ORDER;
+  light.renderOrder = EFFECT_RENDER_ORDER;
+  glare.renderOrder = EFFECT_RENDER_ORDER + 1;
 
   // The lines are in the camera's view space, so they go where it is
   light.onBeforeRender = (renderer, scene, camera) => {

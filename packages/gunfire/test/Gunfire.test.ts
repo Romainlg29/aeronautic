@@ -1,4 +1,4 @@
-import { Flight } from "@aeronautic/core";
+import { effectClock, Flight } from "@aeronautic/core";
 import { Group, PerspectiveCamera, PointLight, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Gunfire } from "../src/Gunfire";
@@ -170,6 +170,49 @@ describe("the flash", () => {
     });
 
     expect(totals[1] / totals[0]).toBeCloseTo(1, 1);
+  });
+});
+
+describe("among the other effects", () => {
+  it("is sorted from its smoke, which a wind of flight takes back", () => {
+    const gunfire = new Gunfire({ airspeedMetersPerSecond: 200 });
+    const middle = () =>
+      gunfire.smoke.localToWorld(
+        gunfire.smoke.geometry.boundingSphere!.center.clone(),
+      ).z;
+
+    render(gunfire, 0);
+    gunfire.group.updateMatrixWorld();
+
+    const before = middle();
+
+    gunfire.start();
+    fly(gunfire, 0.2);
+    gunfire.group.updateMatrixWorld();
+    expect(middle()).toBeGreaterThan(before + 2);
+    expect(gunfire.light.geometry.boundingSphere!.center).toEqual(
+      gunfire.smoke.geometry.boundingSphere!.center,
+    );
+  });
+
+  it("holds with the clock they share", () => {
+    const gunfire = new Gunfire({ tracerSeconds: 0.5 });
+
+    render(gunfire, 0);
+    gunfire.burst(5);
+    fly(gunfire, 0.2);
+
+    const { tracers } = gunfire.state;
+
+    try {
+      effectClock.timeScale = 0;
+      fly(gunfire, 5);
+    } finally {
+      effectClock.timeScale = 1;
+    }
+
+    expect(tracers).toBeGreaterThan(0);
+    expect(gunfire.state.tracers).toBe(tracers);
   });
 });
 

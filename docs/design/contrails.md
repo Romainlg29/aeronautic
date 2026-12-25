@@ -148,3 +148,67 @@ gentle one: a few of its spacings
 
 Pulled negative, the lift is down: the vortices turn the other way and the
 pair rises, the way the lift does not
+
+## What a missile's motor leaves
+
+It is in this package, not one of its own, because it is the same thing drawn:
+Gaussian puffs left along a path in the air, on grids a power of two seconds
+apart, lit the same way. `src/missile` has its own path, width and optics, and
+shares the puffs, the texture and the material
+
+Two things differ from an aircraft's contrails. A missile's trail outlives it,
+so it is laid in the frame of the air (`object`, the world by default), from
+the nozzle's positions, not back from an aircraft through its airspeed. And there are
+several at once, each lit and burnt out at its own time, so each has its own
+ages and its own stretch of the one texture, drawn in one call
+
+The solids are the propellant's products. Aluminium burns to alumina, 1.89 kg a
+kilogram, so 18 % of it leaves 0.34 kg a kilogram of propellant. Perchlorate
+gives 0.23 kg of water a kilogram and its rubber 1.0, which with their heats of
+formation gives the water and the heat of each: 70/12/18 of perchlorate, rubber
+and aluminium for `aluminized`, 87/12 and a per cent of solids for
+`reducedSmoke`. `minimumSmoke` is nitramine and nitrate ester, about the middle
+of theirs. The heat counts what burns on in the air
+
+The smoke's extinction, 700 m²/kg, is alumina's 1.5 Q / (ρ d) for particles a
+micron across. That size is an estimate and the number most worth measuring:
+large boosters' alumina has a mass mean of 8 to 11 µm (NASA, RSRM and MNASA
+motors), while at the edge of a small motor's plume the Sauter mean is 0.15 µm
+("Measurement of submicrometer Al2O3 particles in
+plumes", Applied Optics 32(33), 1993). The albedos are estimates too
+
+The motor is the Sidewinder's Mk 36 as commonly published, 2660 lbf for 5.23 s,
+and the 27 kg of propellant that takes at 235 s of specific impulse. The nozzle
+is an estimate
+
+Its width comes from the momentum it leaves. A motor pushing with T at a speed U
+leaves P = T / U of momentum in each metre of air, whose wake spreads as any
+round wake with momentum does, as its age to the 1/3. With Tennekes and Lumley's
+constant eddy viscosity ν = Uₛ σ / R_T, R_T = 14.1, and a Gaussian Uₛ = P / (2π ρ σ²),
+dσ²/dt = 2ν gives
+
+σ³ = 3 P t / (2π R_T ρ)
+
+0.8 m after a second at sea level, 1.1 m at 10 km. The missile's drag, which takes
+some of P back, is left out: it is a small part of the thrust while the motor
+burns. The air's turbulence then adds ½ ε t³, as for the flares' smoke
+
+Its water condenses by the same criterion as a jet's, `plumeFormation` with the
+propellant for the fuel, at the dilution that width gives rather than the one
+measured behind airliners. What it stops of the light depends only on that
+dilution, the day and the propellant, so it is a table, read once a puff
+
+Left out: the hydrogen chloride of a perchlorate motor, which takes up water in damp air
+well above a contrail's temperatures and is what a reduced-smoke motor's
+secondary smoke is in winter at low level; the flame's light on the smoke;
+its rise, from its heat; and a boost and sustain motor's two thrusts, unless
+the app changes the settings as it burns
+
+The puffs' grids are fixed for each motor at Mach 2 or so, since a grid that
+followed the speed would move every puff as the missile accelerates. They
+are fitted to the burn, when the most puffs are in the air. Below 20 m/s a
+motor's smoke is laid as if at 20: this is not a launch pad's cloud
+
+Sources: Tennekes and Lumley, A First Course in Turbulence, 1972, ch. 4; Meunier
+and Spedding, J. Fluid Mech. 552, 2006, for the momentum of a propelled body,
+|thrust − drag|.

@@ -1,11 +1,12 @@
 import {
+  createPremultipliedMaterial,
+  errorFunction,
   sceneViewZ,
   type FloatNode,
   type SceneBackdrop,
   type Vector3Node,
   type Vector4Node,
 } from "@aeronautic/core";
-import { DoubleSide } from "three";
 import {
   Fn,
   attribute,
@@ -20,34 +21,18 @@ import {
   positionView,
   screenUV,
   select,
-  sign,
   smoothstep,
-  sqrt,
   varying,
   vec3,
   vec4,
 } from "three/tsl";
-import {
-  CustomBlending,
-  MeshBasicNodeMaterial,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
-} from "three/webgpu";
+import type { MeshBasicNodeMaterial } from "three/webgpu";
 
 /** How far out a line is drawn, in σ: a 3000th of a light's peak is left */
 const REACH_SIGMAS = 4;
 
 const vector = (name: string) =>
   attribute(name, "vec4") as unknown as Vector4Node;
-
-/** The error function, to 1.3e-4 (Winitzki, 2008) */
-const errorFunction = (x: FloatNode): FloatNode => {
-  const square = x.mul(x);
-  const bend = square.mul(0.147);
-  const fall = square.mul(bend.add(4 / Math.PI)).div(bend.add(1));
-
-  return sign(x).mul(sqrt(float(1).sub(exp(fall.negate())))) as FloatNode;
-};
 
 /**
  * The corner of a line's quad, and where it is along and across the line as
@@ -106,18 +91,11 @@ export const createLineMaterial = (
   kind: "light" | "smoke",
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    side: DoubleSide,
-    blending: CustomBlending,
-    blendSrc: OneFactor,
-    blendDst: OneMinusSrcAlphaFactor,
-    blendSrcAlpha: OneFactor,
-    blendDstAlpha: OneMinusSrcAlphaFactor,
-  });
+  const material = createPremultipliedMaterial("GunfireMaterial");
   const line = lineCorner();
+
+  // Its position is real, so the scene's depth hides it as any mesh
+  material.depthTest = true;
 
   // Laid in view space: the mesh is given the camera's own transform
   material.positionNode = line.position;

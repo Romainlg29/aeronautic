@@ -1,5 +1,5 @@
 import type { AfterburnerBatch } from "@aeronautic/afterburner";
-import type { Contrails } from "@aeronautic/contrails";
+import type { Contrails, MissileSmoke } from "@aeronautic/contrails";
 import {
   type Countermeasures,
   defaultCountermeasuresSettings,
@@ -25,6 +25,7 @@ type Effects = {
   afterburnerBatch?: AfterburnerBatch;
   wingVapor?: WingVapor;
   contrails?: Contrails;
+  missileSmoke?: MissileSmoke;
   lights?: Lights;
   countermeasures?: Countermeasures;
 };
@@ -126,6 +127,7 @@ export class SkyLight {
 
     if (effects.wingVapor) this.shine(effects.wingVapor);
     if (effects.contrails) this.shine(effects.contrails);
+    if (effects.missileSmoke) this.shine(effects.missileSmoke);
   };
 
   protected tint() {
@@ -173,7 +175,9 @@ export class SkyLight {
     return exposure;
   }
 
-  protected shine(effect: WingVapor | Contrails | Countermeasures) {
+  protected shine(
+    effect: WingVapor | Contrails | MissileSmoke | Countermeasures,
+  ) {
     // Read back: new props from React take the sky's light off again
     if (effect.settings.sunColor === this.look.sunColor) return;
 

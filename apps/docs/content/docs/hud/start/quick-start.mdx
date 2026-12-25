@@ -1,0 +1,44 @@
+---
+title: Quick start
+description: "A HUD in a cockpit in a few lines."
+---
+
+Put `<Hud>` in the aircraft at the pilot's eye, inside a
+[`<FlightProvider>`](../../../core/guides/one-flight/). The camera goes there too:
+
+```tsx
+import { FlightProvider } from "@aeronautic/core/react";
+import { Hud } from "@aeronautic/hud/react";
+
+// The pilot's eye, in the model's frame, in metres
+const EYE = [0, 1, -3.74];
+
+export const Jet = () => (
+  <FlightProvider
+    initialValues={{ airspeedMetersPerSecond: 220, altitudeMeters: 1500 }}
+  >
+    <group>
+      <JetModel />
+      <Hud position={EYE} />
+      <PerspectiveCamera makeDefault position={EYE} near={0.05} />
+    </group>
+  </FlightProvider>
+);
+```
+
+The model flies along its local -Z, with +Y up, unless `forward` and `up` say
+otherwise. The camera's `near` must be under the 0.3 m to the glass.
+
+## With the flight model
+
+[`<FlightModel>`](../../../flight-model/start/quick-start/) turns the group it is
+and writes the flight, which is all a HUD reads:
+
+```tsx
+<FlightModel aircraft={aircraft} input={() => pilot.current}>
+  <JetModel />
+  <Hud position={EYE} />
+</FlightModel>
+```
+
+Next, [choose the symbols](../../guides/symbols/).

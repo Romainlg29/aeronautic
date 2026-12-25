@@ -46,7 +46,8 @@ flicker less.
 `smokeSquareMetersPerSecond` is how much light a second of fire's smoke stops:
 double it for twice the smoke, or give 0 for none. A faster aircraft spreads it
 thinner. `smokeRadiusMeters` is how wide it starts, and
-`turbulenceSquareMetersPerCubicSecond` how fast it spreads.
+`turbulenceSquareMetersPerCubicSecond` how fast it spreads. Give no wind: the
+airspeed is through the air, so the smoke already goes with it.
 
 Only the sun and the sky light it, through `sunDirection`, `sunIntensity` and
 `skyIntensity`, in the scene's light units. Both are 0 by default, for the
@@ -57,6 +58,11 @@ night: by day, give them, or the smoke is black.
 The lights are in candela and the scene's light in cd/m²: `exposure` is the
 number one cd/m² is drawn as. `exposureEv100` from `@aeronautic/core` gives it
 from a camera's exposure value. The default is EV 8, dusk.
+
+## Pausing
+
+`timeScale` slows or holds the guns alone. To hold every effect with your game,
+use [`<EffectClock>`](../../../core/guides/pausing/).
 
 ## The cost
 

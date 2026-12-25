@@ -16,7 +16,7 @@ const FAINTEST = 0.005;
  * @internal
  */
 export const smokeWidth = (gunfire: Gunfire, bornSeconds: number): number => {
-  const age = Math.max(gunfire._timeSeconds - bornSeconds, 0);
+  const age = Math.max(gunfire._timer.timeSeconds - bornSeconds, 0);
   const { smokeRadiusMeters, turbulenceSquareMetersPerCubicSecond } =
     gunfire._values;
 
@@ -35,7 +35,7 @@ const startLength = (gunfire: Gunfire, gun: FiringMuzzle) => {
     smoke.fromSeconds = before.toSeconds;
   } else {
     smoke.from.copy(gun.position).sub(gunfire._drift);
-    smoke.fromSeconds = gunfire._timeSeconds;
+    smoke.fromSeconds = gunfire._timer.timeSeconds;
   }
 
   smoke.squareMeters = 0;
@@ -64,7 +64,7 @@ export const laySmoke = (gunfire: Gunfire, gun: FiringMuzzle) => {
   const smoke = gun.smoke!;
 
   smoke.to.copy(gun.position).sub(gunfire._drift);
-  smoke.toSeconds = gunfire._timeSeconds;
+  smoke.toSeconds = gunfire._timer.timeSeconds;
   smoke.squareMeters = perSecond * (smoke.toSeconds - smoke.fromSeconds);
 };
 

@@ -46,15 +46,10 @@ const readFlight = (gunfire: Gunfire) => {
  * @hot
  */
 const stepAir = (gunfire: Gunfire) => {
-  const now = performance.now();
-  const elapsed =
-    gunfire._lastMilliseconds < 0 ? 0 : now - gunfire._lastMilliseconds;
   const { _values: values, _velocity: velocity } = gunfire;
   const { angleOfAttackRadians: attack, sideslipRadians: slip } = values;
 
-  gunfire._lastMilliseconds = now;
-  gunfire._deltaSeconds = (elapsed / 1000) * gunfire.timeScale;
-  gunfire._timeSeconds += gunfire._deltaSeconds;
+  gunfire._timer.step(gunfire.timeScale);
 
   // Against the oncoming air, in the canonical frame: x aft, y up, z right
   velocity
@@ -68,7 +63,7 @@ const stepAir = (gunfire: Gunfire) => {
     .multiplyScalar(Math.max(values.airspeedMetersPerSecond, 0));
 
   gunfire._origin.setFromMatrixPosition(gunfire.group.matrixWorld);
-  gunfire._drift.addScaledVector(velocity, -gunfire._deltaSeconds);
+  gunfire._drift.addScaledVector(velocity, -gunfire._timer.deltaSeconds);
 };
 
 /** @hot */
@@ -131,7 +126,7 @@ const launchTracer = (
   tracer.from
     .copy(gun.position)
     .sub(gunfire._drift)
-    .addScaledVector(velocity, firedSeconds - gunfire._timeSeconds);
+    .addScaledVector(velocity, firedSeconds - gunfire._timer.timeSeconds);
 };
 
 /**
@@ -140,8 +135,8 @@ const launchTracer = (
  */
 const litSeconds = (gunfire: Gunfire, start: number, end: number) =>
   Math.max(
-    Math.min(end, gunfire._timeSeconds) -
-      Math.max(start, gunfire._timeSeconds - gunfire._deltaSeconds),
+    Math.min(end, gunfire._timer.timeSeconds) -
+      Math.max(start, gunfire._timer.timeSeconds - gunfire._timer.deltaSeconds),
     0,
   );
 
@@ -152,7 +147,8 @@ const litSeconds = (gunfire: Gunfire, start: number, end: number) =>
  * @hot
  */
 const fireMuzzle = (gunfire: Gunfire, gun: FiringMuzzle) => {
-  const { _values: values, _timeSeconds: now } = gunfire;
+  const { _values: values } = gunfire;
+  const now = gunfire._timer.timeSeconds;
   const interval = 60 / Math.max(values.roundsPerMinute, 1);
   let lit = litSeconds(gunfire, -Infinity, gun.flashEndSeconds);
 
@@ -175,7 +171,9 @@ const fireMuzzle = (gunfire: Gunfire, gun: FiringMuzzle) => {
   }
 
   gun.flashShare =
-    gunfire._deltaSeconds > 0 ? Math.min(lit / gunfire._deltaSeconds, 1) : 0;
+    gunfire._timer.deltaSeconds > 0
+      ? Math.min(lit / gunfire._timer.deltaSeconds, 1)
+      : 0;
 };
 
 /** @hot */
@@ -191,7 +189,8 @@ const stepMuzzles = (gunfire: Gunfire) => {
 
 /** @hot */
 const dropBurntOut = (gunfire: Gunfire) => {
-  const { _tracers: tracers, _timeSeconds: now, _values: values } = gunfire;
+  const { _tracers: tracers, _values: values } = gunfire;
+  const now = gunfire._timer.timeSeconds;
 
   for (let index = tracers.count - 1; index >= 0; index--) {
     if (now - tracers.items[index].bornSeconds > values.tracerSeconds) {

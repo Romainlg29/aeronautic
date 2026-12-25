@@ -9,17 +9,6 @@ import { GEAR_DOWN, placeAxes, placeBeam } from "./placement";
 /** The middle of each position light's own angle, from dead ahead */
 const MIDDLE_DEGREES = { left: 55, right: -55, aft: 180 } as const;
 
-/** @hot */
-const stepClock = (lights: Lights) => {
-  const now = performance.now();
-  const last = lights._lastMilliseconds;
-  const delta = last >= 0 ? ((now - last) / 1000) * lights.timeScale : 0;
-
-  lights._lastMilliseconds = now;
-  lights._deltaSeconds = delta;
-  lights._timeSeconds += delta;
-};
-
 /**
  * How bright each flash is now, and three's lights with it.
  * @param lights Whose they are
@@ -31,7 +20,7 @@ const stepFlashes = (lights: Lights) => {
   for (const light of lights._flashLights) {
     const { pulse } = light;
     const period = 60 / Math.max(light.flashesPerMinute, 1e-3);
-    const time = lights._timeSeconds - light.phaseSeconds;
+    const time = lights._timer.timeSeconds - light.phaseSeconds;
 
     if (!light.on) light.level = 0;
     else if (perception === "eye") light.level = flashSeen(pulse, period, time);
@@ -40,7 +29,7 @@ const stepFlashes = (lights: Lights) => {
         pulse,
         period,
         time,
-        Math.max(lights._deltaSeconds, 1e-3),
+        Math.max(lights._timer.deltaSeconds, 1e-3),
       );
     }
 
@@ -122,7 +111,7 @@ export const tick = (lights: Lights, renderer: Renderer) => {
 
   lights._frameNumber = renderer.info.frame;
   readFlight(lights);
-  stepClock(lights);
+  lights._timer.step(lights.timeScale);
   placeAxes(lights);
   stepFlashes(lights);
   stepNavigation(lights);

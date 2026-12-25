@@ -35,6 +35,11 @@ Each is one instance of a quad, laid in the camera's view space on the CPU in
 doubles. The mesh takes the camera's own transform, so three's view space
 position, and so its depth, are right without a vertex node of our own.
 
+The smoke and the light are one place among the other effects: both are sorted
+from the middle of the smoke and the muzzles, the smoke made first so that it is
+drawn first ([core.md](core.md), "Which effect is in front"). The glare is over
+them, on the eye.
+
 ## Tracers
 
 A round slows in proportion to its speed squared, which gives v₀ / (1 + t / t½),
@@ -70,3 +75,7 @@ It is lit by the sun and the sky, once, and not by the flash. It leaves the
 muzzle at rest in the air, and goes straight back: nothing carries it round the
 airframe, so from a gun ahead of the wing root it runs into the body, hidden, and
 comes out behind.
+
+There is no wind setting. Everything here is laid from the aircraft, and the
+airspeed says how fast the air goes past it, wind and all: smoke at rest in a
+moving air mass is already where it should be.

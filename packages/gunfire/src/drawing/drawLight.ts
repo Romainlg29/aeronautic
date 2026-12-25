@@ -130,7 +130,7 @@ const drawTracer = (
   tracer: Tracer,
 ) => {
   const values = gunfire._values;
-  const age = gunfire._timeSeconds - tracer.bornSeconds;
+  const age = gunfire._timer.timeSeconds - tracer.bornSeconds;
   const open = Math.min(values.shutterSeconds, age);
   const half = values.tracerHalfSpeedSeconds;
 

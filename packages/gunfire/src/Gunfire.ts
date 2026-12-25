@@ -3,6 +3,7 @@ import {
   chromaticityRgb,
   createGlareUniforms,
   densityRatio,
+  EffectTimer,
   extinction,
   glareScattered,
   isUnchanged,
@@ -73,7 +74,7 @@ export class Gunfire extends StatefulEffect<GunfireState> {
   /** The smoke's mesh */
   readonly smoke: LineMesh;
 
-  /** How fast its clock runs, one being real time */
+  /** How fast its clock runs, one being real time, over `effectClock`'s */
   timeScale = 1;
 
   /** The flight read every frame. null flies only the settings */
@@ -122,11 +123,7 @@ export class Gunfire extends StatefulEffect<GunfireState> {
   readonly _scratch = new Vector3();
 
   /** @internal */
-  _timeSeconds = 0;
-  /** @internal */
-  _deltaSeconds = 0;
-  /** @internal */
-  _lastMilliseconds = -1;
+  readonly _timer = new EffectTimer();
   /** @internal */
   _frameNumber = -1;
   /** @internal */
@@ -270,7 +267,7 @@ export class Gunfire extends StatefulEffect<GunfireState> {
       if (gun.rounds <= 0) {
         gun.nextSeconds = Math.max(
           gun.nextSeconds,
-          this._timeSeconds + (index / this._guns.length) * interval,
+          this._timer.timeSeconds + (index / this._guns.length) * interval,
         );
       }
 
