@@ -1,0 +1,18 @@
+{
+  "title": "HUD",
+  "description": "A cockpit's head-up display, lying on the world",
+  "icon": "Gauge",
+  "root": true,
+  "pages": [
+    "---[Rocket]Start here---",
+    "...start",
+    "---[BookOpen]Guides---",
+    "...guides",
+    "---[Play]Examples---",
+    "...examples",
+    "---[Braces]Reference---",
+    "...reference",
+    "---[Atom]How it works---",
+    "...how-it-works"
+  ]
+}

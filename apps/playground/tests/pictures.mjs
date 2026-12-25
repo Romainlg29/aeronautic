@@ -19,11 +19,19 @@ const ALL = [
   "half-resolution",
   "wing-vapor",
   "contrails",
+  "missile-smoke",
   "lights",
   "countermeasures",
+  "gunfire",
   "controls",
   "explosions",
   "damage",
+  "together",
+  "rotor-dust",
+  "rotor-spray",
+  "landing",
+  "wet-landing",
+  "hud",
 ];
 
 const ARGUMENTS = [

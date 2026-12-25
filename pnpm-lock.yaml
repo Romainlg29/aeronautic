@@ -68,12 +68,27 @@ importers:
       '@aeronautic/damage':
         specifier: workspace:*
         version: link:../../packages/damage
+      '@aeronautic/engine-sound':
+        specifier: workspace:*
+        version: link:../../packages/engine-sound
       '@aeronautic/flight-model':
         specifier: workspace:*
         version: link:../../packages/flight-model
+      '@aeronautic/gunfire':
+        specifier: workspace:*
+        version: link:../../packages/gunfire
+      '@aeronautic/hud':
+        specifier: workspace:*
+        version: link:../../packages/hud
       '@aeronautic/lights':
         specifier: workspace:*
         version: link:../../packages/lights
+      '@aeronautic/rotor':
+        specifier: workspace:*
+        version: link:../../packages/rotor
+      '@aeronautic/tires':
+        specifier: workspace:*
+        version: link:../../packages/tires
       '@aeronautic/wing-vapor':
         specifier: workspace:*
         version: link:../../packages/wing-vapor
@@ -180,9 +195,21 @@ importers:
       '@aeronautic/damage':
         specifier: workspace:*
         version: link:../../packages/damage
+      '@aeronautic/gunfire':
+        specifier: workspace:*
+        version: link:../../packages/gunfire
+      '@aeronautic/hud':
+        specifier: workspace:*
+        version: link:../../packages/hud
       '@aeronautic/lights':
         specifier: workspace:*
         version: link:../../packages/lights
+      '@aeronautic/rotor':
+        specifier: workspace:*
+        version: link:../../packages/rotor
+      '@aeronautic/tires':
+        specifier: workspace:*
+        version: link:../../packages/tires
       '@aeronautic/wing-vapor':
         specifier: workspace:*
         version: link:../../packages/wing-vapor
@@ -419,6 +446,39 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/engine-sound:
+    devDependencies:
+      '@aeronautic/core':
+        specifier: workspace:^
+        version: link:../core
+      '@react-three/fiber':
+        specifier: 10.0.0-beta.1
+        version: 10.0.0-beta.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/three':
+        specifier: ~0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      three:
+        specifier: ~0.187.0
+        version: 0.187.0
+      tsdown:
+        specifier: ^0.23.11
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/flight-model:
     devDependencies:
       '@aeronautic/afterburner':
@@ -461,7 +521,139 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/gunfire:
+    devDependencies:
+      '@aeronautic/core':
+        specifier: workspace:^
+        version: link:../core
+      '@react-three/fiber':
+        specifier: 10.0.0-beta.1
+        version: 10.0.0-beta.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/three':
+        specifier: ~0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      three:
+        specifier: ~0.187.0
+        version: 0.187.0
+      tsdown:
+        specifier: ^0.23.11
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/hud:
+    devDependencies:
+      '@aeronautic/core':
+        specifier: workspace:^
+        version: link:../core
+      '@react-three/fiber':
+        specifier: 10.0.0-beta.1
+        version: 10.0.0-beta.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/three':
+        specifier: ~0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      three:
+        specifier: ~0.187.0
+        version: 0.187.0
+      tsdown:
+        specifier: ^0.23.11
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/lights:
+    devDependencies:
+      '@aeronautic/core':
+        specifier: workspace:^
+        version: link:../core
+      '@react-three/fiber':
+        specifier: 10.0.0-beta.1
+        version: 10.0.0-beta.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/three':
+        specifier: ~0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      three:
+        specifier: ~0.187.0
+        version: 0.187.0
+      tsdown:
+        specifier: ^0.23.11
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/rotor:
+    devDependencies:
+      '@aeronautic/core':
+        specifier: workspace:^
+        version: link:../core
+      '@react-three/fiber':
+        specifier: 10.0.0-beta.1
+        version: 10.0.0-beta.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/three':
+        specifier: ~0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      three:
+        specifier: ~0.187.0
+        version: 0.187.0
+      tsdown:
+        specifier: ^0.23.11
+        version: 0.23.11(tsrs@7.1.0)(typescript@7.1.2)
+      typescript:
+        specifier: ~7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/tires:
     devDependencies:
       '@aeronautic/core':
         specifier: workspace:^

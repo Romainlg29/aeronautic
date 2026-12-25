@@ -38,7 +38,9 @@ all surface.
   shader tells them apart by that sign, which keeps one material and one draw.
 - **Positions are sent in view space**, worked out in doubles on the CPU: far
   from the world's origin, floats shake.
-- **Sorting** is by each puff's middle. Long puffs that cross could pop, but in
+- **Sorting** is by each puff's middle, with core's `DepthSort`. The mesh is
+  sorted among the other effects from the middle of what the camera sees of it
+  ([core.md](core.md), "Which effect is in front"). Long puffs that cross could pop, but in
   a trail they do not cross.
 
 ## The explosion
@@ -51,7 +53,8 @@ free.
 
 Puffs are kept in the air's frame, less how far the air has moved, as the
 countermeasures' smoke is, so an aircraft that stays at the origin and one that
-crosses the scene leave the same trail. The ring's length is the quality's, and
+crosses the scene leave the same trail. That is why there is no wind setting: the
+airspeed is through the air, whatever the air does. The ring's length is the quality's, and
 the time between puffs follows from `smokeSeconds`, so a setting never
 allocates.
 

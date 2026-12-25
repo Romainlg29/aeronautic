@@ -1,0 +1,22 @@
+// The physics behind the sound, for tools, tests and anyone curious: the
+// engine's cycle, its jet's and its fan's noise, the air's absorption, and
+// the path a sound is heard from
+
+export {
+  createEngineRun,
+  runEngine,
+  type EngineAir,
+  type EngineRun,
+} from "./exhaust";
+export { createJetNoise, jetNoise, type JetNoise } from "./noise/jetNoise";
+export { createFanNoise, fanNoise, type FanNoise } from "./noise/fanNoise";
+export { absorption, type AbsorbingAir } from "./noise/absorption";
+export {
+  fineEddySpectrum,
+  hissSpectrum,
+  largeEddySpectrum,
+  shockSpectrum,
+  type Spectrum,
+} from "./noise/spectra";
+export { createNoise, type NoiseOptions } from "./noise/synthesis";
+export { SoundPath, type SoundSource } from "./path/SoundPath";

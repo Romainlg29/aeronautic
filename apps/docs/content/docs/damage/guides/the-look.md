@@ -33,6 +33,10 @@ White smoke, for a coolant leak, and a green fire, for a game:
 <Explosions fireColor={[0.1, 1, 0.2]} />
 ```
 
+To pause them with your game, or slow every effect at once, use
+[`<EffectClock>`](../../../core/guides/pausing/); their own `timeScale` slows one
+alone.
+
 The scene's fog fades both. Inside [`<Volumes>`](../../../core/guides/volumes/)
 they are drawn at its lower resolution, which is the first thing to try when
 smoke fills the screen.

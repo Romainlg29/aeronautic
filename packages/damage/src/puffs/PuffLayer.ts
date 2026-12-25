@@ -1,11 +1,18 @@
-import { writeSceneFog, type SceneBackdrop } from "@aeronautic/core";
 import {
-  Float32BufferAttribute,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
+  createQuadGeometry,
+  DepthSort,
+  EFFECT_RENDER_ORDER,
+  SeenMiddle,
+  sendQuads,
+  writeSceneFog,
+  type SceneBackdrop,
+} from "@aeronautic/core";
+import {
   Mesh,
   Vector3,
   type Camera,
+  type InstancedBufferAttribute,
+  type InstancedBufferGeometry,
   type Matrix4,
   type Object3D,
 } from "three";
@@ -68,26 +75,8 @@ const turn = (direction: Vector3, { elements }: Matrix4): Vector3 => {
   );
 };
 
-const createGeometry = (count: number) => {
-  const geometry = new InstancedBufferGeometry();
-
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3),
-  );
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-
-  for (const name of ATTRIBUTES) {
-    geometry.setAttribute(
-      name,
-      new InstancedBufferAttribute(new Float32Array(count * 4), 4),
-    );
-  }
-
-  geometry.instanceCount = 1;
-
-  return geometry;
-};
+const createGeometry = (count: number) =>
+  createQuadGeometry("puff", count, ATTRIBUTES);
 
 /**
  * Every puff of an effect in one draw, laid for one camera, the furthest
@@ -113,15 +102,13 @@ export class PuffLayer {
   protected readonly uniforms: PuffUniforms = createPuffUniforms();
   protected readonly origin = new Vector3();
   protected readonly placed = new Vector3();
-  protected view: Matrix4 | null = null;
+  protected readonly middle = new SeenMiddle();
+  protected camera: Camera | null = null;
 
   protected capacity = 0;
   protected laid = 0;
   protected values = new Float32Array(0);
-  protected depths = new Float32Array(0);
-  protected order = new Uint32Array(0);
-  protected readonly nearestLast = (left: number, right: number) =>
-    this.depths[left] - this.depths[right];
+  protected order = new DepthSort(0);
 
   constructor(count: number, backdrop?: SceneBackdrop) {
     this.mesh = new Mesh(
@@ -129,6 +116,7 @@ export class PuffLayer {
       createPuffMaterial(this.uniforms, backdrop),
     );
     this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = EFFECT_RENDER_ORDER;
     this.reserve(count);
   }
 
@@ -159,10 +147,12 @@ export class PuffLayer {
    */
   begin(origin: Matrix4, camera: Camera, scene: Object3D) {
     writeSceneFog(this.uniforms.fog, scene);
-    this.view = camera.matrixWorldInverse;
+    this.camera = camera;
     this.placed.setFromMatrixPosition(camera.matrixWorld);
     this.origin.setFromMatrixPosition(origin).sub(this.placed);
     this.laid = 0;
+    this.order.begin();
+    this.middle.begin();
   }
 
   /**
@@ -171,12 +161,13 @@ export class PuffLayer {
    */
   add() {
     const { puff, placed, values } = this;
+    const toView = this.camera!.matrixWorldInverse;
 
     if (this.laid >= this.capacity || !(puff.radiusMeters > 0)) return;
 
     // From the camera before turning: far from the world's origin a float
     // would shake
-    turn(placed.copy(puff.position).add(this.origin), this.view!);
+    turn(placed.copy(puff.position).add(this.origin), toView);
 
     const reach = puff.radiusMeters + puff.axis.length();
 
@@ -186,12 +177,13 @@ export class PuffLayer {
 
     placed.toArray(values, at);
     values[at + 3] = puff.radiusMeters;
-    this.depths[this.laid] = placed.z;
+    this.order.add(this.laid, -placed.z);
+    this.middle.add(placed.x, placed.y, placed.z, puff.radiusMeters);
 
     // One the camera flies into thins out, rather than cutting out
     const near = Math.min(Math.max(-placed.z / puff.radiusMeters, 0), 1);
 
-    turn(placed.copy(puff.axis), this.view!).toArray(values, at + 4);
+    turn(placed.copy(puff.axis), toView).toArray(values, at + 4);
     values[at + 7] = puff.seed;
     values[at + 8] = puff.heat;
     values[at + 9] = puff.opacity * (puff.axis.lengthSq() > 0 ? 1 : near);
@@ -201,31 +193,26 @@ export class PuffLayer {
   }
 
   /**
-   * Send what was laid to the GPU, sorted.
+   * Send what was laid to the GPU, sorted, and sort it among the others.
    * @hot
    */
   end() {
-    const { laid, order, values } = this;
-    const { geometry } = this.mesh;
+    const { laid, order, values, mesh } = this;
 
-    // None is still one of no size: never drawn, the pipeline would be built
-    // as the first puff shows, stalling that frame
-    if (laid === 0) values.fill(0, 0, STRIDE);
-
-    const count = Math.max(laid, 1);
-
-    for (let index = 0; index < count; index++) order[index] = index;
-
-    if (laid > 1) order.subarray(0, laid).sort(this.nearestLast);
+    order.end();
 
     for (let block = 0; block < ATTRIBUTES.length; block++) {
-      const attribute = geometry.getAttribute(
+      const attribute = mesh.geometry.getAttribute(
         ATTRIBUTES[block],
       ) as InstancedBufferAttribute;
       const target = attribute.array;
 
-      for (let index = 0; index < count; index++) {
-        const from = order[index] * STRIDE + block * 4;
+      // None is still one of no size: never drawn, the pipeline would be built
+      // as the first puff shows, stalling that frame
+      if (laid === 0) target.fill(0, 0, 4);
+
+      for (let index = 0; index < laid; index++) {
+        const from = order.at(index) * STRIDE + block * 4;
         const to = index * 4;
 
         target[to] = values[from];
@@ -233,13 +220,10 @@ export class PuffLayer {
         target[to + 2] = values[from + 2];
         target[to + 3] = values[from + 3];
       }
-
-      attribute.clearUpdateRanges();
-      attribute.addUpdateRange(0, count * 4);
-      attribute.needsUpdate = true;
     }
 
-    geometry.instanceCount = count;
+    sendQuads(mesh.geometry, ATTRIBUTES, laid);
+    this.middle.sort(mesh, this.camera!.matrixWorld);
   }
 
   dispose() {
@@ -251,7 +235,6 @@ export class PuffLayer {
   protected reserve(count: number) {
     this.capacity = count;
     this.values = new Float32Array(count * STRIDE);
-    this.depths = new Float32Array(count);
-    this.order = new Uint32Array(count);
+    this.order = new DepthSort(count);
   }
 }

@@ -1,4 +1,5 @@
-import type { PointLight } from "three";
+import { effectClock, EFFECT_RENDER_ORDER } from "@aeronautic/core";
+import type { Mesh, PointLight } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Explosions } from "../src";
 import { createStage, laidPuffs } from "./helpers";
@@ -105,7 +106,42 @@ describe("Explosions, as drawn", () => {
     expect(across).toBeGreaterThan(14);
     expect(across).toBeLessThan(26);
   });
+});
 
+describe("Explosions, with the other effects", () => {
+  it("is sorted among them from where it goes off", () => {
+    const explosions = new Explosions();
+
+    stage.render(explosions, 0);
+    explosions.explode({ position: [0, 0, -400] });
+    stage.run(explosions, 0.5);
+
+    const mesh = explosions.mesh as Mesh;
+
+    expect(mesh.renderOrder).toBe(EFFECT_RENDER_ORDER);
+    expect(mesh.geometry.boundingSphere!.center.z).toBeCloseTo(-400, -1);
+  });
+
+  it("holds with the clock they share", () => {
+    const explosions = new Explosions({ smokeSeconds: 1 });
+
+    stage.render(explosions, 0);
+    explosions.explode();
+
+    try {
+      effectClock.timeScale = 0;
+      stage.run(explosions, 5);
+      expect(explosions.state.active).toBe(1);
+    } finally {
+      effectClock.timeScale = 1;
+    }
+
+    stage.run(explosions, 1.1);
+    expect(explosions.state.active).toBe(0);
+  });
+});
+
+describe("Explosions, as set", () => {
   it("lights the scene, then goes dark with its fire", () => {
     const explosions = new Explosions({ fireSeconds: 1 });
 

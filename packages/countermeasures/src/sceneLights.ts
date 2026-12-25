@@ -54,10 +54,10 @@ export const placeLights = (countermeasures: Countermeasures) => {
     // put each a frame on, where its flare will be then
     light.position
       .copy(flare.position)
-      .addScaledVector(flare.velocity, countermeasures._deltaSeconds)
+      .addScaledVector(flare.velocity, countermeasures._timer.deltaSeconds)
       .addScaledVector(
         countermeasures._velocity,
-        -countermeasures._deltaSeconds,
+        -countermeasures._timer.deltaSeconds,
       )
       .add(scratchOrigin)
       .applyMatrix4(scratchMatrix);

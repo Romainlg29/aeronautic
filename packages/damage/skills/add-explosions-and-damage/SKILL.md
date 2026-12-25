@@ -139,6 +139,11 @@ explosions.explode({ position: [0, 20, -80] });
 
 Nothing is called each frame. Call `dispose()` when done.
 
+### Pausing
+
+`<EffectClock timeScale={0}>` from `@aeronautic/core/react` holds both with every other effect. `timeScale` on either slows
+it alone.
+
 ## Common Mistakes
 
 ### An explosion that stays with an aircraft at the origin

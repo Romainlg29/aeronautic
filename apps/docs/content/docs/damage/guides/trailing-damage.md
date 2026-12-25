@@ -44,7 +44,8 @@ ref or `useDamage`, takes it all away at once, for a respawn.
 The air sweeps it back at `airspeedMetersPerSecond`, turned by
 `angleOfAttackRadians` and `sideslipRadians`. Inside a
 [`<FlightProvider>`](../../../core/guides/one-flight/) the shared flight gives
-all three. At rest the smoke and the flames go straight up.
+all three. At rest the smoke and the flames go straight up. There is no wind to
+give: the airspeed is through the air, so the smoke already goes with it.
 
 ## How much is drawn
 

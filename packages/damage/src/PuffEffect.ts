@@ -1,4 +1,8 @@
-import { StatefulEffect, type SceneBackdrop } from "@aeronautic/core";
+import {
+  EffectTimer,
+  StatefulEffect,
+  type SceneBackdrop,
+} from "@aeronautic/core";
 import { Group, Matrix4, type Camera, type Object3D } from "three";
 import { FireLights } from "./FireLights";
 import type { PuffLook } from "./look";
@@ -26,7 +30,7 @@ export abstract class PuffEffect<
   /** Goes in the scene, or in the aircraft */
   readonly group = new Group();
 
-  /** How fast its clock runs, one being real time */
+  /** How fast its clock runs, one being real time, over `effectClock`'s */
   timeScale = 1;
 
   protected readonly layer: PuffLayer;
@@ -34,10 +38,8 @@ export abstract class PuffEffect<
 
   /** The world's axes to the group's */
   protected readonly toGroup = new Matrix4();
-  protected timeSeconds = 0;
-
+  protected readonly timer = new EffectTimer();
   protected frameNumber = -1;
-  protected lastMilliseconds = -1;
 
   constructor({ name, puffs, lights, backdrop }: PuffEffectOptions) {
     super();
@@ -57,6 +59,11 @@ export abstract class PuffEffect<
   /** What is drawn: put it in a volume pass's scene to draw it there */
   get mesh(): Object3D {
     return this.layer.mesh;
+  }
+
+  /** Its clock's time, as of the last frame */
+  protected get timeSeconds(): number {
+    return this.timer.timeSeconds;
   }
 
   /** Free the GPU resources and three's lights. It cannot be used afterwards */
@@ -86,7 +93,7 @@ export abstract class PuffEffect<
 
     if (frame !== this.frameNumber) {
       this.frameNumber = frame;
-      this.step(this.elapse());
+      this.step(this.timer.step(this.timeScale));
       this.toGroup.copy(group.matrixWorld).invert();
       lights.begin();
       this.shine();
@@ -96,19 +103,5 @@ export abstract class PuffEffect<
     layer.begin(group.matrixWorld, camera, scene);
     this.lay();
     layer.end();
-  }
-
-  /** The clock moved on to now, and by how much. @hot */
-  protected elapse(): number {
-    const now = performance.now();
-    const seconds =
-      this.lastMilliseconds < 0
-        ? 0
-        : ((now - this.lastMilliseconds) / 1000) * this.timeScale;
-
-    this.lastMilliseconds = now;
-    this.timeSeconds += seconds;
-
-    return seconds;
   }
 }

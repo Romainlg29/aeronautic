@@ -1,4 +1,5 @@
 import {
+  createPremultipliedMaterial,
   sceneFogFactor,
   sceneViewZ,
   type FloatNode,
@@ -7,12 +8,6 @@ import {
   type Vector3Node,
   type Vector4Node,
 } from "@aeronautic/core";
-import {
-  CustomBlending,
-  DoubleSide,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
-} from "three";
 import {
   Discard,
   Fn,
@@ -41,7 +36,7 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { MeshBasicNodeMaterial } from "three/webgpu";
+import type { MeshBasicNodeMaterial } from "three/webgpu";
 import { getPuffNoise } from "./puffNoise";
 import type { PuffUniforms } from "./puffUniforms";
 
@@ -328,19 +323,8 @@ export const createPuffMaterial = (
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
   const { position, varyings } = buildVertexStage();
-  const material = new MeshBasicNodeMaterial();
+  const material = createPremultipliedMaterial("PuffMaterial");
 
-  material.name = "PuffMaterial";
-  material.transparent = true;
-  material.fog = false;
-  material.side = DoubleSide;
-  material.depthTest = false;
-  material.depthWrite = false;
-  material.blending = CustomBlending;
-  material.blendSrc = OneFactor;
-  material.blendDst = OneMinusSrcAlphaFactor;
-  material.blendSrcAlpha = OneFactor;
-  material.blendDstAlpha = OneMinusSrcAlphaFactor;
   material.vertexNode = position as unknown as Vector4Node;
   material.fragmentNode = buildFragment(
     varyings,

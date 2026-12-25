@@ -30,6 +30,8 @@ shows up in the examples straight away, with no build.
 | `packages/lights/src`            | Lights: the rule's arcs and intensities, flashes, the air, glare, beams    |
 | `packages/countermeasures/src`   | Countermeasures: the flare's grain, its flame, its flight, the programs    |
 | `packages/damage/src`            | Damage: stylized explosions, smoke and fire, their numbers chosen by eye   |
+| `packages/engine-sound/src`      | Engine sound: the jet, its shocks, the fan, the air and the delay          |
+| `packages/rotor/src`             | Rotors: the downwash, the dust and spray, the tips' vortices, the blades   |
 | `packages/controls/src`          | Control surfaces, gear and engines: finding parts, mixing, the rig         |
 | `packages/flight-model/src`      | The flight model: lift, drag, thrust, six-axis flight and its worker       |
 | `packages/core/src`              | The shared flight, the atmosphere and the depth capture                    |
@@ -39,12 +41,13 @@ shows up in the examples straight away, with no build.
 | `apps/playground`                | The examples full window, and the scenes the picture checks draw           |
 | `packages/*/skills`              | What a coding agent reads to use the package                               |
 
-The docs hold one section per library, `content/docs/afterburner`,
-`content/docs/wing-vapor`, `content/docs/contrails`, `content/docs/lights`,
-`content/docs/countermeasures`,
-`content/docs/damage`,
+The docs hold one section per library, `content/docs/afterburner`, `content/docs/wing-vapor`,
+`content/docs/contrails`, `content/docs/lights`,
+`content/docs/countermeasures`, `content/docs/gunfire`, `content/docs/tires`,
+`content/docs/rotor`, `content/docs/engine-sound`, `content/docs/damage`,
 `content/docs/controls`,
-`content/docs/flight-model`
+`content/docs/flight-model`,
+`content/docs/hud`
 and `content/docs/core`,
 each with its own sidebar. The
 reference pages are written from the doc comments of each package's exports.

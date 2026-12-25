@@ -50,3 +50,4 @@ export {
   trailAges,
 } from "./trailAges";
 export { TrailHistory, type TrailFlight, type TrailPoint } from "./history";
+export { missileSmokeSigma, type SmokeSpread } from "./missile/smokeWidth";

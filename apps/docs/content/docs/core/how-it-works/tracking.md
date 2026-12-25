@@ -14,8 +14,9 @@ built once, and again only when they change.
 
 ## Velocity
 
-The position is differenced over the frame, less the wind, and eased toward
-with a response of 0.05 s. Taken into the airframe's frame, the velocity has a
+A line is fitted through the positions of the last 0.2 s, and its slope, less
+the wind, is the velocity. It holds steady when physics steps at another rate
+than the screen draws, and trails an acceleration by 0.1 s. Taken into the airframe's frame, the velocity has a
 forward, an up and a sideways part:
 
 - the **airspeed** is its length;

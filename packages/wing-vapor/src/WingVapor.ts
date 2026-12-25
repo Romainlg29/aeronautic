@@ -1,6 +1,7 @@
 import {
   isUnchanged,
   pickSettings,
+  EffectTimer,
   StatefulEffect,
   takeSettings,
   type SceneBackdrop,
@@ -170,7 +171,7 @@ export class WingVapor extends StatefulEffect<VaporState> {
   /** @internal */
   _rollRate = 0;
   /** @internal */
-  _lastMilliseconds = -1;
+  readonly _timer = new EffectTimer();
 
   constructor(options: WingVaporOptions = {}) {
     super();
