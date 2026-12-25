@@ -118,8 +118,9 @@ describe("EngineSound, moved by stepped physics", () => {
 
         made.object.updateMatrixWorld();
         made.sound.update(1 / 144);
-        if (frame > 15.5 * 144)
+        if (frame > 15.5 * 144) {
           heard.push(made.context.players[5].frequency.value);
+        }
       }
 
       expect(Math.max(...heard) / Math.min(...heard)).toBeLessThan(1.05);
