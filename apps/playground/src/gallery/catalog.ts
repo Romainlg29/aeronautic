@@ -135,6 +135,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Contrails",
         description: "Trails at cruise, on a day that you set.",
       },
+      {
+        name: "missile-smoke",
+        title: "Missile smoke",
+        description:
+          "Launch missiles past the camera. What each burns, and how high, sets the smoke it leaves.",
+      },
     ],
   },
   {

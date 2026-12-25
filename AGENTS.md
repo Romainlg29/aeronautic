@@ -12,7 +12,8 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   `src/material` the march.
 - `packages/wing-vapor`: the vapor a wing pulls. `src/measure` reads a model's shape, `src/field` is the pressure field on
   the CPU, `src/nodes` the same field in TSL, node for node.
-- `packages/contrails`: the engines' trails, laid as puffs along the path flown.
+- `packages/contrails`: the engines' trails, laid as puffs along the path flown, and in `src/missile` the smoke of
+  missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
