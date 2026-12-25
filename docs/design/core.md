@@ -225,7 +225,8 @@ median of their subjects). That is the body's mass on the seat, taken here for
 the head's. Vertical vibration also nods the head: Paddan and Griffin find
 fore-and-aft, vertical and pitch its main motions. The nod is the offset over
 `leverMeters`, 0.3 m, which is an estimate, as are the lateral shares (a quarter
-of the gust, half of the buffet) and the buffet's damping (0.1).
+of the gust, half of the buffet), the buffet's damping (0.1), the lift slope and
+the highest lift coefficient.
 
 **Left out.** Engine vibration: an offset falls as the square of the frequency,
 so what shakes a panel at 100 Hz moves a head by microns. The steady load
