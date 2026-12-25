@@ -9,7 +9,7 @@ metadata:
   purpose: "Documents Flight and FlightProvider, the store every @aeronautic effect reads, its units and signs, tracking a moving object, the hooks that read it, and the atmosphere functions."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/Flight.ts"
   - "Romainlg29/aeronautic:packages/core/src/atmosphere.ts"

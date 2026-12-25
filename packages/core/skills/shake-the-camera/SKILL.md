@@ -8,7 +8,7 @@ metadata:
   purpose: "Documents CameraShake and useCameraShake from @aeronautic/core: what shakes the camera, jolts, the order in the frame, the mount, and turning it off."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/CameraShake.ts"
   - "Romainlg29/aeronautic:packages/core/src/shake/cameraShakeOptions.ts"

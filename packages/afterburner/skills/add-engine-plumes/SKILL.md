@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/afterburner"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:packages/afterburner/src/AfterburnerBatch.ts"
   - "Romainlg29/aeronautic:packages/afterburner/src/presets.ts"

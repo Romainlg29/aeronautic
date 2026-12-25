@@ -9,7 +9,7 @@ metadata:
   purpose: "The move to one API: the rename script, flattening the settings, parts as children, setSettings, and how to check the result."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:scripts/migrate/rename.mjs"
   - "Romainlg29/aeronautic:scripts/migrate/names.json"

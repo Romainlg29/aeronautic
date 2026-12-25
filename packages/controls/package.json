@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/controls",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Control surfaces that move with the flight: ailerons, elevons, rudders, flaps, air brakes, thrust vectoring, nozzles and landing gear on a glTF model, found from its rig or its mesh names, for three.js and React Three Fiber",
   "keywords": [
     "aircraft",

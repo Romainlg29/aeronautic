@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/controls"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:packages/controls/src/Airframe.ts"
   - "Romainlg29/aeronautic:packages/controls/src/react/AirframeParts.tsx"

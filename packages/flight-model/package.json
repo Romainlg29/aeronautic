@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/flight-model",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "A physically based flight model for three.js and React Three Fiber: lift, drag and moments measured from the aircraft's own model, thrust from its engines' settings, thrust vectoring, slower and faster than sound, flown on six axes on the page or in a worker",
   "keywords": [
     "aerodynamics",

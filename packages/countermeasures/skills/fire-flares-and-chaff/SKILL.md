@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/countermeasures"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:packages/countermeasures/src/Countermeasures.ts"
   - "Romainlg29/aeronautic:packages/countermeasures/src/program.ts"
