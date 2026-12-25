@@ -1,0 +1,22 @@
+// Without React: the sound itself, the engines and the defaults. The
+// components are in `@aeronautic/engine-sound/react`, the physics behind them
+// in `@aeronautic/engine-sound/physics`
+
+export { EngineSound } from "./EngineSound";
+export {
+  ENGINE_SOUND_PRESETS,
+  resolveEngineSound,
+  type EngineSoundParams,
+  type EngineSoundPresetName,
+} from "./engine";
+export {
+  defaultEngineSoundSettings,
+  type EngineSoundFrame,
+  type EngineSoundLook,
+  type EngineSoundNozzleOptions,
+  type EngineSoundOptions,
+  type EngineSoundSettings,
+  type EngineSoundState,
+  type EngineThrottle,
+  type MountedNozzle,
+} from "./engineSoundOptions";

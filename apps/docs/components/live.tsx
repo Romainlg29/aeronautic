@@ -28,6 +28,7 @@ const EXAMPLES = {
   "countermeasures-altitude": load(
     () => import("@/examples/countermeasures-altitude"),
   ),
+  "engine-sound": load(() => import("@/examples/engine-sound")),
   rotor: load(() => import("@/examples/rotor")),
   landing: load(() => import("@/examples/landing")),
   "camera-shake": load(() => import("@/examples/camera-shake")),

@@ -187,6 +187,18 @@ export const CATALOG: readonly CatalogGroup[] = [
     ],
   },
   {
+    title: "Sound",
+    entries: [
+      {
+        name: "engine-sound",
+        title: "Engine sound",
+        hint: "sound on",
+        description:
+          "The fighter flying past, or alongside. Its sound comes late, from where it was, and falls in pitch as it goes by.",
+      },
+    ],
+  },
+  {
     title: "Flying it",
     entries: [
       {

@@ -18,6 +18,7 @@ the day: the look comes out of them.
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
 | [`@aeronautic/tires`](packages/tires#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/tires/beta)](https://www.npmjs.com/package/@aeronautic/tires)                     | Tire smoke at touchdown, and the spray of a wet runway               |
 | [`@aeronautic/rotor`](packages/rotor#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/rotor/beta)](https://www.npmjs.com/package/@aeronautic/rotor)                     | A helicopter's blades, tip vortices, and the dust or spray it lifts  |
+| [`@aeronautic/engine-sound`](packages/engine-sound#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/engine-sound/beta)](https://www.npmjs.com/package/@aeronautic/engine-sound)       | Nothing: the engines, heard, with the fan, the crackle and the delay |
 | [`@aeronautic/gunfire`](packages/gunfire#readme)                 | [![npm](https://img.shields.io/npm/v/@aeronautic/gunfire/beta)](https://www.npmjs.com/package/@aeronautic/gunfire)                 | Muzzle flash, tracers and gun smoke, to visual estimates             |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
@@ -333,6 +334,38 @@ export const Helicopter = () => (
 · [README](packages/rotor/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/rotor/how-it-works/the-downwash/)
 
+## Engine sound
+
+The engines, **heard**, with no recordings: the noise of the jet, its shocks
+and its crackle, and the fan's whine and buzz-saw, worked out from the nozzle,
+the throttle and the airspeed as **NASA's** prediction methods have them, and
+made in Web Audio. It arrives **late**, from where the aircraft was when it left,
+its pitch falling as it goes by and its highs lost to the air.
+
+```bash
+pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+Put `<EngineSound>` at the aircraft's reference point, with its engines:
+
+```tsx
+import { EngineSound, EngineSoundNozzle } from "@aeronautic/engine-sound/react";
+
+export const Jet = ({ throttle }: { throttle: number }) => (
+  <group>
+    <JetModel />
+    <EngineSound throttle={throttle}>
+      <EngineSoundNozzle position={[-0.75, 0, 7]} />
+      <EngineSoundNozzle position={[0.75, 0, 7]} />
+    </EngineSound>
+  </group>
+);
+```
+
+[Engine sound docs](https://romainlg29.github.io/aeronautic/docs/engine-sound/start/introduction/)
+· [README](packages/engine-sound/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/engine-sound/how-it-works/the-jet/)
+
 ## Tires
 
 **The smoke of a touchdown and the spray of a wet runway.** The runway spins a wheel
@@ -388,6 +421,7 @@ Without it, point your agent at
 | [`@aeronautic/gunfire`](packages/gunfire/skills)                 | `fire-a-gun`                                                            |
 | [`@aeronautic/tires`](packages/tires/skills)                     | `add-tire-smoke-and-spray`                                              |
 | [`@aeronautic/rotor`](packages/rotor/skills)                     | `add-rotor-effects`                                                     |
+| [`@aeronautic/engine-sound`](packages/engine-sound/skills)       | `hear-the-engines`                                                      |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                 |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                                       |
 | [`@aeronautic/hud`](packages/hud/skills)                         | `add-a-cockpit-hud`                                                     |
@@ -404,6 +438,7 @@ Coming from an earlier version? See
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
 - [`packages/tires`](packages/tires): `@aeronautic/tires`.
 - [`packages/rotor`](packages/rotor): `@aeronautic/rotor`.
+- [`packages/engine-sound`](packages/engine-sound): `@aeronautic/engine-sound`.
 - [`packages/gunfire`](packages/gunfire): `@aeronautic/gunfire`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
@@ -482,7 +517,7 @@ add a preset and how to measure performance. Report security issues privately,
 as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
-the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*`, `hud-v*`, `tires-v*` or `rotor-v*` (see [RELEASING.md](RELEASING.md)).
+the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*`, `hud-v*`, `tires-v*`, `rotor-v*` or `engine-sound-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 
