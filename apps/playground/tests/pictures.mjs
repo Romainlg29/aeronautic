@@ -22,6 +22,8 @@ const ALL = [
   "lights",
   "countermeasures",
   "controls",
+  "landing",
+  "wet-landing",
 ];
 
 const ARGUMENTS = [

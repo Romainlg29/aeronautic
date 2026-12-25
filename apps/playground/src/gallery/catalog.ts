@@ -168,6 +168,12 @@ export const CATALOG: readonly CatalogGroup[] = [
     title: "Flying it",
     entries: [
       {
+        name: "landing",
+        title: "Landing",
+        description:
+          "Tire smoke at the touchdown on a dry runway, and sheets of spray on a wet one.",
+      },
+      {
         name: "the-controls",
         title: "Moving parts",
         description:

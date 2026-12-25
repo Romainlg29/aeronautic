@@ -16,6 +16,7 @@ the day: the look comes out of them.
 | [`@aeronautic/contrails`](packages/contrails#readme)             | [![npm](https://img.shields.io/npm/v/@aeronautic/contrails/beta)](https://www.npmjs.com/package/@aeronautic/contrails)             | Engine contrails that form, sink, spread and persist as the day says |
 | [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
+| [`@aeronautic/tires`](packages/tires#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/tires/beta)](https://www.npmjs.com/package/@aeronautic/tires)                     | Tire smoke at touchdown, and the spray of a wet runway               |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
@@ -262,6 +263,21 @@ in a worker.
 · [README](packages/flight-model/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/the-forces/)
 
+## Tires
+
+**The smoke of a touchdown and the spray of a wet runway.** The runway spins a wheel
+up in a tenth of a second, and the rubber that costs follows from its inertia and the
+landing speed. On water each tire throws up what is in its way, as drops and
+mist, and hydroplanes above the speed its pressure sets.
+
+```sh
+pnpm add @aeronautic/tires@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+[Tires docs](https://romainlg29.github.io/aeronautic/docs/tires/start/introduction/)
+· [README](packages/tires/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/tires/how-it-works/the-smoke/)
+
 ## Agent skills
 
 Every package ships [Agent Skills](https://agentskills.io), versioned with the code, their samples typechecked in CI. Wire
@@ -284,6 +300,7 @@ Without it, point your agent at
 | [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
 | [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
 | [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
+| [`@aeronautic/tires`](packages/tires/skills)                     | `add-tire-smoke-and-spray`                          |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
 
@@ -297,6 +314,7 @@ Coming from an earlier version? See
 - [`packages/contrails`](packages/contrails): `@aeronautic/contrails`.
 - [`packages/lights`](packages/lights): `@aeronautic/lights`.
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
+- [`packages/tires`](packages/tires): `@aeronautic/tires`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
 - [`packages/core`](packages/core): `@aeronautic/core`, which the others
@@ -374,7 +392,7 @@ as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
 the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
+`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `tires-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 
