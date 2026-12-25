@@ -54,7 +54,7 @@ const workSmoke = (
     propellant.smokeYield * propellant.smokeExtinctionSquareMetersPerKilogram;
   const stopped =
     solids + trail._ice.at(airPerMeter / Math.max(burntPerMeter, 1e-9));
-  const left = (smoke._lengthSeconds - ageSeconds) / smoke._lengthSeconds;
+  const left = (smoke._smokeSeconds - ageSeconds) / smoke._smokeSeconds;
 
   smokeThere.sigma = sigma;
   smokeThere.flown = flown;
@@ -78,7 +78,7 @@ const writePuff = (
   from: number,
   puff: number,
 ) => {
-  const { _written: written, _origin: origin } = smoke;
+  const { _written: written, _origin: origin, _drift: drift } = smoke;
   const data = smoke._puffs.image.data as Float32Array;
   const first = puffTexel(puff, 0, 1);
   const second = puffTexel(puff, 1, 1);
@@ -95,9 +95,9 @@ const writePuff = (
     data,
     second + 2,
   );
-  data[third] = point.x - origin.x;
-  data[third + 1] = point.y - origin.y;
-  data[third + 2] = point.z - origin.z;
+  data[third] = point.x + drift.x - origin.x;
+  data[third + 1] = point.y + drift.y - origin.y;
+  data[third + 2] = point.z + drift.z - origin.z;
   data[third + 3] = smokeThere.absorbed;
 };
 
@@ -115,7 +115,7 @@ export const layMotor = (
   trail: MotorTrail,
   laid: number,
 ): number => {
-  const now = smoke._timeSeconds;
+  const now = smoke._timer.timeSeconds;
 
   if (trail._path.count < 2) return laid;
 

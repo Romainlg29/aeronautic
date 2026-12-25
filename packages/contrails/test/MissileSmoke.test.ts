@@ -151,7 +151,7 @@ describe("MissileSmoke's trail", () => {
 
 describe("MissileSmoke's air", () => {
   it("goes when it is older than it is drawn", () => {
-    const { smoke, missile } = launch({ lengthSeconds: 3 });
+    const { smoke, missile } = launch({ smokeSeconds: 3 });
 
     fly(smoke, missile, 4.9);
     expect(smoke.state.trails).toBe(1);
@@ -159,6 +159,35 @@ describe("MissileSmoke's air", () => {
     fly(smoke, missile, 0.2);
     expect(smoke.state.trails).toBe(0);
     expect(drawnPuffs(smoke)).toHaveLength(0);
+  });
+
+  it("goes with the wind, in the world's axes", () => {
+    const world = new Group();
+    const { smoke, missile } = launch({
+      object: world,
+      windMetersPerSecond: [10, 0, 0],
+    });
+
+    world.rotation.y = Math.PI / 2;
+    world.updateMatrixWorld(true);
+    fly(smoke, missile, 0.5);
+
+    const before = new Map(
+      drawnPuffs(smoke).map((puff) => [puff.name, puff.position]),
+    );
+
+    fly(smoke, missile, 1);
+
+    const kept = drawnPuffs(smoke).filter(({ name }) => before.has(name));
+
+    expect(kept.length).toBeGreaterThan(10);
+
+    for (const { name, position } of kept) {
+      const moved = position.sub(before.get(name)!);
+
+      expect(moved.x).toBeCloseTo(10, 1);
+      expect(moved.z).toBeCloseTo(0, 1);
+    }
   });
 
   it("follows a world that shifts under it", () => {

@@ -42,8 +42,11 @@ export type MissileSmokeSettings = Partial<ContrailAir & ContrailLook> & {
    */
   turbulenceSquareMetersPerCubicSecond?: number;
 
+  /** The wind, in world space, m/s: it carries the smoke */
+  windMetersPerSecond?: readonly [number, number, number];
+
   /** How long smoke is drawn, seconds. Half a minute by default */
-  lengthSeconds?: number;
+  smokeSeconds?: number;
 
   /** How fast its clock runs. 1 by default, real time, and 0 a paused game */
   timeScale?: number;
@@ -96,7 +99,7 @@ export type MissileSmokeState = {
  * ```tsx
  * import { defaultMissileSmokeSettings } from "@aeronautic/contrails";
  *
- * console.log(defaultMissileSmokeSettings().lengthSeconds); // 30
+ * console.log(defaultMissileSmokeSettings().smokeSeconds); // 30
  * ```
  */
 export const defaultMissileSmokeSettings =
@@ -109,7 +112,8 @@ export const defaultMissileSmokeSettings =
     // Alumina a micron across, less forward than ice. An estimate
     anisotropy: 0.7,
     turbulenceSquareMetersPerCubicSecond: 1e-3,
-    lengthSeconds: 30,
+    windMetersPerSecond: [0, 0, 0],
+    smokeSeconds: 30,
     timeScale: 1,
   });
 

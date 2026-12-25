@@ -55,7 +55,8 @@ export const Missiles = ({ ids }: { ids: readonly string[] }) => (
 ### Launch, burn-out, impact
 
 A motor is lit when it mounts, or when `lit` turns true for one waiting on its rail. It ends after `burnSeconds`. On
-impact unmount the missile: the smoke stays for `lengthSeconds`, 30 by default.
+impact unmount the missile: the smoke stays for `smokeSeconds`, 30 by default, and
+`windMetersPerSecond` carries it.
 
 ```tsx
 import { MissileMotor } from "@aeronautic/contrails/react";

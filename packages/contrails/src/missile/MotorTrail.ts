@@ -24,7 +24,7 @@ const TYPICAL_SPEED_METERS_PER_SECOND = 700;
 export type SmokeDay = {
   air: MoistAir;
   turbulenceSquareMetersPerCubicSecond: number;
-  lengthSeconds: number;
+  smokeSeconds: number;
 
   /** The most puffs a trail */
   puffs: number;
@@ -148,7 +148,7 @@ export class MotorTrail {
    * @internal
    */
   _refresh(day: SmokeDay) {
-    const { air, lengthSeconds } = day;
+    const { air, smokeSeconds } = day;
     const { thrustNewtons, burnSeconds } = this._motor;
     const { heatJoulesPerKilogram } = this._propellant;
     const speed = TYPICAL_SPEED_METERS_PER_SECOND;
@@ -171,13 +171,13 @@ export class MotorTrail {
     // The most puffs are in the air as it burns out, the trail at its thinnest
     const perWidth = fitPuffsPerWidth(
       sigmaAt,
-      { ...trail, oldestSeconds: Math.min(burnSeconds, lengthSeconds) },
+      { ...trail, oldestSeconds: Math.min(burnSeconds, smokeSeconds) },
       day.puffs,
     );
 
     this._levels = puffLevels(
       sigmaAt,
-      { ...trail, oldestSeconds: lengthSeconds },
+      { ...trail, oldestSeconds: smokeSeconds },
       perWidth,
     );
   }

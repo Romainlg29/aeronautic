@@ -38,23 +38,17 @@ const placeVelocity = (countermeasures: Countermeasures) => {
 
 /** @hot */
 const stepClock = (countermeasures: Countermeasures) => {
-  const now = performance.now();
-  const last = countermeasures._lastMilliseconds;
-  const delta =
-    last >= 0 ? ((now - last) / 1000) * countermeasures.timeScale : 0;
+  const { _timer: timer, timeScale } = countermeasures;
 
-  countermeasures._lastMilliseconds = now;
-  countermeasures._deltaSeconds = delta;
-  countermeasures._timeSeconds += delta;
-
-  if (delta > 0) {
+  if (timer.step(timeScale) > 0) {
     countermeasures._glintStep = (countermeasures._glintStep + 1) % 4096;
   }
 };
 
 /** What left during the frame, flown for the share of it since */
 const launchQueued = (countermeasures: Countermeasures) => {
-  const { _queue: queue, _timeSeconds: timeSeconds } = countermeasures;
+  const { _queue: queue } = countermeasures;
+  const { timeSeconds } = countermeasures._timer;
 
   while (queue.length > 0 && queue[0].timeSeconds <= timeSeconds) {
     const release = queue.shift()!;
@@ -141,11 +135,11 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
   placeVelocity(countermeasures);
   countermeasures._drift.addScaledVector(
     countermeasures._velocity,
-    -countermeasures._deltaSeconds,
+    -countermeasures._timer.deltaSeconds,
   );
 
   for (const flare of countermeasures._burning) {
-    fly(countermeasures, flare, countermeasures._deltaSeconds);
+    fly(countermeasures, flare, countermeasures._timer.deltaSeconds);
   }
 
   launchQueued(countermeasures);

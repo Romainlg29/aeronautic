@@ -1,4 +1,6 @@
 import {
+  EFFECT_RENDER_ORDER,
+  EffectTimer,
   isUnchanged,
   moistAir,
   pickSettings,
@@ -97,7 +99,7 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
   /** @internal */
   _look!: ContrailLook;
   /** @internal */
-  _lengthSeconds!: number;
+  _smokeSeconds!: number;
   /** @internal */
   _turbulenceSquareMetersPerCubicSecond!: number;
   /** @internal */
@@ -118,9 +120,11 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
   _hasLaid = false;
 
   /** @internal */
-  _timeSeconds = 0;
+  readonly _timer = new EffectTimer();
+  /** How far the wind has carried the air since the clock started. @internal */
+  readonly _drift = new Vector3();
   /** @internal */
-  _lastMilliseconds = -1;
+  _windMetersPerSecond!: readonly [number, number, number];
   /** @internal */
   _frameNumber = -1;
   /** @internal */
@@ -149,7 +153,7 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     mesh.matrixWorldAutoUpdate = false;
-    mesh.renderOrder = 1;
+    mesh.renderOrder = EFFECT_RENDER_ORDER;
     mesh.geometry.setDrawRange(0, 0);
     mesh.onBeforeRender = (renderer, scene, camera) =>
       followMissiles(
@@ -264,7 +268,7 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
       air,
       turbulenceSquareMetersPerCubicSecond:
         this._turbulenceSquareMetersPerCubicSecond,
-      lengthSeconds: this._lengthSeconds,
+      smokeSeconds: this._smokeSeconds,
       puffs: this._quality.puffs,
     };
 
@@ -333,7 +337,8 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
     this._look = all;
     this._turbulenceSquareMetersPerCubicSecond =
       all.turbulenceSquareMetersPerCubicSecond;
-    this._lengthSeconds = Math.max(all.lengthSeconds, 0.1);
+    this._smokeSeconds = Math.max(all.smokeSeconds, 0.1);
+    this._windMetersPerSecond = all.windMetersPerSecond;
     this.timeScale = all.timeScale;
     this._state ??= { air: moistAir(0, 0), burning: 0, trails: 0 };
     writeLook(this);

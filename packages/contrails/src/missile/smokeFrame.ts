@@ -1,6 +1,11 @@
-import { placeRigid, writeSceneFog, type Flight } from "@aeronautic/core";
-import { Matrix4, Vector3, type Camera, type Object3D } from "three";
-import { puffLayers } from "../puffGeometry";
+import {
+  placeRigid,
+  SeenMiddle,
+  writeSceneFog,
+  type Flight,
+} from "@aeronautic/core";
+import { Matrix3, Matrix4, Vector3, type Camera, type Object3D } from "three";
+import { puffLayers, puffTexel } from "../puffGeometry";
 import { layMotor } from "./laySmoke";
 import type { MissileSmoke } from "./MissileSmoke";
 import type { MotorTrail } from "./MotorTrail";
@@ -17,6 +22,12 @@ const FLIGHT_ALTITUDE_STEP_METERS = 50;
 const identity = new Matrix4();
 const airInverse = new Matrix4();
 const position = new Vector3();
+const wind = new Vector3();
+const toAir = new Matrix3();
+const middle = new SeenMiddle();
+
+/** Enough of the puffs to tell where the trails are */
+const LOOKED_AT = 64;
 
 /** @hot */
 const readFlight = (smoke: MissileSmoke, flight: Flight) => {
@@ -54,14 +65,15 @@ const readFlight = (smoke: MissileSmoke, flight: Flight) => {
  * @hot
  */
 const burnOn = (smoke: MissileSmoke, trail: MotorTrail) => {
-  const now = smoke._timeSeconds;
+  const now = smoke._timer.timeSeconds;
 
   if (Number.isNaN(trail._litSeconds)) trail._litSeconds = now;
 
   trail.nozzle.updateWorldMatrix(true, false);
   position
     .setFromMatrixPosition(trail.nozzle.matrixWorld)
-    .applyMatrix4(airInverse);
+    .applyMatrix4(airInverse)
+    .sub(smoke._drift);
   trail._path.record(
     now,
     position,
@@ -83,7 +95,7 @@ const dropOld = (smoke: MissileSmoke) => {
     const isGone =
       !trail.burning &&
       (trail._path.count < 2 ||
-        smoke._timeSeconds - trail._outSeconds >= smoke._lengthSeconds);
+        smoke._timer.timeSeconds - trail._outSeconds >= smoke._smokeSeconds);
 
     if (!isGone) trails[kept++] = trail;
   }
@@ -93,14 +105,16 @@ const dropOld = (smoke: MissileSmoke) => {
 
 /** @hot */
 const stepClock = (smoke: MissileSmoke) => {
-  const now = performance.now();
-  const seconds =
-    smoke._lastMilliseconds < 0 ? 0 : (now - smoke._lastMilliseconds) / 1000;
+  const seconds = smoke._timer.step(
+    Math.max(smoke.timeScale, 0),
+    MAX_FRAME_SECONDS,
+  );
 
-  smoke._lastMilliseconds = now;
-  smoke._timeSeconds +=
-    Math.min(Math.max(seconds, 0), MAX_FRAME_SECONDS) *
-    Math.max(smoke.timeScale, 0);
+  // The path is kept in the air's own frame, which the wind carries off
+  smoke._drift.addScaledVector(
+    wind.fromArray(smoke._windMetersPerSecond).applyMatrix3(toAir),
+    seconds,
+  );
 
   for (const trail of smoke._trails) {
     if (trail._isStale) trail._refresh(smoke._day);
@@ -138,6 +152,37 @@ const layAll = (smoke: MissileSmoke) => {
 };
 
 /**
+ * Sort the smoke from the middle of what the camera sees of it, so it falls
+ * among the other effects as it stands.
+ * @hot
+ */
+const sortSmoke = (smoke: MissileSmoke, camera: Camera) => {
+  const { mesh, _puffs: texture } = smoke;
+
+  if (!smoke._hasLaid) return;
+
+  const data = texture.image.data as Float32Array;
+  const laid = mesh.geometry.drawRange.count / 6;
+  const step = Math.max(Math.floor(laid / LOOKED_AT), 1);
+
+  middle.begin();
+
+  for (let puff = 0; puff < laid; puff += step) {
+    position
+      .fromArray(data, puffTexel(puff, 2, 1))
+      .applyMatrix4(mesh.matrixWorld)
+      .applyMatrix4(camera.matrixWorldInverse);
+
+    // What is behind the camera hides nothing
+    if (position.z <= 0) {
+      middle.add(position.x, position.y, position.z, 1);
+    }
+  }
+
+  middle.sort(mesh, camera.matrixWorld);
+};
+
+/**
  * Follow the missiles and the camera, just before the mesh is drawn.
  * @param smoke Whose it is
  * @param renderer The renderer drawing it
@@ -167,6 +212,8 @@ export const followMissiles = (
     smoke._frameNumber = frame;
     origin.copy(uniforms.camera.value);
 
+    toAir.setFromMatrix4(airInverse);
+
     if (smoke.flight) readFlight(smoke, smoke.flight);
 
     stepClock(smoke);
@@ -176,6 +223,7 @@ export const followMissiles = (
   mesh.matrixWorld.multiply(
     airInverse.makeTranslation(origin.x, origin.y, origin.z),
   );
+  sortSmoke(smoke, camera);
   uniforms.camera.value.sub(origin);
   uniforms.sunDirection.value
     .fromArray(smoke._look.sunDirection)

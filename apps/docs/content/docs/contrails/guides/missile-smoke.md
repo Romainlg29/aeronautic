@@ -29,7 +29,7 @@ and the smoke is laid along the path it takes.
 - **Burn-out.** After `burnSeconds` the trail ends, and the missile coasts on
   without one.
 - **Impact.** Unmount the missile, or set `lit` to false. The smoke stays,
-  widens and thins for `lengthSeconds`, half a minute by default.
+  widens and thins for `smokeSeconds`, half a minute by default.
 
 ## What it burns
 
@@ -56,7 +56,10 @@ The smoke stands still in the frame of the group `<MissileSmoke>` is. A game tha
 shifts its world to keep the camera near the origin shifts that group with it.
 If the aircraft is held still and the world flows past, put it in what flows.
 
-To pause, set `timeScale` to 0. Inside a `<FlightProvider>` it reads the altitude
+`windMetersPerSecond` carries it, in the world's axes.
+
+To pause it with every other effect, use
+[`<EffectClock>`](../../../core/guides/pausing/). Inside a `<FlightProvider>` it reads the altitude
 and the day from the shared flight; `flight={null}` keeps to the props.
 
 ## How many at once

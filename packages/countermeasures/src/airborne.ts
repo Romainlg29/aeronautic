@@ -26,7 +26,7 @@ export const layPoint = (
   smoke.points[at * 3] = flare.position.x - countermeasures._drift.x;
   smoke.points[at * 3 + 1] = flare.position.y - countermeasures._drift.y;
   smoke.points[at * 3 + 2] = flare.position.z - countermeasures._drift.z;
-  smoke.bornSeconds[at] = countermeasures._timeSeconds;
+  smoke.bornSeconds[at] = countermeasures._timer.timeSeconds;
   smoke.lineKilogramsPerMeter[at] = smokeLine(countermeasures, flare);
   smoke.sigma0Meters[at] = flare.light.radiusMeters;
 };
@@ -70,7 +70,7 @@ export const thinSmoke = (countermeasures: Countermeasures) => {
       const sigma = smokeSigma(
         trail.sigma0Meters[index],
         countermeasures._air.turbulenceSquareMetersPerCubicSecond,
-        countermeasures._timeSeconds - trail.bornSeconds[index],
+        countermeasures._timer.timeSeconds - trail.bornSeconds[index],
       );
       const tau =
         (lit.smokeExtinctionSquareMetersPerKilogram *
@@ -157,7 +157,7 @@ export const thinChaff = (countermeasures: Countermeasures) => {
   let kept = 0;
 
   for (const cloud of clouds) {
-    const ageSeconds = countermeasures._timeSeconds - cloud.bornSeconds;
+    const ageSeconds = countermeasures._timer.timeSeconds - cloud.bornSeconds;
     const across = chaffSigmas(
       countermeasures,
       cloud,
