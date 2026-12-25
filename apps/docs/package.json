@@ -19,6 +19,7 @@
     "@aeronautic/countermeasures": "workspace:*",
     "@aeronautic/flight-model": "workspace:*",
     "@aeronautic/lights": "workspace:*",
+    "@aeronautic/rotor": "workspace:*",
     "@aeronautic/wing-vapor": "workspace:*",
     "@earthkit/baked-atmosphere": "0.1.0-beta.6",
     "@earthkit/clouds": "0.1.0-beta.6",

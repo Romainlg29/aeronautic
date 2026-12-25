@@ -17,6 +17,7 @@
     "@aeronautic/core": "workspace:*",
     "@aeronautic/countermeasures": "workspace:*",
     "@aeronautic/lights": "workspace:*",
+    "@aeronautic/rotor": "workspace:*",
     "@aeronautic/wing-vapor": "workspace:*",
     "@react-three/fiber": "10.0.0-beta.1",
     "lucide-react": "^1.94.0",

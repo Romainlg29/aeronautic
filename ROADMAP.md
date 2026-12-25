@@ -22,18 +22,11 @@ The flares, their smoke, chaff and the programs are out, in 0.1. Still to come:
 
 ## `@aeronautic/rotor`
 
-Helicopter and tiltrotor effects, from the rotor's disc loading.
+What is still to come, after its downwash, dust, spray, vortices and blades:
 
-- **The downwash**: momentum theory's induced velocity from the disc loading,
-  contracting below the disc and spreading in a wall jet along the ground.
-- **Brownout and whiteout**: dust, sand, snow or spray lifted where the wall
-  jet's speed passes the ground's threshold for it, swept up and back into the
-  disc's inflow as the aircraft nears the ground.
-- **Blade-tip vortices**: helical, from each tip at the disc's rotation, made
-  visible as condensation in humid air, like wing-vapor's tip vortices.
-- **The rotor's blur**: blades drawn with the camera's shutter rather than
-  frozen or strobed, so the disc looks as it does on film.
-- **Water**: the spray ring a hover kicks up over the sea.
+- **Two rotors at once**: a tiltrotor's or a tandem's outwashes meet between
+  them in a fountain. Each `<Rotor>` lifts its own dust today.
+- **The ground's shape**: the outwash runs over a flat one, at one height.
 
 ## Under consideration
 

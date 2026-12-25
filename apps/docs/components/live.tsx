@@ -27,6 +27,7 @@ const EXAMPLES = {
   "countermeasures-altitude": load(
     () => import("@/examples/countermeasures-altitude"),
   ),
+  rotor: load(() => import("@/examples/rotor")),
   "one-flight": load(() => import("@/examples/one-flight")),
   "the-controls": load(() => import("@/examples/the-controls")),
   "thrust-vectoring": load(() => import("@/examples/thrust-vectoring")),

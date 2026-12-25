@@ -72,6 +72,9 @@ const config: NextConfig = {
         "../../packages/countermeasures/src/physics.ts",
       "@aeronautic/countermeasures":
         "../../packages/countermeasures/src/index.ts",
+      "@aeronautic/rotor/react": "../../packages/rotor/src/react/index.tsx",
+      "@aeronautic/rotor/physics": "../../packages/rotor/src/physics.ts",
+      "@aeronautic/rotor": "../../packages/rotor/src/index.ts",
     },
   },
 };

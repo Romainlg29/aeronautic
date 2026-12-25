@@ -22,6 +22,8 @@ const ALL = [
   "lights",
   "countermeasures",
   "controls",
+  "rotor-dust",
+  "rotor-spray",
 ];
 
 const ARGUMENTS = [

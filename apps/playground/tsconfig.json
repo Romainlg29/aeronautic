@@ -59,7 +59,10 @@
       ],
       "@aeronautic/countermeasures/physics": [
         "../../packages/countermeasures/src/physics.ts"
-      ]
+      ],
+      "@aeronautic/rotor": ["../../packages/rotor/src/index.ts"],
+      "@aeronautic/rotor/react": ["../../packages/rotor/src/react/index.tsx"],
+      "@aeronautic/rotor/physics": ["../../packages/rotor/src/physics.ts"]
     }
   },
   "include": ["src", "*.ts"]

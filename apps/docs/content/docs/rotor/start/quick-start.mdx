@@ -1,0 +1,82 @@
+---
+title: Quick start
+description: "A rotor on a helicopter in a few lines."
+---
+
+`<Rotor>` is a group where the hub is. Put it inside the model, and hide the
+model's own blades:
+
+```tsx
+import { Canvas } from "@react-three/fiber";
+import { Rotor } from "@aeronautic/rotor/react";
+import { webgpuGl } from "@aeronautic/core/react";
+
+// The model flies along its local -Z, with +Y up (the defaults)
+const Helicopter = () => (
+  <group position={[0, 6, 0]}>
+    <HelicopterModel />
+    <Rotor
+      position={[0, 3.8, 0]}
+      radiusMeters={8.18}
+      blades={4}
+      chordMeters={0.53}
+      rotorSpeedRadiansPerSecond={27}
+      massKilograms={8000}
+      surface="dust"
+      groundY={0}
+      sunDirection={[5, 10, 5]}
+    />
+  </group>
+);
+
+export const App = () => (
+  <Canvas gl={webgpuGl()} camera={{ position: [-40, 6, -30], far: 5000 }}>
+    <Helicopter />
+  </Canvas>
+);
+```
+
+The blades are lit by the scene's own lights. The dust and the vapor are lit by
+`sunDirection`, `sunColor`, `skyColor` and their intensities, as the other
+packages' are.
+
+## Its parts
+
+Left without children, `<Rotor>` draws all of it. Give it the ones you want:
+
+```tsx
+<Rotor position={[0, 3.8, 0]}>
+  <RotorBlades />
+  <RotorTipVortices />
+  <RotorOutwash />
+</Rotor>
+```
+
+A tail rotor thrusts to the side, so it has blades and no ground to blow on:
+
+```tsx
+<Rotor
+  position={[0.35, 3.9, 9.8]}
+  up={[1, 0, 0]}
+  radiusMeters={1.68}
+  chordMeters={0.25}
+  rotorSpeedRadiansPerSecond={124}
+  massKilograms={400}
+>
+  <RotorBlades />
+</Rotor>
+```
+
+## On the ground
+
+A helicopter standing on its wheels lifts less than its weight. Say how much,
+with `thrustNewtons`. A rotor running down stops lifting by itself: its blades
+can give no more than their speed allows.
+
+## The dust at half the resolution
+
+The dust is soft and covers much of the screen. Inside core's
+[`<Volumes>`](../../../core/guides/volumes/) it is drawn at half the resolution,
+for about a quarter of the cost. `quality="low"` holds fewer puffs.
+
+Next, [the ground](../../guides/the-ground/).

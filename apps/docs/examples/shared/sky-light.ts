@@ -5,6 +5,7 @@ import {
   defaultCountermeasuresSettings,
 } from "@aeronautic/countermeasures";
 import { defaultLightsSettings, type Lights } from "@aeronautic/lights";
+import type { Rotor } from "@aeronautic/rotor";
 import type { WingVapor } from "@aeronautic/wing-vapor";
 import { Color, type Object3D, type Vector3Tuple } from "three";
 import {
@@ -27,6 +28,7 @@ type Effects = {
   contrails?: Contrails;
   lights?: Lights;
   countermeasures?: Countermeasures;
+  rotor?: Rotor;
 };
 
 const mix = (from: number, to: number, share: number) =>
@@ -126,6 +128,7 @@ export class SkyLight {
 
     if (effects.wingVapor) this.shine(effects.wingVapor);
     if (effects.contrails) this.shine(effects.contrails);
+    if (effects.rotor) this.shine(effects.rotor);
   };
 
   protected tint() {
@@ -173,7 +176,7 @@ export class SkyLight {
     return exposure;
   }
 
-  protected shine(effect: WingVapor | Contrails | Countermeasures) {
+  protected shine(effect: WingVapor | Contrails | Countermeasures | Rotor) {
     // Read back: new props from React take the sky's light off again
     if (effect.settings.sunColor === this.look.sunColor) return;
 

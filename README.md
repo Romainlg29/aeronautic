@@ -16,6 +16,7 @@ the day: the look comes out of them.
 | [`@aeronautic/contrails`](packages/contrails#readme)             | [![npm](https://img.shields.io/npm/v/@aeronautic/contrails/beta)](https://www.npmjs.com/package/@aeronautic/contrails)             | Engine contrails that form, sink, spread and persist as the day says |
 | [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
+| [`@aeronautic/rotor`](packages/rotor#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/rotor/beta)](https://www.npmjs.com/package/@aeronautic/rotor)                     | A helicopter's blades, tip vortices, and the dust or spray it lifts  |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
@@ -249,6 +250,33 @@ export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
 · [README](packages/countermeasures/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/countermeasures/how-it-works/the-grain/)
 
+## Rotor
+
+A **helicopter's rotor**, from its disc loading: the blades as the camera's
+shutter sees them, the vortex off each tip where the air is moist enough to
+condense, and the dust, sand, snow or sea spray the downwash lifts as it runs
+out along the ground.
+
+```bash
+pnpm add @aeronautic/rotor@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+```tsx
+import { Rotor } from "@aeronautic/rotor/react";
+
+// At the hub, in the model's frame. The ground is at the world's y = 0
+export const Helicopter = () => (
+  <group position={[0, 6, 0]}>
+    <HelicopterModel />
+    <Rotor position={[0, 3.8, 0]} massKilograms={8000} surface="dust" />
+  </group>
+);
+```
+
+[Rotor docs](https://romainlg29.github.io/aeronautic/docs/rotor/start/introduction/)
+· [README](packages/rotor/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/rotor/how-it-works/the-downwash/)
+
 ## Flight model
 
 The aircraft, **flown by its own shape and engines**. The wing, the tail, the
@@ -284,6 +312,7 @@ Without it, point your agent at
 | [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
 | [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
 | [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
+| [`@aeronautic/rotor`](packages/rotor/skills)                     | `add-rotor-effects`                                 |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
 
@@ -297,6 +326,7 @@ Coming from an earlier version? See
 - [`packages/contrails`](packages/contrails): `@aeronautic/contrails`.
 - [`packages/lights`](packages/lights): `@aeronautic/lights`.
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
+- [`packages/rotor`](packages/rotor): `@aeronautic/rotor`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
 - [`packages/core`](packages/core): `@aeronautic/core`, which the others
@@ -374,7 +404,7 @@ as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
 the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
+`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `rotor-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 
