@@ -135,6 +135,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Contrails",
         description: "Trails at cruise, on a day that you set.",
       },
+      {
+        name: "missile-smoke",
+        title: "Missile smoke",
+        description:
+          "Launch missiles past the camera. What each burns, and how high, sets the smoke it leaves.",
+      },
     ],
   },
   {
@@ -178,6 +184,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Thrust vectoring",
         description:
           "Nozzles that turn with the stick and the pedals, and their plumes with them.",
+      },
+      {
+        name: "camera-shake",
+        title: "Camera shake",
+        description:
+          "From the pilot's seat: rough air, a pull into the buffet, a touchdown and a blast.",
       },
       {
         name: "fly-the-fighter",

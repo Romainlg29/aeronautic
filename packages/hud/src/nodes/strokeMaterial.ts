@@ -1,4 +1,6 @@
 import {
+  createPremultipliedMaterial,
+  errorFunction,
   sceneDepth,
   sceneViewZ,
   type FloatNode,
@@ -7,23 +9,8 @@ import {
   type Vector3Node,
   type Vector4Node,
 } from "@aeronautic/core";
-import {
-  type BufferGeometry,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
-  Matrix3,
-  Vector2,
-  Vector3,
-  Vector4,
-  Float32BufferAttribute,
-} from "three";
-import {
-  CustomBlending,
-  MeshBasicNodeMaterial,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
-  type UniformNode,
-} from "three/webgpu";
+import { Matrix3, Vector2, Vector3, Vector4 } from "three";
+import type { MeshBasicNodeMaterial, UniformNode } from "three/webgpu";
 import {
   Fn,
   attribute,
@@ -39,7 +26,6 @@ import {
   screenUV,
   select,
   smoothstep,
-  tanh,
   uniform,
   varying,
   vec2,
@@ -55,10 +41,7 @@ import {
 /** How far past a stroke its light is drawn, in standard deviations */
 const REACH = 3.5;
 
-/** erf(x) ≈ tanh(1.2 x), within 0.02, and odd as it is */
-const ERF = 1.2028;
-
-/** As good as infinity for tanh, which overflows past 88 on some GPUs */
+/** As good as infinity, and in reach of every GPU */
 const FAR = 8;
 
 /** The glass's cut edge, metres */
@@ -114,32 +97,6 @@ export const createStrokeUniforms = (): StrokeUniforms => ({
   light: uniform(1) as UniformNode<"float", number>,
 });
 
-/**
- * A quad a stroke, the strokes themselves written each frame.
- * @param strokes x, y, x, y a stroke
- * @param inks Its red, green and blue, and its width over the HUD's
- * @returns The geometry
- * @internal
- */
-export const createStrokeGeometry = (
-  strokes: Float32Array,
-  inks: Float32Array,
-): BufferGeometry => {
-  const geometry = new InstancedBufferGeometry();
-
-  // x is along the stroke, 0 to 1, and y across it
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3),
-  );
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  geometry.setAttribute("stroke", new InstancedBufferAttribute(strokes, 4));
-  geometry.setAttribute("ink", new InstancedBufferAttribute(inks, 4));
-  geometry.instanceCount = 0;
-
-  return geometry;
-};
-
 type InsideOptions = {
   /** Half the rectangle's size, and how round its corners are */
   half: Vector2Node;
@@ -194,7 +151,7 @@ const cornerNode = (uniforms: StrokeUniforms): Vector3Node =>
 
 /** How much of a spot's light is on one side of a point, -1 to 1. */
 const sideNode = (deviations: FloatNode): FloatNode =>
-  tanh(clamp(deviations.mul(ERF), -FAR, FAR)) as unknown as FloatNode;
+  errorFunction(clamp(deviations, -FAR, FAR) as unknown as FloatNode);
 
 /**
  * How bright a stroke is at a point: as a round Gaussian spot leaves it, moved
@@ -261,13 +218,7 @@ export const createStrokeMaterial = (
   uniforms: StrokeUniforms,
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    fog: false,
-  });
-
+  const material = createPremultipliedMaterial("HudMaterial");
   const seen = varying(cornerNode(uniforms)) as unknown as Vector3Node;
   const view = (uniforms.toView as unknown as Vector3Node).mul(
     seen,
@@ -303,13 +254,6 @@ export const createStrokeMaterial = (
       0,
     );
   })() as unknown as Vector4Node;
-
-  // Light added over what is behind
-  material.blending = CustomBlending;
-  material.blendSrc = OneFactor;
-  material.blendDst = OneMinusSrcAlphaFactor;
-  material.blendSrcAlpha = OneFactor;
-  material.blendDstAlpha = OneMinusSrcAlphaFactor;
 
   return material;
 };

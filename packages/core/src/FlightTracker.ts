@@ -2,12 +2,12 @@ import { Matrix4, Quaternion, Vector3, type Object3D } from "three";
 import { canonicalFrame } from "./capture";
 import type { FlightInput, FlightTrackOptions } from "./flightTypes";
 import { STANDARD_GRAVITY } from "./gravity";
+import { SteadyVelocity } from "./SteadyVelocity";
 
 /**
- * How long the tracked velocity and acceleration take to follow the object:
- * finite differences of a position are noisy, twice so for an acceleration
+ * How long the tracked acceleration and rates take to follow the object: the
+ * differences of a steady velocity are still noisy
  */
-const VELOCITY_RESPONSE_SECONDS = 0.05;
 const ACCELERATION_RESPONSE_SECONDS = 0.15;
 const RATE_RESPONSE_SECONDS = 0.08;
 
@@ -16,6 +16,9 @@ const RATE_RESPONSE_SECONDS = 0.08;
  * not a flight: tracking starts over rather than see a jump
  */
 const MAX_TRACK_DELTA_SECONDS = 0.25;
+
+/** A jump faster than this is a cut or a moved origin, not flight */
+const FASTEST_METERS_PER_SECOND = 2500;
 
 const FORWARD = [0, 0, -1] as const;
 const UP = [0, 1, 0] as const;
@@ -56,7 +59,7 @@ export class FlightTracker {
   };
 
   protected _isWatching = false;
-  protected readonly _lastPosition = new Vector3();
+  protected readonly _steady = new SteadyVelocity(FASTEST_METERS_PER_SECOND);
   protected readonly _lastRotation = new Quaternion();
   protected readonly _velocity = new Vector3();
   protected readonly _lastVelocity = new Vector3();
@@ -135,7 +138,8 @@ export class FlightTracker {
   /** @hot */
   protected start() {
     this._isWatching = true;
-    this._lastPosition.copy(position);
+    this._steady.reset();
+    this._steady.read(position, 0);
     this._lastRotation.copy(rotation);
     this._velocity.set(0, 0, 0);
     this._lastVelocity.set(0, 0, 0);
@@ -144,26 +148,27 @@ export class FlightTracker {
   }
 
   /**
-   * Its velocity through the air, eased so a frame's jitter does not show,
-   * and how that changes.
+   * Its velocity through the air, steady though physics steps apart from the
+   * frames, and how that changes.
    * @hot
    */
   protected readMotion(
     deltaSeconds: number,
     wind: FlightTrackOptions["windMetersPerSecond"],
   ) {
-    change.subVectors(position, this._lastPosition).divideScalar(deltaSeconds);
+    const isFirst = !this._steady.isKnown;
+
+    this._velocity.copy(this._steady.read(position, deltaSeconds));
 
     if (wind) {
-      change.x -= wind[0];
-      change.y -= wind[1];
-      change.z -= wind[2];
+      this._velocity.x -= wind[0];
+      this._velocity.y -= wind[1];
+      this._velocity.z -= wind[2];
     }
 
-    this._velocity.lerp(
-      change,
-      easing(deltaSeconds, VELOCITY_RESPONSE_SECONDS),
-    );
+    // It was going already when it was first seen, and did not leap to it
+    if (isFirst) this._lastVelocity.copy(this._velocity);
+
     change
       .subVectors(this._velocity, this._lastVelocity)
       .divideScalar(deltaSeconds);
@@ -172,7 +177,6 @@ export class FlightTracker {
       easing(deltaSeconds, ACCELERATION_RESPONSE_SECONDS),
     );
     this._lastVelocity.copy(this._velocity);
-    this._lastPosition.copy(position);
   }
 
   /**

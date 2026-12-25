@@ -25,7 +25,6 @@ import {
 import { HudPen } from "./HudPen";
 import { HudSituation } from "./HudSituation";
 import {
-  createStrokeGeometry,
   createStrokeMaterial,
   createStrokeUniforms,
 } from "./nodes/strokeMaterial";
@@ -107,7 +106,7 @@ export class Hud extends StatefulEffect<HudState> {
     this.group.name = "Hud";
 
     this.mesh = new Mesh(
-      createStrokeGeometry(this._pen._strokes, this._pen._inks),
+      this._pen._geometry,
       createStrokeMaterial(this._uniforms, options.backdrop),
     );
     this.mesh.name = "HudStrokes";

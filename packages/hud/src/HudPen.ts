@@ -1,4 +1,5 @@
-import { devWarn } from "@aeronautic/core";
+import { createQuadGeometry, devWarn } from "@aeronautic/core";
+import type { InstancedBufferGeometry } from "three";
 import { GLYPH_ADVANCE, GLYPH_WIDTH, GLYPHS } from "./glyphs";
 import type { HudStyle } from "./symbols/symbolTypes";
 
@@ -35,6 +36,9 @@ const POWERS = [1, 10, 100, 1000, 10_000];
  */
 export const MAX_STROKES = 3072;
 
+/** @internal */
+export const STROKE_ATTRIBUTES = ["stroke", "ink"] as const;
+
 const warnFull = () =>
   devWarn(
     "hud:strokes",
@@ -62,11 +66,19 @@ const warnFull = () =>
  * ```
  */
 export class HudPen {
+  /** A quad a stroke, written in place. @internal */
+  readonly _geometry: InstancedBufferGeometry = createQuadGeometry(
+    "line",
+    MAX_STROKES,
+    STROKE_ATTRIBUTES,
+  );
+
   /** x, y, x, y a stroke. @internal */
-  readonly _strokes = new Float32Array(MAX_STROKES * 4);
+  readonly _strokes = this._geometry.getAttribute("stroke")
+    .array as Float32Array;
 
   /** Its red, green and blue, and its width over the HUD's. @internal */
-  readonly _inks = new Float32Array(MAX_STROKES * 4);
+  readonly _inks = this._geometry.getAttribute("ink").array as Float32Array;
 
   /** How many are written. @internal */
   _count = 0;

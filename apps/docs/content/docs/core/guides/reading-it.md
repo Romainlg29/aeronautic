@@ -8,8 +8,9 @@ There are three ways to read a flight, from cheapest to dearest.
 ## In a frame, without rendering
 
 `useFlightFrame` calls back every frame with the flight's values, as
-`useFrame` does. Use it for anything that moves with the flight: a camera's
-shake, a sound's pitch, a gauge needle drawn in the scene.
+`useFrame` does. Use it for anything that moves with the flight: a sound's
+pitch, a gauge needle drawn in the scene. For the camera, there is
+[a shake](../camera-shake/) already.
 
 ```tsx
 useFlightFrame((flight) => {

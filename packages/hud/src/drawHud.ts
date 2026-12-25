@@ -1,14 +1,7 @@
-import { chromaticityRgb, devWarn } from "@aeronautic/core";
-import {
-  type BufferGeometry,
-  type InstancedBufferAttribute,
-  type InstancedBufferGeometry,
-  Matrix4,
-  type PerspectiveCamera,
-  Vector2,
-  Vector3,
-} from "three";
+import { chromaticityRgb, devWarn, sendQuads } from "@aeronautic/core";
+import { Matrix4, type PerspectiveCamera, Vector2, Vector3 } from "three";
 import type { Hud } from "./Hud";
+import { STROKE_ATTRIBUTES } from "./HudPen";
 import type { HudSituation } from "./HudSituation";
 import type { SymbolEntry } from "./shownSymbols";
 import type { HudSymbol } from "./symbols/symbolTypes";
@@ -64,21 +57,9 @@ const readColor = (entry: SymbolEntry) => {
 const isVisible = ({ visible }: HudSymbol, situation: HudSituation) =>
   typeof visible === "function" ? visible(situation) : visible !== false;
 
-/**
- * Send the strokes written, and no more, to the GPU.
- * @hot
- */
-const send = (geometry: BufferGeometry, name: string, strokes: number) => {
-  const attribute = geometry.getAttribute(name) as InstancedBufferAttribute;
-
-  attribute.clearUpdateRanges();
-  attribute.addUpdateRange(0, strokes * 4);
-  attribute.needsUpdate = true;
-};
-
 /** @hot */
 const writeStrokes = (hud: Hud) => {
-  const { _pen: pen, _situation: situation, mesh } = hud;
+  const { _pen: pen, _situation: situation } = hud;
 
   if (hud.flight === null) {
     devWarn(
@@ -106,8 +87,7 @@ const writeStrokes = (hud: Hud) => {
     symbol.draw(pen, situation);
   }
 
-  send(mesh.geometry, "stroke", pen._count);
-  send(mesh.geometry, "ink", pen._count);
+  sendQuads(pen._geometry, STROKE_ATTRIBUTES, pen._count);
   hud._readPeak();
 };
 
@@ -147,8 +127,7 @@ const seeFrom = (hud: Hud, renderer: Renderer, camera: PerspectiveCamera) => {
     uniforms.glassNormal.value.dot(eye) -
     uniforms.glassNormal.value.dot(uniforms.glass.value);
 
-  (hud.mesh.geometry as InstancedBufferGeometry).instanceCount =
-    ahead > 0 ? hud._pen._count : 0;
+  hud._pen._geometry.instanceCount = ahead > 0 ? hud._pen._count : 0;
 };
 
 /**

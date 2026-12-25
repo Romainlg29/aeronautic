@@ -55,12 +55,12 @@ A stroke is written by a Gaussian spot moved at an even speed. Its light at a po
 
 exp(-q²/2σ²) · ½ (erf(s/√2σ) + erf((L - s)/√2σ)),
 
-q off the stroke and s along it. The error function is taken as tanh(1.2 x), within 0.02. Being odd, as erf is, it makes two
+q off the stroke and s along it. The error function is core's, Winitzki's, to 1.3e-4. Being odd, as erf is, it makes two
 strokes end to end sum to one with no joint, which a capsule with round caps does not: it doubles the light at each corner of
 a character.
 
-The hyperbolic tangent's argument is held to ±8. WGSL lets `tanh` overflow, and past 88 SwiftShader gives NaN: a stroke of
-0.18 rad, a wide horizon, was not drawn at all.
+Its argument is held to ±8. WGSL lets a function overflow, and SwiftShader then gives NaN: with `tanh`, tried first, a
+stroke of 0.18 rad, a wide horizon, was not drawn at all.
 
 A stroke is never thinner than 1.5 pixels, and keeps its peak luminance when it is widened. Keeping its energy instead
 would be right for a camera, but would dim the strokes to nothing on a screen, whose pixel is several times what an eye

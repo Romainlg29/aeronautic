@@ -25,3 +25,21 @@ export {
   type ContrailQuality,
   type ContrailQualityName,
 } from "./types";
+export { MissileSmoke } from "./missile/MissileSmoke";
+export type { MotorTrail } from "./missile/MotorTrail";
+export {
+  defaultMissileSmokeSettings,
+  MISSILE_SMOKE_QUALITY,
+  type MissileSmokeOptions,
+  type MissileSmokeQuality,
+  type MissileSmokeQualityName,
+  type MissileSmokeSettings,
+  type MissileSmokeState,
+} from "./missile/missileSmokeOptions";
+export {
+  defaultMissileMotorSettings,
+  MISSILE_PROPELLANT,
+  type MissileMotorSettings,
+  type MissilePropellant,
+  type MissilePropellantName,
+} from "./missile/propellants";

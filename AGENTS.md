@@ -7,12 +7,13 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 ## Layout
 
 - `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, the
-  depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
+  camera shake, the depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
 - `packages/afterburner`: jet and rocket plumes. `src/jet` works the jet out on the CPU, `src/nodes` is the same in TSL,
   `src/material` the march.
 - `packages/wing-vapor`: the vapor a wing pulls. `src/measure` reads a model's shape, `src/field` is the pressure field on
   the CPU, `src/nodes` the same field in TSL, node for node.
-- `packages/contrails`: the engines' trails, laid as puffs along the path flown.
+- `packages/contrails`: the engines' trails, laid as puffs along the path flown, and in `src/missile` the smoke of
+  missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
