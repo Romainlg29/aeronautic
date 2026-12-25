@@ -66,7 +66,10 @@
       ],
       "@aeronautic/countermeasures/physics": [
         "../../packages/countermeasures/src/physics.ts"
-      ]
+      ],
+      "@aeronautic/tires": ["../../packages/tires/src/index.ts"],
+      "@aeronautic/tires/react": ["../../packages/tires/src/react/index.tsx"],
+      "@aeronautic/tires/physics": ["../../packages/tires/src/physics.ts"]
     }
   },
   "include": ["src", "*.ts"]

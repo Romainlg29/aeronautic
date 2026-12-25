@@ -24,6 +24,8 @@ const ALL = [
   "countermeasures",
   "gunfire",
   "controls",
+  "landing",
+  "wet-landing",
   "hud",
 ];
 

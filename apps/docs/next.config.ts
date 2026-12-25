@@ -77,6 +77,9 @@ const config: NextConfig = {
         "../../packages/countermeasures/src/physics.ts",
       "@aeronautic/countermeasures":
         "../../packages/countermeasures/src/index.ts",
+      "@aeronautic/tires/react": "../../packages/tires/src/react/index.tsx",
+      "@aeronautic/tires/physics": "../../packages/tires/src/physics.ts",
+      "@aeronautic/tires": "../../packages/tires/src/index.ts",
     },
   },
 };

@@ -30,6 +30,7 @@ shows up in the examples straight away, with no build.
 | `packages/lights/src`            | Lights: the rule's arcs and intensities, flashes, the air, glare, beams                         |
 | `packages/countermeasures/src`   | Countermeasures: the flare's grain, its flame, its flight, the programs                         |
 | `packages/gunfire/src`           | Gun fire: the flash, the tracers and the smoke, to visual estimates                             |
+| `packages/tires/src`             | Tires: the wheel's spin-up, hydroplaning, the water thrown and the puffs                        |
 | `packages/controls/src`          | Control surfaces, gear and engines: finding parts, mixing, the rig                              |
 | `packages/flight-model/src`      | The flight model: lift, drag, thrust, six-axis flight and its worker                            |
 | `packages/hud/src`               | The head-up display: its symbols, the pen, the collimated strokes                               |
@@ -43,6 +44,7 @@ shows up in the examples straight away, with no build.
 The docs hold one section per library, `content/docs/afterburner`,
 `content/docs/wing-vapor`, `content/docs/contrails`, `content/docs/lights`,
 `content/docs/countermeasures`,
+`content/docs/tires`,
 `content/docs/gunfire`,
 `content/docs/controls`,
 `content/docs/flight-model`,
