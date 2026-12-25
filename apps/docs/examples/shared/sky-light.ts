@@ -5,6 +5,7 @@ import {
   defaultCountermeasuresSettings,
 } from "@aeronautic/countermeasures";
 import { defaultLightsSettings, type Lights } from "@aeronautic/lights";
+import type { Rotor } from "@aeronautic/rotor";
 import type { Tires } from "@aeronautic/tires";
 import type { WingVapor } from "@aeronautic/wing-vapor";
 import { Color, type Object3D, type Vector3Tuple } from "three";
@@ -29,6 +30,7 @@ type Effects = {
   missileSmoke?: MissileSmoke;
   lights?: Lights;
   countermeasures?: Countermeasures;
+  rotor?: Rotor;
   tires?: Tires;
 };
 
@@ -129,6 +131,7 @@ export class SkyLight {
 
     if (effects.wingVapor) this.shine(effects.wingVapor);
     if (effects.contrails) this.shine(effects.contrails);
+    if (effects.rotor) this.shine(effects.rotor);
     if (effects.tires) this.shine(effects.tires);
     if (effects.missileSmoke) this.shine(effects.missileSmoke);
   };
@@ -179,7 +182,13 @@ export class SkyLight {
   }
 
   protected shine(
-    effect: WingVapor | Contrails | MissileSmoke | Countermeasures | Tires,
+    effect:
+      | WingVapor
+      | Contrails
+      | MissileSmoke
+      | Countermeasures
+      | Tires
+      | Rotor,
   ) {
     // Read back: new props from React take the sky's light off again
     if (effect.settings.sunColor === this.look.sunColor) return;

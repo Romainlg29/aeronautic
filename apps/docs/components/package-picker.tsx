@@ -35,6 +35,7 @@ const GROUPS = [
       "contrails",
       "lights",
       "countermeasures",
+      "rotor",
       "tires",
       "gunfire",
     ],

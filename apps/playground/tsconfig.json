@@ -67,6 +67,9 @@
       "@aeronautic/countermeasures/physics": [
         "../../packages/countermeasures/src/physics.ts"
       ],
+      "@aeronautic/rotor": ["../../packages/rotor/src/index.ts"],
+      "@aeronautic/rotor/react": ["../../packages/rotor/src/react/index.tsx"],
+      "@aeronautic/rotor/physics": ["../../packages/rotor/src/physics.ts"],
       "@aeronautic/tires": ["../../packages/tires/src/index.ts"],
       "@aeronautic/tires/react": ["../../packages/tires/src/react/index.tsx"],
       "@aeronautic/tires/physics": ["../../packages/tires/src/physics.ts"]

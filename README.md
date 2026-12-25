@@ -17,6 +17,7 @@ the day: the look comes out of them.
 | [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
 | [`@aeronautic/tires`](packages/tires#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/tires/beta)](https://www.npmjs.com/package/@aeronautic/tires)                     | Tire smoke at touchdown, and the spray of a wet runway               |
+| [`@aeronautic/rotor`](packages/rotor#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/rotor/beta)](https://www.npmjs.com/package/@aeronautic/rotor)                     | A helicopter's blades, tip vortices, and the dust or spray it lifts  |
 | [`@aeronautic/gunfire`](packages/gunfire#readme)                 | [![npm](https://img.shields.io/npm/v/@aeronautic/gunfire/beta)](https://www.npmjs.com/package/@aeronautic/gunfire)                 | Muzzle flash, tracers and gun smoke, to visual estimates             |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
@@ -305,6 +306,33 @@ in a worker.
 · [README](packages/flight-model/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/flight-model/how-it-works/the-forces/)
 
+## Rotor
+
+A **helicopter's rotor**, from its disc loading: the blades as the camera's
+shutter sees them, the vortex off each tip where the air is moist enough to
+condense, and the dust, sand, snow or sea spray the downwash lifts as it runs
+out along the ground.
+
+```bash
+pnpm add @aeronautic/rotor@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+```tsx
+import { Rotor } from "@aeronautic/rotor/react";
+
+// At the hub, in the model's frame. The ground is at the world's y = 0
+export const Helicopter = () => (
+  <group position={[0, 6, 0]}>
+    <HelicopterModel />
+    <Rotor position={[0, 3.8, 0]} massKilograms={8000} surface="dust" />
+  </group>
+);
+```
+
+[Rotor docs](https://romainlg29.github.io/aeronautic/docs/rotor/start/introduction/)
+· [README](packages/rotor/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/rotor/how-it-works/the-downwash/)
+
 ## Tires
 
 **The smoke of a touchdown and the spray of a wet runway.** The runway spins a wheel
@@ -359,6 +387,7 @@ Without it, point your agent at
 | [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                                                 |
 | [`@aeronautic/gunfire`](packages/gunfire/skills)                 | `fire-a-gun`                                                            |
 | [`@aeronautic/tires`](packages/tires/skills)                     | `add-tire-smoke-and-spray`                                              |
+| [`@aeronautic/rotor`](packages/rotor/skills)                     | `add-rotor-effects`                                                     |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                 |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                                       |
 | [`@aeronautic/hud`](packages/hud/skills)                         | `add-a-cockpit-hud`                                                     |
@@ -374,6 +403,7 @@ Coming from an earlier version? See
 - [`packages/lights`](packages/lights): `@aeronautic/lights`.
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
 - [`packages/tires`](packages/tires): `@aeronautic/tires`.
+- [`packages/rotor`](packages/rotor): `@aeronautic/rotor`.
 - [`packages/gunfire`](packages/gunfire): `@aeronautic/gunfire`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
@@ -452,8 +482,7 @@ add a preset and how to measure performance. Report security issues privately,
 as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
-the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*`, `hud-v*` or `tires-v*` (see [RELEASING.md](RELEASING.md)).
+the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `gunfire-v*`, `controls-v*`, `flight-model-v*`, `hud-v*`, `tires-v*` or `rotor-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 

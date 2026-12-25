@@ -144,6 +144,17 @@ export const CATALOG: readonly CatalogGroup[] = [
     ],
   },
   {
+    title: "Rotors",
+    entries: [
+      {
+        name: "rotor",
+        title: "Helicopter rotor",
+        description:
+          "A hover over dust, sand, snow or the sea: what the downwash lifts, the tips' vortices, and the blades through a shutter.",
+      },
+    ],
+  },
+  {
     title: "Lights and decoys",
     entries: [
       {

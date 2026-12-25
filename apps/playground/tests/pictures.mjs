@@ -24,6 +24,8 @@ const ALL = [
   "countermeasures",
   "gunfire",
   "controls",
+  "rotor-dust",
+  "rotor-spray",
   "landing",
   "wet-landing",
   "hud",
