@@ -1,0 +1,89 @@
+# @aeronautic/engine-sound
+
+[![npm](https://img.shields.io/npm/v/@aeronautic/engine-sound/beta)](https://www.npmjs.com/package/@aeronautic/engine-sound)
+[![CI](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml/badge.svg)](https://github.com/Romainlg29/aeronautic/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Physically based **engine sound** for [React Three Fiber](https://r3f.docs.pmnd.rs)
+and three.js, made in Web Audio. No recordings, and nothing to load.
+
+- **The roar**, by NASA's method for a jet's mixing noise: its level, its pitch
+  and where it is loudest, from the nozzle, the throttle and the airspeed.
+- **The crackle** of a fighter at full power, and **the shocks' hiss**.
+- **The fan**: its whine, its hiss and the **buzz-saw** of supersonic blade
+  tips, by Heidmann's method.
+- **Late, from where it was**: the sound of each moment crosses the distance at
+  the speed of sound. The pitch falls as the aircraft goes by, and ahead of a
+  supersonic one there is silence.
+- **The air** takes the highs first (ISO 9613-1).
+
+**[Docs](https://romainlg29.github.io/aeronautic/docs/engine-sound/start/introduction/)** ·
+**[Live example: a fighter flying past](https://romainlg29.github.io/aeronautic/docs/engine-sound/examples/flying-past/)**
+
+The docs have guides, the live example, the full reference and how the sound is
+worked out. This README is the short version.
+
+## Install
+
+```bash
+pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.187
+```
+
+The same peer dependencies as the other packages: `@aeronautic/core`, `three`
+0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
+`@aeronautic/engine-sound/react`.
+
+## Quick start
+
+`<EngineSound>` is a group where the aircraft's reference point sits. Put it
+inside the model, with a component for each engine:
+
+```tsx
+import { EngineSound, EngineSoundNozzle } from "@aeronautic/engine-sound/react";
+
+export const Jet = ({ throttle }: { throttle: number }) => (
+  <group>
+    <JetModel />
+    <EngineSound throttle={throttle}>
+      <EngineSoundNozzle position={[-0.75, 0, 7]} />
+      <EngineSoundNozzle position={[0.75, 0, 7]} />
+    </EngineSound>
+  </group>
+);
+```
+
+It is heard from the canvas's camera, and starts with the page's first click or
+key press, as browsers ask. Inside a `<FlightProvider>` from `@aeronautic/core`
+the throttle, the airspeed and the air come from the shared flight. Inside an
+`<AirframeEngine>` from `@aeronautic/controls` a nozzle sits on that engine and
+runs at its throttle.
+
+## The dials
+
+`<EngineSound>` takes what the engines share:
+
+- **`volume`**, **`fullScaleDecibels`** and **`adaptation`**: how a jet's range
+  of 100 dB is brought down to a speaker's.
+- **`throttle`**, **`airspeedMetersPerSecond`**, **`altitudeMeters`**,
+  **`temperatureOffsetKelvin`** and **`relativeHumidity`**: the flight, when no
+  provider gives it.
+- **`listener`**: three's `AudioListener`, if not the camera's.
+
+`<EngineSoundNozzle>` takes its `preset` (`fighter`, `airliner` or `rocket`),
+its `throttle`, `on`, and any of the engine's numbers, which have the
+afterburner's names.
+
+`useEngineSound()` inside gives the `EngineSound` class, with
+`soundPressureDecibels` and `delaySeconds`, and
+`useEngineSound((sound) => sound.isPlaying)` whether the browser lets it play.
+
+### What it leaves out
+
+- The sonic boom, which is the airframe's.
+- Echoes, off the ground or off buildings.
+- The inside of a cockpit or a cabin.
+- The core compressor's own whine.
+
+## Agent skills
+
+The package ships `hear-the-engines` for coding agents, in `skills/`.

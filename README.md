@@ -16,6 +16,7 @@ the day: the look comes out of them.
 | [`@aeronautic/contrails`](packages/contrails#readme)             | [![npm](https://img.shields.io/npm/v/@aeronautic/contrails/beta)](https://www.npmjs.com/package/@aeronautic/contrails)             | Engine contrails that form, sink, spread and persist as the day says |
 | [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
+| [`@aeronautic/engine-sound`](packages/engine-sound#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/engine-sound/beta)](https://www.npmjs.com/package/@aeronautic/engine-sound)       | Nothing: the engines, heard, with the fan, the crackle and the delay |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
@@ -249,6 +250,38 @@ export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
 · [README](packages/countermeasures/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/countermeasures/how-it-works/the-grain/)
 
+## Engine sound
+
+The engines, **heard**, with no recordings: the noise of the jet, its shocks
+and its crackle, and the fan's whine and buzz-saw, worked out from the nozzle,
+the throttle and the airspeed as **NASA's** prediction methods have them, and
+made in Web Audio. It arrives **late**, from where the aircraft was when it left,
+its pitch falling as it goes by and its highs lost to the air.
+
+```bash
+pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+Put `<EngineSound>` at the aircraft's reference point, with its engines:
+
+```tsx
+import { EngineSound, EngineSoundNozzle } from "@aeronautic/engine-sound/react";
+
+export const Jet = ({ throttle }: { throttle: number }) => (
+  <group>
+    <JetModel />
+    <EngineSound throttle={throttle}>
+      <EngineSoundNozzle position={[-0.75, 0, 7]} />
+      <EngineSoundNozzle position={[0.75, 0, 7]} />
+    </EngineSound>
+  </group>
+);
+```
+
+[Engine sound docs](https://romainlg29.github.io/aeronautic/docs/engine-sound/start/introduction/)
+· [README](packages/engine-sound/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/engine-sound/how-it-works/the-jet/)
+
 ## Flight model
 
 The aircraft, **flown by its own shape and engines**. The wing, the tail, the
@@ -284,6 +317,7 @@ Without it, point your agent at
 | [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
 | [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
 | [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
+| [`@aeronautic/engine-sound`](packages/engine-sound/skills)       | `hear-the-engines`                                  |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
 
@@ -297,6 +331,7 @@ Coming from an earlier version? See
 - [`packages/contrails`](packages/contrails): `@aeronautic/contrails`.
 - [`packages/lights`](packages/lights): `@aeronautic/lights`.
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
+- [`packages/engine-sound`](packages/engine-sound): `@aeronautic/engine-sound`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
 - [`packages/core`](packages/core): `@aeronautic/core`, which the others
@@ -374,7 +409,7 @@ as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
 the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
+`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `engine-sound-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 

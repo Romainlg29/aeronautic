@@ -1,0 +1,122 @@
+# How `@aeronautic/engine-sound` works
+
+The reasons and the physics behind the code, moved out of its comments, and what was tried.
+
+## Made, not recorded
+
+A recording has one engine, one throttle and one place it was heard from, with the delay, the shift and the echoes of the day
+in it. It would also have to be licensed, shipped and loaded, when the libraries make no request. Noise can be made: a jet's is
+a random signal of a known spectrum and level, so it only takes a formula for each.
+
+## The sources
+
+- Stone and Montegani (NASA TM-81470, 1980, NTRS 19800013561): the level, direction and pitch
+  of the mixing and shock noise of a jet.
+- Tam, Golebiowski and Seiner (1996, NTRS 19970011091): the two similarity spectra, F and G.
+- Heidmann (NASA TM X-71763, 1975, NTRS 19750017876): the fan's hiss, tones and combination tones. Its direction tables and the
+  buzz-saw's lines are read off its figures.
+- NASA SP-8072 (1971): a rocket turns about half a percent of its power into sound.
+- ISO 9613-1: the air's absorption.
+- Brigham Young University's measurements of the F-22 and the F-35 on tie-down: directions and skewness.
+
+## The engine
+
+`exhaust.ts` goes from the throttle to the jet. The params say the engine at full power, standing at sea level, with the
+afterburner's names, so one set can go to both packages. The fan's pressure rise goes from a share at idle to all of it, its
+speed as the root of the work, and the jet expands to the pressure outside. Checked at full power: the airliner comes to 124 kN
+and 406 kg/s; the fighter's jet to 978 m/s dry and 1275 m/s in reheat.
+
+An engine turned off is recorded in the path as a throttle under zero, so that it, too, is heard late.
+
+## The roar and its limit
+
+The level square to the jet is Stone's,
+
+OASPL = 141 + 10 log A + 10 ω log(ρj/ρa) + 75 log(Ve/c), less the air's density and speed of sound,
+
+with Ve = V (1 - V₀/V)^(2/3) for the aircraft's speed, and the convection factor's -15 log aft. It was fitted to jets slower than
+a fighter's. Taken as it is, it makes 0.9 % of the fighter's jet in reheat into sound, and 2 % of the rocket's, over the half a percent
+measured on rockets. So the level is joined to the one of 0.5 %, as two resistances in parallel, which leaves 0.25 % and 0.33 %. The limit is on power, and the formula is a level
+in one direction: they are joined through the convection factor's mean over the sphere. Without that mean the rocket radiated far
+too little.
+
+The peak is at a Strouhal number of one abeam, a decade lower astern. `θ' = θ (V/c)^0.1` moves a faster jet's pattern, and past
+110° refraction takes 0.05 dB a degree.
+
+The large eddies' share of the power goes from none at 100° to all at 140°, which is how Tam's two spectra trade places.
+
+## The shocks
+
+Stone's level is 162 + 10 log(β⁴ / (1 + β⁴)), β² = Mj² - 1, for a convergent nozzle. A fighter's nozzle is convergent-divergent,
+built for a Mach number of its own, so the strength here is (Mj² - Me²)²: none when the jet leaves at the air's pressure.
+
+## The crackle
+
+Loud jets are lopsided: BYU measured a skewness of 0.25 to 0.4 at military power and 0.35 to 0.5 in reheat, on the F-22 and the
+F-35. The loop is made from the large eddies' noise. An exponential gives it a skewness of 0.46. Each sample then lands early by
+its own pressure, as in Burgers' equation, and where a strong one overtakes a weak one the strong one is kept: weak-shock theory.
+The result has the steep fronts that are heard as tearing. It is traded for the smooth loop, at the same power, between a
+convective Mach number of 1.3 and 3.
+
+## The delay
+
+Web Audio's `DelayNode` could delay the sound itself, and its change of length gives the Doppler shift for nothing. It was not
+used: it takes up to 34 s of samples for each engine, and a camera's cut becomes a screech. Here the _parameters_ are delayed. The
+path of the last 2048 frames, 34 s at sixty a second and so 11 km, is searched for the latest moment whose sound has had time to
+arrive. The engine is worked out for that moment, and the shift is put on the loops' speed. Noise has no memory, so nobody can
+tell it from the noise that left then.
+
+The path is kept in the frame of still air, because sound runs through that and not through the scene. The aircraft's velocity
+through it is integrated into a position, and the listener's place in it follows from where the two are in the scene. That one
+rule covers an aircraft that crosses the scene and one held still with the air going by. With an airspeed of zero the aircraft's
+own movement is differentiated instead. The first frame can't tell that, so the path starts again on the second.
+
+Past the end of the path, the oldest moment is carried back in a straight line, so an aircraft is heard from its first frame.
+
+Ahead of the Mach cone no moment fits: silence. Behind it two do, and the later is taken. The earlier, heard backwards, is
+fainter.
+
+The air between the two is taken as the aircraft's: its speed of sound and its absorption, whatever the listener's height.
+
+## The air's absorption
+
+Absorption grows about as the square of the pitch. Two low-pass filters in a row, each with a Q of a half (-6.02 dB, as Web Audio
+reads it), take 6 dB at the pitch where the air takes 6 dB over the distance. At 10 °C and 70 % the
+formula gives 1.04, 3.66, 33.1 and 118.5 dB a kilometre at 250 Hz, 1, 4 and 8 kHz.
+
+## How loud it plays
+
+From an idling engine a kilometre off to reheat at 25 m is about 90 dB. `adaptation` takes out half by default. Every part of
+every engine of an aircraft moves by the same number of decibels, worked out from their sum, so their balance stays right. The
+noise's peaks stand well over its mean, the crackle's most: 18 dB of headroom keeps the loudest scene tried, two engines in reheat
+at 25 m, at a peak of 0.81. At 14 it clipped.
+
+## The voice
+
+Seven parts an engine: five loops and two oscillators. The loops are 2^18 samples, made by an inverse transform of the spectrum
+with random phases, so they meet end to end without a click. They are made once an audio context and shared: engines start at
+different places in them, or a twin's two would add up as one.
+
+All made at once they held a frame for 250 ms. They are made one a frame, the first engine's first, at 45 to 80 ms.
+
+Two engines whose tones are the same to the last digit comb: some places are silent. Each engine is trimmed by 0.4 % of the last,
+so they beat, as a twin's fans do.
+
+The panner is equal-power, which puts a source at the side in one ear alone. The nearer ear's share is held to 0.8, and 0.35 goes
+to both.
+
+The gain is told, each frame, to fall to nothing 0.4 s later, and the next frame puts it off. So a hidden tab, which draws no
+frame, falls silent.
+
+## What was checked, and how
+
+The scenes were rendered through an `OfflineAudioContext` in Chromium, and their levels, peaks and spectra looked at: a throttle
+sweep, ahead and abeam, a pass at Mach 0.6, an airliner, and a pass at Mach 1.5, silent and then 121 dB.
+
+## What is left out
+
+- The sonic boom: the airframe's shock waves, which are not the engines'.
+- Reflections: the ground doubles the pressure and combs it. The place to add it is a second source under the ground.
+- The core's compressor and turbine tones, higher and fainter than the fan's.
+- Vectored nozzles: the jet is taken down the aircraft's axis.
+- Air that changes between the aircraft and the listener: wind, layers, and the loudness of thin air heard from thick.
