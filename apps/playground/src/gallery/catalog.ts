@@ -186,6 +186,13 @@ export const CATALOG: readonly CatalogGroup[] = [
         description:
           "Flown by its own wing and engines, in a worker. Drag the stick, or use the keys.",
       },
+      {
+        name: "cockpit-hud",
+        title: "Cockpit HUD",
+        hint: "W A S D",
+        description:
+          "From the pilot's seat, flown by its head-up display. Drag to look round.",
+      },
     ],
   },
 ];
