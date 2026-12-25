@@ -18,6 +18,7 @@
     "@aeronautic/core": "workspace:*",
     "@aeronautic/countermeasures": "workspace:*",
     "@aeronautic/flight-model": "workspace:*",
+    "@aeronautic/gunfire": "workspace:*",
     "@aeronautic/hud": "workspace:*",
     "@aeronautic/lights": "workspace:*",
     "@aeronautic/wing-vapor": "workspace:*",

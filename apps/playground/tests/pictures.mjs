@@ -22,6 +22,7 @@ const ALL = [
   "missile-smoke",
   "lights",
   "countermeasures",
+  "gunfire",
   "controls",
   "hud",
 ];

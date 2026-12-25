@@ -168,6 +168,11 @@ export const CATALOG: readonly CatalogGroup[] = [
         description:
           "Sea level to 15 km: thinner air burns, slows and drops them differently.",
       },
+      {
+        name: "gunfire",
+        title: "Gun fire",
+        description: "Muzzle flash, tracers and smoke, at dusk.",
+      },
     ],
   },
   {

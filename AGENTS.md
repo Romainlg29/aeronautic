@@ -16,6 +16,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
+- `packages/gunfire`: muzzle flash, tracers and gun smoke. Its numbers are visual estimates, as its design notes say.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
 - `packages/flight-model`: the aircraft flown, on the page or in a worker (`src/worker.ts`).
 - `packages/hud`: the cockpit's head-up display. `src/symbols` is one file a symbol, `src/HudPen.ts` the strokes they are

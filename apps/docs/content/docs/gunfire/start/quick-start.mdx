@@ -1,0 +1,67 @@
+---
+title: Quick start
+description: "A gun firing from an aircraft in a few lines."
+---
+
+`<Gunfire>` is a group where the aircraft's reference point sits, usually its
+model's origin. Put it inside the model, with a component for each muzzle, and
+hold the trigger:
+
+```tsx
+import { Canvas } from "@react-three/fiber";
+import { type Ref, useRef } from "react";
+import {
+  Gunfire,
+  GunfireMuzzle,
+  type GunfireHandle,
+} from "@aeronautic/gunfire/react";
+import { webgpuGl } from "@aeronautic/core/react";
+
+// The model flies along its local -Z, with +Y up (the defaults). Positions
+// are in the model's frame, in metres
+const Jet = ({ gun }: { gun: Ref<GunfireHandle> }) => (
+  <group>
+    <JetModel />
+    <Gunfire ref={gun} airspeedMetersPerSecond={250}>
+      <GunfireMuzzle position={[1.45, 0.4, -3.2]} />
+    </Gunfire>
+  </group>
+);
+
+export const App = () => {
+  const gun = useRef<GunfireHandle>(null);
+
+  return (
+    <>
+      <button
+        onPointerDown={() => gun.current?.start()}
+        onPointerUp={() => gun.current?.stop()}
+      >
+        Fire
+      </button>
+      <Canvas gl={webgpuGl()}>
+        <Jet gun={gun} />
+      </Canvas>
+    </>
+  );
+};
+```
+
+Left without children, `<Gunfire>` has one muzzle, `<GunfireDefaults>`.
+
+## Firing
+
+The ref holds the guns themselves, and a child has the same from the hook,
+`useGunfire((gun) => gun.start)`:
+
+| call            | what it does                                           |
+| --------------- | ------------------------------------------------------ |
+| `start()`       | Holds the trigger: every muzzle fires until `stop()`.  |
+| `stop()`        | Lets it go. The tracers and the smoke stay in the air. |
+| `burst(rounds)` | Fires so many rounds from each muzzle, then stops.     |
+| `clear()`       | Stops, and takes everything out of the air.            |
+
+`useGunfire((gun) => gun.firing)` renders as the firing starts and stops.
+`tracers`, how many are burning, and `smoking` are there too.
+
+Next, [the look](../../guides/the-look/).

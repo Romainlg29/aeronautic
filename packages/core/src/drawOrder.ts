@@ -11,6 +11,7 @@ import { Matrix4, Vector3, type Mesh } from "three";
 export const EFFECT_RENDER_ORDER = 1;
 
 const toMesh = new Matrix4();
+const seen = new Vector3();
 
 /**
  * Sort a mesh by where what it draws is, not by its origin: three reads the
@@ -85,7 +86,7 @@ export class SeenMiddle {
   }
 
   /**
-   * Sort a mesh from it. With none added it is left as it was.
+   * Sort a mesh from it, or several. With none added they are left as they were.
    * @param mesh The mesh
    * @param cameraWorld The camera's `matrixWorld`
    * @hot
@@ -95,7 +96,10 @@ export class SeenMiddle {
 
     sortFrom(
       mesh,
-      this._sum.multiplyScalar(1 / this._weight).applyMatrix4(cameraWorld),
+      seen
+        .copy(this._sum)
+        .multiplyScalar(1 / this._weight)
+        .applyMatrix4(cameraWorld),
     );
   }
 }

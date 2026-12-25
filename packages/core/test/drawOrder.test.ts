@@ -63,6 +63,22 @@ describe("SeenMiddle", () => {
     expect(sortedFrom(mesh).z).toBeCloseTo(-10, 0);
   });
 
+  it("sorts several meshes from the same place", () => {
+    const cameraWorld = new Matrix4().makeTranslation(5, 0, 100);
+    const meshes = [0, 1, 2].map(() => new Mesh(new BufferGeometry()));
+    const middle = new SeenMiddle();
+
+    middle.begin();
+    middle.add(0, 0, -10, 1);
+    middle.add(0, 0, -20, 1);
+    for (const mesh of meshes) middle.sort(mesh, cameraWorld);
+
+    for (const mesh of meshes) {
+      expect(sortedFrom(mesh).distanceTo(sortedFrom(meshes[0]))).toBe(0);
+      expect(sortedFrom(mesh).z).toBeCloseTo(88, 0);
+    }
+  });
+
   it("leaves a mesh with nothing in it alone", () => {
     const mesh = new Mesh(new BufferGeometry());
     const middle = new SeenMiddle();

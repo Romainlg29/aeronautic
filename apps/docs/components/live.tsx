@@ -23,6 +23,7 @@ const EXAMPLES = {
   contrails: load(() => import("@/examples/contrails")),
   lights: load(() => import("@/examples/lights")),
   countermeasures: load(() => import("@/examples/countermeasures")),
+  gunfire: load(() => import("@/examples/gunfire")),
   "chaff-in-the-sun": load(() => import("@/examples/chaff-in-the-sun")),
   "countermeasures-altitude": load(
     () => import("@/examples/countermeasures-altitude"),
