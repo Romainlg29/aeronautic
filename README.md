@@ -16,6 +16,7 @@ the day: the look comes out of them.
 | [`@aeronautic/contrails`](packages/contrails#readme)             | [![npm](https://img.shields.io/npm/v/@aeronautic/contrails/beta)](https://www.npmjs.com/package/@aeronautic/contrails)             | Engine contrails that form, sink, spread and persist as the day says |
 | [`@aeronautic/lights`](packages/lights#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/lights/beta)](https://www.npmjs.com/package/@aeronautic/lights)                   | Navigation, anti-collision, landing and taxi lights, to the rule     |
 | [`@aeronautic/countermeasures`](packages/countermeasures#readme) | [![npm](https://img.shields.io/npm/v/@aeronautic/countermeasures/beta)](https://www.npmjs.com/package/@aeronautic/countermeasures) | Decoy flares that burn and fall as their grain and drag say          |
+| [`@aeronautic/damage`](packages/damage#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/damage/beta)](https://www.npmjs.com/package/@aeronautic/damage)                   | Stylized explosions, and smoke and fire from a hit aircraft          |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
@@ -249,6 +250,22 @@ export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
 · [README](packages/countermeasures/README.md)
 · [How it works](https://romainlg29.github.io/aeronautic/docs/countermeasures/how-it-works/the-grain/)
 
+## Damage
+
+![An explosion from its flash to its last smoke, and a jet trailing smoke and fire, rendered with @aeronautic/damage](.github/assets/damage.png)
+
+**Explosions**, with a flash, a fireball and the smoke it leaves, and
+**smoke and fire** trailing from wherever an aircraft is hit. The one package
+here that is stylized: its numbers are chosen by eye, and are all settings.
+
+```bash
+pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+```
+
+[Damage docs](https://romainlg29.github.io/aeronautic/docs/damage/start/introduction/)
+· [README](packages/damage/README.md)
+· [How it works](https://romainlg29.github.io/aeronautic/docs/damage/how-it-works/drawing-it/)
+
 ## Flight model
 
 The aircraft, **flown by its own shape and engines**. The wing, the tail, the
@@ -284,6 +301,7 @@ Without it, point your agent at
 | [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
 | [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
 | [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
+| [`@aeronautic/damage`](packages/damage/skills)                   | `add-explosions-and-damage`                         |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
 | [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
 
@@ -297,6 +315,7 @@ Coming from an earlier version? See
 - [`packages/contrails`](packages/contrails): `@aeronautic/contrails`.
 - [`packages/lights`](packages/lights): `@aeronautic/lights`.
 - [`packages/countermeasures`](packages/countermeasures): `@aeronautic/countermeasures`.
+- [`packages/damage`](packages/damage): `@aeronautic/damage`.
 - [`packages/controls`](packages/controls): `@aeronautic/controls`.
 - [`packages/flight-model`](packages/flight-model): `@aeronautic/flight-model`.
 - [`packages/core`](packages/core): `@aeronautic/core`, which the others
@@ -374,7 +393,7 @@ as [SECURITY.md](SECURITY.md) describes.
 
 The docs deploy on every push to `main`. Releases to npm are
 the maintainer's, each package from a tag naming it, `core-v*`, `afterburner-v*`,
-`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
+`wing-vapor-v*`, `contrails-v*`, `lights-v*`, `countermeasures-v*`, `damage-v*`, `controls-v*` or `flight-model-v*` (see [RELEASING.md](RELEASING.md)).
 
 What's planned next is in [ROADMAP.md](ROADMAP.md).
 

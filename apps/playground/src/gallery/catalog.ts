@@ -165,6 +165,23 @@ export const CATALOG: readonly CatalogGroup[] = [
     ],
   },
   {
+    title: "Explosions and damage",
+    entries: [
+      {
+        name: "explosions",
+        title: "Explosions",
+        description:
+          "A flash, a fireball and the smoke it leaves, stylized. Slow the time down to see each part.",
+      },
+      {
+        name: "battle-damage",
+        title: "Battle damage",
+        description:
+          "The fighter trailing smoke and fire from an engine, and smoke from a wing.",
+      },
+    ],
+  },
+  {
     title: "Flying it",
     entries: [
       {

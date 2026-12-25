@@ -66,6 +66,8 @@ const config: NextConfig = {
       "@aeronautic/lights/react": "../../packages/lights/src/react/index.tsx",
       "@aeronautic/lights/physics": "../../packages/lights/src/physics.ts",
       "@aeronautic/lights": "../../packages/lights/src/index.ts",
+      "@aeronautic/damage/react": "../../packages/damage/src/react/index.tsx",
+      "@aeronautic/damage": "../../packages/damage/src/index.ts",
       "@aeronautic/countermeasures/react":
         "../../packages/countermeasures/src/react/index.tsx",
       "@aeronautic/countermeasures/physics":

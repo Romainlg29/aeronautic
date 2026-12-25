@@ -15,6 +15,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/contrails`: the engines' trails, laid as puffs along the path flown.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
+- `packages/damage`: explosions, and smoke and fire from a hit aircraft. Stylized: its numbers are chosen by eye.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
 - `packages/flight-model`: the aircraft flown, on the page or in a worker (`src/worker.ts`).
 - In each: `src/index.ts` is the vanilla three.js entry, `src/react` the components, `src/physics.ts` the formulas,

@@ -5,6 +5,9 @@ each effect worked out from the physics and from measured data, its dials
 physical quantities in SI units, never a look tuned by eye. A package lands
 when it can say where every number comes from.
 
+`@aeronautic/damage`, the explosions and the damage smoke, is the exception:
+it is stylized on purpose, and says so.
+
 Nothing here has a date. Ideas, data sources and pull requests are welcome:
 open an issue to discuss one before starting, as
 [CONTRIBUTING.md](CONTRIBUTING.md) asks.

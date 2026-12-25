@@ -3,7 +3,7 @@
 Only the maintainer publishes to npm. Each package in `packages/` is released
 on its own, from a tag naming it: `core-vX.Y.Z` publishes `@aeronautic/core`,
 and `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`, `lights-v*`,
-`countermeasures-v*`, `controls-v*` and `flight-model-v*` the
+`countermeasures-v*`, `damage-v*`, `controls-v*` and `flight-model-v*` the
 same.
 
 Pushing a tag runs `.github/workflows/release.yml`. It checks the tag against
@@ -195,11 +195,11 @@ Already done for this repo; kept for a fork or a rebuild.
 - **Environment:** Settings → Environments → New environment `npm`, with
   **Required reviewers** set to yourself and **Deployment branches and tags**
   limited to the `core-v*`, `afterburner-v*`, `wing-vapor-v*`,
-  `contrails-v*`, `lights-v*`, `countermeasures-v*`, `controls-v*` and
+  `contrails-v*`, `lights-v*`, `countermeasures-v*`, `damage-v*`, `controls-v*` and
   `flight-model-v*` tag patterns.
 - **Tag ruleset:** Settings → Rules → Rulesets → New tag ruleset targeting
   `v*`, `core-v*`, `afterburner-v*`, `wing-vapor-v*`, `contrails-v*`,
-  `lights-v*`, `countermeasures-v*`, `controls-v*` and `flight-model-v*`,
+  `lights-v*`, `countermeasures-v*`, `damage-v*`, `controls-v*` and `flight-model-v*`,
   restricting creations, updates and deletions, with no bypass list except
   Repository admin.
 - **Branch ruleset** on `main`: require a pull request and the CI check.

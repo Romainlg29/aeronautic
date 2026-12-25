@@ -3,7 +3,7 @@ name: Release
 # Publishes one @aeronautic package to npm when its tag is pushed:
 # afterburner-vX.Y.Z publishes packages/afterburner, wing-vapor-vX.Y.Z
 # publishes packages/wing-vapor, and core-vX.Y.Z, contrails-vX.Y.Z,
-# lights-vX.Y.Z, countermeasures-vX.Y.Z, controls-vX.Y.Z and
+# lights-vX.Y.Z, countermeasures-vX.Y.Z, damage-vX.Y.Z, controls-vX.Y.Z and
 # flight-model-vX.Y.Z the same.
 # The others depend on core, so a core they need is released before them, and
 # flight-model depends on wing-vapor too
@@ -32,6 +32,7 @@ on:
         "contrails-v*",
         "lights-v*",
         "countermeasures-v*",
+        "damage-v*",
         "controls-v*",
         "flight-model-v*",
       ]

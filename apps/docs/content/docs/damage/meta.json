@@ -1,0 +1,18 @@
+{
+  "title": "Damage",
+  "description": "Stylized explosions, and smoke and fire trailing from a hit aircraft",
+  "icon": "Bomb",
+  "root": true,
+  "pages": [
+    "---[Rocket]Start here---",
+    "...start",
+    "---[BookOpen]Guides---",
+    "...guides",
+    "---[Play]Examples---",
+    "...examples",
+    "---[Braces]Reference---",
+    "...reference",
+    "---[Atom]How it works---",
+    "...how-it-works"
+  ]
+}
