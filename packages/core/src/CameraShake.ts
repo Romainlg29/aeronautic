@@ -123,10 +123,9 @@ export class CameraShake {
    * @hot
    */
   update(deltaSeconds: number) {
-    this._owedSeconds += Math.min(
-      Math.max(deltaSeconds, 0),
-      LONGEST_FRAME_SECONDS,
-    );
+    this._owedSeconds +=
+      Math.min(Math.max(deltaSeconds, 0), LONGEST_FRAME_SECONDS) *
+      Math.max(this._settings.timeScale, 0);
 
     while (this._owedSeconds >= STEP_SECONDS) {
       this._owedSeconds -= STEP_SECONDS;

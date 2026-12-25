@@ -1,4 +1,4 @@
-import { type Flight, devWarn } from "@aeronautic/core";
+import { devWarn, effectClock, type Flight } from "@aeronautic/core";
 import { useEffectFlight, useFrameOrder } from "@aeronautic/core/react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -161,7 +161,7 @@ export const Airframe: FC<AirframeProps> = ({
 
   useImperativeHandle<Core | null, Core | null>(ref, () => rig, [rig]);
   useFrame((_unused, delta) => {
-    rig?.update(delta);
+    rig?.update(delta * effectClock.timeScale);
   }, order);
 
   // Its parts read it, so they come once the model is rigged

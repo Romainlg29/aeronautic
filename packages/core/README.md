@@ -160,6 +160,12 @@ or a blast, inside it. `strength={0}` turns it off, for those who ask for less
 motion. Without React, `new CameraShake({ flight })` has `restore`, `update`,
 `apply` and `jolt`.
 
+## Pausing
+
+`<EffectClock timeScale={0} />` holds every effect on the page, and any other
+number plays them slower or faster. Without React it is
+`effectClock.timeScale`.
+
 ## The atmosphere
 
 ```ts

@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Camera } from "three";
 import { CameraShake as Core } from "../CameraShake";
+import { effectClock } from "../EffectClock";
 import type { Flight } from "../Flight";
 import type { CameraShakeSettings } from "../shake/cameraShakeOptions";
 import { CameraShakeStoreProvider } from "./cameraShakeStore";
@@ -25,9 +26,6 @@ export type CameraShakeProps = CameraShakeSettings & {
    * null leaves only the jolts
    */
   flight?: Flight | null;
-
-  /** Hold it as it is */
-  paused?: boolean;
 
   /**
    * When it shakes the camera in the frame, which must be after whatever moves
@@ -62,7 +60,6 @@ export type CameraShakeProps = CameraShakeSettings & {
 export const CameraShake: FC<CameraShakeProps> = ({
   camera: givenCamera,
   flight: givenFlight,
-  paused = false,
   priority = 0,
   ref,
   children,
@@ -84,8 +81,7 @@ export const CameraShake: FC<CameraShakeProps> = ({
 
   useFrame(() => shake.restore(), restoreOrder);
   useFrame((_unused, delta) => {
-    if (!paused) shake.update(delta);
-
+    shake.update(delta * effectClock.timeScale);
     shake.apply(camera);
   }, order);
 

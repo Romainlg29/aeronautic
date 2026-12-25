@@ -1,6 +1,8 @@
 import {
   isUnchanged,
   pickSettings,
+  EFFECT_RENDER_ORDER,
+  EffectTimer,
   StatefulEffect,
   takeSettings,
   type SceneBackdrop,
@@ -187,7 +189,7 @@ export class Contrails extends StatefulEffect<ContrailsState> {
   /** @internal */
   _frameNumber = -1;
   /** @internal */
-  _lastMilliseconds = -1;
+  readonly _timer = new EffectTimer();
 
   /** @internal */
   _readFrom: Flight | null = null;
@@ -227,7 +229,7 @@ export class Contrails extends StatefulEffect<ContrailsState> {
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     mesh.matrixWorldAutoUpdate = false;
-    mesh.renderOrder = 1;
+    mesh.renderOrder = EFFECT_RENDER_ORDER;
 
     mesh.onBeforeRender = (renderer, scene, camera) =>
       follow(

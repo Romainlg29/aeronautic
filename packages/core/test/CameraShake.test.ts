@@ -34,6 +34,21 @@ const largest = (values: number[]) => Math.max(...values);
 const rootMeanSquare = (values: number[]) =>
   Math.sqrt(values.reduce((sum, x) => sum + x * x, 0) / values.length);
 
+describe("its clock", () => {
+  it("holds it as it is at 0", () => {
+    const flight = new Flight({ airspeedMetersPerSecond: 200 });
+    const shake = new CameraShake({ flight });
+
+    shaken(shake, 1);
+    shake.setSettings({ timeScale: 0 });
+
+    const [first, ...rest] = shaken(shake, 0.5);
+
+    expect(first).toBeGreaterThan(0);
+    expect(rest.every((offset) => offset === first)).toBe(true);
+  });
+});
+
 describe("what shakes the airframe", () => {
   it("is a gust's change of lift over the weight", () => {
     const flight = new Flight({ airspeedMetersPerSecond: 200 });

@@ -84,6 +84,7 @@ in a few swings. For a camera bolted to the airframe, stiffen it:
 | `mountDampingRatio`                  | 0.44    | how soon that dies out                                           |
 | `leverMeters`                        | 0.3     | from the lens to the point it turns about                        |
 | `strength`                           | 1       | how much of it is shown                                          |
+| `timeScale`                          | 1       | how fast it shakes, over `<EffectClock>`'s; 0 holds it           |
 
 ## For those who ask for less motion
 

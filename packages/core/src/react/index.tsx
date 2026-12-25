@@ -39,3 +39,4 @@ export {
   type EffectStoreState,
 } from "./createEffectStore";
 export { useWarnWhenInitialPropChanges } from "./initialProps";
+export { EffectClock, type EffectClockProps } from "./EffectClock";

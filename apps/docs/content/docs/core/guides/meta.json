@@ -9,6 +9,7 @@
     "camera-shake",
     "engines",
     "volumes",
+    "pausing",
     "without-react",
     "upgrading"
   ]

@@ -42,6 +42,9 @@ export type CameraShakeSettings = {
    * those who ask for less motion
    */
   strength?: number;
+
+  /** How fast it shakes. 1 by default, real time, and 0 holds it as it is */
+  timeScale?: number;
 };
 
 /** What a `CameraShake` is made with. */
@@ -71,4 +74,5 @@ export const defaultCameraShakeSettings =
     mountDampingRatio: 0.44,
     leverMeters: 0.3,
     strength: 1,
+    timeScale: 1,
   });
