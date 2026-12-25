@@ -87,7 +87,10 @@ describe("Explosions, as drawn", () => {
 
     const depths = laidPuffs(explosions.mesh).map(({ z }) => z);
 
-    expect(depths).toEqual(depths.toSorted((left, right) => left - right));
+    const closest = depths.map((depth, place) => depth - depths[place - 1]);
+
+    // The sort tells no two apart within a millimeter
+    expect(Math.min(...closest.slice(1))).toBeGreaterThan(-0.0011);
   });
 
   it("goes off where its group says, and drifts with the wind", () => {

@@ -1,5 +1,16 @@
 # @aeronautic/core
 
+## 1.0.0-beta.1
+
+### Minor Changes
+
+- Pause every effect in one place, or play them in slow motion: `<EffectClock timeScale={0} />` in React, `effectClock.timeScale` without it. ([#82](https://github.com/Romainlg29/aeronautic/pull/82))
+- Add `<CameraShake>` and the `CameraShake` class: the camera shaken by the air's gusts, by the wing's buffet in a hard pull, and by the jolts `useCameraShake` gives it, a touchdown or a blast. ([#75](https://github.com/Romainlg29/aeronautic/pull/75))
+
+### Patch Changes
+
+- `Flight.track` reads a steady airspeed when physics steps slower or faster than the screen draws. It swung by 15 % at 144 Hz over 60 Hz physics. ([#82](https://github.com/Romainlg29/aeronautic/pull/82))
+
 ## 1.0.0-beta.0
 
 ### Major Changes

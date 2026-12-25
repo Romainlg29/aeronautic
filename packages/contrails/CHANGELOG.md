@@ -1,5 +1,16 @@
 # @aeronautic/contrails
 
+## 1.0.0-beta.1
+
+### Minor Changes
+
+- Pause every effect in one place, or play them in slow motion: `<EffectClock timeScale={0} />` in React, `effectClock.timeScale` without it. ([#82](https://github.com/Romainlg29/aeronautic/pull/82))
+- Missile smoke: `<MissileSmoke>` and `<MissileMotor>`, and the `MissileSmoke` class. A trail is laid along each missile's path while its motor burns, dense or faint by its propellant, and stays in the air once the missile is gone. ([#74](https://github.com/Romainlg29/aeronautic/pull/74))
+
+### Patch Changes
+
+- Trails, flares' smoke and chaff are sorted among the other effects by how far they are, so what is nearer is drawn in front. ([#82](https://github.com/Romainlg29/aeronautic/pull/82))
+
 ## 1.0.0-beta.0
 
 ### Major Changes
