@@ -54,6 +54,8 @@
       "@aeronautic/lights": ["../../packages/lights/src/index.ts"],
       "@aeronautic/lights/react": ["../../packages/lights/src/react/index.tsx"],
       "@aeronautic/lights/physics": ["../../packages/lights/src/physics.ts"],
+      "@aeronautic/damage": ["../../packages/damage/src/index.ts"],
+      "@aeronautic/damage/react": ["../../packages/damage/src/react/index.tsx"],
       "@aeronautic/gunfire": ["../../packages/gunfire/src/index.ts"],
       "@aeronautic/gunfire/react": [
         "../../packages/gunfire/src/react/index.tsx"

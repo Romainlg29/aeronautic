@@ -29,6 +29,7 @@ shows up in the examples straight away, with no build.
 | `packages/contrails/src`         | Contrails: the Schmidt–Appleman criterion, the plume, the ice and the wake |
 | `packages/lights/src`            | Lights: the rule's arcs and intensities, flashes, the air, glare, beams    |
 | `packages/countermeasures/src`   | Countermeasures: the flare's grain, its flame, its flight, the programs    |
+| `packages/damage/src`            | Damage: stylized explosions, smoke and fire, their numbers chosen by eye   |
 | `packages/engine-sound/src`      | Engine sound: the jet, its shocks, the fan, the air and the delay          |
 | `packages/rotor/src`             | Rotors: the downwash, the dust and spray, the tips' vortices, the blades   |
 | `packages/controls/src`          | Control surfaces, gear and engines: finding parts, mixing, the rig         |
@@ -43,7 +44,7 @@ shows up in the examples straight away, with no build.
 The docs hold one section per library, `content/docs/afterburner`, `content/docs/wing-vapor`,
 `content/docs/contrails`, `content/docs/lights`,
 `content/docs/countermeasures`, `content/docs/gunfire`, `content/docs/tires`,
-`content/docs/rotor`, `content/docs/engine-sound`,
+`content/docs/rotor`, `content/docs/engine-sound`, `content/docs/damage`,
 `content/docs/controls`,
 `content/docs/flight-model`,
 `content/docs/hud`

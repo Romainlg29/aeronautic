@@ -17,6 +17,7 @@
     "@aeronautic/controls": "workspace:*",
     "@aeronautic/core": "workspace:*",
     "@aeronautic/countermeasures": "workspace:*",
+    "@aeronautic/damage": "workspace:*",
     "@aeronautic/engine-sound": "workspace:*",
     "@aeronautic/flight-model": "workspace:*",
     "@aeronautic/gunfire": "workspace:*",
