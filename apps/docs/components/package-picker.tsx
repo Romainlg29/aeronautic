@@ -35,6 +35,7 @@ const GROUPS = [
       "contrails",
       "lights",
       "countermeasures",
+      "gunfire",
     ],
   },
   { title: "Flying", slugs: ["controls", "flight-model"] },

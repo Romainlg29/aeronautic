@@ -71,14 +71,17 @@ an exhaust, on its side.
 with it:
 
 ```tsx
-<AirframeAttach anchor="FX_Gun_Muzzle_R">
-  <MuzzleFlash />
+<AirframeAttach anchor="FX_Wingtip_R">
+  <Pod />
 </AirframeAttach>
 
 <AirframeAttach part="CTRL_Canopy_C">
   <Pilot />
 </AirframeAttach>
 ```
+
+An effect with parts of its own takes the node instead:
+[gun fire](../../../gunfire/guides/on-a-model/) sits on `FX_Gun_Muzzle_R`.
 
 ## Clips
 

@@ -21,6 +21,7 @@ const ALL = [
   "contrails",
   "lights",
   "countermeasures",
+  "gunfire",
   "controls",
 ];
 

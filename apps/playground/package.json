@@ -16,6 +16,7 @@
     "@aeronautic/controls": "workspace:*",
     "@aeronautic/core": "workspace:*",
     "@aeronautic/countermeasures": "workspace:*",
+    "@aeronautic/gunfire": "workspace:*",
     "@aeronautic/lights": "workspace:*",
     "@aeronautic/wing-vapor": "workspace:*",
     "@react-three/fiber": "10.0.0-beta.1",
