@@ -15,8 +15,8 @@ export const Clock = ({ isPaused }: { isPaused: boolean }) => (
 ```
 
 Put it anywhere inside or outside the `<Canvas>`, once a page. `timeScale` is how
-fast they all run: 0 holds them where they are, 0.25 is slow motion. `<Airframe>`
-and `<FlightModel>` follow it too. Take it out of the tree and they run at real
+fast they all run: 0 holds them where they are, 0.25 is slow motion. `<Airframe>`,
+`<FlightModel>` and `<CameraShake>` follow it too. Take it out of the tree and they run at real
 time again.
 
 Each effect still has a `timeScale` of its own, and the two multiply.

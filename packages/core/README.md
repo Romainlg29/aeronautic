@@ -10,6 +10,8 @@ The shared ground of the `@aeronautic` effects, for
   `<FlightProvider>` reads it each frame without a React render.
 - **The International Standard Atmosphere** and moist air: temperature,
   pressure, density, the speed of sound, ram pressure and the dew point.
+- **A camera shake** worked out from the flight: gusts, the wing's buffet and
+  the jolts you give it.
 - **Six-view depth capture** of a model, for an effect that needs to know the
   airframe's shape.
 - **A point of light as the eye sees it**: the haze's extinction, CIE 146's
@@ -140,6 +142,24 @@ throttle. Outside an engine it is null.
 Without React, use `new Flight(input)` together with `set`, `track`, `values`,
 `version` and `subscribe`.
 
+## Camera shake
+
+`<CameraShake>` shakes the canvas's camera with the flight round it, and puts
+it back before anything moves it again:
+
+```tsx
+<FlightProvider>
+  <Jet />
+  <CameraShake gustMetersPerSecond={1.5} />
+</FlightProvider>
+```
+
+Gusts shake it by the airspeed, and the wing's buffet once the angle of attack
+is past its onset. `useCameraShake((shake) => shake.jolt)` gives it a touchdown
+or a blast, inside it. `strength={0}` turns it off, for those who ask for less
+motion. Without React, `new CameraShake({ flight })` has `restore`, `update`,
+`apply` and `jolt`.
+
 ## Pausing
 
 `<EffectClock timeScale={0} />` holds every effect on the page, and any other
@@ -192,7 +212,7 @@ pipeline's own.
 
 ## Agent skills
 
-The package ships `share-one-flight`, `draw-volumes`, `upgrade-names` for coding agents, in `skills/`.
+The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names` for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License

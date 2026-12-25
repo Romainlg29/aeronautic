@@ -276,16 +276,16 @@ npx @tanstack/intent@latest load @aeronautic/afterburner#add-engine-plumes
 Without it, point your agent at
 `node_modules/@aeronautic/<package>/skills/<name>/SKILL.md`.
 
-| Package                                                          | Skills                                              |
-| ---------------------------------------------------------------- | --------------------------------------------------- |
-| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `draw-volumes`, `upgrade-names` |
-| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                 |
-| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                    |
-| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                     |
-| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                 |
-| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                             |
-| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                             |
-| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                   |
+| Package                                                          | Skills                                                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names` |
+| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                                     |
+| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                                        |
+| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`                                                         |
+| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                                     |
+| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                                                 |
+| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                 |
+| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                                       |
 
 Coming from an earlier version? See
 [Upgrading](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/).
