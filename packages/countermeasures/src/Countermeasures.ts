@@ -14,6 +14,7 @@ import {
 import {
   isUnchanged,
   pickSettings,
+  EffectTimer,
   StatefulEffect,
   takeSettings,
   type Flight,
@@ -191,13 +192,9 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   readonly _drift = new Vector3();
 
   /** @internal */
-  _timeSeconds = 0;
-  /** @internal */
-  _deltaSeconds = 0;
-  /** @internal */
   _frameNumber = -1;
   /** @internal */
-  _lastMilliseconds = -1;
+  readonly _timer = new EffectTimer();
 
   /** @internal */
   _readFrom: Flight | null = null;
@@ -417,10 +414,7 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
    * @returns Seconds on the countermeasures' clock
    */
   protected now(): number {
-    return this._lastMilliseconds >= 0
-      ? this._timeSeconds +
-          ((performance.now() - this._lastMilliseconds) / 1000) * this.timeScale
-      : this._timeSeconds;
+    return this._timer.timeSeconds + this._timer.since(this.timeScale);
   }
 
   /** Cancel what the programs have still to let go */

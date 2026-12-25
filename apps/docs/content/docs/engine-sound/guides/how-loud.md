@@ -36,5 +36,13 @@ const Meter = () => {
 `delaySeconds` is how long ago what is heard now left the aircraft, or -1 when
 nothing has reached the camera.
 
+## Pausing
+
+It is silent while your game is paused with
+[`<EffectClock>`](../../../core/guides/pausing/), or with its own `timeScale` at 0,
+and goes on from where it was. In slow motion the pitch is still the real one.
+
+## Several engines
+
 Two engines of one `<EngineSound>` share their level. Two aircraft are two
 `<EngineSound>`s, which add up: for a formation, lower `volume`.

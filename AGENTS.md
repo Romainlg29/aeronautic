@@ -7,17 +7,24 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 ## Layout
 
 - `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, the
-  depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
+  camera shake, the depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
 - `packages/afterburner`: jet and rocket plumes. `src/jet` works the jet out on the CPU, `src/nodes` is the same in TSL,
   `src/material` the march.
 - `packages/wing-vapor`: the vapor a wing pulls. `src/measure` reads a model's shape, `src/field` is the pressure field on
   the CPU, `src/nodes` the same field in TSL, node for node.
-- `packages/contrails`: the engines' trails, laid as puffs along the path flown.
+- `packages/contrails`: the engines' trails, laid as puffs along the path flown, and in `src/missile` the smoke of
+  missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/engine-sound`: the engines, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
+- `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
+  `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
+- `packages/tires`: the smoke of a touchdown and the spray of a wet runway.
+- `packages/gunfire`: muzzle flash, tracers and gun smoke. Its numbers are visual estimates, as its design notes say.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
 - `packages/flight-model`: the aircraft flown, on the page or in a worker (`src/worker.ts`).
+- `packages/hud`: the cockpit's head-up display. `src/symbols` is one file a symbol, `src/HudPen.ts` the strokes they are
+  written with, `src/nodes` the collimated drawing of them.
 - In each: `src/index.ts` is the vanilla three.js entry, `src/react` the components, `src/physics.ts` the formulas,
   `src/nodes` the TSL, `skills/` the Agent Skills shipped in the npm package, `test/` the unit tests. An export goes in the
   entry that fits what it is for.

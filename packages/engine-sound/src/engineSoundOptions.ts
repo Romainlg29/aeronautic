@@ -51,7 +51,10 @@ export type EngineSoundSettings = Partial<
       | "temperatureOffsetKelvin"
       | "relativeHumidity"
       | "throttle"
-    >
+    > & {
+      /** How fast the scene runs: 1 is real time, and 0 paused, and silent */
+      timeScale: number;
+    }
 >;
 
 /** What an engine's throttle is: a number, or read from the flight. */
@@ -142,5 +145,6 @@ export const defaultEngineSoundSettings = (): Required<EngineSoundSettings> => {
     temperatureOffsetKelvin: flight.temperatureOffsetKelvin,
     relativeHumidity: flight.relativeHumidity,
     throttle: 1,
+    timeScale: 1,
   };
 };

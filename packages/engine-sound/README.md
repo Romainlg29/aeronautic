@@ -67,6 +67,8 @@ runs at its throttle.
 - **`throttle`**, **`airspeedMetersPerSecond`**, **`altitudeMeters`**,
   **`temperatureOffsetKelvin`** and **`relativeHumidity`**: the flight, when no
   provider gives it.
+- **`timeScale`**: 0 pauses it, silent. `<EffectClock>` from core pauses it with
+  every effect.
 - **`listener`**: three's `AudioListener`, if not the camera's.
 
 `<EngineSoundNozzle>` takes its `preset` (`fighter`, `airliner` or `rocket`),

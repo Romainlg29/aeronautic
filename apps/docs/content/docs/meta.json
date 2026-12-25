@@ -6,8 +6,12 @@
     "lights",
     "countermeasures",
     "engine-sound",
+    "rotor",
+    "tires",
+    "gunfire",
     "controls",
     "flight-model",
+    "hud",
     "core"
   ]
 }

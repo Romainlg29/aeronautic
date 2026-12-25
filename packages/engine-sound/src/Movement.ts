@@ -1,4 +1,8 @@
-import { velocityThroughAir, type FlightValues } from "@aeronautic/core";
+import {
+  SteadyVelocity,
+  velocityThroughAir,
+  type FlightValues,
+} from "@aeronautic/core";
 import {
   type AudioListener,
   type Object3D,
@@ -12,6 +16,15 @@ import { createSoundSource, SoundPath } from "./path/SoundPath";
 
 /** A jump faster than this is a cut or a moved origin, not flight. */
 const FASTEST_METERS_PER_SECOND = 2500;
+
+/**
+ * How long a speed read off positions takes to be heard: what is left of the
+ * steps the app's physics takes would warble
+ */
+const EASING_SECONDS = 0.1;
+
+/** How long it looks before it trusts what it reads: `SteadyVelocity`'s window */
+const SETTLING_SECONDS = 0.2;
 
 /** The stream `velocityThroughAir` reads, written in place. */
 const stream = {
@@ -45,15 +58,19 @@ export class Movement {
 
   protected _timeSeconds = 0;
   protected _isStarted = false;
-  protected _isTracked = false;
+  protected _trackedSeconds = 0;
   protected readonly _scenePosition = new Vector3();
+  protected readonly _flown = new SteadyVelocity(FASTEST_METERS_PER_SECOND);
+  protected readonly _heard = new SteadyVelocity(FASTEST_METERS_PER_SECOND);
 
   /** Forget the path flown */
   reset() {
     this.path.reset();
     this._timeSeconds = 0;
     this._isStarted = false;
-    this._isTracked = false;
+    this._trackedSeconds = 0;
+    this._flown.reset();
+    this._heard.reset();
     this.delaySeconds = -1;
   }
 
@@ -81,19 +98,15 @@ export class Movement {
       stream.cosAlpha = Math.cos(values.angleOfAttackRadians);
       stream.sinAlpha = Math.sin(values.angleOfAttackRadians);
       velocityThroughAir(stream, attitude, velocity);
-    } else if (this._isStarted && deltaSeconds > 0) {
+    } else {
       // Nobody says how fast it flies: as it moves, through still air
-      velocity
-        .subVectors(scratchPosition, this._scenePosition)
-        .divideScalar(deltaSeconds);
+      this.follow(velocity, this._flown, scratchPosition, deltaSeconds);
 
-      if (velocity.length() > FASTEST_METERS_PER_SECOND) velocity.set(0, 0, 0);
-
-      // The first frame could not tell how it had flown until then
-      if (!this._isTracked) this.path.reset();
-
-      this._isTracked = true;
+      // Its first frames can't tell how it had flown until then
+      if (this._trackedSeconds < SETTLING_SECONDS) this.path.reset();
     }
+
+    this._trackedSeconds += Math.max(deltaSeconds, 0);
 
     if (this._isStarted) position.addScaledVector(velocity, deltaSeconds);
 
@@ -120,16 +133,7 @@ export class Movement {
       .sub(this._scenePosition)
       .add(this.now.position);
 
-    if (this._isStarted && deltaSeconds > 0) {
-      this.earsVelocity
-        .subVectors(scratchEars, this.ears)
-        .divideScalar(deltaSeconds);
-
-      if (this.earsVelocity.length() > FASTEST_METERS_PER_SECOND) {
-        this.earsVelocity.set(0, 0, 0);
-      }
-    }
-
+    this.follow(this.earsVelocity, this._heard, scratchEars, deltaSeconds);
     this.ears.copy(scratchEars);
     this._isStarted = true;
     this.delaySeconds = this.path.hear(
@@ -138,5 +142,26 @@ export class Movement {
       soundMetersPerSecond,
       this.source,
     );
+  }
+
+  /**
+   * Ease a velocity to what is read off a position, once that can be trusted.
+   * @hot
+   */
+  protected follow(
+    velocity: Vector3,
+    steady: SteadyVelocity,
+    position: Vector3,
+    deltaSeconds: number,
+  ) {
+    const read = steady.read(position, deltaSeconds);
+
+    if (this._trackedSeconds < SETTLING_SECONDS) velocity.copy(read);
+    else {
+      velocity.lerp(
+        read,
+        1 - Math.exp(-Math.max(deltaSeconds, 0) / EASING_SECONDS),
+      );
+    }
   }
 }

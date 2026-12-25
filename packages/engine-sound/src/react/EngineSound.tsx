@@ -1,3 +1,4 @@
+import { effectClock } from "@aeronautic/core";
 import {
   EffectGroup,
   splitSettings,
@@ -67,7 +68,9 @@ export const EngineSound: FC<EngineSoundProps> = ({
   useResumeOnGesture(sound);
   useImperativeHandle(ref, () => sound, [sound]);
 
-  useFrame((_unused, deltaSeconds) => sound.update(deltaSeconds), order);
+  useFrame((_unused, deltaSeconds) => {
+    sound.update(deltaSeconds * effectClock.timeScale);
+  }, order);
 
   return (
     <EffectGroup ref={group} target={target} {...groupProps}>

@@ -21,6 +21,10 @@ noise's. At Mach 0.7, far off, a whine is
 heard 3.3 times too high as it comes and 1.7 times too low as it goes, and it slides
 from one to the other over the pass.
 
+With no airspeed given it is read from how the aircraft moved over the last fifth of
+a second, and the listener's always is, so physics that steps apart from the frames
+does not shake the pitch.
+
 Level goes with it: an aircraft's own motion makes it louder ahead.
 
 ## What the air takes

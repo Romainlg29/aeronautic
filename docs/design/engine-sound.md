@@ -69,7 +69,13 @@ tell it from the noise that left then.
 The path is kept in the frame of still air, because sound runs through that and not through the scene. The aircraft's velocity
 through it is integrated into a position, and the listener's place in it follows from where the two are in the scene. That one
 rule covers an aircraft that crosses the scene and one held still with the air going by. With an airspeed of zero the aircraft's
-own movement is differentiated instead. The first frame can't tell that, so the path starts again on the second.
+own movement is differentiated instead.
+
+Both speeds read off positions, the listener's always and the aircraft's without an airspeed, are core's `SteadyVelocity`: the
+metres of one frame over its seconds are nothing, then too much, when the app's physics steps apart from the frames, and the
+pitch jumped with them, from 1 to 4 where 1.6 to 2.3 was due. What is left of the steps is a few per cent, which near the speed
+of sound is still a warble, so they are eased over a tenth of a second too. An aircraft's first fifth of a second can't tell
+how fast it flies, so its path starts again until then.
 
 Past the end of the path, the oldest moment is carried back in a straight line, so an aircraft is heard from its first frame.
 

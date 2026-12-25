@@ -93,7 +93,38 @@ describe("EngineSound, as it moves", () => {
 
     expect(flown.sound.delaySeconds).toBeCloseTo(blown.sound.delaySeconds, 1);
   });
+});
 
+describe("EngineSound, moved by stepped physics", () => {
+  it.each([
+    ["the aircraft flying by", false],
+    ["the listener flying by", true],
+  ])(
+    "holds its pitch with physics slower than the frames, %s",
+    (_unused, isListenerMoved) => {
+      const made = create({ nozzles: [{ at: [0, 0, 0], preset: "airliner" }] });
+      const heard: number[] = [];
+
+      made.place(0, -50, isListenerMoved ? 5000 : -5000);
+
+      for (let frame = 1; frame <= 5 * 144; frame++) {
+        // 250 m/s, moved sixty times a second
+        const meters = (250 * Math.floor((frame / 144) * 60 + 1e-6)) / 60;
+
+        if (isListenerMoved) made.place(0, -50, 5000 - meters);
+        else made.object.position.z = -meters;
+
+        made.object.updateMatrixWorld();
+        made.sound.update(1 / 144);
+        if (frame > 144) heard.push(made.context.players[5].frequency.value);
+      }
+
+      expect(Math.max(...heard) / Math.min(...heard)).toBeLessThan(1.05);
+    },
+  );
+});
+
+describe("EngineSound, across the air", () => {
   it("changes its throttle only once the sound has crossed the air", () => {
     const flight = new Flight({ throttle: 0 });
     const made = create({ flight });
@@ -178,6 +209,25 @@ describe("EngineSound, as it is played", () => {
       );
     },
   );
+});
+
+describe("EngineSound, paused", () => {
+  it("is silent, and goes on as it was", () => {
+    const made = create({ timeScale: 1 });
+
+    made.place(50, 0, 0);
+    run(made, 0.5);
+
+    const before = made.sound.soundPressureDecibels;
+
+    made.sound.setSettings({ timeScale: 0 });
+    run(made, 0.5);
+    expect(made.sound.soundPressureDecibels).toBe(-Infinity);
+
+    made.sound.setSettings({});
+    run(made, FRAME);
+    expect(made.sound.soundPressureDecibels).toBeCloseTo(before);
+  });
 });
 
 describe("EngineSound, as it is set up", () => {

@@ -60,6 +60,9 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
   /** The aircraft. null is silence */
   object: Object3D | null;
 
+  /** How fast the scene runs, 1 being real time. At 0 it is silent */
+  timeScale = 1;
+
   /** The flight read every frame. null reads only the settings */
   flight: Flight | null;
 
@@ -137,10 +140,8 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
    */
   setSettings(settings: EngineSoundSettings) {
     const defaults = defaultEngineSoundSettings();
-    const { volume, fullScaleDecibels, adaptation, ...flight } = takeSettings(
-      defaults,
-      settings,
-    );
+    const { volume, fullScaleDecibels, adaptation, timeScale, ...flight } =
+      takeSettings(defaults, settings);
 
     this._settings = pickSettings(defaults, settings);
     this._look = takeSettings(defaultEngineSoundLook(), {
@@ -148,6 +149,7 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
       fullScaleDecibels,
       adaptation,
     });
+    this.timeScale = timeScale;
     this._ownFlight.set(flight);
   }
 
@@ -245,7 +247,8 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
   /**
    * Hear the engines as they are now. Call it once a frame, when the aircraft
    * and the camera are where they will be drawn.
-   * @param deltaSeconds How long since the last call
+   * @param deltaSeconds How long since the last call. 0, as in a pause, is
+   *   silence
    * @hot
    */
   update(deltaSeconds: number) {
@@ -258,7 +261,9 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
       if (voice?.addPart() === true) break;
     }
 
-    if (object) hearEngines(this, object, listener, deltaSeconds);
+    const elapsed = deltaSeconds * this.timeScale;
+
+    if (object && elapsed > 0) hearEngines(this, object, listener, elapsed);
     else silence(this);
 
     const { gain } = output;

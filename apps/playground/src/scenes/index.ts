@@ -1,7 +1,10 @@
-import { contrails, wingVapor } from "./air";
+import { contrails, missileSmoke, wingVapor } from "./air";
 import { controls } from "./controls";
-import { countermeasures, lights } from "./lamps";
+import { countermeasures, gunfire, lights } from "./lamps";
+import { landing, wetLanding } from "./runway";
+import { hud } from "./cockpit";
 import { halfResolution, jets, rockets } from "./plumes";
+import { rotorDust, rotorSpray } from "./rotor";
 import type { BuildScene } from "./types";
 
 /** The scenes of the picture checks, by the name in `?scene=`. */
@@ -11,7 +14,14 @@ export const SCENES: ReadonlyMap<string, BuildScene> = new Map([
   ["half-resolution", halfResolution],
   ["wing-vapor", wingVapor],
   ["contrails", contrails],
+  ["missile-smoke", missileSmoke],
   ["lights", lights],
   ["countermeasures", countermeasures],
+  ["gunfire", gunfire],
   ["controls", controls],
+  ["rotor-dust", rotorDust],
+  ["rotor-spray", rotorSpray],
+  ["landing", landing],
+  ["wet-landing", wetLanding],
+  ["hud", hud],
 ]);

@@ -1,0 +1,103 @@
+{
+  "name": "@aeronautic/rotor",
+  "version": "1.0.0-beta.0",
+  "description": "Physically based helicopter and tiltrotor effects for three.js and React Three Fiber: blades blurred by the camera shutter, tip vortices that condense in humid air, and the dust, sand, snow or sea spray the downwash lifts where it spreads along the ground, all from the rotor disc loading, for WebGPU",
+  "keywords": [
+    "aircraft",
+    "blade",
+    "brownout",
+    "downwash",
+    "dust",
+    "effects",
+    "helicopter",
+    "outwash",
+    "r3f",
+    "react-three-fiber",
+    "rotor",
+    "spray",
+    "tanstack-intent",
+    "three",
+    "three.js",
+    "threejs",
+    "tiltrotor",
+    "tsl",
+    "vfx",
+    "vortex",
+    "webgpu"
+  ],
+  "homepage": "https://romainlg29.github.io/aeronautic/docs/rotor/start/introduction/",
+  "bugs": {
+    "url": "https://github.com/Romainlg29/aeronautic/issues"
+  },
+  "license": "MIT",
+  "author": "Romain Le Gall (https://github.com/Romainlg29)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Romainlg29/aeronautic.git",
+    "directory": "packages/rotor"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./physics": {
+      "types": "./dist/physics.d.ts",
+      "default": "./dist/physics.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "node ../../node_modules/tsrs/bin/tsrs --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "pnpm build"
+  },
+  "devDependencies": {
+    "@aeronautic/core": "workspace:^",
+    "@react-three/fiber": "10.0.0-beta.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/three": "~0.187.0",
+    "react": "^19.3.1",
+    "three": "~0.187.0",
+    "tsdown": "^0.23.11",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@aeronautic/core": "workspace:^",
+    "@react-three/fiber": "^9.0.0 || ^10.0.0-alpha.0",
+    "react": "^19.0.0",
+    "three": ">=0.187.0 <0.188.0"
+  },
+  "peerDependenciesMeta": {
+    "@react-three/fiber": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

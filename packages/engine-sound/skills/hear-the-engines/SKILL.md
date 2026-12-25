@@ -92,6 +92,11 @@ export const TellThePage = ({ tell }: { tell: (on: boolean) => void }) => {
 
 `useEngineSound()` is the class: `soundPressureDecibels` and `delaySeconds` are read from it, in a frame.
 
+### Pausing
+
+`<EffectClock timeScale={0}>` from `@aeronautic/core/react` silences it and holds every effect. `timeScale={0}` on
+`<EngineSound>` silences this one alone. Without React, call `update(0)`.
+
 ### An aircraft put somewhere new
 
 ```tsx

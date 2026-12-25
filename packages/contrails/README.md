@@ -114,6 +114,33 @@ Each is a physical quantity in SI units, and a prop of its own:
 humidity over ice, where the plume forms, the wake, and whether the trail
 forms and persists.
 
+## Missile smoke
+
+`<MissileSmoke>` draws the trails of missiles' motors, in the same puffs. Put it
+once, in what stands still, round every missile, with a `<MissileMotor>` at each
+one's nozzle:
+
+```tsx
+import { MissileMotor, MissileSmoke } from "@aeronautic/contrails/react";
+
+export const Missiles = ({ ids }: { ids: readonly string[] }) => (
+  <MissileSmoke altitudeMeters={5_000}>
+    {ids.map((id) => (
+      <group key={id} name={id}>
+        <MissileMotor position={[0, 0, 1.5]} propellant="aluminized" />
+      </group>
+    ))}
+  </MissileSmoke>
+);
+```
+
+A motor smokes from when it is mounted until it burns out, along the path its
+missile flies. The missile can unmount when it hits: its smoke stays, widens and
+fades. The propellant sets how much there is: `"aluminized"` leaves a dense white
+trail, `"reducedSmoke"` a haze, `"minimumSmoke"` next to nothing, and all three a
+contrail where the air is cold enough. See the
+[guide](https://romainlg29.github.io/aeronautic/docs/contrails/guides/missile-smoke/).
+
 ## How it works
 
 - **Forming.** The exhaust cools and dries along a straight mixing line. A
@@ -151,11 +178,13 @@ forms and persists.
   behind airliners at cruise, not a reheat jet's own.
 - Contrails from the wing's own lift, the aerodynamic contrails: those are
   [`@aeronautic/wing-vapor`](https://www.npmjs.com/package/@aeronautic/wing-vapor)'s.
+- A missile's hydrogen chloride, which draws droplets out of damp air too warm for
+  a contrail, and its motor's light on its own smoke.
 - The trails don't shadow the aircraft or each other.
 
 ## Agent skills
 
-The package ships `add-contrails` for coding agents, in `skills/`.
+The package ships `add-contrails` and `add-missile-smoke` for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License

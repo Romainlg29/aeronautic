@@ -1,6 +1,6 @@
-import { Contrails } from "@aeronautic/contrails";
+import { Contrails, MissileSmoke } from "@aeronautic/contrails";
 import { WingVapor } from "@aeronautic/wing-vapor";
-import { Color } from "three";
+import { Color, Object3D } from "three";
 import { buildJet } from "./aircraft";
 import type { BuildScene } from "./types";
 
@@ -57,6 +57,49 @@ export const contrails: BuildScene = ({ scene, camera }) => {
       camera.position.y += 25;
       camera.position.z -= 60;
       camera.lookAt(jet.position.x, jet.position.y, jet.position.z + 120);
+    },
+  };
+};
+
+/**
+ * Two missiles crossing the view, climbing in a turn: one with aluminium in it,
+ * and below it one with none, whose smoke is only a haze. Both have burnt out
+ * by the picture, their trails still in the air.
+ */
+export const missileSmoke: BuildScene = ({ scene, camera }) => {
+  const smoke = new MissileSmoke({
+    altitudeMeters: 3_000,
+    sunDirection: [5, 10, 5],
+  });
+  const missiles = [new Object3D(), new Object3D()];
+  let seconds = 0;
+
+  missiles.forEach((missile, index) => {
+    missile.position.set(-60, index === 0 ? -20 : -34, -110);
+    missile.rotation.y = -1;
+    scene.add(missile);
+    smoke.addMotor(missile, {
+      propellant: index === 0 ? "aluminized" : "reducedSmoke",
+      burnSeconds: 3,
+    });
+  });
+
+  scene.background = SKY;
+  scene.add(smoke.mesh);
+  camera.lookAt(0, 0.02, -1);
+
+  return {
+    seconds: 4,
+    update: (deltaSeconds) => {
+      seconds += deltaSeconds;
+
+      const speed = 250 + 200 * Math.min(seconds, 3);
+
+      for (const missile of missiles) {
+        missile.rotation.x += 0.06 * deltaSeconds;
+        missile.rotation.y -= 0.05 * deltaSeconds;
+        missile.translateZ(-speed * deltaSeconds);
+      }
     },
   };
 };
