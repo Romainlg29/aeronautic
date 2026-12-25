@@ -15,17 +15,6 @@ const LEAST_FORWARD = 0.2;
 /** @hot */
 const lengthOf = (x: number, y: number) => Math.sqrt(x * x + y * y);
 
-/**
- * How far from the field's edges the middle of the ladder is kept, clear of
- * the scales round it
- * @internal
- */
-export const LADDER_MARGIN = { x: 0.12, y: 0.075 } as const;
-
-/** @hot */
-const clamp = (value: number, least: number, most: number) =>
-  Math.min(Math.max(value, least), most);
-
 const upward = new Vector3();
 const northward = new Vector3();
 const eastward = new Vector3();
@@ -80,9 +69,6 @@ export class HudSituation {
   fieldRight = 0;
   fieldBottom = 0;
   fieldTop = 0;
-
-  /** The bearing the ladder's middle is on. @internal */
-  _ladderRadians = 0;
 
   /** The aircraft's axes in the world, of unit length */
   readonly right = new Vector3(1, 0, 0);
@@ -155,6 +141,24 @@ export class HudSituation {
   }
 
   /**
+   * Find the compass bearing of what is seen at a place.
+   * @param x In the pen's plane
+   * @param y In it too
+   * @param last What to give straight up or down, where there is none
+   * @returns Radians, clockwise of north
+   * @hot
+   * @internal
+   */
+  _bearingOf(x: number, y: number, last: number): number {
+    offset.set(x, y, 1);
+
+    const east = offset.dot(this._east);
+    const north = offset.dot(this._north);
+
+    return lengthOf(east, north) > LEAST_LEVEL ? Math.atan2(east, north) : last;
+  }
+
+  /**
    * Work the frame out.
    * @param world The aircraft's frame in the world: right, up and aft, the eye
    *   at its origin
@@ -170,7 +174,6 @@ export class HudSituation {
     this.readField();
     this.readCompass();
     this.readFlightPath();
-    this.readLadder();
 
     const { mach, pressurePascals, loadFactor } = this.flight;
 
@@ -244,34 +247,6 @@ export class HudSituation {
     this.climbRadians = Math.atan2(offset.dot(this._zenith), level);
 
     if (level > LEAST_LEVEL) this.trackRadians = Math.atan2(east, north);
-  }
-
-  /**
-   * The ladder keeps to the flight path, and to the field when that has left
-   * it: in a hard pull it would go with it.
-   * @hot
-   */
-  protected readLadder() {
-    offset.set(
-      clamp(
-        this.flightPathX,
-        this.fieldLeft + LADDER_MARGIN.x,
-        this.fieldRight - LADDER_MARGIN.x,
-      ),
-      clamp(
-        this.flightPathY,
-        this.fieldBottom + LADDER_MARGIN.y,
-        this.fieldTop - LADDER_MARGIN.y,
-      ),
-      1,
-    );
-
-    const east = offset.dot(this._east);
-    const north = offset.dot(this._north);
-
-    if (lengthOf(east, north) > LEAST_LEVEL) {
-      this._ladderRadians = Math.atan2(east, north);
-    }
   }
 
   /** @hot */

@@ -1,98 +1,204 @@
+import { takeSettings } from "@aeronautic/core";
 import type { HudPen } from "../HudPen";
 import type { HudSituation } from "../HudSituation";
-
-// The moving scale the airspeed and the altitude share
+import {
+  type HudPlacement,
+  type HudStyle,
+  type HudSymbol,
+  styledSymbol,
+} from "./symbolTypes";
 
 /**
- * A scale that slides past its box.
- * @internal
+ * How a scale that slides past its box is drawn.
  */
-export type Tape = {
-  /** Where its line is, from the middle of the field */
-  x: number;
-  y: number;
+export type HudTapeLook = HudStyle &
+  HudPlacement & {
+    /** Which side of its line its numbers are on */
+    side?: "left" | "right";
 
-  /** Which way its numbers are: -1 to the left, 1 to the right */
-  side: -1 | 1;
+    /** `full` by default; or the `scale` without its box; or the `box` alone */
+    display?: "full" | "scale" | "box";
 
-  /** Between two ticks, and how many ticks a number is written at */
-  tick: number;
-  ticksPerNumber: number;
+    /** From its bottom to its top. 0.14 by default */
+    heightRadians?: number;
 
-  /** How much of it shows either side of the box, in its unit */
-  span: number;
+    /** How much of it shows either side of its box, in what it is written in */
+    span?: number;
 
-  /** What the box's number is rounded to */
-  rounding: number;
+    /** Between two ticks, in the same */
+    tick?: number;
+
+    /** How many ticks from one number to the next */
+    ticksPerNumber?: number;
+
+    /** What the box's number is rounded to */
+    rounding?: number;
+
+    /** Digits after the point. None by default */
+    decimals?: number;
+
+    /** How many characters the box is wide. 5 by default */
+    boxCharacters?: number;
+
+    /** Written over it: capitals, digits and `- + . : /` */
+    label?: string;
+
+    /** Where the scale starts: it has no ticks under it */
+    leastValue?: number;
+  };
+
+/**
+ * A scale of your own.
+ */
+export type HudTapeOptions = HudTapeLook & {
+  /** What it reads, every frame. Allocate nothing in it */
+  value: (situation: HudSituation) => number;
 };
 
-const HALF_HEIGHT = 0.07;
+/**
+ * What the scale shows, every number of it filled in.
+ * @internal
+ */
+export type Tape = Required<Omit<HudTapeLook, keyof HudStyle>>;
+
+/** @internal */
+export const DEFAULT_TAPE: Tape = {
+  position: [0, 0],
+  side: "right",
+  display: "full",
+  heightRadians: 0.14,
+  span: 50,
+  tick: 10,
+  ticksPerNumber: 5,
+  rounding: 1,
+  decimals: 0,
+  boxCharacters: 5,
+  label: "",
+  leastValue: -Infinity,
+};
+
 const SHORT_TICK = 0.005;
 const LONG_TICK = 0.009;
 const LABEL = 0.013;
 const BOX_PADDING = 0.004;
-const BOX_CHARACTERS = 5;
-
-const LEFT = { align: "left" } as const;
-const RIGHT = { align: "right" } as const;
 
 /** @hot */
-const drawBox = (pen: HudPen, tape: Tape, value: number) => {
-  const { side } = tape;
-  const near = LABEL - BOX_PADDING;
-  const far = LABEL + pen.widthOf(BOX_CHARACTERS) + BOX_PADDING;
+const drawBox = (
+  pen: HudPen,
+  { boxCharacters, display }: Tape,
+  side: number,
+) => {
+  const near = side * (LABEL - BOX_PADDING);
+  const far = side * (LABEL + pen.widthOf(boxCharacters) + BOX_PADDING);
   const high = pen.characterHeight / 2 + BOX_PADDING;
   const notch = high / 2;
 
-  pen.line(side * near, high, side * far, high);
-  pen.line(side * far, high, side * far, -high);
-  pen.line(side * far, -high, side * near, -high);
-  pen.line(side * near, -high, side * near, -notch);
-  pen.line(side * near, -notch, 0, 0);
-  pen.line(0, 0, side * near, notch);
-  pen.line(side * near, notch, side * near, high);
-  pen.number(
-    Math.round(value / tape.rounding) * tape.rounding,
-    side * LABEL,
-    0,
-    side < 0 ? RIGHT : LEFT,
-  );
+  if (display === "box") {
+    pen.box(near, -high, far, high);
+
+    return;
+  }
+
+  pen.line(near, high, far, high);
+  pen.line(far, high, far, -high);
+  pen.line(far, -high, near, -high);
+  pen.line(near, -high, near, -notch);
+  pen.line(near, -notch, 0, 0);
+  pen.line(0, 0, near, notch);
+  pen.line(near, notch, near, high);
 };
 
 /**
- * Draw a scale and its box.
- * @param pen What writes it
- * @param situation For the middle of the field
+ * What draws a scale, and its box.
  * @param tape The scale
- * @param value What it reads, in its unit
- * @hot
+ * @returns Draws it at a value, in its own unit
  * @internal
  */
-export const drawTape = (
-  pen: HudPen,
-  situation: HudSituation,
-  tape: Tape,
-  value: number,
-) => {
-  const { side, tick, ticksPerNumber, span } = tape;
-  const scale = HALF_HEIGHT / span;
-  const clear = pen.characterHeight + BOX_PADDING * 2;
-  const first = Math.max(Math.ceil((value - span) / tick), 0);
-  const last = Math.floor((value + span) / tick);
+export const createTape = (tape: Tape) => {
+  const { position, tick, ticksPerNumber, span, rounding, display } = tape;
+  const side = tape.side === "left" ? -1 : 1;
+  const half = tape.heightRadians / 2;
+  const format = {
+    decimals: tape.decimals,
+    align: side < 0 ? "right" : "left",
+  } as const;
 
-  pen.place(tape.x, situation.fieldMiddle + tape.y);
+  /** @hot */
+  const drawScale = (pen: HudPen, value: number) => {
+    const clear =
+      display === "full" ? pen.characterHeight + BOX_PADDING * 2 : 0;
+    const first = Math.ceil(Math.max(value - span, tape.leastValue) / tick);
+    const last = Math.floor((value + span) / tick);
 
-  for (let index = first; index <= last; index++) {
-    const y = (index * tick - value) * scale;
-    const isNumbered = index % ticksPerNumber === 0;
+    for (let index = first; index <= last; index++) {
+      const y = ((index * tick - value) / span) * half;
+      const isNumbered = index % ticksPerNumber === 0;
 
-    pen.line(0, y, side * (isNumbered ? LONG_TICK : SHORT_TICK), y);
+      pen.line(0, y, side * (isNumbered ? LONG_TICK : SHORT_TICK), y);
 
-    // Behind the box there is no room for two numbers
-    if (isNumbered && Math.abs(y) > clear) {
-      pen.number(index * tick, side * LABEL, y, side < 0 ? RIGHT : LEFT);
+      // Behind the box there is no room for two numbers
+      if (isNumbered && Math.abs(y) >= clear) {
+        pen.number(index * tick, side * LABEL, y, format);
+      }
     }
-  }
+  };
 
-  drawBox(pen, tape, value);
+  /** @hot */
+  return (pen: HudPen, situation: HudSituation, value: number) => {
+    pen.place(position[0], situation.fieldMiddle + position[1]);
+
+    if (!Number.isFinite(value)) return;
+    if (display !== "box") drawScale(pen, value);
+
+    if (display !== "scale") {
+      drawBox(pen, tape, side);
+      pen.number(
+        Math.round(value / rounding) * rounding,
+        side * LABEL,
+        0,
+        format,
+      );
+    }
+
+    if (tape.label !== "") {
+      const top = display === "box" ? BOX_PADDING * 2 : half;
+
+      pen.text(
+        tape.label,
+        side * LABEL,
+        top + pen.characterHeight,
+        format.align,
+      );
+    }
+  };
+};
+
+/**
+ * A scale of your own that slides past its box: a radar altitude, an engine's
+ * temperature.
+ * @param options What it reads, how it is divided and where it is
+ * @returns The symbol
+ * @example
+ * ```tsx
+ * import { Hud, hudTape } from "@aeronautic/hud";
+ *
+ * const hud = new Hud();
+ *
+ * hud.addSymbol(
+ *   hudTape({
+ *     label: "THR",
+ *     value: ({ flight }) => flight.throttle * 100,
+ *     position: [0.05, -0.05],
+ *     heightRadians: 0.08,
+ *     leastValue: 0,
+ *   }),
+ * );
+ * ```
+ */
+export const hudTape = ({ value, ...options }: HudTapeOptions): HudSymbol => {
+  const draw = createTape(takeSettings(DEFAULT_TAPE, options));
+
+  return styledSymbol(undefined, options, (pen, situation) =>
+    draw(pen, situation, value(situation)),
+  );
 };

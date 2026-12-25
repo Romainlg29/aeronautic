@@ -59,9 +59,25 @@ q off the stroke and s along it. The error function is taken as tanh(1.2 x), wit
 strokes end to end sum to one with no joint, which a capsule with round caps does not: it doubles the light at each corner of
 a character.
 
+The hyperbolic tangent's argument is held to ±8. WGSL lets `tanh` overflow, and past 88 SwiftShader gives NaN: a stroke of
+0.18 rad, a wide horizon, was not drawn at all.
+
 A stroke is never thinner than 1.5 pixels, and keeps its peak luminance when it is widened. Keeping its energy instead
 would be right for a camera, but would dim the strokes to nothing on a screen, whose pixel is several times what an eye
 resolves.
+
+## Each symbol's own style
+
+A stroke has a second attribute, its ink: its red, green and blue over the HUD's luminance, and its width over the HUD's. So
+symbols of any colour and width are one draw. The least width is applied after a symbol's own, in the shader.
+
+The pen applies `scale` to what is written about the point it was placed at, and not to that point. So what lies on the world
+stays there. The approach bracket's height is two angles, and it divides them by the scale.
+
+A default symbol gives way to one of the same name put on by hand, whichever came first, and comes back when that is taken
+off. In React the order effects run in is then of no matter. Two put on by hand both show.
+
+The glass and the field are rounded rectangles, by their signed distance. A corner of half the size is a disc.
 
 ## Its own place in the frame
 

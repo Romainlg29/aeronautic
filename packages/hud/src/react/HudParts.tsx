@@ -1,54 +1,29 @@
-import { useStableValue } from "@aeronautic/core/react";
-import { useLayoutEffect, useRef, type FC } from "react";
+import type { FC } from "react";
 import { hudAirspeed } from "../symbols/airspeed";
 import { hudAltitude } from "../symbols/altitude";
 import {
   hudAngleOfAttack,
   type HudAngleOfAttackOptions,
 } from "../symbols/angleOfAttack";
-import { hudBank } from "../symbols/bank";
-import { hudBoresight } from "../symbols/boresight";
-import { hudFlightPathMarker } from "../symbols/flightPathMarker";
-import { hudHeading } from "../symbols/heading";
+import { hudBank, type HudBankOptions } from "../symbols/bank";
+import { hudBoresight, type HudBoresightOptions } from "../symbols/boresight";
+import {
+  hudFlightPathMarker,
+  type HudFlightPathMarkerOptions,
+} from "../symbols/flightPathMarker";
+import { hudHeading, type HudHeadingOptions } from "../symbols/heading";
 import {
   hudPitchLadder,
   type HudPitchLadderOptions,
 } from "../symbols/pitchLadder";
-import { hudReadout, type HudReadoutOptions } from "../symbols/readout";
-import type {
-  HudPlacement,
-  HudSymbol as CoreSymbol,
-} from "../symbols/symbolTypes";
-import { useParentHud } from "./hudStore";
+import type { HudTapeLook } from "../symbols/tape";
+import { useSymbol } from "./useSymbol";
 
-// The symbols, one by one: each is written while it is mounted
-
-const asSymbol = (symbol: CoreSymbol) => symbol;
+// The default symbols, one by one: each is written while it is mounted
 
 /**
- * Put a symbol on the `<Hud>` round it, and make it again when its options
- * change.
- * @param part The component
- * @param create Makes it. Declare it outside the component
- * @param options What it is made from
- */
-const useSymbol = <Options extends object>(
-  part: string,
-  create: (options: Options) => CoreSymbol,
-  options: Options,
-) => {
-  const hud = useParentHud(part);
-  const stable = useStableValue(options);
-
-  useLayoutEffect(() => {
-    const mounted = hud.addSymbol(create(stable));
-
-    return () => mounted.remove();
-  }, [hud, create, stable]);
-};
-
-/**
- * The cross where the nose points.
+ * The mark where the nose points.
+ * @param props Its shape and size, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -56,20 +31,20 @@ const useSymbol = <Options extends object>(
  *
  * export const Bare = () => (
  *   <Hud>
- *     <HudBoresight />
+ *     <HudBoresight shape="waterline" />
  *   </Hud>
  * );
  * ```
  */
-export const HudBoresight: FC = () => {
-  useSymbol("HudBoresight", hudBoresight, {});
+export const HudBoresight: FC<HudBoresightOptions> = (props) => {
+  useSymbol("HudBoresight", hudBoresight, props);
 
   return null;
 };
 
 /**
  * The horizon and the angles above and below it, lying on the world.
- * @param props How far apart its rungs are
+ * @param props How far apart its rungs are, their shape, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -91,6 +66,7 @@ export const HudPitchLadder: FC<HudPitchLadderOptions> = (props) => {
 
 /**
  * The small aircraft where the aircraft is going.
+ * @param props Its shape, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -104,15 +80,15 @@ export const HudPitchLadder: FC<HudPitchLadderOptions> = (props) => {
  * );
  * ```
  */
-export const HudFlightPathMarker: FC = () => {
-  useSymbol("HudFlightPathMarker", hudFlightPathMarker, {});
+export const HudFlightPathMarker: FC<HudFlightPathMarkerOptions> = (props) => {
+  useSymbol("HudFlightPathMarker", hudFlightPathMarker, props);
 
   return null;
 };
 
 /**
  * The airspeed's scale, in the `<Hud>`'s units.
- * @param props Where it is, from the middle of the field
+ * @param props Where it is, how it is divided, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -125,7 +101,7 @@ export const HudFlightPathMarker: FC = () => {
  * );
  * ```
  */
-export const HudAirspeed: FC<HudPlacement> = (props) => {
+export const HudAirspeed: FC<HudTapeLook> = (props) => {
   useSymbol("HudAirspeed", hudAirspeed, props);
 
   return null;
@@ -133,7 +109,7 @@ export const HudAirspeed: FC<HudPlacement> = (props) => {
 
 /**
  * The altitude's scale, in the `<Hud>`'s units.
- * @param props Where it is, from the middle of the field
+ * @param props Where it is, how it is divided, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -146,7 +122,7 @@ export const HudAirspeed: FC<HudPlacement> = (props) => {
  * );
  * ```
  */
-export const HudAltitude: FC<HudPlacement> = (props) => {
+export const HudAltitude: FC<HudTapeLook> = (props) => {
   useSymbol("HudAltitude", hudAltitude, props);
 
   return null;
@@ -154,7 +130,7 @@ export const HudAltitude: FC<HudPlacement> = (props) => {
 
 /**
  * The heading's scale.
- * @param props Where it is, from the middle of the field
+ * @param props Where it is, how it is divided, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -167,7 +143,7 @@ export const HudAltitude: FC<HudPlacement> = (props) => {
  * );
  * ```
  */
-export const HudHeading: FC<HudPlacement> = (props) => {
+export const HudHeading: FC<HudHeadingOptions> = (props) => {
   useSymbol("HudHeading", hudHeading, props);
 
   return null;
@@ -175,7 +151,7 @@ export const HudHeading: FC<HudPlacement> = (props) => {
 
 /**
  * The bank's arc, its pointer towards the ground.
- * @param props The middle of the arc, from the middle of the field
+ * @param props Its arc, its ticks, where its middle is, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -188,7 +164,7 @@ export const HudHeading: FC<HudPlacement> = (props) => {
  * );
  * ```
  */
-export const HudBank: FC<HudPlacement> = (props) => {
+export const HudBank: FC<HudBankOptions> = (props) => {
   useSymbol("HudBank", hudBank, props);
 
   return null;
@@ -196,7 +172,7 @@ export const HudBank: FC<HudPlacement> = (props) => {
 
 /**
  * The approach's bracket beside the flight path marker.
- * @param props The angles it spans, and whether it waits for the gear
+ * @param props The angles it spans, when it shows, and its style
  * @returns Nothing: its `<Hud>` draws it
  * @example
  * ```tsx
@@ -212,81 +188,6 @@ export const HudBank: FC<HudPlacement> = (props) => {
  */
 export const HudAngleOfAttack: FC<HudAngleOfAttackOptions> = (props) => {
   useSymbol("HudAngleOfAttack", hudAngleOfAttack, props);
-
-  return null;
-};
-
-/**
- * A number of your own.
- * @param props What it reads, its label, and where it is
- * @returns Nothing: its `<Hud>` draws it
- * @example
- * ```tsx
- * import { Hud, HudDefaults, HudReadout } from "@aeronautic/hud/react";
- *
- * export const WithThrottle = () => (
- *   <Hud>
- *     <HudDefaults />
- *     <HudReadout
- *       label="THR"
- *       value={({ flight }) => flight.throttle * 100}
- *       position={[0.125, -0.112]}
- *     />
- *   </Hud>
- * );
- * ```
- */
-export const HudReadout: FC<HudReadoutOptions> = ({ value, ...options }) => {
-  const latest = useRef(value);
-
-  // Read in the frame, so writing it inline is fine
-  latest.current = value;
-
-  const held = useRef<HudReadoutOptions["value"]>((situation) =>
-    latest.current(situation),
-  );
-
-  useSymbol("HudReadout", hudReadout, { ...options, value: held.current });
-
-  return null;
-};
-
-/**
- * A symbol of your own, written with the pen every frame.
- * @param props What draws it
- * @returns Nothing: its `<Hud>` draws it
- * @example
- * ```tsx
- * import type { HudPen, HudSituation } from "@aeronautic/hud";
- * import { Hud, HudDefaults, HudSymbol } from "@aeronautic/hud/react";
- * import { Vector2, Vector3 } from "three";
- *
- * const RUNWAY = new Vector3(0, 0, -8000);
- * const at = new Vector2();
- *
- * // A box round the runway, wherever it is seen
- * const drawRunway = (pen: HudPen, situation: HudSituation) => {
- *   if (situation.project(RUNWAY, at)) pen.circle(at.x, at.y, 0.012);
- * };
- *
- * export const Approach = () => (
- *   <Hud>
- *     <HudDefaults />
- *     <HudSymbol draw={drawRunway} />
- *   </Hud>
- * );
- * ```
- */
-export const HudSymbol: FC<CoreSymbol> = ({ draw }) => {
-  const latest = useRef(draw);
-
-  latest.current = draw;
-
-  const held = useRef<CoreSymbol["draw"]>((pen, situation) =>
-    latest.current(pen, situation),
-  );
-
-  useSymbol("HudSymbol", asSymbol, { draw: held.current });
 
   return null;
 };

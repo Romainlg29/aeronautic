@@ -23,6 +23,22 @@ both:
 />
 ```
 
+## Round ones
+
+`glassCornerMeters` rounds the glass's corners and `fieldCornerRadians` the
+field's. Half their size makes a disc, as in an old HUD with one lens:
+
+```tsx
+<Hud
+  horizontalFieldOfViewRadians={degreesToRadians(22)}
+  verticalFieldOfViewRadians={degreesToRadians(22)}
+  fieldCornerRadians={degreesToRadians(11)}
+  glassCornerMeters={0.08}
+/>
+```
+
+The corners of the field then go out, so draw the scales closer in.
+
 ## Modelling it
 
 Only the light is drawn. The pane and its frame are the cockpit model's, or

@@ -25,6 +25,17 @@ throttle.remove();
 hud.dispose();
 ```
 
+A symbol with a default's name takes its place. Its style is read every frame, so
+keep it to change it:
+
+```ts
+const bank = hudBank({ side: "top" });
+
+hud.addSymbol(bank);
+bank.brightness = 0.5;
+bank.visible = false;
+```
+
 It works itself out as it is drawn, once a frame. `symbols` replaces the default
 ones, from `defaultHudSymbols()`.
 

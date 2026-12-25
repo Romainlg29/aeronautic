@@ -1,4 +1,3 @@
-import { radiansToDegrees } from "@aeronautic/core";
 import { hudAirspeed } from "./airspeed";
 import { hudAltitude } from "./altitude";
 import { hudAngleOfAttack } from "./angleOfAttack";
@@ -7,61 +6,34 @@ import { hudBoresight } from "./boresight";
 import { hudFlightPathMarker } from "./flightPathMarker";
 import { hudHeading } from "./heading";
 import { hudPitchLadder } from "./pitchLadder";
-import { hudReadout, type HudReadoutOptions } from "./readout";
+import { hudReadout } from "./readout";
 import type { HudSymbol } from "./symbolTypes";
 
 /**
- * The numbers round the scales: the load factor and the most it has been, the
- * Mach number and the angle of attack.
- * @internal
- */
-export const DEFAULT_READOUTS: readonly HudReadoutOptions[] = [
-  {
-    label: "G",
-    decimals: 1,
-    position: [-0.18, 0.095],
-    value: ({ flight }) => flight.loadFactor,
-  },
-  {
-    label: "M",
-    decimals: 2,
-    position: [-0.18, -0.095],
-    value: ({ flight }) => flight.mach,
-  },
-  {
-    label: "G",
-    decimals: 1,
-    position: [-0.18, -0.112],
-    value: ({ peakLoadFactor }) => peakLoadFactor,
-  },
-  {
-    label: "A",
-    decimals: 1,
-    position: [0.125, -0.095],
-    value: ({ flight }) => radiansToDegrees(flight.angleOfAttackRadians),
-  },
-];
-
-/**
  * What a HUD shows when it is not told: a fighter's, for flying rather than
- * aiming.
+ * aiming. Another symbol of the same name takes the place of one of these.
  * @returns New symbols
  * @example
  * ```tsx
- * import { defaultHudSymbols, Hud, hudReadout } from "@aeronautic/hud";
+ * import { defaultHudSymbols, Hud, hudBank } from "@aeronautic/hud";
  *
- * const throttle = hudReadout({ value: ({ flight }) => flight.throttle });
- * const hud = new Hud({ symbols: [...defaultHudSymbols(), throttle] });
+ * // The defaults, but for the bank along the top
+ * const bank = hudBank({ side: "top" });
+ * const hud = new Hud({ symbols: [...defaultHudSymbols(), bank] });
  * ```
  */
-export const defaultHudSymbols = (): HudSymbol[] => [
-  hudBoresight(),
-  hudPitchLadder(),
-  hudFlightPathMarker(),
-  hudAirspeed(),
-  hudAltitude(),
-  hudHeading(),
-  hudBank(),
-  hudAngleOfAttack(),
-  ...DEFAULT_READOUTS.map((readout) => hudReadout(readout)),
-];
+export const defaultHudSymbols = (): HudSymbol[] =>
+  [
+    hudBoresight(),
+    hudPitchLadder(),
+    hudFlightPathMarker(),
+    hudAirspeed(),
+    hudAltitude(),
+    hudHeading(),
+    hudBank(),
+    hudAngleOfAttack(),
+    hudReadout({ name: "loadFactor" }),
+    hudReadout({ name: "mach" }),
+    hudReadout({ name: "peakLoadFactor" }),
+    hudReadout({ name: "angleOfAttackReadout" }),
+  ].map((symbol) => Object.assign(symbol, { isDefault: true }));

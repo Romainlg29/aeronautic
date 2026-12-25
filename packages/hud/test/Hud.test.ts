@@ -1,11 +1,5 @@
 import { degreesToRadians, Flight } from "@aeronautic/core";
-import {
-  type InstancedBufferGeometry,
-  type Object3D,
-  PerspectiveCamera,
-  Vector2,
-  Vector3,
-} from "three";
+import { Vector2, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
   Hud,
@@ -15,31 +9,7 @@ import {
   hudReadout,
   type HudSituation,
 } from "../src";
-
-let frame = 0;
-
-/** Draws one frame, from the pilot's eye or so far from it. */
-const draw = (hud: Hud, from = new Vector3()) => {
-  const camera = new PerspectiveCamera(40, 1, 0.1, 10_000);
-  const root: Object3D = hud.group.parent ?? hud.group;
-
-  root.updateMatrixWorld(true);
-  camera.position.copy(from).applyMatrix4(hud.group.matrixWorld);
-  camera.updateMatrixWorld();
-  hud.mesh.onBeforeRender(
-    {
-      info: { frame: frame++ },
-      getDrawingBufferSize: (target: Vector2) => target.set(1000, 1000),
-    } as never,
-    null as never,
-    camera,
-    null as never,
-    null as never,
-    null as never,
-  );
-
-  return (hud.mesh.geometry as InstancedBufferGeometry).instanceCount;
-};
+import { drawFrame } from "./drawFrame";
 
 /** What a HUD's symbols are given, turned and flown so. */
 const situationOf = (
@@ -51,7 +21,7 @@ const situationOf = (
 
   hud.addSymbol({ draw: (_pen, situation) => (seen = situation) });
   hud.group.rotation.set(...attitude, "YXZ");
-  draw(hud);
+  drawFrame(hud);
 
   return seen!;
 };
@@ -125,7 +95,7 @@ describe("the symbols on the world", () => {
       },
     });
     hud.group.rotation.set(0.1, 0, -0.4, "YXZ");
-    draw(hud);
+    drawFrame(hud);
 
     expect(isAhead).toBe(true);
 
@@ -155,7 +125,7 @@ describe("the symbols on the world", () => {
     hud.group.rotation.set(0.2, 0, -1.2, "YXZ");
 
     // The horizon alone is two strokes
-    expect(draw(hud)).toBeGreaterThan(20);
+    expect(drawFrame(hud)).toBeGreaterThan(20);
   });
 
   it("does not find what is behind", () => {
@@ -167,11 +137,11 @@ describe("the symbols on the world", () => {
   it("crosses the marker out once it is held at the field's edge", () => {
     const flight = new Flight({ angleOfAttackRadians: 0.1 });
     const hud = new Hud({ flight, symbols: [hudFlightPathMarker()] });
-    const inField = draw(hud);
+    const inField = drawFrame(hud);
 
     flight.set({ angleOfAttackRadians: degreesToRadians(40) });
 
-    expect(draw(hud)).toBe(inField + 2);
+    expect(drawFrame(hud)).toBe(inField + 2);
   });
 });
 
@@ -179,9 +149,9 @@ describe("Hud", () => {
   it("shows nothing from past the glass, and again from the seat", () => {
     const hud = new Hud({ flight: new Flight() });
 
-    expect(draw(hud)).toBeGreaterThan(100);
-    expect(draw(hud, new Vector3(0, 0, -2))).toBe(0);
-    expect(draw(hud)).toBeGreaterThan(100);
+    expect(drawFrame(hud)).toBeGreaterThan(100);
+    expect(drawFrame(hud, new Vector3(0, 0, -2))).toBe(0);
+    expect(drawFrame(hud)).toBeGreaterThan(100);
   });
 
   it("takes a symbol off once, though it was put on twice", () => {
@@ -191,12 +161,12 @@ describe("Hud", () => {
 
     hud.addSymbol(symbol);
 
-    const both = draw(hud);
+    const both = drawFrame(hud);
 
     first.remove();
     first.remove();
 
-    expect(draw(hud)).toBe(both / 2);
+    expect(drawFrame(hud)).toBe(both / 2);
   });
 
   it("keeps the most it pulled until it is reset, and says so", () => {
@@ -205,9 +175,9 @@ describe("Hud", () => {
     const changed = vi.fn<() => void>();
 
     hud.subscribe(changed);
-    draw(hud);
+    drawFrame(hud);
     flight.set({ loadFactor: 1 });
-    draw(hud);
+    drawFrame(hud);
 
     expect(hud.state.peakLoadFactor).toBe(6.2);
 
@@ -245,7 +215,7 @@ describe("Hud", () => {
     const hud = new Hud({ flight: new Flight() });
 
     hud.group.position.set(1e6, 1e6, 1e6);
-    draw(hud, new Vector3(0.02, 0, 0));
+    drawFrame(hud, new Vector3(0.02, 0, 0));
 
     expect(hud._uniforms.eye.value.x).toBeCloseTo(0.02, 6);
   });

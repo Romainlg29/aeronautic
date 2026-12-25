@@ -2,6 +2,7 @@ import type { PilotInput } from "@aeronautic/flight-model";
 import type { HudUnits } from "@aeronautic/hud";
 import { type FC, type RefObject, useState } from "react";
 import { Choice, Controls, Range, Toggle } from "../shared/controls";
+import { type LookName, LOOKS } from "./hud-looks";
 import { type StartName, STARTS } from "./starts";
 import { Stick } from "./stick";
 
@@ -14,6 +15,7 @@ const UNITS = {
 export type CockpitSettings = {
   start: StartName;
   units: HudUnits;
+  look: LookName;
 
   /** The HUD's light, cd/m² */
   brightness: number;
@@ -58,6 +60,12 @@ export const CockpitControls: FC<{
           setGearDown(isDown);
           pilot.current.gear = isDown ? 1 : 0;
         }}
+      />
+      <Choice
+        label="HUD"
+        table={LOOKS}
+        value={settings.look}
+        onChange={(look) => onChange({ look })}
       />
       <Range
         label="HUD brightness"

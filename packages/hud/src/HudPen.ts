@@ -1,5 +1,6 @@
 import { devWarn } from "@aeronautic/core";
 import { GLYPH_ADVANCE, GLYPH_WIDTH, GLYPHS } from "./glyphs";
+import type { HudStyle } from "./symbols/symbolTypes";
 
 // What a symbol is written with
 // See docs/design/hud.md
@@ -64,12 +65,25 @@ export class HudPen {
   /** x, y, x, y a stroke. @internal */
   readonly _strokes = new Float32Array(MAX_STROKES * 4);
 
+  /** Its red, green and blue, and its width over the HUD's. @internal */
+  readonly _inks = new Float32Array(MAX_STROKES * 4);
+
   /** How many are written. @internal */
   _count = 0;
 
   /** How high its characters are, radians */
   characterHeight = 0.01;
 
+  /** The strokes' luminance from here on, over the HUD's */
+  brightness = 1;
+
+  /** Their width from here on, over the HUD's */
+  lineWidthScale = 1;
+
+  protected _scale = 1;
+  protected _red = 1;
+  protected _green = 1;
+  protected _blue = 1;
   protected _x = 0;
   protected _y = 0;
   protected _cosine = 1;
@@ -82,19 +96,39 @@ export class HudPen {
   }
 
   /**
-   * Start a frame.
+   * How much larger than written everything comes out: the symbol's `scale`.
+   * Divide by it what must keep its place on the world
+   */
+  get scale(): number {
+    return this._scale;
+  }
+
+  /**
+   * Start a symbol, as its style has it.
+   * @param rgb Its colour
+   * @param characterHeight When it does not say
    * @hot
    * @internal
    */
-  _begin(characterHeight: number) {
-    this._count = 0;
-    this.characterHeight = characterHeight;
+  _begin(
+    style: HudStyle,
+    rgb: readonly [number, number, number],
+    characterHeight: number,
+  ) {
+    this.characterHeight = style.characterHeightRadians ?? characterHeight;
+    this.brightness = style.brightness ?? 1;
+    this.lineWidthScale = style.lineWidthScale ?? 1;
+    this._scale = style.scale ?? 1;
+    this._red = rgb[0];
+    this._green = rgb[1];
+    this._blue = rgb[2];
     this.reset();
   }
 
   /**
    * Draw from here on about a point, turned: for a symbol that rolls. Each
-   * call replaces the last, and every symbol starts unturned.
+   * call replaces the last, and every symbol starts unturned. A symbol's
+   * `scale` is about this point.
    * @param x To the right of the boresight
    * @param y Above it
    * @param angleRadians Anticlockwise
@@ -127,12 +161,29 @@ export class HudPen {
     }
 
     const at = this._count++ * 4;
-    const strokes = this._strokes;
+    const { _strokes: strokes, _inks: inks, brightness } = this;
+    const cosine = this._cosine * this._scale;
+    const sine = this._sine * this._scale;
 
-    strokes[at] = this._x + fromX * this._cosine - fromY * this._sine;
-    strokes[at + 1] = this._y + fromX * this._sine + fromY * this._cosine;
-    strokes[at + 2] = this._x + toX * this._cosine - toY * this._sine;
-    strokes[at + 3] = this._y + toX * this._sine + toY * this._cosine;
+    strokes[at] = this._x + fromX * cosine - fromY * sine;
+    strokes[at + 1] = this._y + fromX * sine + fromY * cosine;
+    strokes[at + 2] = this._x + toX * cosine - toY * sine;
+    strokes[at + 3] = this._y + toX * sine + toY * cosine;
+    inks[at] = this._red * brightness;
+    inks[at + 1] = this._green * brightness;
+    inks[at + 2] = this._blue * brightness;
+    inks[at + 3] = this.lineWidthScale;
+  }
+
+  /**
+   * A box.
+   * @hot
+   */
+  box(left: number, bottom: number, right: number, top: number) {
+    this.line(left, bottom, right, bottom);
+    this.line(right, bottom, right, top);
+    this.line(right, top, left, top);
+    this.line(left, top, left, bottom);
   }
 
   /**

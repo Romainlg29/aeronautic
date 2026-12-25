@@ -3,9 +3,10 @@ name: add-a-cockpit-hud
 description: >
   Use when a cockpit in three.js or React Three Fiber needs a head-up display (HUD): a pitch ladder, horizon, flight path
   marker, airspeed, altitude, heading and bank on the glass; or when HUD symbols drift off the horizon, are too dim, too
-  coarse or do not show, or a symbol of your own has to lie on something in the world.
+  coarse or do not show, a symbol of your own has to lie on something in the world,
+  or the HUD needs another colour, size, shape, layout or a round glass.
 metadata:
-  purpose: "Documents @aeronautic/hud: <Hud> at the pilot's eye, its symbol components, HudReadout and HudSymbol, units, brightness, the glass and the field of view, globes, volume passes, and the vanilla class."
+  purpose: "Documents @aeronautic/hud: <Hud> at the pilot's eye, its symbol components, how to restyle, replace or hide each, HudReadout, HudTape, HudText and HudSymbol, units, brightness, the glass and the field of view, globes, volume passes, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/hud"
@@ -17,6 +18,9 @@ sources:
   - "Romainlg29/aeronautic:packages/hud/src/HudSituation.ts"
   - "Romainlg29/aeronautic:packages/hud/src/react/Hud.tsx"
   - "Romainlg29/aeronautic:packages/hud/src/react/HudParts.tsx"
+  - "Romainlg29/aeronautic:packages/hud/src/react/HudOwnParts.tsx"
+  - "Romainlg29/aeronautic:packages/hud/src/symbols/symbolTypes.ts"
+  - "Romainlg29/aeronautic:packages/hud/src/symbols/tape.ts"
 requires:
   - "@aeronautic/core#share-one-flight"
 ---
@@ -86,6 +90,47 @@ export const Plain = () => (
 
 `position` is in radians from the middle of the field of view. There are also `<HudBoresight>`, `<HudHeading>`, `<HudBank>`
 and `<HudAngleOfAttack>`, which waits for the gear.
+
+### Change some, keep the rest
+
+A symbol beside `<HudDefaults>` takes the place of the default of its kind. A readout does by `name`: `loadFactor`,
+`peakLoadFactor`, `mach` or `angleOfAttackReadout`, and then needs no `value`.
+
+```tsx
+import {
+  Hud,
+  HudBank,
+  HudBoresight,
+  HudDefaults,
+  HudReadout,
+  HudText,
+} from "@aeronautic/hud/react";
+
+export const Changed = () => (
+  <Hud chromaticity={[0.56, 0.43]}>
+    <HudDefaults />
+    <HudBoresight shape="waterline" sizeRadians={0.018} />
+    <HudBank visible={false} />
+    <HudReadout name="mach" position={[0.125, -0.112]} scale={1.2} />
+    <HudText
+      text="PULL UP"
+      scale={2}
+      chromaticity={[0.64, 0.33]}
+      visible={({ flight }) => flight.altitudeMeters < 150}
+    />
+  </Hud>
+);
+```
+
+Every symbol takes `visible` (or a function, asked each frame), `scale`, `chromaticity`, `brightness`, `lineWidthScale` and
+`characterHeightRadians`. Each has its own shape props too, in its options type: `HudPitchLadderOptions`, `HudTapeLook` (the
+airspeed's, the altitude's and `<HudTape>`'s), `HudHeadingOptions`, `HudBankOptions`. `display="box"` leaves only the number
+of a scale.
+
+### A round glass
+
+Set `glassCornerMeters` to half the glass's size and `fieldCornerRadians` to half the field of view, then bring the scales in
+with `position` and `scale`.
 
 ### A symbol on something in the world
 

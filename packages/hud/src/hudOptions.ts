@@ -55,12 +55,21 @@ export type HudOptics = {
    */
   fieldElevationRadians: number;
 
+  /**
+   * How round the field's corners are. Square by default; half the field of
+   * view makes it a circle, as an old HUD's one lens did
+   */
+  fieldCornerRadians: number;
+
   /** From the pilot's eye to the glass, metres */
   glassDistanceMeters: number;
 
   /** The glass's own size. The symbols show only through it */
   glassWidthMeters: number;
   glassHeightMeters: number;
+
+  /** How round its corners are. Square by default; half its size, a disc */
+  glassCornerMeters: number;
 
   /** How far its top leans back, to the pilot */
   glassTiltRadians: number;
@@ -147,9 +156,11 @@ export const defaultHudSettings = (): Required<HudSettings> => ({
   horizontalFieldOfViewRadians: degreesToRadians(25),
   verticalFieldOfViewRadians: degreesToRadians(22),
   fieldElevationRadians: degreesToRadians(-5),
+  fieldCornerRadians: 0,
   glassDistanceMeters: 0.3,
   glassWidthMeters: 0.16,
   glassHeightMeters: 0.16,
+  glassCornerMeters: 0,
   glassTiltRadians: degreesToRadians(35),
   units: "knots-feet",
   airspeedReference: "calibrated",

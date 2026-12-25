@@ -3,8 +3,9 @@ title: Symbols
 description: "Which ones there are, and how to leave some out."
 ---
 
-With no children, `<Hud>` shows `<HudDefaults>`: every symbol below but
-`<HudSymbol>`. Any child replaces them.
+With no children, `<Hud>` shows `<HudDefaults>`: every symbol below down to
+`<HudReadout>`. Any child replaces them. To keep them and change a few, see
+[customising](../customising/).
 
 ```tsx
 <Hud>
@@ -17,7 +18,7 @@ With no children, `<Hud>` shows `<HudDefaults>`: every symbol below but
 
 | component               | what it shows                                                  |
 | ----------------------- | -------------------------------------------------------------- |
-| `<HudBoresight>`        | the cross where the nose points                                |
+| `<HudBoresight>`        | the mark where the nose points                                 |
 | `<HudPitchLadder>`      | the horizon and the angles above (solid) and below it (dashed) |
 | `<HudFlightPathMarker>` | where the aircraft is going                                    |
 | `<HudAirspeed>`         | the airspeed's scale, on the left                              |
@@ -26,6 +27,8 @@ With no children, `<Hud>` shows `<HudDefaults>`: every symbol below but
 | `<HudBank>`             | the bank's arc, its pointer towards the ground, to 45°         |
 | `<HudAngleOfAttack>`    | the approach bracket, with the gear down                       |
 | `<HudReadout>`          | a number                                                       |
+| `<HudTape>`             | a scale of your own                                            |
+| `<HudText>`             | a text                                                         |
 | `<HudSymbol>`           | anything you draw                                              |
 
 ## Units
@@ -58,4 +61,4 @@ const ResetPeak = () => {
 };
 ```
 
-Next, [symbols of your own](../your-own/).
+Next, [change how they look](../customising/).

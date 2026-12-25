@@ -15,7 +15,8 @@ and three.js, written in TSL for three's `WebGPURenderer`.
   HUD's luminance and colour.
 - **The numbers a pilot flies by**: calibrated airspeed, altitude, heading,
   bank, Mach number, load factor, angle of attack and an approach bracket.
-- **Yours to change**: each symbol is a component, and a pen writes your own.
+- **Yours to change**: every symbol has its size, shape, colour, brightness and
+  place, the glass can be round, and a pen writes symbols of your own.
 
 It is for flying, not aiming: it has no weapon symbols.
 

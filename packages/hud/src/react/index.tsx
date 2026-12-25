@@ -9,7 +9,6 @@ export {
   HudFlightPathMarker,
   HudHeading,
   HudPitchLadder,
-  HudReadout,
-  HudSymbol,
 } from "./HudParts";
+export { HudReadout, HudSymbol, HudTape, HudText } from "./HudOwnParts";
 export { useHud, type HudStoreState } from "./hudStore";

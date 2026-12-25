@@ -21,11 +21,14 @@ export {
   hudAngleOfAttack,
   type HudAngleOfAttackOptions,
 } from "./symbols/angleOfAttack";
-export { hudBank } from "./symbols/bank";
-export { hudBoresight } from "./symbols/boresight";
+export { hudBank, type HudBankOptions } from "./symbols/bank";
+export { hudBoresight, type HudBoresightOptions } from "./symbols/boresight";
 export { defaultHudSymbols } from "./symbols/defaultSymbols";
-export { hudFlightPathMarker } from "./symbols/flightPathMarker";
-export { hudHeading } from "./symbols/heading";
+export {
+  hudFlightPathMarker,
+  type HudFlightPathMarkerOptions,
+} from "./symbols/flightPathMarker";
+export { hudHeading, type HudHeadingOptions } from "./symbols/heading";
 export {
   hudPitchLadder,
   type HudPitchLadderOptions,
@@ -33,6 +36,11 @@ export {
 export { hudReadout, type HudReadoutOptions } from "./symbols/readout";
 export type {
   HudPlacement,
+  HudReadoutName,
+  HudStyle,
   HudSymbol,
+  HudSymbolName,
   MountedSymbol,
 } from "./symbols/symbolTypes";
+export { hudTape, type HudTapeLook, type HudTapeOptions } from "./symbols/tape";
+export { hudText, type HudTextOptions } from "./symbols/text";

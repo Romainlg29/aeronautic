@@ -1,5 +1,5 @@
 import { Flight } from "@aeronautic/core";
-import { Hud } from "@aeronautic/hud";
+import { Hud, hudPitchLadder, hudReadout, hudText } from "@aeronautic/hud";
 import {
   BoxGeometry,
   Color,
@@ -23,7 +23,28 @@ export const hud: BuildScene = ({ scene, camera }) => {
     loadFactor: 2.4,
     gear: 1,
   });
-  const display = new Hud({ flight, exposure: 1 / 8200 });
+  const display = new Hud({
+    flight,
+    exposure: 1 / 8200,
+    fieldCornerRadians: 0.08,
+    glassCornerMeters: 0.03,
+  });
+
+  // Changed ones beside the defaults, and a horizon long enough to overflow
+  display.addSymbol(hudPitchLadder({ horizonRadians: 0.2 }));
+  display.addSymbol(
+    hudReadout({ name: "loadFactor", chromaticity: [0.56, 0.43], boxed: true }),
+  );
+  display.addSymbol(
+    hudText({
+      text: "GEAR",
+      position: [0.05, 0.12],
+      scale: 1.5,
+      lineWidthScale: 2,
+      chromaticity: [0.64, 0.33],
+    }),
+  );
+
   const ground = new Mesh(
     new PlaneGeometry(2e6, 2e6),
     new MeshBasicMaterial({ color: 0x2c3a24 }),

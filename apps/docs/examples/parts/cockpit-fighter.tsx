@@ -11,6 +11,7 @@ import { useAircraft } from "../shared/flown-aircraft";
 import { DAY_LUMINANCE_EXPOSURE } from "../shared/skies";
 import type { CockpitSettings } from "./cockpit-controls";
 import { FlownGround } from "./flown-ground";
+import { LOOKS } from "./hud-looks";
 import { usePilotCamera } from "./pilot-camera";
 import { STARTS } from "./starts";
 
@@ -26,10 +27,14 @@ const GLASS: { at: Vector3Tuple; tilt: Vector3Tuple; size: Vector3Tuple } = {
 const RAILS = [-0.081, 0.081];
 
 /** The combiner: a clear pane in two rails. The HUD draws only its light. */
-const Combiner: FC = () => (
+const Combiner: FC<{ round: boolean }> = ({ round }) => (
   <group position={GLASS.at} rotation={GLASS.tilt}>
     <mesh>
-      <boxGeometry args={GLASS.size} />
+      {round ? (
+        <circleGeometry args={[GLASS.size[0] / 2, 48]} />
+      ) : (
+        <boxGeometry args={GLASS.size} />
+      )}
       <meshBasicMaterial color="#8fd0b0" opacity={0.05} transparent />
     </mesh>
     {RAILS.map((x) => (
@@ -51,10 +56,12 @@ export const CockpitFighter: FC<CockpitFighterProps> = ({
   pilot,
   start,
   units,
+  look,
   brightness,
 }) => {
   const { scene, animations } = useFighter();
   const { aircraft } = useAircraft(scene, true);
+  const { symbols, settings, isRound = false } = LOOKS[look];
   const eye = useInstance(() => new Object3D(), []);
 
   usePilotCamera(eye);
@@ -71,12 +78,15 @@ export const CockpitFighter: FC<CockpitFighterProps> = ({
         <Airframe object={scene} animations={animations} />
         <group position={EYE}>
           <primitive object={eye} />
-          <Combiner />
+          <Combiner round={isRound} />
           <Hud
             exposure={DAY_LUMINANCE_EXPOSURE}
             luminanceCandelasPerSquareMeter={brightness}
             units={units}
-          />
+            {...settings}
+          >
+            {symbols}
+          </Hud>
         </group>
       </FlightModel>
       <FlownGround of={eye} />

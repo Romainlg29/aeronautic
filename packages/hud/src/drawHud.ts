@@ -1,5 +1,6 @@
 import { chromaticityRgb, devWarn } from "@aeronautic/core";
 import {
+  type BufferGeometry,
   type InstancedBufferAttribute,
   type InstancedBufferGeometry,
   Matrix4,
@@ -8,6 +9,9 @@ import {
   Vector3,
 } from "three";
 import type { Hud } from "./Hud";
+import type { HudSituation } from "./HudSituation";
+import type { SymbolEntry } from "./shownSymbols";
+import type { HudSymbol } from "./symbols/symbolTypes";
 
 // The HUD's frame: its symbols written once, then seen from each camera
 // See docs/design/hud.md
@@ -48,6 +52,30 @@ const placeWorld = (hud: Hud) => {
   world.setPosition(seat);
 };
 
+/** Its colour again, worked out only when it has changed. */
+const readColor = (entry: SymbolEntry) => {
+  const { chromaticity } = entry.symbol;
+
+  entry.chromaticity = chromaticity;
+  entry.rgb = chromaticity && chromaticityRgb(chromaticity);
+};
+
+/** @hot */
+const isVisible = ({ visible }: HudSymbol, situation: HudSituation) =>
+  typeof visible === "function" ? visible(situation) : visible !== false;
+
+/**
+ * Send the strokes written, and no more, to the GPU.
+ * @hot
+ */
+const send = (geometry: BufferGeometry, name: string, strokes: number) => {
+  const attribute = geometry.getAttribute(name) as InstancedBufferAttribute;
+
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, strokes * 4);
+  attribute.needsUpdate = true;
+};
+
 /** @hot */
 const writeStrokes = (hud: Hud) => {
   const { _pen: pen, _situation: situation, mesh } = hud;
@@ -62,20 +90,24 @@ const writeStrokes = (hud: Hud) => {
   situation.flight = (hud.flight ?? hud._still).values;
   situation.settings = hud._resolved;
   situation._update(world);
-  pen._begin(hud._resolved.characterHeightRadians);
+  pen._count = 0;
 
-  for (const symbol of hud._symbols) {
-    pen.reset();
+  for (const entry of hud._shown) {
+    const { symbol } = entry;
+
+    if (!isVisible(symbol, situation)) continue;
+    if (symbol.chromaticity !== entry.chromaticity) readColor(entry);
+
+    pen._begin(
+      symbol,
+      entry.rgb ?? hud._rgb,
+      hud._resolved.characterHeightRadians,
+    );
     symbol.draw(pen, situation);
   }
 
-  const attribute = mesh.geometry.getAttribute(
-    "stroke",
-  ) as InstancedBufferAttribute;
-
-  attribute.clearUpdateRanges();
-  attribute.addUpdateRange(0, pen._count * 4);
-  attribute.needsUpdate = true;
+  send(mesh.geometry, "stroke", pen._count);
+  send(mesh.geometry, "ink", pen._count);
   hud._readPeak();
 };
 
@@ -103,12 +135,12 @@ const seeFrom = (hud: Hud, renderer: Renderer, camera: PerspectiveCamera) => {
   world.premultiply(camera.matrixWorldInverse);
   uniforms.toView.value.setFromMatrix4(world);
 
-  const width = Math.max(
-    settings.lineWidthRadians,
-    pixelRadians(renderer, camera) * LEAST_PIXELS,
-  );
-
-  uniforms.spread.value = width / WIDTH_PER_DEVIATION;
+  uniforms.spread.value
+    .set(
+      settings.lineWidthRadians,
+      pixelRadians(renderer, camera) * LEAST_PIXELS,
+    )
+    .divideScalar(WIDTH_PER_DEVIATION);
 
   // From past the glass there is nothing to see: the light goes to the pilot
   const ahead =
@@ -169,9 +201,19 @@ export const writeSettings = (hud: Hud) => {
     side,
     Math.tan(elevation + half),
   );
-  uniforms.light.value
-    .fromArray(chromaticityRgb(settings.chromaticity))
-    .multiplyScalar(
-      settings.luminanceCandelasPerSquareMeter * settings.exposure,
-    );
+  uniforms.corners.value.set(
+    Math.min(
+      settings.glassCornerMeters,
+      settings.glassWidthMeters / 2,
+      settings.glassHeightMeters / 2,
+    ),
+    Math.min(
+      Math.tan(settings.fieldCornerRadians),
+      side,
+      (uniforms.field.value.w - uniforms.field.value.y) / 2,
+    ),
+  );
+  uniforms.light.value =
+    settings.luminanceCandelasPerSquareMeter * settings.exposure;
+  hud._rgb = chromaticityRgb(settings.chromaticity);
 };

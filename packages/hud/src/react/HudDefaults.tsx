@@ -1,45 +1,35 @@
-import type { FC } from "react";
-import { DEFAULT_READOUTS } from "../symbols/defaultSymbols";
-import {
-  HudAirspeed,
-  HudAltitude,
-  HudAngleOfAttack,
-  HudBank,
-  HudBoresight,
-  HudFlightPathMarker,
-  HudHeading,
-  HudPitchLadder,
-  HudReadout,
-} from "./HudParts";
+import { type FC, useLayoutEffect } from "react";
+import { defaultHudSymbols } from "../symbols/defaultSymbols";
+import { useParentHud } from "./hudStore";
 
 /**
  * What a `<Hud>` shows when it is given no children: a fighter's symbols, for
- * flying rather than aiming. Put your own beside it.
- * @returns The symbols
+ * flying rather than aiming. Put your own beside it: one of the same kind, or
+ * the same `name`, takes the place of its.
+ * @returns Nothing: its `<Hud>` draws them
  * @example
  * ```tsx
- * import { Hud, HudDefaults, HudReadout } from "@aeronautic/hud/react";
+ * import { Hud, HudBank, HudDefaults, HudReadout } from "@aeronautic/hud/react";
  *
- * export const WithDescent = () => (
+ * // Its bank left out, its Mach number moved, and the climb added
+ * export const Changed = () => (
  *   <Hud>
  *     <HudDefaults />
+ *     <HudBank visible={false} />
+ *     <HudReadout name="mach" position={[0.125, -0.112]} />
  *     <HudReadout value={({ climbRadians }) => climbRadians * 57.3} />
  *   </Hud>
  * );
  * ```
  */
-export const HudDefaults: FC = () => (
-  <>
-    <HudBoresight />
-    <HudPitchLadder />
-    <HudFlightPathMarker />
-    <HudAirspeed />
-    <HudAltitude />
-    <HudHeading />
-    <HudBank />
-    <HudAngleOfAttack />
-    {DEFAULT_READOUTS.map((readout) => (
-      <HudReadout key={readout.position?.join()} {...readout} />
-    ))}
-  </>
-);
+export const HudDefaults: FC = () => {
+  const hud = useParentHud("HudDefaults");
+
+  useLayoutEffect(() => {
+    const mounted = defaultHudSymbols().map((symbol) => hud.addSymbol(symbol));
+
+    return () => mounted.forEach((symbol) => symbol.remove());
+  }, [hud]);
+
+  return null;
+};

@@ -25,6 +25,7 @@ const CockpitHud: FC = () => {
   const [settings, change] = useSettings<CockpitSettings>({
     start: "fast",
     units: "knots-feet",
+    look: "fighter",
     brightness: BRIGHTNESS,
   });
 

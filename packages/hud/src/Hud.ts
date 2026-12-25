@@ -29,6 +29,7 @@ import {
   createStrokeMaterial,
   createStrokeUniforms,
 } from "./nodes/strokeMaterial";
+import { shownSymbols, type SymbolEntry } from "./shownSymbols";
 import { defaultHudSymbols } from "./symbols/defaultSymbols";
 import type { HudSymbol, MountedSymbol } from "./symbols/symbolTypes";
 
@@ -80,7 +81,14 @@ export class Hud extends StatefulEffect<HudState> {
   /** @internal */
   readonly _situation = new HudSituation();
   /** @internal */
-  readonly _symbols: HudSymbol[] = [];
+  readonly _symbols: SymbolEntry[] = [];
+
+  /** Those of them no other takes the place of. @internal */
+  _shown: readonly SymbolEntry[] = [];
+
+  /** Its colour, for the symbols that have none of their own. @internal */
+  _rgb: readonly [number, number, number] = [1, 1, 1];
+
   /** @internal */
   readonly _uniforms = createStrokeUniforms();
 
@@ -99,7 +107,7 @@ export class Hud extends StatefulEffect<HudState> {
     this.group.name = "Hud";
 
     this.mesh = new Mesh(
-      createStrokeGeometry(this._pen._strokes),
+      createStrokeGeometry(this._pen._strokes, this._pen._inks),
       createStrokeMaterial(this._uniforms, options.backdrop),
     );
     this.mesh.name = "HudStrokes";
@@ -158,23 +166,26 @@ export class Hud extends StatefulEffect<HudState> {
   }
 
   /**
-   * Show one thing more.
+   * Show one thing more, or one of the defaults another way: one with a
+   * default's name takes its place, until it is taken off.
    * @param symbol One of ours, `hudReadout()` say, or your own
    * @returns How to take it off
    */
   addSymbol(symbol: HudSymbol): MountedSymbol {
     // Its own entry, so one added twice is taken off once
-    const entry: HudSymbol = {
-      draw: (pen, situation) => symbol.draw(pen, situation),
-    };
+    const entry: SymbolEntry = { symbol };
 
     this._symbols.push(entry);
+    this._shown = shownSymbols(this._symbols);
 
     return {
       remove: () => {
         const at = this._symbols.indexOf(entry);
 
-        if (at !== -1) this._symbols.splice(at, 1);
+        if (at === -1) return;
+
+        this._symbols.splice(at, 1);
+        this._shown = shownSymbols(this._symbols);
       },
     };
   }
