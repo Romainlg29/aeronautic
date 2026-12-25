@@ -6,7 +6,8 @@
  * @internal
  */
 export const rendererOf = (state: object): unknown => {
-  const { renderer, gl } = state as { renderer?: unknown; gl?: unknown };
+  const canvas = state as { renderer?: unknown; gl?: unknown };
 
-  return renderer ?? gl;
+  // Only when there is no `renderer`: v10 logs a notice when `gl` is read
+  return canvas.renderer ?? canvas.gl;
 };
