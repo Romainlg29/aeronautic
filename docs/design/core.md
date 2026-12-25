@@ -189,3 +189,60 @@ texture swapped in a node only binds again.
 
 The frame is given as a texture, and not as any node, so that whoever builds
 it can free it: earthkit frees what a build made once nothing shows it.
+
+## One clock
+
+Every effect keeps its own time from `performance.now()`, once a frame, with a
+`timeScale` of its own. A game that pauses would have to set it on each of
+them. `effectClock` is one object on the module that every `EffectTimer`
+multiplies by, and `<EffectClock>` writes it. It is not a React context: an
+effect built without React must obey the same pause, and there is one time on a
+page however many canvases it has.
+
+The React components that are handed the frame's length instead, the flight
+model, the airframe and the camera's shake, scale it by the same clock. Their
+classes' `update` does not: whoever calls it chose the length.
+
+## A speed from stepped physics
+
+Physics steps at its own rate, 50 or 60 Hz, and many apps draw the aircraft
+where the last step left it. On a 144 Hz screen it then stands still for one or
+two frames and leaps in the next, and a difference between two frames reads 0,
+then 2.4 times its speed. Engine sound heard that as a pitch jumping by octaves,
+and tires as a wheel stopping and touching down again every frame.
+
+`SteadyVelocity` fits a line through the positions of the last 0.2 s by least
+squares and takes its slope. It is exact for a steady motion, is within 2 % at
+144 Hz over 60 Hz, and 5 % at worst, for 60 Hz over 50 Hz where the two beat. It
+trails an acceleration by 0.1 s. `Flight.track` reads the airspeed from it.
+
+A jump faster than its limit is a cut or a moved origin: it starts again from
+there, and keeps the speed it had until it can tell.
+
+## Which effect is in front
+
+Each effect sorts its own puffs, but is one draw, and three sorts draws by the
+middle of the geometry's bounding sphere. An effect's geometry is rewritten in
+view space or lives in a texture, so that sphere said nothing, and a missile's
+trail was drawn over an explosion in front of it.
+
+`sortFrom` puts the sphere's middle where the effect is, and all of them share
+one `renderOrder`, so three sorts them. It reads the sphere before
+`onBeforeRender` runs, so the order is a frame old.
+
+`SeenMiddle` weighs each puff by how big it looks: the near end of a long trail
+covers more than its far end does. This sorts whole effects, not their puffs:
+two that run through each other, a trail passing in front of an explosion and
+then behind it, are still drawn one over the other. Sorting every puff of every
+effect together would take one material and one draw for all of them.
+
+## Puffs and lines
+
+What the soft effects share: a quad an instance with its attributes in fours
+(`createQuadGeometry`, `sendQuads`), a premultiplied material that reads the
+scene's depth itself, a sort that allocates nothing that grows (`DepthSort`),
+and a Gaussian ball met by a ray in closed form (`gaussianPuff`). What each is
+lit by, and what tears it, is its package's own.
+
+With nothing to draw one quad of nothing still is: a pipeline built as the
+first puff shows would stall that frame.

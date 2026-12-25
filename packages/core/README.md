@@ -140,6 +140,12 @@ throttle. Outside an engine it is null.
 Without React, use `new Flight(input)` together with `set`, `track`, `values`,
 `version` and `subscribe`.
 
+## Pausing
+
+`<EffectClock timeScale={0} />` holds every effect on the page, and any other
+number plays them slower or faster. Without React it is
+`effectClock.timeScale`.
+
 ## The atmosphere
 
 ```ts

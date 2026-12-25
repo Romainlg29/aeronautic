@@ -125,3 +125,14 @@ export { isUnchanged } from "./isUnchanged";
 export { pickSettings, takeSettings } from "./settings";
 export { StatefulEffect } from "./StatefulEffect";
 export { STANDARD_GRAVITY } from "./gravity";
+export { EffectClock, effectClock, EffectTimer } from "./EffectClock";
+export { SteadyVelocity } from "./SteadyVelocity";
+export { DepthSort } from "./DepthSort";
+export { EFFECT_RENDER_ORDER, SeenMiddle, sortFrom } from "./drawOrder";
+export {
+  createPremultipliedMaterial,
+  createQuadGeometry,
+  sendQuads,
+} from "./instancedQuads";
+export { gaussianPuff, type GaussianPuff } from "./gaussianPuff";
+export { errorFunction, henyeyGreenstein } from "./scattering";
