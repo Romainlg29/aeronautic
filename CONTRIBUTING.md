@@ -39,11 +39,13 @@ shows up in the examples straight away, with no build.
 | `apps/playground`                | The examples full window, and the scenes the picture checks draw           |
 | `packages/*/skills`              | What a coding agent reads to use the package                               |
 
-The docs hold one section per library, `content/docs/afterburner`,
-`content/docs/wing-vapor`, `content/docs/contrails`, `content/docs/lights`,
-`content/docs/countermeasures`, `content/docs/rotor`,
+The docs hold one section per library, `content/docs/afterburner`, `content/docs/wing-vapor`,
+`content/docs/contrails`, `content/docs/lights`,
+`content/docs/countermeasures`, `content/docs/gunfire`, `content/docs/tires`,
+`content/docs/rotor`,
 `content/docs/controls`,
-`content/docs/flight-model`
+`content/docs/flight-model`,
+`content/docs/hud`
 and `content/docs/core`,
 each with its own sidebar. The
 reference pages are written from the doc comments of each package's exports.

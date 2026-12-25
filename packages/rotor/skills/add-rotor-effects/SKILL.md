@@ -139,6 +139,11 @@ export const addRotor = (helicopter: Object3D) => {
 };
 ```
 
+### Pausing
+
+`<EffectClock timeScale={0}>` from `@aeronautic/core/react` holds the blades and the dust with every other effect.
+`timeScale` on `<Rotor>` slows this one alone.
+
 ## Common Mistakes
 
 - **No dust.** The hub is too high over `groundY`, the airspeed is over some 25 m/s, the surface is `"hard"`, or the rotor
@@ -146,7 +151,7 @@ export const addRotor = (helicopter: Object3D) => {
 - **Dust floating or buried.** `groundY` is in the world, not in the helicopter's frame.
 - **No vortices.** The air is too dry: they show from about 80 % humidity.
 - **Two sets of blades.** Hide the model's own while `<RotorBlades>` is mounted.
-- **Blades that are hard to see.** At 1/48 s they are, as on film. A shorter `shutterSeconds` sharpens them.
+- **Blades that are hard to see.** At the default 1/60 s they are, as on film. A shorter `shutterSeconds` sharpens them.
 - **Slow with the camera in the dust.** Put the scene in core's `<Volumes>`, and lower `quality`.
 
 ## Completion

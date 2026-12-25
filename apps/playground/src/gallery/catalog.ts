@@ -135,6 +135,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Contrails",
         description: "Trails at cruise, on a day that you set.",
       },
+      {
+        name: "missile-smoke",
+        title: "Missile smoke",
+        description:
+          "Launch missiles past the camera. What each burns, and how high, sets the smoke it leaves.",
+      },
     ],
   },
   {
@@ -173,11 +179,22 @@ export const CATALOG: readonly CatalogGroup[] = [
         description:
           "Sea level to 15 km: thinner air burns, slows and drops them differently.",
       },
+      {
+        name: "gunfire",
+        title: "Gun fire",
+        description: "Muzzle flash, tracers and smoke, at dusk.",
+      },
     ],
   },
   {
     title: "Flying it",
     entries: [
+      {
+        name: "landing",
+        title: "Landing",
+        description:
+          "Tire smoke at the touchdown on a dry runway, and sheets of spray on a wet one.",
+      },
       {
         name: "the-controls",
         title: "Moving parts",
@@ -191,11 +208,24 @@ export const CATALOG: readonly CatalogGroup[] = [
           "Nozzles that turn with the stick and the pedals, and their plumes with them.",
       },
       {
+        name: "camera-shake",
+        title: "Camera shake",
+        description:
+          "From the pilot's seat: rough air, a pull into the buffet, a touchdown and a blast.",
+      },
+      {
         name: "fly-the-fighter",
         title: "Fly the fighter",
         hint: "W A S D",
         description:
           "Flown by its own wing and engines, in a worker. Drag the stick, or use the keys.",
+      },
+      {
+        name: "cockpit-hud",
+        title: "Cockpit HUD",
+        hint: "W A S D",
+        description:
+          "From the pilot's seat, flown by its head-up display. Drag to look round.",
       },
     ],
   },

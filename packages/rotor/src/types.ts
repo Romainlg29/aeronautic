@@ -86,10 +86,7 @@ export type RotorLook = {
   skyColor: readonly [number, number, number];
   skyIntensity: number;
 
-  /** What the dust's and the vapor's light is multiplied by */
-  exposure: number;
-
-  /** How long the camera's shutter is open, seconds: a film's 1/48 */
+  /** How long the camera's shutter is open, seconds. 1/60 by default */
   shutterSeconds: number;
 
   /** The blades' linear colour */
@@ -161,7 +158,7 @@ export const defaultRotorGround = (): RotorGround => ({
 });
 
 /**
- * A bright day, as the other packages', at a film camera's shutter.
+ * A bright day, as the other packages', and a shutter open for a frame.
  * @returns A fresh look
  * @internal
  */
@@ -171,8 +168,7 @@ export const defaultRotorLook = (): RotorLook => ({
   sunIntensity: 3,
   skyColor: [0.55, 0.68, 0.9],
   skyIntensity: 1,
-  exposure: 1,
-  shutterSeconds: 1 / 48,
+  shutterSeconds: 1 / 60,
   bladeColor: [0.03, 0.032, 0.035],
 });
 

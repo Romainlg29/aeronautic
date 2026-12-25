@@ -36,9 +36,11 @@ const GROUPS = [
       "lights",
       "countermeasures",
       "rotor",
+      "tires",
+      "gunfire",
     ],
   },
-  { title: "Flying", slugs: ["controls", "flight-model"] },
+  { title: "Flying", slugs: ["controls", "flight-model", "hud"] },
   { title: "Foundation", slugs: ["core"] },
 ];
 

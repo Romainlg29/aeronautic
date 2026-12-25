@@ -1,22 +1,20 @@
+import { SeenMiddle, sendQuads } from "@aeronautic/core";
 import {
   Vector3,
   type Camera,
   type InstancedBufferGeometry,
   type InstancedBufferAttribute,
 } from "three";
+import { DUST_ATTRIBUTES } from "../drawing/dustMaterial";
 import type { Rotor } from "../Rotor";
-import { PUFF_SECONDS, type DustCloud } from "./DustCloud";
-
-const BUCKETS = 512;
+import { PUFF_SECONDS } from "./DustCloud";
 
 /** How long a puff takes to come up, and the share of its life it goes in */
 const APPEAR_SECONDS = 0.5;
 const GO_SHARE = 0.4;
 
-const starts = new Uint32Array(BUCKETS + 1);
-const buckets = new Uint16Array(4096);
-const eye = new Vector3();
-const ahead = new Vector3();
+const middle = new SeenMiddle();
+const point = new Vector3();
 
 /**
  * How much of a puff is drawn, so none comes or goes at once.
@@ -30,50 +28,24 @@ const shown = (ageSeconds: number): number => {
   );
 };
 
-/** How far in front of the camera a puff is. @hot */
-const depthOf = (positions: Float32Array, index: number): number =>
-  (positions[index * 3] - eye.x) * ahead.x +
-  (positions[index * 3 + 1] - eye.y) * ahead.y +
-  (positions[index * 3 + 2] - eye.z) * ahead.z;
-
 /**
- * Put each puff in a bucket by its depth, the farthest first, and count where
- * each bucket starts: a sort in two passes, with nothing allocated.
+ * Line the puffs up, the farthest first, and find where the cloud is seen.
  * @hot
  */
-const sortPuffs = (cloud: DustCloud) => {
-  const { count, positions } = cloud;
-  let near = Infinity;
-  let far = -Infinity;
+const sortPuffs = ({ _cloud: cloud, _order: order }: Rotor, camera: Camera) => {
+  order.begin();
+  middle.begin();
 
-  for (let index = 0; index < count; index++) {
-    const depth = depthOf(positions, index);
-
-    near = Math.min(near, depth);
-    far = Math.max(far, depth);
+  for (let index = 0; index < cloud.count; index++) {
+    point
+      .fromArray(cloud.positions, index * 3)
+      .add(cloud.origin)
+      .applyMatrix4(camera.matrixWorldInverse);
+    order.add(index, -point.z);
+    middle.add(point.x, point.y, point.z, cloud.sigmaMeters[index]);
   }
 
-  const scale = (BUCKETS - 1) / Math.max(far - near, 1e-3);
-
-  starts.fill(0);
-
-  for (let index = 0; index < count; index++) {
-    const bucket = Math.floor((far - depthOf(positions, index)) * scale);
-
-    buckets[index] = bucket;
-    starts[bucket + 1]++;
-  }
-
-  for (let bucket = 0; bucket < BUCKETS; bucket++) {
-    starts[bucket + 1] += starts[bucket];
-  }
-};
-
-/** Send only what was written. @hot */
-const upload = (attribute: InstancedBufferAttribute, count: number) => {
-  attribute.clearUpdateRanges();
-  attribute.addUpdateRange(0, count * attribute.itemSize);
-  attribute.needsUpdate = true;
+  order.end();
 };
 
 /**
@@ -84,7 +56,7 @@ const upload = (attribute: InstancedBufferAttribute, count: number) => {
  * @internal
  */
 export const drawDust = (rotor: Rotor, camera: Camera) => {
-  const { _cloud: cloud, _shade: shade, cloud: mesh } = rotor;
+  const { _cloud: cloud, _order: order, _shade: shade, cloud: mesh } = rotor;
   const geometry = mesh.geometry as InstancedBufferGeometry;
   const places = geometry.getAttribute("puffPlace") as InstancedBufferAttribute;
   const optics = geometry.getAttribute(
@@ -95,22 +67,15 @@ export const drawDust = (rotor: Rotor, camera: Camera) => {
 
   mesh.matrixWorld.makeTranslation(cloud.origin);
 
+  sortPuffs(rotor, camera);
+  middle.sort(mesh, camera.matrixWorld);
+
   // One puff of nothing rather than none, so its pipeline is built early
-  geometry.instanceCount = Math.max(cloud.count, 1);
+  if (cloud.count === 0) optics.array[0] = 0;
 
-  if (cloud.count === 0) {
-    optics.array[0] = 0;
-    upload(optics, 1);
-
-    return;
-  }
-
-  eye.setFromMatrixPosition(camera.matrixWorld).sub(cloud.origin);
-  camera.getWorldDirection(ahead);
-  sortPuffs(cloud);
-
-  for (let index = 0; index < cloud.count; index++) {
-    const at = starts[buckets[index]]++ * 4;
+  for (let place = 0; place < cloud.count; place++) {
+    const index = order.at(place);
+    const at = place * 4;
 
     places.array[at] = cloud.positions[index * 3];
     places.array[at + 1] = cloud.positions[index * 3 + 1];
@@ -124,6 +89,5 @@ export const drawDust = (rotor: Rotor, camera: Camera) => {
     optics.array[at + 2] = cloud.seeds[index];
   }
 
-  upload(places, cloud.count);
-  upload(optics, cloud.count);
+  sendQuads(geometry, DUST_ATTRIBUTES, cloud.count);
 };

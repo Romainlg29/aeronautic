@@ -63,9 +63,14 @@ const config: NextConfig = {
       "@aeronautic/contrails/physics":
         "../../packages/contrails/src/physics.ts",
       "@aeronautic/contrails": "../../packages/contrails/src/index.ts",
+      "@aeronautic/hud/react": "../../packages/hud/src/react/index.tsx",
+      "@aeronautic/hud/physics": "../../packages/hud/src/physics.ts",
+      "@aeronautic/hud": "../../packages/hud/src/index.ts",
       "@aeronautic/lights/react": "../../packages/lights/src/react/index.tsx",
       "@aeronautic/lights/physics": "../../packages/lights/src/physics.ts",
       "@aeronautic/lights": "../../packages/lights/src/index.ts",
+      "@aeronautic/gunfire/react": "../../packages/gunfire/src/react/index.tsx",
+      "@aeronautic/gunfire": "../../packages/gunfire/src/index.ts",
       "@aeronautic/countermeasures/react":
         "../../packages/countermeasures/src/react/index.tsx",
       "@aeronautic/countermeasures/physics":
@@ -75,6 +80,9 @@ const config: NextConfig = {
       "@aeronautic/rotor/react": "../../packages/rotor/src/react/index.tsx",
       "@aeronautic/rotor/physics": "../../packages/rotor/src/physics.ts",
       "@aeronautic/rotor": "../../packages/rotor/src/index.ts",
+      "@aeronautic/tires/react": "../../packages/tires/src/react/index.tsx",
+      "@aeronautic/tires/physics": "../../packages/tires/src/physics.ts",
+      "@aeronautic/tires": "../../packages/tires/src/index.ts",
     },
   },
 };

@@ -11,9 +11,9 @@ import {
 /** @internal */
 export const PUFF_ROW = 1024;
 
-// A layer of the puffs' texture holds that many puffs, a row for each of what
-// a puff carries: its name, seconds and extinction; its width, how fast it was
-// left and which way it runs back; then where it is on each engine's trail
+// A layer holds that many puffs, a row for each of what a puff carries: its
+// name, seconds, extinction; its width, speed and way back; then on each
+// engine's trail where it is, and the share of the light it takes
 /** @internal */
 export const PUFF_BLOCKS = 2;
 

@@ -1,0 +1,74 @@
+---
+title: Quick start
+description: "Tire smoke on a landing aircraft in a few lines."
+---
+
+`<Tires>` goes inside the aircraft, with a `<Tire>` at each wheel's axle:
+
+```tsx
+import { Canvas } from "@react-three/fiber";
+import { Tire, Tires } from "@aeronautic/tires/react";
+import { webgpuGl } from "@aeronautic/core/react";
+
+// Positions are the axles', in the model's frame, in metres
+const Jet = () => (
+  <group>
+    <JetModel />
+    <Tires>
+      <Tire position={[-1.4, -1.8, 2.5]} radiusMeters={0.38} />
+      <Tire position={[1.4, -1.8, 2.5]} radiusMeters={0.38} />
+      <Tire position={[0, -1.9, -6]} radiusMeters={0.28} loadNewtons={15_000} />
+    </Tires>
+  </group>
+);
+
+export const App = () => (
+  <Canvas gl={webgpuGl()}>
+    <Jet />
+  </Canvas>
+);
+```
+
+Now land it. Move the group as you already do: a tire touches down when it
+reaches the ground, which is y = 0 unless you say otherwise. How fast it goes is
+read from how it moves, so there is no speed to give.
+
+## Wheels on the model
+
+Give a tire a `target` to sit it on a node of the model. It is read every
+frame, so it follows the gear's leg and its strut:
+
+```tsx
+<Tires>
+  <Tire target={nodes.Wheel_L} />
+  <Tire target={nodes.Wheel_R} />
+</Tires>
+```
+
+## A wet runway
+
+```tsx
+<Tires waterDepthMeters={0.003}>
+```
+
+Three millimetres is a runway in heavy rain: enough to hydroplane on.
+
+## A sound at touchdown
+
+A child of `<Tires>` can hear it:
+
+```tsx
+const Chirp = () => {
+  const touchdowns = useTires((tires) => tires.touchdowns);
+
+  useEffect(() => {
+    if (touchdowns > 0) playChirp();
+  }, [touchdowns]);
+
+  return null;
+};
+```
+
+Any child replaces the default tires, so keep your `<Tire>`s beside it.
+
+Next, [the runway](../../guides/the-runway/).

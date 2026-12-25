@@ -5,15 +5,9 @@ import {
   type SceneFogUniforms,
   type Vector3Node,
 } from "@aeronautic/core";
-import {
-  CustomBlending,
-  DoubleSide,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
-  Vector3,
-} from "three";
+import { Vector3 } from "three";
 import { dot, exp, max, normalize, uniform, vec3 } from "three/tsl";
-import { MeshBasicNodeMaterial, type UniformNode } from "three/webgpu";
+import type { UniformNode } from "three/webgpu";
 import type { RotorLook } from "../types";
 
 // The light the dust and the vapor scatter, the same for both but for what
@@ -32,7 +26,7 @@ export type LookUniforms = {
 
   /**
    * The sunlight scattered once, scattered many times, and the light from
-   * round it, the albedo and the exposure in all three
+   * round it, the albedo in all three
    */
   sun: VectorUniform;
   multiple: VectorUniform;
@@ -94,7 +88,7 @@ export const writeLight = (
   for (let channel = 0; channel < 3; channel++) {
     const sunlight = look.sunColor[channel] * look.sunIntensity;
     const skylight = look.skyColor[channel] * look.skyIntensity;
-    const scattered = albedo[channel] * look.exposure;
+    const scattered = albedo[channel];
     const ground =
       groundReflectance * albedo[channel] * (sunlight * lit + skylight);
 
@@ -157,30 +151,4 @@ export const scatterLight = (
     .add(
       vec3(uniforms.fog.color as unknown as Vector3Node).mul(fog),
     ) as unknown as Vector3Node;
-};
-
-/**
- * A material that adds what it scatters over what it lets through.
- * @param name Its name
- * @returns The material, with nothing in it yet
- * @internal
- */
-export const createScatteringMaterial = (
-  name: string,
-): MeshBasicNodeMaterial => {
-  const material = new MeshBasicNodeMaterial();
-
-  material.name = name;
-  material.transparent = true;
-  material.blending = CustomBlending;
-  material.blendSrc = OneFactor;
-  material.blendDst = OneMinusSrcAlphaFactor;
-  material.blendSrcAlpha = OneFactor;
-  material.blendDstAlpha = OneMinusSrcAlphaFactor;
-  material.depthTest = false;
-  material.depthWrite = false;
-  material.side = DoubleSide;
-  material.fog = false;
-
-  return material;
 };

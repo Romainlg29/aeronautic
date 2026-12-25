@@ -1,4 +1,5 @@
 import {
+  createPremultipliedMaterial,
   sceneViewZ,
   type FloatNode,
   type SceneBackdrop,
@@ -36,11 +37,7 @@ import {
   vec4,
 } from "three/tsl";
 import type { MeshBasicNodeMaterial, UniformNode } from "three/webgpu";
-import {
-  createScatteringMaterial,
-  scatterLight,
-  type LookUniforms,
-} from "./lookUniforms";
+import { scatterLight, type LookUniforms } from "./lookUniforms";
 
 // The tips' vortices: a ribbon a blade, laid along the helix by the GPU
 // See docs/design/rotor.md
@@ -239,7 +236,7 @@ export const createVortexMaterial = (
   ) as unknown as Vector3Node;
   const viewZ = varying(corner.z, "v_vortex_z") as unknown as FloatNode;
 
-  const material = createScatteringMaterial("RotorVortexMaterial");
+  const material = createPremultipliedMaterial("RotorVortexMaterial");
 
   material.vertexNode = cameraProjectionMatrix.mul(vec4(corner, 1));
   material.colorNode = Fn(() => {

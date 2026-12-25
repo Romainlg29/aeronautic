@@ -189,3 +189,113 @@ texture swapped in a node only binds again.
 
 The frame is given as a texture, and not as any node, so that whoever builds
 it can free it: earthkit frees what a build made once nothing shows it.
+
+## The camera's shake
+
+`CameraShake` works out how hard the air shakes the airframe, in m/s², and
+lets the camera follow it on a damped spring. So a dial is something that can be
+looked up, and one aircraft shakes unlike another.
+
+**Gusts.** A vertical gust w at airspeed V changes the angle of attack by w/V,
+so the load by ½ρV a w over the wing's loading, with a lift slope a of 4 a
+radian. The gusts are Dryden's, with MIL-F-8785C's scales as
+[the Aerospace Blockset lists them](https://www.mathworks.com/help/aeroblks/drydenwindturbulencemodelcontinuous.html):
+the height below 1,000 ft, 1,750 ft above 2,000. Here the scale is the height up
+to 1,750 ft, with no blend between. Low down the root mean square is a tenth of
+the wind at 20 ft, given as 15, 30 and 45 knots for light, moderate and severe:
+0.8, 1.5 and 2.3 m/s. The spectrum used is Dryden's first-order one on every
+axis, where the vertical has a second pole. The height is the flight's altitude
+above the sea, all it knows of the ground.
+
+**Buffet.** From NASA's flights of an F-104
+([TN D-6943](https://ntrs.nasa.gov/citations/19720022354)): the buffet's root
+mean square stayed under 6 % of the steady normal acceleration, most of its
+power was between 9 and 22 Hz, and the first wing bending was at 9.66 Hz. How it
+grows from its onset is from an F-5A at Mach 0.75
+([NASA, 1974](https://ntrs.nasa.gov/citations/19750004862)), where separation
+began at 3.7° and had the whole wing by 11.5°: 7.8° from start to full. The
+onset itself, 10°, is an estimate for a fighter with its manoeuvring flaps out,
+and does not move with Mach number, as a real one does. The load is held to what
+a lift coefficient of 1.6 could make, so a parked aircraft never buffets.
+
+**The mount.** A seated body on a rigid seat without a backrest fits a single
+mass on a spring at 4.9 Hz, damped at 0.44
+([Toward and Griffin, 2010](https://www.jniosh.johas.go.jp/en/indu_hel/doc/IH_48_5_654.pdf),
+median of their subjects). That is the body's mass on the seat, taken here for
+the head's. Vertical vibration also nods the head: Paddan and Griffin find
+fore-and-aft, vertical and pitch its main motions. The nod is the offset over
+`leverMeters`, 0.3 m, which is an estimate, as are the lateral shares (a quarter
+of the gust, half of the buffet), the buffet's damping (0.1), the lift slope and
+the highest lift coefficient.
+
+**Left out.** Engine vibration: an offset falls as the square of the frequency,
+so what shakes a panel at 100 Hz moves a head by microns. The steady load
+factor, which would hang the camera centimetres low through a turn.
+
+**The same at any frame rate.** The noise and the spring go in fixed steps of
+1/240 s, and the camera is drawn between the last two. A noise drawn once a
+frame would shake a 144 Hz screen differently from a 60 Hz one. Both noises use
+their exact update, so their variance does not depend on the step either.
+
+**Never accumulated.** A shake added to a camera that controls then read makes
+it drift. So `apply` keeps where the camera was, and `restore` gives it back
+exactly, unless something else has moved it. React Three Fiber 10 has a phase
+after the render to do that in; 9 has not, so there it is the next frame's first
+callback, and an event between the two reads a camera some millimetres off.
+
+## One clock
+
+Every effect keeps its own time from `performance.now()`, once a frame, with a
+`timeScale` of its own. A game that pauses would have to set it on each of
+them. `effectClock` is one object on the module that every `EffectTimer`
+multiplies by, and `<EffectClock>` writes it. It is not a React context: an
+effect built without React must obey the same pause, and there is one time on a
+page however many canvases it has.
+
+The React components that are handed the frame's length instead, the flight
+model, the airframe and the camera's shake, scale it by the same clock. Their
+classes' `update` does not: whoever calls it chose the length.
+
+## A speed from stepped physics
+
+Physics steps at its own rate, 50 or 60 Hz, and many apps draw the aircraft
+where the last step left it. On a 144 Hz screen it then stands still for one or
+two frames and leaps in the next, and a difference between two frames reads 0,
+then 2.4 times its speed. Engine sound heard that as a pitch jumping by octaves,
+and tires as a wheel stopping and touching down again every frame.
+
+`SteadyVelocity` fits a line through the positions of the last 0.2 s by least
+squares and takes its slope. It is exact for a steady motion, is within 2 % at
+144 Hz over 60 Hz, and 5 % at worst, for 60 Hz over 50 Hz where the two beat. It
+trails an acceleration by 0.1 s. `Flight.track` reads the airspeed from it.
+
+A jump faster than its limit is a cut or a moved origin: it starts again from
+there, and keeps the speed it had until it can tell.
+
+## Which effect is in front
+
+Each effect sorts its own puffs, but is one draw, and three sorts draws by the
+middle of the geometry's bounding sphere. An effect's geometry is rewritten in
+view space or lives in a texture, so that sphere said nothing, and a missile's
+trail was drawn over an explosion in front of it.
+
+`sortFrom` puts the sphere's middle where the effect is, and all of them share
+one `renderOrder`, so three sorts them. It reads the sphere before
+`onBeforeRender` runs, so the order is a frame old.
+
+`SeenMiddle` weighs each puff by how big it looks: the near end of a long trail
+covers more than its far end does. This sorts whole effects, not their puffs:
+two that run through each other, a trail passing in front of an explosion and
+then behind it, are still drawn one over the other. Sorting every puff of every
+effect together would take one material and one draw for all of them.
+
+## Puffs and lines
+
+What the soft effects share: a quad an instance with its attributes in fours
+(`createQuadGeometry`, `sendQuads`), a premultiplied material that reads the
+scene's depth itself, a sort that allocates nothing that grows (`DepthSort`),
+and a Gaussian ball met by a ray in closed form (`gaussianPuff`). What each is
+lit by, and what tears it, is its package's own.
+
+With nothing to draw one quad of nothing still is: a pipeline built as the
+first puff shows would stall that frame.

@@ -1,11 +1,12 @@
 import type { AfterburnerBatch } from "@aeronautic/afterburner";
-import type { Contrails } from "@aeronautic/contrails";
+import type { Contrails, MissileSmoke } from "@aeronautic/contrails";
 import {
   type Countermeasures,
   defaultCountermeasuresSettings,
 } from "@aeronautic/countermeasures";
 import { defaultLightsSettings, type Lights } from "@aeronautic/lights";
 import type { Rotor } from "@aeronautic/rotor";
+import type { Tires } from "@aeronautic/tires";
 import type { WingVapor } from "@aeronautic/wing-vapor";
 import { Color, type Object3D, type Vector3Tuple } from "three";
 import {
@@ -26,9 +27,11 @@ type Effects = {
   afterburnerBatch?: AfterburnerBatch;
   wingVapor?: WingVapor;
   contrails?: Contrails;
+  missileSmoke?: MissileSmoke;
   lights?: Lights;
   countermeasures?: Countermeasures;
   rotor?: Rotor;
+  tires?: Tires;
 };
 
 const mix = (from: number, to: number, share: number) =>
@@ -129,6 +132,8 @@ export class SkyLight {
     if (effects.wingVapor) this.shine(effects.wingVapor);
     if (effects.contrails) this.shine(effects.contrails);
     if (effects.rotor) this.shine(effects.rotor);
+    if (effects.tires) this.shine(effects.tires);
+    if (effects.missileSmoke) this.shine(effects.missileSmoke);
   };
 
   protected tint() {
@@ -176,7 +181,15 @@ export class SkyLight {
     return exposure;
   }
 
-  protected shine(effect: WingVapor | Contrails | Countermeasures | Rotor) {
+  protected shine(
+    effect:
+      | WingVapor
+      | Contrails
+      | MissileSmoke
+      | Countermeasures
+      | Tires
+      | Rotor,
+  ) {
     // Read back: new props from React take the sky's light off again
     if (effect.settings.sunColor === this.look.sunColor) return;
 

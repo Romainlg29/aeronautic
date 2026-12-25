@@ -4,7 +4,7 @@ description: >
   Use when an aircraft in three.js or React Three Fiber has several @aeronautic effects (afterburner, wing vapor,
   contrails, lights, control surfaces) that must follow the same airspeed, throttle, angle of attack and altitude, when a
   flight model or a moving object should drive them, or when a HUD, a sound or a camera must read the flight without
-  React renders. Also for the standard atmosphere, Mach and moist air numbers.
+  React renders. Also to pause every effect or play it in slow motion, and for the standard atmosphere, Mach and moist air numbers.
 metadata:
   purpose: "Documents Flight and FlightProvider, the store every @aeronautic effect reads, its units and signs, tracking a moving object, the hooks that read it, and the atmosphere functions."
   type: core
@@ -14,6 +14,7 @@ sources:
   - "Romainlg29/aeronautic:packages/core/src/Flight.ts"
   - "Romainlg29/aeronautic:packages/core/src/atmosphere.ts"
   - "Romainlg29/aeronautic:packages/core/src/react/FlightProvider.tsx"
+  - "Romainlg29/aeronautic:packages/core/src/EffectClock.ts"
 ---
 
 # One flight for every effect
@@ -114,6 +115,20 @@ export const Tracked = () => {
 - Flaps, air brake and gear run 0 to 1: 1 is down, out and down.
 - Angles are radians, and a name says its unit in full: `altitudeMeters`, `temperatureKelvin`.
 - Models fly along -Z with +Y up unless `forward` and `up` say otherwise.
+
+### Pause the game, or slow it down
+
+One clock runs every effect on the page, and `<Airframe>` and `<FlightModel>`. Don't set `timeScale` on each.
+
+```tsx
+import { EffectClock } from "@aeronautic/core/react";
+
+export const Clock = ({ isPaused }: { isPaused: boolean }) => (
+  <EffectClock timeScale={isPaused ? 0 : 1} />
+);
+```
+
+Without React, write `effectClock.timeScale`, from `@aeronautic/core`.
 
 ### Without React
 

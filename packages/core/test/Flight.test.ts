@@ -163,6 +163,30 @@ describe("Flight.track, straight and level", () => {
   });
 });
 
+describe("Flight.track, over stepped physics", () => {
+  it("reads a steady airspeed when the object only moves some frames", () => {
+    const flight = new Flight();
+    const object = new Object3D();
+    let slowest = Infinity;
+    let fastest = 0;
+
+    for (let frame = 0; frame < 288; frame++) {
+      object.position.z = (-Math.floor((frame / 144) * 60 + 1e-9) / 60) * 200;
+      flight.track(object, 1 / 144);
+
+      if (frame < 144) continue;
+
+      const { airspeedMetersPerSecond } = flight.values;
+
+      slowest = Math.min(slowest, airspeedMetersPerSecond);
+      fastest = Math.max(fastest, airspeedMetersPerSecond);
+    }
+
+    expect(slowest).toBeGreaterThan(194);
+    expect(fastest).toBeLessThan(206);
+  });
+});
+
 describe("Flight.track, turning", () => {
   it("reads the load factor of a level turn", () => {
     const flight = new Flight();

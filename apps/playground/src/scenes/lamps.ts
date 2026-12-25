@@ -1,4 +1,5 @@
 import { Countermeasures } from "@aeronautic/countermeasures";
+import { Gunfire } from "@aeronautic/gunfire";
 import { Lights } from "@aeronautic/lights";
 import { buildJet } from "./aircraft";
 import type { BuildScene } from "./types";
@@ -47,6 +48,29 @@ export const countermeasures: BuildScene = ({ scene, camera }) => {
   camera.lookAt(0, -5, 70);
   dispensers.fire();
   dispensers.fire({ payload: "chaff" });
+
+  return { seconds: 1 };
+};
+
+/** A gun a second into a burst: its flash, its tracers and its smoke. */
+export const gunfire: BuildScene = ({ scene, camera }) => {
+  const jet = buildJet();
+  const guns = new Gunfire({
+    muzzles: [{ at: [1.2, 0.3, -4] }],
+    airspeedMetersPerSecond: 200,
+    exposure: 1 / 100,
+    sunIntensity: 1,
+    skyIntensity: 0.4,
+
+    // Lit all through the frame, whichever moment of the burst it falls on
+    flashSeconds: 0.03,
+  });
+
+  jet.add(guns.group);
+  scene.add(jet);
+  camera.position.set(16, 6, 24);
+  camera.lookAt(2, 0, -25);
+  guns.start();
 
   return { seconds: 1 };
 };

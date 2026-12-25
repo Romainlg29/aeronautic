@@ -25,7 +25,8 @@ rotor.dispose();
 ```
 
 The clock runs once a frame, when any of it is drawn. It needs three's
-`WebGPURenderer`. `timeScale` slows or speeds it.
+`WebGPURenderer`. `timeScale` slows or speeds it, and core's
+[`effectClock`](../../../core/guides/pausing/) every effect at once.
 
 `setSettings` replaces every setting: one left out goes back to its default, so
 spread the others to change some. A `flight` given is read every frame, and

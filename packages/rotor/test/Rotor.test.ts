@@ -1,4 +1,4 @@
-import { Flight } from "@aeronautic/core";
+import { effectClock, Flight } from "@aeronautic/core";
 import {
   type InstancedBufferGeometry,
   PerspectiveCamera,
@@ -112,12 +112,49 @@ describe("the dust a rotor lifts", () => {
       places.getX(rotor.airbornePuffs - 1),
     );
   });
+});
 
-  it("clears its dust when the ground changes, and keeps it otherwise", () => {
+describe("a rotor among the other effects", () => {
+  it("is sorted from the near side of its dust, before its hub", () => {
+    const rotor = hover();
+
+    fly(rotor, 4);
+
+    const { cloud } = rotor;
+    const middle = cloud.geometry
+      .boundingSphere!.center.clone()
+      .applyMatrix4(cloud.matrixWorld);
+
+    // The camera is at x = -50
+    expect(middle.x).toBeLessThan(0);
+    expect(middle.x).toBeGreaterThan(-50);
+  });
+
+  it("holds its dust and its blades with the clock they share", () => {
     const rotor = hover();
 
     fly(rotor, 1);
-    rotor.setSettings({ ...rotor.settings, exposure: 2 });
+
+    const { airbornePuffs, azimuthRadians } = rotor;
+
+    try {
+      effectClock.timeScale = 0;
+      fly(rotor, 20);
+    } finally {
+      effectClock.timeScale = 1;
+    }
+
+    expect(rotor.airbornePuffs).toBe(airbornePuffs);
+    expect(rotor.azimuthRadians).toBe(azimuthRadians);
+  });
+});
+
+describe("dust in the air", () => {
+  it("clears when the ground changes, and keeps it otherwise", () => {
+    const rotor = hover();
+
+    fly(rotor, 1);
+    rotor.setSettings({ ...rotor.settings, skyIntensity: 2 });
     expect(rotor.airbornePuffs).toBeGreaterThan(0);
 
     rotor.setSettings({ ...rotor.settings, surface: "water" });
@@ -195,7 +232,7 @@ describe("a rotor flown", () => {
 
     fly(rotor, 0);
     rotor.subscribe(listener);
-    rotor.setSettings({ ...rotor.settings, exposure: 3 });
+    rotor.setSettings({ ...rotor.settings, skyIntensity: 3 });
     expect(listener).not.toHaveBeenCalled();
 
     rotor.setSettings({ ...rotor.settings, massKilograms: 5000 });

@@ -7,8 +7,8 @@ description: "A shutter on a turning rotor, and a model's own blades."
 share of the exposure a blade was over it. `shutterSeconds` is how long the
 shutter is open:
 
-- **1/48 s**, the default, is a film camera's: at 27 rad/s a blade streaks over
-  a twelfth of a turn.
+- **1/60 s**, the default, is a whole frame of a display's: at 27 rad/s a blade
+  streaks over a fourteenth of a turn. A film camera's is 1/48 s.
 - **1/1000 s** freezes them, as a photograph does.
 - **A whole turn over the number of blades**, or more, and they are an even
   disc.

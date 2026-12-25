@@ -464,8 +464,23 @@ export const plumeAt = (
   emission: Emission,
   air: MoistAir,
   fuel: ContrailFuel,
+): PlumeState => plumeAtDilution(dilution(ageSeconds), emission, air, fuel);
+
+/**
+ * A plume mixed with so much air, however long that took it.
+ * @param dilutionFactor Kilograms of air per kilogram of fuel
+ * @param emission The engine's exhaust when it left
+ * @param air The air
+ * @param fuel The fuel
+ * @returns The plume
+ * @internal
+ */
+export const plumeAtDilution = (
+  dilutionFactor: number,
+  emission: Emission,
+  air: MoistAir,
+  fuel: ContrailFuel,
 ): PlumeState => {
-  const dilutionFactor = dilution(ageSeconds);
   const { temperatureKelvin, water } = mixture(
     dilutionFactor,
     air,

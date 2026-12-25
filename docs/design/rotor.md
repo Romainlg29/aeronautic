@@ -83,12 +83,12 @@ marches every pixel the cloud covers, which close to the ground is all of them.
 - It spreads at 0.18 of the eddies' speed. The big eddies carry a puff whole
   and only the small ones widen it. At 0.45 the median puff was 8 m wide in 15 s
   and the cloud a fog with no shape.
-- They are drawn the farthest first, by a counting sort into 512 depths.
+- They are drawn the farthest first, by core's `DepthSort`.
 
-Each is a Gaussian ball, summed in closed form along the ray and clipped where
-the scene is, by tanh in place of the error function. The argument is held to 5:
-over a far plane it was large enough for tanh to be no number, and the dust
-vanished against the sky. Two octaves of noise break it up.
+Each is core's `gaussianPuff` ([core.md](core.md), "Puffs and lines"), broken up
+by two octaves of noise. The cloud is sorted among the other effects from the
+middle of what the camera sees of it, the blades and the vortices from the hub:
+the near side of the dust hides the blades, as it should.
 
 ## The light in the cloud
 

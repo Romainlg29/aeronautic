@@ -123,17 +123,6 @@ const readPlace = (rotor: Rotor): boolean => {
   return hasMoved;
 };
 
-/** @hot */
-const stepClock = (rotor: Rotor): number => {
-  const now = performance.now();
-  const last = rotor._lastMilliseconds;
-  const seconds = last >= 0 ? (now - last) / 1000 : 0;
-
-  rotor._lastMilliseconds = now;
-
-  return Math.min(Math.max(seconds, 0), LONGEST_STEP_SECONDS) * rotor.timeScale;
-};
-
 /**
  * Move the rotor on, the first time any of it is drawn in a frame.
  * @hot
@@ -143,7 +132,7 @@ const tick = (rotor: Rotor, renderer: Renderer) => {
 
   rotor._frameNumber = renderer.info.frame;
 
-  const seconds = stepClock(rotor);
+  const seconds = rotor._timer.step(rotor.timeScale, LONGEST_STEP_SECONDS);
   const speed = Math.abs(rotor._flight.rotorSpeedRadiansPerSecond);
   const hasFlown = readFlight(rotor);
   const hasMoved = readPlace(rotor);

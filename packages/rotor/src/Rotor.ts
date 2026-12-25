@@ -1,5 +1,9 @@
 import {
   canonicalFrame,
+  createQuadGeometry,
+  DepthSort,
+  EFFECT_RENDER_ORDER,
+  EffectTimer,
   isUnchanged,
   pickSettings,
   StatefulEffect,
@@ -23,7 +27,7 @@ import {
   createBladeUniforms,
   createDiscGeometry,
 } from "./drawing/bladeMaterial";
-import { createDustGeometry, createDustMaterial } from "./drawing/dustMaterial";
+import { createDustMaterial, DUST_ATTRIBUTES } from "./drawing/dustMaterial";
 import { createLookUniforms, type LookUniforms } from "./drawing/lookUniforms";
 import {
   createVortexGeometry,
@@ -98,7 +102,7 @@ export class Rotor extends StatefulEffect<RotorState> {
   /** The dust or the spray, in the world. Its `userData.rotor` is this */
   readonly cloud: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
 
-  /** How fast its clock runs, one being real time */
+  /** How fast its clock runs, one being real time, over `effectClock`'s */
   timeScale = 1;
 
   /**
@@ -160,6 +164,8 @@ export class Rotor extends StatefulEffect<RotorState> {
   /** @internal */
   _cloud: DustCloud;
   /** @internal */
+  _order: DepthSort;
+  /** @internal */
   readonly _shade = new DustShade();
   /** @internal */
   _sunHeight = 1;
@@ -183,7 +189,7 @@ export class Rotor extends StatefulEffect<RotorState> {
   /** @internal */
   _frameNumber = -1;
   /** @internal */
-  _lastMilliseconds = -1;
+  readonly _timer = new EffectTimer();
   /** @internal */
   _readFrom: Flight | null = null;
   /** @internal */
@@ -203,6 +209,7 @@ export class Rotor extends StatefulEffect<RotorState> {
       ...options.effects,
     };
     this._cloud = new DustCloud(this._quality.puffs);
+    this._order = new DepthSort(this._cloud.capacity);
     readSettings(this, options);
     this._settings = pickSettings(this.everySetting(), options);
 
@@ -215,7 +222,7 @@ export class Rotor extends StatefulEffect<RotorState> {
       createVortexMaterial(this._vortexUniforms, this._vaporLight, backdrop),
     );
     this.cloud = new Mesh<BufferGeometry, MeshBasicNodeMaterial>(
-      createDustGeometry(this._cloud.capacity),
+      createQuadGeometry("puff", this._cloud.capacity, DUST_ATTRIBUTES),
       createDustMaterial(this._dustLight, backdrop),
     );
 
@@ -224,7 +231,6 @@ export class Rotor extends StatefulEffect<RotorState> {
     this.setUp(this.blades, "RotorBlades");
     this.setUp(this.vortices, "RotorTipVortices", this._vaporLight);
     this.setUp(this.cloud, "RotorOutwash", this._dustLight);
-    this.cloud.renderOrder = 1;
 
     this.setFrame(options.frame ?? {});
     this.showEffects();
@@ -297,8 +303,13 @@ export class Rotor extends StatefulEffect<RotorState> {
 
     this._quality = next;
     this._cloud = new DustCloud(next.puffs);
+    this._order = new DepthSort(this._cloud.capacity);
     this.cloud.geometry.dispose();
-    this.cloud.geometry = createDustGeometry(this._cloud.capacity);
+    this.cloud.geometry = createQuadGeometry(
+      "puff",
+      this._cloud.capacity,
+      DUST_ATTRIBUTES,
+    );
     this.rebuildVortices();
     work(this);
   }
@@ -406,6 +417,7 @@ export class Rotor extends StatefulEffect<RotorState> {
     mesh.name = name;
     mesh.userData.rotor = this;
     mesh.frustumCulled = false;
+    mesh.renderOrder = EFFECT_RENDER_ORDER;
     mesh.matrixAutoUpdate = false;
     mesh.matrixWorldAutoUpdate = false;
     mesh.onBeforeRender = beforeRender(this, mesh, light);

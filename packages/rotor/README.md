@@ -75,7 +75,7 @@ Each is a physical quantity in SI units, and a prop of its own:
 - **The air**: `altitudeMeters`, `temperatureOffsetKelvin`, `relativeHumidity`.
 - **The ground**: `groundY`, `surface` (`dust`, `sand`, `snow`, `water`, `hard`
   or your own numbers) and `windMetersPerSecond`.
-- **The light**: the sun, the sky, `exposure`, `shutterSeconds`, `bladeColor`.
+- **The light**: the sun, the sky, `shutterSeconds`, `bladeColor`.
 
 ### What it leaves out
 

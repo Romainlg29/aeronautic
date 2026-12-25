@@ -17,7 +17,7 @@ const useFlightOf = (hook: string): Flight => {
 
 /**
  * Read the flight every frame, without rendering: for anything that moves
- * with it, a camera's shake or a sound's pitch.
+ * with it, a needle or a sound's pitch.
  * @param callback Given the flight's values and the frame's length
  * @param priority When it runs: the lowest first, 0 by default, and above 0
  * it takes over rendering. The same on React Three Fiber 9 and 10
