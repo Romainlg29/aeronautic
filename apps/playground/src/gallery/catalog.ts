@@ -180,6 +180,12 @@ export const CATALOG: readonly CatalogGroup[] = [
           "Nozzles that turn with the stick and the pedals, and their plumes with them.",
       },
       {
+        name: "camera-shake",
+        title: "Camera shake",
+        description:
+          "From the pilot's seat: rough air, a pull into the buffet, a touchdown and a blast.",
+      },
+      {
         name: "fly-the-fighter",
         title: "Fly the fighter",
         hint: "W A S D",

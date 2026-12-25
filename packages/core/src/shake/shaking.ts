@@ -1,0 +1,95 @@
+import type { FlightValues } from "../flightTypes";
+import { STANDARD_GRAVITY } from "../gravity";
+import { degreesToRadians } from "../units";
+
+// How hard the air shakes an aircraft
+// See docs/design/core.md, "The camera's shake"
+
+/** A swept wing's lift slope, a radian: the textbook's middling one. */
+const LIFT_SLOPE = 4;
+
+/** The most lift coefficient a wing makes, so a stall when slow is gentle. */
+const HIGHEST_LIFT = 1.6;
+
+/** From where the flow starts to break up to where all of it has. */
+const BUFFET_RISE_RADIANS = degreesToRadians(7.8);
+
+/** MIL-F-8785C's turbulence scale over 2000 ft; lower down, the height. */
+const HIGHEST_SCALE_METERS = 533;
+const LOWEST_SCALE_METERS = 3;
+
+type Air = Pick<FlightValues, "airspeedMetersPerSecond" | "altitudeMeters"> &
+  Pick<FlightValues, "dynamicPressurePascals">;
+
+/**
+ * The normal acceleration gusts give an aircraft.
+ * @param air The air, and how fast it is flown through
+ * @param gustMetersPerSecond The gusts' root mean square
+ * @param wingLoading Kilograms per square metre
+ * @returns Its root mean square, in m/s²
+ * @hot
+ * @internal
+ */
+export const gustAcceleration = (
+  air: Readonly<Air>,
+  gustMetersPerSecond: number,
+  wingLoading: number,
+): number =>
+  air.airspeedMetersPerSecond > 0
+    ? (air.dynamicPressurePascals * LIFT_SLOPE * gustMetersPerSecond) /
+      (air.airspeedMetersPerSecond * wingLoading)
+    : 0;
+
+/**
+ * How long a gust lasts for an aircraft crossing it.
+ * @param air The air, and how fast it is flown through
+ * @returns Seconds, infinite when it stands still
+ * @hot
+ * @internal
+ */
+export const gustSeconds = (air: Readonly<Air>): number =>
+  Math.min(
+    Math.max(air.altitudeMeters, LOWEST_SCALE_METERS),
+    HIGHEST_SCALE_METERS,
+  ) / Math.max(air.airspeedMetersPerSecond, 0);
+
+type Pull = Pick<
+  FlightValues,
+  "angleOfAttackRadians" | "loadFactor" | "dynamicPressurePascals"
+>;
+
+type Buffet = {
+  buffetOnsetRadians: number;
+  buffetRatio: number;
+  wingLoadingKilogramsPerSquareMeter: number;
+};
+
+/**
+ * The normal acceleration a stalling wing's buffet gives an aircraft.
+ * @param pull How it is flown
+ * @param buffet Where it starts, how hard it gets, and the wing's loading
+ * @returns Its root mean square, in m/s²
+ * @hot
+ * @internal
+ */
+export const buffetAcceleration = (
+  pull: Readonly<Pull>,
+  buffet: Readonly<Buffet>,
+): number => {
+  const past =
+    (Math.abs(pull.angleOfAttackRadians) - buffet.buffetOnsetRadians) /
+    BUFFET_RISE_RADIANS;
+
+  if (past <= 0) return 0;
+
+  const highestLoad =
+    (HIGHEST_LIFT * pull.dynamicPressurePascals) /
+    (buffet.wingLoadingKilogramsPerSquareMeter * STANDARD_GRAVITY);
+
+  return (
+    Math.min(past, 1) *
+    buffet.buffetRatio *
+    Math.min(Math.abs(pull.loadFactor), highestLoad) *
+    STANDARD_GRAVITY
+  );
+};

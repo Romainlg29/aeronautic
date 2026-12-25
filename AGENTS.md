@@ -6,7 +6,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 
 ## Layout
 
-- `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, the
+- `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, the camera shake, the
   depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
 - `packages/afterburner`: jet and rocket plumes. `src/jet` works the jet out on the CPU, `src/nodes` is the same in TSL,
   `src/material` the march.

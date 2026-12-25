@@ -38,6 +38,12 @@ export {
   type FlightTrackOptions,
   type FlightValues,
 } from "./Flight";
+export { CameraShake } from "./CameraShake";
+export type {
+  CameraShakeOptions,
+  CameraShakeSettings,
+} from "./shake/cameraShakeOptions";
+export type { JoltVelocity } from "./shake/ShakeMount";
 export { checkRenderer, devWarn, THREE_REVISION } from "./dev";
 export {
   clampThrottle,
