@@ -169,8 +169,33 @@ export const puffCount = (levels: readonly PuffLevel[]) =>
   );
 
 /**
- * The grids for as many puffs as there is room for: as the turbulence asks,
- * or fewer and bigger.
+ * How many puffs to a width there is room for: as the turbulence asks, or
+ * fewer and bigger.
+ * @param sigmaMeters The plume's width at an age
+ * @param trail The stretch they are left on
+ * @param budget The most puffs
+ * @returns λ σ, for `puffLevels`
+ * @internal
+ */
+export const fitPuffsPerWidth = (
+  sigmaMeters: PlumeWidth,
+  trail: PuffTrail,
+  budget: number,
+): number => {
+  let perWidth = puffsPerWidth(PUFF_SIZE);
+  let count = puffCount(puffLevels(sigmaMeters, trail, perWidth));
+
+  // Fewer to a width cuts the count about as much, a grid's step at a time
+  for (let step = 0; step < 16 && count > budget; step++) {
+    perWidth *= (0.97 * budget) / count;
+    count = puffCount(puffLevels(sigmaMeters, trail, perWidth));
+  }
+
+  return perWidth;
+};
+
+/**
+ * The grids for as many puffs as there is room for.
  * @param sigmaMeters The plume's width at an age
  * @param trail The stretch they are left on
  * @param budget The most puffs
@@ -181,18 +206,8 @@ export const fitPuffLevels = (
   sigmaMeters: PlumeWidth,
   trail: PuffTrail,
   budget: number,
-): PuffLevel[] => {
-  let perWidth = puffsPerWidth(PUFF_SIZE);
-  let levels = puffLevels(sigmaMeters, trail, perWidth);
-
-  // Fewer to a width cuts the count about as much, a grid's step at a time
-  for (let step = 0; step < 16 && puffCount(levels) > budget; step++) {
-    perWidth *= (0.97 * budget) / puffCount(levels);
-    levels = puffLevels(sigmaMeters, trail, perWidth);
-  }
-
-  return levels;
-};
+): PuffLevel[] =>
+  puffLevels(sigmaMeters, trail, fitPuffsPerWidth(sigmaMeters, trail, budget));
 
 /**
  * A whole number wrapped into a range.
@@ -232,9 +247,23 @@ const fadePuff = (level: PuffLevel, age: number, isKept: boolean) => {
 };
 
 /**
- * Write one grid's puffs.
+ * The ages puffs are written at: a motor's trail starts where it burnt out and
+ * ends where it lit.
+ * @internal
+ */
+export type PuffSpan = {
+  youngestSeconds: number;
+  oldestSeconds: number;
+};
+
+const WHOLE_TRAIL: PuffSpan = { youngestSeconds: 0, oldestSeconds: Infinity };
+
+/** What `writeLevel` writes for: the history's clock, and the ages */
+const writing = { nowSeconds: 0, youngestSeconds: 0, oldestSeconds: 0 };
+
+/**
+ * Write one grid's puffs, for `writing`.
  * @param level The grid
- * @param nowSeconds The history's clock
  * @param target Four floats a puff
  * @param count How many puffs are written already
  * @returns How many are now
@@ -242,16 +271,17 @@ const fadePuff = (level: PuffLevel, age: number, isKept: boolean) => {
  */
 const writeLevel = (
   level: PuffLevel,
-  nowSeconds: number,
   target: Float32Array,
   count: number,
 ): number => {
+  const { nowSeconds, youngestSeconds, oldestSeconds } = writing;
   const budget = Math.floor(target.length / 4);
   const step = 2 ** level.exponent;
   const named = 2 ** (level.exponent - FINEST_EXPONENT);
   const newest = Math.floor(nowSeconds / step);
   const phase = nowSeconds - newest * step;
-  const first = Math.max(Math.ceil((level.from - phase) / step), 0);
+  const from = Math.max(level.from, youngestSeconds);
+  const first = Math.max(Math.ceil((from - phase) / step), 0);
 
   // Each puff's name is one step below the last's, and every ratio-th is
   // kept: counted down, round their ends
@@ -263,7 +293,7 @@ const writeLevel = (
   for (let index = first; written < budget; index++) {
     const age = phase + index * step;
 
-    if (age >= level.to) break;
+    if (age >= level.to || age > oldestSeconds) break;
 
     fadePuff(level, age, turn === 0);
 
@@ -288,6 +318,7 @@ const writeLevel = (
  * @param levels The grids
  * @param nowSeconds The history's clock
  * @param target Four floats a puff
+ * @param span The ages to write, all of the trail's by default
  * @returns How many puffs are drawn
  * @hot
  * @internal
@@ -296,11 +327,16 @@ export const writePuffs = (
   levels: readonly PuffLevel[],
   nowSeconds: number,
   target: Float32Array,
+  span: Readonly<PuffSpan> = WHOLE_TRAIL,
 ): number => {
   let count = 0;
 
+  writing.nowSeconds = nowSeconds;
+  writing.youngestSeconds = span.youngestSeconds;
+  writing.oldestSeconds = span.oldestSeconds;
+
   for (const level of levels) {
-    count = writeLevel(level, nowSeconds, target, count);
+    count = writeLevel(level, target, count);
   }
 
   target.fill(0, count * 4);

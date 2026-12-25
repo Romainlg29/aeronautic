@@ -1,4 +1,4 @@
-import { contrails, wingVapor } from "./air";
+import { contrails, missileSmoke, wingVapor } from "./air";
 import { controls } from "./controls";
 import { countermeasures, lights } from "./lamps";
 import { halfResolution, jets, rockets } from "./plumes";
@@ -11,6 +11,7 @@ export const SCENES: ReadonlyMap<string, BuildScene> = new Map([
   ["half-resolution", halfResolution],
   ["wing-vapor", wingVapor],
   ["contrails", contrails],
+  ["missile-smoke", missileSmoke],
   ["lights", lights],
   ["countermeasures", countermeasures],
   ["controls", controls],

@@ -4,7 +4,7 @@ import type { ContrailUniforms } from "./contrailUniforms";
 import { erf, type PuffNodes } from "./puffNodes";
 
 // Ice is white: crystals a micron or more across scatter every colour alike
-// and absorb none of it. A contrail is the sun's light scattered once, mostly
+// and absorb none of it, as alumina does nearly; soot takes its share. A contrail is the sun's light scattered once, mostly
 // forward, that light scattered again, and the sky's and the ground's
 
 /**
@@ -85,12 +85,15 @@ export const lightPuff = (
   const single = sun
     .mul(henyeyGreenstein(cosine, uniforms.anisotropy as unknown as FloatNode))
     .mul(exp(reached.negate()));
+  const kept = puff.absorbed.oneMinus();
   const multiple = sun
     .mul(float(1).sub(exp(through.negate())))
+    .mul(kept)
     .div(4 * Math.PI);
 
   return single
     .add(multiple)
     .add(uniforms.sky as unknown as Vector3Node)
+    .mul(kept)
     .mul(uniforms.exposure as unknown as FloatNode);
 };

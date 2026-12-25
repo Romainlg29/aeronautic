@@ -20,23 +20,23 @@ shows up in the examples straight away, with no build.
 
 ## The layout
 
-| Where                            | What                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `packages/afterburner/src`       | The library: components, the batch, presets, and the CPU-side physics      |
-| `packages/afterburner/src/nodes` | The shader, in TSL: the jet, the field, the march                          |
-| `packages/wing-vapor/src`        | Wing vapor: moist air, condensation, the lift and its pressure field       |
-| `packages/wing-vapor/src/nodes`  | Its shader, in TSL: the same field, node for node                          |
-| `packages/contrails/src`         | Contrails: the Schmidt–Appleman criterion, the plume, the ice and the wake |
-| `packages/lights/src`            | Lights: the rule's arcs and intensities, flashes, the air, glare, beams    |
-| `packages/countermeasures/src`   | Countermeasures: the flare's grain, its flame, its flight, the programs    |
-| `packages/controls/src`          | Control surfaces, gear and engines: finding parts, mixing, the rig         |
-| `packages/flight-model/src`      | The flight model: lift, drag, thrust, six-axis flight and its worker       |
-| `packages/core/src`              | The shared flight, the atmosphere and the depth capture                    |
-| `apps/docs`                      | The docs site (Fumadocs on Next.js, exported static)                       |
-| `apps/docs/examples`             | Each live example. Its page runs the file and shows it as the code         |
-| `apps/docs/scripts/reference.ts` | Writes the reference pages from the packages' doc comments                 |
-| `apps/playground`                | The examples full window, and the scenes the picture checks draw           |
-| `packages/*/skills`              | What a coding agent reads to use the package                               |
+| Where                            | What                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `packages/afterburner/src`       | The library: components, the batch, presets, and the CPU-side physics                           |
+| `packages/afterburner/src/nodes` | The shader, in TSL: the jet, the field, the march                                               |
+| `packages/wing-vapor/src`        | Wing vapor: moist air, condensation, the lift and its pressure field                            |
+| `packages/wing-vapor/src/nodes`  | Its shader, in TSL: the same field, node for node                                               |
+| `packages/contrails/src`         | Contrails: the Schmidt–Appleman criterion, the plume, the ice and the wake, and missiles' smoke |
+| `packages/lights/src`            | Lights: the rule's arcs and intensities, flashes, the air, glare, beams                         |
+| `packages/countermeasures/src`   | Countermeasures: the flare's grain, its flame, its flight, the programs                         |
+| `packages/controls/src`          | Control surfaces, gear and engines: finding parts, mixing, the rig                              |
+| `packages/flight-model/src`      | The flight model: lift, drag, thrust, six-axis flight and its worker                            |
+| `packages/core/src`              | The shared flight, the atmosphere and the depth capture                                         |
+| `apps/docs`                      | The docs site (Fumadocs on Next.js, exported static)                                            |
+| `apps/docs/examples`             | Each live example. Its page runs the file and shows it as the code                              |
+| `apps/docs/scripts/reference.ts` | Writes the reference pages from the packages' doc comments                                      |
+| `apps/playground`                | The examples full window, and the scenes the picture checks draw                                |
+| `packages/*/skills`              | What a coding agent reads to use the package                                                    |
 
 The docs hold one section per library, `content/docs/afterburner`,
 `content/docs/wing-vapor`, `content/docs/contrails`, `content/docs/lights`,

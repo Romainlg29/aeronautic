@@ -19,6 +19,7 @@ const ALL = [
   "half-resolution",
   "wing-vapor",
   "contrails",
+  "missile-smoke",
   "lights",
   "countermeasures",
   "controls",
