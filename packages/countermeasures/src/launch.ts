@@ -124,7 +124,7 @@ const launchChaff = (countermeasures: Countermeasures, ageSeconds: number) => {
       (chaff.bloomLengthMeters * speed) / chaff.bloomAtMetersPerSecond,
       chaff.bloomWidthMeters,
     ),
-    bornSeconds: countermeasures._timeSeconds - ageSeconds,
+    bornSeconds: countermeasures._timer.timeSeconds - ageSeconds,
     seed: Math.floor(Math.random() * 16_777_216),
     seen: new Vector3(),
     seenFrame: -1,

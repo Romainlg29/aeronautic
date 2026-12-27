@@ -7,7 +7,7 @@ import { useThree } from "@react-three/fiber";
  * What v10's `useFrame` takes in place of a number.
  */
 export type FrameOrder = {
-  phase: "update" | "render";
+  phase: "update" | "render" | "finish";
   priority: number;
 };
 
@@ -48,3 +48,18 @@ export const useFrameOrder = (priority: number): number | FrameOrder => {
 
   return isV10 ? frameOrder(priority) : priority;
 };
+
+const FIRST_OF_ALL = -1_000_000;
+const ONCE_DRAWN: FrameOrder = { phase: "finish", priority: 0 };
+
+/**
+ * When to undo what a frame was drawn with, before anything can read it: once
+ * it is drawn on v10, and first in the next one on v9, which has no callback
+ * after its render.
+ * @returns What to hand to `useFrame`
+ * @internal
+ */
+export const useRestoreOrder = (): number =>
+  useThree((state) => "renderer" in state)
+    ? (ONCE_DRAWN as unknown as number)
+    : FIRST_OF_ALL;

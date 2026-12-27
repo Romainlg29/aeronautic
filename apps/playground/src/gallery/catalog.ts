@@ -135,6 +135,23 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Contrails",
         description: "Trails at cruise, on a day that you set.",
       },
+      {
+        name: "missile-smoke",
+        title: "Missile smoke",
+        description:
+          "Launch missiles past the camera. What each burns, and how high, sets the smoke it leaves.",
+      },
+    ],
+  },
+  {
+    title: "Rotors",
+    entries: [
+      {
+        name: "rotor",
+        title: "Helicopter rotor",
+        description:
+          "A hover over dust, sand, snow or the sea: what the downwash lifts, the tips' vortices, and the blades through a shutter.",
+      },
     ],
   },
   {
@@ -162,11 +179,51 @@ export const CATALOG: readonly CatalogGroup[] = [
         description:
           "Sea level to 15 km: thinner air burns, slows and drops them differently.",
       },
+      {
+        name: "gunfire",
+        title: "Gun fire",
+        description: "Muzzle flash, tracers and smoke, at dusk.",
+      },
+    ],
+  },
+  {
+    title: "Sound",
+    entries: [
+      {
+        name: "engine-sound",
+        title: "Engine sound",
+        hint: "sound on",
+        description:
+          "The fighter flying past, or alongside. Its sound comes late, from where it was, and falls in pitch as it goes by.",
+      },
+    ],
+  },
+  {
+    title: "Explosions and damage",
+    entries: [
+      {
+        name: "explosions",
+        title: "Explosions",
+        description:
+          "A flash, a fireball and the smoke it leaves, stylized. Slow the time down to see each part.",
+      },
+      {
+        name: "battle-damage",
+        title: "Battle damage",
+        description:
+          "The fighter trailing smoke and fire from an engine, and smoke from a wing.",
+      },
     ],
   },
   {
     title: "Flying it",
     entries: [
+      {
+        name: "landing",
+        title: "Landing",
+        description:
+          "Tire smoke at the touchdown on a dry runway, and sheets of spray on a wet one.",
+      },
       {
         name: "the-controls",
         title: "Moving parts",
@@ -180,11 +237,24 @@ export const CATALOG: readonly CatalogGroup[] = [
           "Nozzles that turn with the stick and the pedals, and their plumes with them.",
       },
       {
+        name: "camera-shake",
+        title: "Camera shake",
+        description:
+          "From the pilot's seat: rough air, a pull into the buffet, a touchdown and a blast.",
+      },
+      {
         name: "fly-the-fighter",
         title: "Fly the fighter",
         hint: "W A S D",
         description:
           "Flown by its own wing and engines, in a worker. Drag the stick, or use the keys.",
+      },
+      {
+        name: "cockpit-hud",
+        title: "Cockpit HUD",
+        hint: "W A S D",
+        description:
+          "From the pilot's seat, flown by its head-up display. Drag to look round.",
       },
     ],
   },

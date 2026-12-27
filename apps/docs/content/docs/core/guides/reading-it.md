@@ -8,8 +8,9 @@ There are three ways to read a flight, from cheapest to dearest.
 ## In a frame, without rendering
 
 `useFlightFrame` calls back every frame with the flight's values, as
-`useFrame` does. Use it for anything that moves with the flight: a camera's
-shake, a sound's pitch, a gauge needle drawn in the scene.
+`useFrame` does. Use it for anything that moves with the flight: a sound's
+pitch, a gauge needle drawn in the scene. For the camera, there is
+[a shake](../camera-shake/) already.
 
 ```tsx
 useFlightFrame((flight) => {
@@ -71,6 +72,9 @@ const Hud = () => {
 `useFlight` needs a provider above it, and throws one line saying so when there
 is none. For a HUD that sits outside the Canvas, see
 [Round the HUD too](../one-flight/#round-the-hud-too).
+
+For one on the cockpit's glass, with its horizon on the world's, see
+[`@aeronautic/hud`](../../../hud/start/introduction/).
 
 ## What it knows
 

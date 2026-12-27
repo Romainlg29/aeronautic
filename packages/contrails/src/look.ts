@@ -3,11 +3,11 @@ import { linearRgb } from "./linearRgb";
 
 /**
  * Hand the light to the shader.
- * @param contrails Whose it is
+ * @param effect Whose it is: the contrails, or the missiles' smoke
  * @internal
  */
-export const writeLook = (contrails: Contrails) => {
-  const { _look: look, uniforms } = contrails;
+export const writeLook = (effect: Pick<Contrails, "_look" | "uniforms">) => {
+  const { _look: look, uniforms } = effect;
 
   uniforms.sun.value
     .fromArray(linearRgb(look.sunColor))

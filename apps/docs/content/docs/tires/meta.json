@@ -1,0 +1,18 @@
+{
+  "title": "Tires",
+  "description": "Tire smoke at touchdown, and the spray of a wet runway",
+  "icon": "CircleDot",
+  "root": true,
+  "pages": [
+    "---[Rocket]Start here---",
+    "...start",
+    "---[BookOpen]Guides---",
+    "...guides",
+    "---[Play]Examples---",
+    "...examples",
+    "---[Braces]Reference---",
+    "...reference",
+    "---[Atom]How it works---",
+    "...how-it-works"
+  ]
+}

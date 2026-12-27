@@ -1,0 +1,12 @@
+# @aeronautic/rotor
+
+## 1.0.0-beta.0
+
+### Major Changes
+
+- The first version: a helicopter's rotor, from its disc loading. `<Rotor>`
+  draws the blades as the camera's shutter sees them, the tips' vortices where
+  they condense, and the dust, sand, snow or sea spray the downwash lifts.
+- `rotor.airVelocityAt()` gives the air the rotor moves at a point, for grass
+  or a windsock.
+- Ships an agent skill, `add-rotor-effects`, for a coding agent to read.

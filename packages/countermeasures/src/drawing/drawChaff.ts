@@ -45,7 +45,7 @@ const placeCloud = (
   camera: PerspectiveCamera,
   cloud: Cloud,
 ) => {
-  const age = countermeasures._timeSeconds - cloud.bornSeconds;
+  const age = countermeasures._timer.timeSeconds - cloud.bornSeconds;
   const at = chaffMiddle(countermeasures, cloud, age, scratchPoint);
   const sigmas = chaffSigmas(countermeasures, cloud, age, scratchNext);
 
@@ -158,7 +158,7 @@ export const drawChaff = (
     placeCloud(countermeasures, camera, cloud);
     measureFibres(
       countermeasures,
-      countermeasures._timeSeconds - cloud.bornSeconds,
+      countermeasures._timer.timeSeconds - cloud.bornSeconds,
     );
     measureSweep(countermeasures, cloud);
     colorCloud(countermeasures);

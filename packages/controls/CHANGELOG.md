@@ -1,5 +1,11 @@
 # @aeronautic/controls
 
+## 1.0.0-beta.1
+
+### Minor Changes
+
+- Pause every effect in one place, or play them in slow motion: `<EffectClock timeScale={0} />` in React, `effectClock.timeScale` without it. ([#82](https://github.com/Romainlg29/aeronautic/pull/82))
+
 ## 1.0.0-beta.0
 
 ### Major Changes

@@ -65,6 +65,9 @@ export type PuffNodes = {
 
   /** Where the trail's axis is */
   axisPoint: Vector3Node;
+
+  /** The share of the light it stops that it takes: soot's, none for ice */
+  absorbed: FloatNode;
 };
 
 /**
@@ -135,6 +138,7 @@ export const readPuff = (puffs: DataArrayTexture): PuffNodes => {
     textureLoad(puffs, texel(column, index)).depth(layer);
   const written = block(float(0) as unknown as FloatNode);
   const optics = block(float(1) as unknown as FloatNode);
+  const place = block(owner.add(PUFF_BLOCKS) as unknown as FloatNode);
 
   return {
     owner,
@@ -145,7 +149,8 @@ export const readPuff = (puffs: DataArrayTexture): PuffNodes => {
     sigma: max(optics.x, 1e-4) as unknown as FloatNode,
     flown: max(optics.y, 1e-3) as unknown as FloatNode,
     axis: unfoldDirection(optics.zw as unknown as Vector2Node),
-    axisPoint: block(owner.add(PUFF_BLOCKS)).xyz as unknown as Vector3Node,
+    axisPoint: place.xyz as unknown as Vector3Node,
+    absorbed: place.w as unknown as FloatNode,
   };
 };
 

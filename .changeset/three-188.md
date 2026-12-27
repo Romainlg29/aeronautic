@@ -1,4 +1,10 @@
 ---
+"@aeronautic/tires": major
+"@aeronautic/rotor": major
+"@aeronautic/hud": major
+"@aeronautic/gunfire": major
+"@aeronautic/engine-sound": major
+"@aeronautic/damage": major
 "@aeronautic/afterburner": major
 "@aeronautic/contrails": major
 "@aeronautic/controls": major

@@ -17,6 +17,7 @@ import {
 import {
   isUnchanged,
   pickSettings,
+  EffectTimer,
   StatefulEffect,
   takeSettings,
   type SceneBackdrop,
@@ -153,13 +154,9 @@ export class Lights extends StatefulEffect<LightsState> {
   readonly _left = new Vector3(0, 0, 1);
 
   /** @internal */
-  _timeSeconds = 0;
-  /** @internal */
-  _deltaSeconds = 0;
-  /** @internal */
   _frameNumber = -1;
   /** @internal */
-  _lastMilliseconds = -1;
+  readonly _timer = new EffectTimer();
 
   /** @internal */
   _readFrom: Flight | null = null;

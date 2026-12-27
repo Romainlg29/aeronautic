@@ -7,16 +7,25 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 ## Layout
 
 - `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, the
-  depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
+  camera shake, the depth capture, the volume pass, glare, and the hooks the components are built with (`src/react`).
 - `packages/afterburner`: jet and rocket plumes. `src/jet` works the jet out on the CPU, `src/nodes` is the same in TSL,
   `src/material` the march.
 - `packages/wing-vapor`: the vapor a wing pulls. `src/measure` reads a model's shape, `src/field` is the pressure field on
   the CPU, `src/nodes` the same field in TSL, node for node.
-- `packages/contrails`: the engines' trails, laid as puffs along the path flown.
+- `packages/contrails`: the engines' trails, laid as puffs along the path flown, and in `src/missile` the smoke of
+  missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
+- `packages/damage`: explosions, and smoke and fire from a hit aircraft. Stylized: its numbers are chosen by eye.
+- `packages/engine-sound`: the engines, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
+- `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
+  `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
+- `packages/tires`: the smoke of a touchdown and the spray of a wet runway.
+- `packages/gunfire`: muzzle flash, tracers and gun smoke. Its numbers are visual estimates, as its design notes say.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
 - `packages/flight-model`: the aircraft flown, on the page or in a worker (`src/worker.ts`).
+- `packages/hud`: the cockpit's head-up display. `src/symbols` is one file a symbol, `src/HudPen.ts` the strokes they are
+  written with, `src/nodes` the collimated drawing of them.
 - In each: `src/index.ts` is the vanilla three.js entry, `src/react` the components, `src/physics.ts` the formulas,
   `src/nodes` the TSL, `skills/` the Agent Skills shipped in the npm package, `test/` the unit tests. An export goes in the
   entry that fits what it is for.
@@ -101,9 +110,9 @@ pnpm test:pictures                    # local only: draws each scene in Chromium
 ```
 
 `typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7, and oxlint
-uses its `tsrs-lint` for the type-aware rules. TypeScript 6 stays for what needs its compiler API: `check:examples`, which
-reads the comments with it, `scripts/reference.ts`, Next.js and editors. tsdown calls its tsrs support experimental: when
-you bump either, compare `dist/**/*.d.ts` with a build on `generator: "tsc"`.
+uses its `tsrs-lint` for the type-aware rules. `check:examples` and `scripts/reference.ts` read the comments with
+`typescript` itself, through version 7's API (`typescript/sync` and `typescript/ast`). tsdown calls its tsrs support
+experimental: when you bump either, compare `dist/**/*.d.ts` with a build on `generator: "tsc"`.
 
 Test files share a worker's modules (`vitest.config.ts`), so a test must undo what it changes outside itself: spies, stubbed
 globals, module state. A file that calls `vi.mock` or `vi.resetModules` gets a worker of its own.

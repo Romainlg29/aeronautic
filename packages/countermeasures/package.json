@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/countermeasures",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Physically based aircraft countermeasures for three.js and React Three Fiber: MTV decoy flares thrown at the cartridge's speed, slowed by their own drag and falling, burning down with the light of a graybody flame worked out from the composition's measured radiance, chaff torn into a glinting cloud by the airstream, fired in dispenser programs and seen through the eye's glare, for WebGPU",
   "keywords": [
     "aircraft",
@@ -75,14 +75,14 @@
   "devDependencies": {
     "@aeronautic/core": "workspace:^",
     "@react-three/fiber": "10.0.0-beta.1",
-    "@types/node": "^24.0.0",
-    "@types/react": "^19.3.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/three": "~0.188.0",
-    "react": "^19.3.0",
+    "react": "^19.3.1",
     "three": "~0.188.0",
-    "tsdown": "^0.23.7",
-    "typescript": "~6.0.2",
-    "vitest": "^4.1.4"
+    "tsdown": "^0.23.11",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@aeronautic/core": "workspace:^",

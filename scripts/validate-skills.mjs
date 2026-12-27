@@ -21,8 +21,11 @@ if (withoutSkills.length > 0) {
 
 registerHooks({
   resolve: (specifier, context, nextResolve) => {
-    if (/^(?:@typescript\/)?typescript/.test(specifier)) {
-      throw new Error("Hidden by scripts/validate-skills.mjs.");
+    if (specifier.startsWith("typescript")) {
+      // Without this code intent takes it for a broken install, and stops
+      throw Object.assign(new Error("Hidden by scripts/validate-skills.mjs."), {
+        code: "MODULE_NOT_FOUND",
+      });
     }
 
     return nextResolve(specifier, context);

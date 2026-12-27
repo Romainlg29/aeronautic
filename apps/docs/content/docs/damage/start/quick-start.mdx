@@ -1,0 +1,48 @@
+---
+title: Quick start
+description: "An explosion and a burning engine in a few lines."
+---
+
+Put one `<Explosions>` in the scene, and a `<Damage>` in each aircraft that can
+be hit:
+
+```tsx
+import { webgpuGl } from "@aeronautic/core/react";
+import {
+  Damage,
+  DamagePoint,
+  Explosions,
+  type ExplosionsHandle,
+} from "@aeronautic/damage/react";
+import { Canvas } from "@react-three/fiber";
+import { useRef } from "react";
+
+export const App = () => {
+  const explosions = useRef<ExplosionsHandle>(null);
+
+  return (
+    <>
+      <button
+        onClick={() => explosions.current?.explode({ position: [0, 20, -80] })}
+      >
+        Explode
+      </button>
+      <Canvas gl={webgpuGl()}>
+        <Explosions ref={explosions} />
+        <group>
+          <JetModel />
+          <Damage airspeedMetersPerSecond={200}>
+            <DamagePoint position={[0.6, 0, 5]} smoke={1} fire={1} />
+          </Damage>
+        </group>
+      </Canvas>
+    </>
+  );
+};
+```
+
+The aircraft flies along its local -Z with +Y up, unless `forward` and `up` say
+otherwise. Positions are in metres.
+
+Next, [explosions](../../guides/explosions/) and
+[damage](../../guides/trailing-damage/).

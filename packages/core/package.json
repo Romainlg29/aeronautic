@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/core",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "The shared ground of the @aeronautic effects: the International Standard Atmosphere and moist air, an aircraft's flight as one mutable store read for free every frame, and six-view depth capture of a model, for three.js and React Three Fiber",
   "keywords": [
     "aircraft",
@@ -64,13 +64,13 @@
   },
   "devDependencies": {
     "@react-three/fiber": "10.0.0-beta.1",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/three": "~0.188.0",
-    "react": "^19.3.0",
+    "react": "^19.3.1",
     "three": "~0.188.0",
-    "tsdown": "^0.23.7",
-    "typescript": "~6.0.2",
-    "vitest": "^4.1.4"
+    "tsdown": "^0.23.11",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@react-three/fiber": "^9.0.0 || ^10.0.0-alpha.0",

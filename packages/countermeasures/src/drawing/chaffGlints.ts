@@ -90,7 +90,8 @@ export const measureSweep = (
   countermeasures: Countermeasures,
   cloud: Cloud,
 ) => {
-  const { _deltaSeconds: delta, _frameNumber: frame } = countermeasures;
+  const { _timer: timer, _frameNumber: frame } = countermeasures;
+  const delta = timer.deltaSeconds;
   const distance = sight.distanceMeters;
   let turning = countermeasures._chaffTumbleRadiansPerSecond;
 

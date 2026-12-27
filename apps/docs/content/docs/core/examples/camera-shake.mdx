@@ -1,0 +1,22 @@
+---
+title: Camera shake
+description: "From the pilot's seat: rough air, a pull into the buffet, a touchdown and a blast."
+---
+
+<Example name="camera-shake" />
+
+The camera sits at the fighter's eye point, in a `<CameraShake>` that reads the
+flight.
+
+- **Gusts** set how rough the air is: 0.8 m/s is light turbulence, 1.5 moderate
+  and 2.3 severe.
+- **Angle of attack** pulls, and the load factor follows. Past 10° the wing's
+  flow breaks up and its buffet shakes the seat, harder the more it lifts.
+- **Touch down** gives the airframe 1.5 m/s upwards over the 0.15 s its struts
+  take. **Blast on the left** pushes it to the right all at once.
+- **Strength** is for comfort: 0 turns the shake off.
+
+Drag to look round. The mouse turns the camera as it is without the shake, which
+is put on just before the frame is drawn and taken off after.
+
+How to use it is in [Camera shake](../../guides/camera-shake/).

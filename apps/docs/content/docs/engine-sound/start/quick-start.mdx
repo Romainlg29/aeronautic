@@ -1,0 +1,64 @@
+---
+title: Quick start
+description: "An aircraft's engines, heard, in a few lines."
+---
+
+`<EngineSound>` is a group where the aircraft's reference point sits, usually its
+model's origin. Put it inside the model, with a component for each engine:
+
+```tsx
+import { Canvas } from "@react-three/fiber";
+import { EngineSound, EngineSoundNozzle } from "@aeronautic/engine-sound/react";
+import { webgpuGl } from "@aeronautic/core/react";
+
+// The model flies along its local -Z, with +Y up (the defaults). Positions
+// are the nozzles', in the model's frame, in metres
+const Jet = ({ throttle }: { throttle: number }) => (
+  <group>
+    <JetModel />
+    <EngineSound throttle={throttle}>
+      <EngineSoundNozzle position={[-0.75, 0, 7]} />
+      <EngineSoundNozzle position={[0.75, 0, 7]} />
+    </EngineSound>
+  </group>
+);
+
+export const App = () => (
+  <Canvas gl={webgpuGl()}>
+    <Jet throttle={1.1} />
+  </Canvas>
+);
+```
+
+It plays from the page's first click or key press, which is when a browser allows
+it. `throttle` is 0 at idle, 1 at military power and 1.1 in full reheat.
+
+It hears from the canvas's camera. If the camera has no `AudioListener`, it puts
+one there.
+
+## On the model
+
+With `@aeronautic/controls`, put an engine's sound where its plume goes. It sits
+on each engine's exhaust and runs at its throttle:
+
+```tsx
+<EngineSound>
+  <Airframe object={scene}>
+    <AirframeDefaults>
+      <Afterburner nozzleRadiusMeters={0.29} />
+      <EngineSoundNozzle />
+    </AirframeDefaults>
+  </Airframe>
+</EngineSound>
+```
+
+Without it, give each a node of the model: `<EngineSoundNozzle
+target={nodes.Exhaust_L} />`.
+
+## With the flight
+
+Inside a [`<FlightProvider>`](../../../core/guides/one-flight/), the throttle, the
+airspeed and the altitude come from the shared flight, every frame, without a
+render.
+
+Next, [the engines](../../guides/the-engines/).

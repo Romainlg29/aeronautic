@@ -10,6 +10,7 @@ import {
   laySection,
   startRibbon,
 } from "../ribbon";
+import { sortMeshes } from "./sortMeshes";
 import {
   scratchCamera,
   scratchDirection,
@@ -114,7 +115,7 @@ const measureSection = (
     : smokeSigma(
         trail.sigma0Meters[index],
         countermeasures._air.turbulenceSquareMetersPerCubicSecond,
-        countermeasures._timeSeconds - trail.bornSeconds[index],
+        countermeasures._timer.timeSeconds - trail.bornSeconds[index],
       );
 
   // Two pixels wide at least, its smoke spread over that
@@ -298,6 +299,7 @@ export const drawSmoke = (
   camera: PerspectiveCamera,
 ) => {
   tick(countermeasures, renderer);
+  sortMeshes(countermeasures, camera);
 
   const geometry = countermeasures.smoke.geometry;
 

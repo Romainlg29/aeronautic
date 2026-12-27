@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @aeronautic/core --filter @aeronautic/afterburner --filter @aeronautic/wing-vapor --filter @aeronautic/contrails --filter @aeronautic/lights --filter @aeronautic/countermeasures --filter @aeronautic/controls --filter @aeronautic/flight-model build",
+    "build": "pnpm --filter @aeronautic/core --filter @aeronautic/afterburner --filter @aeronautic/wing-vapor --filter @aeronautic/contrails --filter @aeronautic/lights --filter @aeronautic/countermeasures --filter @aeronautic/gunfire --filter @aeronautic/controls --filter @aeronautic/flight-model --filter @aeronautic/hud --filter @aeronautic/tires --filter @aeronautic/rotor --filter @aeronautic/engine-sound --filter @aeronautic/damage build",
     "build:docs": "pnpm --filter docs build",
     "build:playground": "pnpm --filter playground build",
     "dev": "pnpm --filter docs dev",
@@ -27,18 +27,18 @@
     "version-packages": "node scripts/versionPackages.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.31.1",
-    "@tanstack/intent": "0.5.6",
+    "@changesets/cli": "^3.2.0",
+    "@tanstack/intent": "0.5.7",
     "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "65.7.5",
+    "eslint-plugin-jsdoc": "65.9.1",
     "eslint-plugin-sonarjs": "4.2.3",
     "jscpd": "^5.4.4",
     "knip": "^6.57.0",
-    "oxfmt": "^0.71.0",
-    "oxlint": "^1.98.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "tsrs": "7.1.0",
-    "typescript": "~6.0.2",
-    "vitest": "^4.1.4"
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.15"

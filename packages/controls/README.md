@@ -212,11 +212,13 @@ named `FX_`, such as an exhaust, a gun's muzzle or a wingtip.
 const rudder = useAirframePart("CTRL_Rudder_L"); // min, max, rest, positive, extras, node
 const muzzle = useAirframeAnchor("FX_Gun_Muzzle_R"); // kind, side, extras.rate_rpm_hint, node
 
-<AirframeAttach anchor="FX_Gun_Muzzle_R">
-  <MuzzleFlash />
-</AirframeAttach>;
+<Gunfire>
+  <GunfireMuzzle target={muzzle?.node} />
+</Gunfire>;
 ```
 
+`<Gunfire>` is
+[`@aeronautic/gunfire`](https://github.com/Romainlg29/aeronautic/tree/main/packages/gunfire#readme)'s.
 `<AirframeAttach>` puts its children on a part or an anchor, in its frame, so they move
 with it.
 

@@ -5,6 +5,8 @@ export {
   type FlightProviderProps,
 } from "./FlightProvider";
 export { useFlight, useFlightFrame, type UseFlightOptions } from "./useFlight";
+export { CameraShake, type CameraShakeProps } from "./CameraShake";
+export { useCameraShake, type CameraShakeStoreState } from "./cameraShakeStore";
 export { ThrustContext, useThrust, type Thrust } from "./thrust";
 export { useStableValue, valuesEqual } from "./stable";
 export { webgpuGl, type WebGPUGLOptions } from "./webgpuGl";
@@ -37,3 +39,4 @@ export {
   type EffectStoreState,
 } from "./createEffectStore";
 export { useWarnWhenInitialPropChanges } from "./initialProps";
+export { EffectClock, type EffectClockProps } from "./EffectClock";

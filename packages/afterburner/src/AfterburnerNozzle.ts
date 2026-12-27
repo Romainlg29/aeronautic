@@ -228,8 +228,10 @@ export class AfterburnerNozzle {
    */
   setSettings(
     settings: AfterburnerSettings,
-    preset: AfterburnerPresetName | AfterburnerPreset | undefined = this
-      ._preset,
+    preset:
+      | AfterburnerPresetName
+      | AfterburnerPreset
+      | undefined = this._preset,
   ) {
     this._settings = pickAfterburnerSettings(settings);
     this._preset = preset;

@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/contrails",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Physically based contrails for three.js and React Three Fiber: the Schmidt–Appleman criterion, the exhaust mixing out as measured behind airliners, and the ice held at saturation, thicker with the fuel a lit afterburner burns, so a trail forms, lasts or fades as the day says, drawn in TSL for WebGPU",
   "keywords": [
     "afterburner",
@@ -10,11 +10,14 @@
     "contrails",
     "effects",
     "ice",
+    "missile",
     "r3f",
     "react-three-fiber",
     "reheat",
     "schmidt-appleman",
     "shader",
+    "smoke",
+    "smoke-trail",
     "tanstack-intent",
     "three",
     "three.js",
@@ -76,14 +79,14 @@
   "devDependencies": {
     "@aeronautic/core": "workspace:^",
     "@react-three/fiber": "10.0.0-beta.1",
-    "@types/node": "^24.0.0",
-    "@types/react": "^19.3.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
     "@types/three": "~0.188.0",
-    "react": "^19.3.0",
+    "react": "^19.3.1",
     "three": "~0.188.0",
-    "tsdown": "^0.23.7",
-    "typescript": "~6.0.2",
-    "vitest": "^4.1.4"
+    "tsdown": "^0.23.11",
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@aeronautic/core": "workspace:^",

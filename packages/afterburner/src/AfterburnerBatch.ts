@@ -1,4 +1,9 @@
-import { pickSettings, type Flight, writeSceneFog } from "@aeronautic/core";
+import {
+  EffectTimer,
+  pickSettings,
+  type Flight,
+  writeSceneFog,
+} from "@aeronautic/core";
 import {
   type InstancedInterleavedBuffer,
   Vector3,
@@ -172,7 +177,7 @@ export class AfterburnerBatch {
   _anchored = false;
 
   protected _frame = -1;
-  protected _lastMilliseconds = -1;
+  protected readonly _timer = new EffectTimer();
 
   // The flight last read, and at which of its writes
   protected _readFrom: Flight | null = null;
@@ -469,18 +474,14 @@ export class AfterburnerBatch {
 
     this.readFlight();
 
-    const now = performance.now();
-
-    if (this._lastMilliseconds >= 0) {
-      const deltaSeconds =
-        Math.min(MAX_DELTA_SECONDS, (now - this._lastMilliseconds) / 1000) *
-        this.timeScale;
+    if (this._timer.isRunning) {
+      const deltaSeconds = this._timer.step(this.timeScale, MAX_DELTA_SECONDS);
 
       this.uniforms.time.value += deltaSeconds;
       respond(this, deltaSeconds);
+    } else {
+      this._timer.step(this.timeScale);
     }
-
-    this._lastMilliseconds = now;
 
     place(this);
     sort(this, camera);
