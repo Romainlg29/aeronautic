@@ -32,6 +32,27 @@ Change the props as it is hit. The smoke already in the air stays as it left:
 Take a point out and what it left still fades by itself. `clear()`, from the
 ref or `useDamage`, takes it all away at once, for a respawn.
 
+## Along the skin
+
+Give the aircraft's [captured shape](../../../core/guides/captured-shapes/), and
+the damage follows its surface. A hit is moved onto the skin, and the smoke and
+the flames run along the wing or the body, on the side that is hit, to where the
+air leaves it:
+
+```tsx
+<Damage capture={capture}>
+  <DamagePoint position={[-3, 0, -0.5]} fire={0.7} radiusMeters={0.3} />
+  <DamagePoint target={nodes.Engine_L} fire={1} onSkin={false} />
+</Damage>
+```
+
+`capture` is what core's `readCapture` gives. `<Damage>` has to sit where the
+model it was captured from does, as beside a `<primitive>` in the same group.
+
+`onSkin={false}` leaves a point where it is, for a nozzle: its fire comes out of
+the hole. A hit more than a meter from the skin stays where it is too. Fins and
+tailplanes are not in the captured surface, so smoke does not follow them.
+
 ## The trail
 
 | prop                  | default | what it is                                             |

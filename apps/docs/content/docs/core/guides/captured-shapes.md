@@ -71,6 +71,11 @@ export const JetEffects = () => (
 
 Without React, it is `new WingVapor({ capture })`.
 
+[`<Damage capture={capture}>`](../../../damage/guides/trailing-damage/) has smoke
+and fire follow the aircraft's skin, and
+[`explode({ aircraft })`](../../../damage/guides/explosions/) sizes an explosion to
+it.
+
 The tables are read in place, so `readCapture` takes microseconds. Several
 aircraft can share one capture.
 

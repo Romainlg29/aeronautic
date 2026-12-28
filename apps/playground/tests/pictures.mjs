@@ -26,6 +26,8 @@ const ALL = [
   "controls",
   "explosions",
   "damage",
+  "damage-on-skin",
+  "aircraft-explosion",
   "together",
   "rotor-dust",
   "rotor-spray",

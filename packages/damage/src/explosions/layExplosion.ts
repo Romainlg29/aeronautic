@@ -30,6 +30,12 @@ export type Blast = {
   position: Vector3;
   velocity: Vector3;
   scale: number;
+
+  /** How far the fireball reaches, or null for the settings' radius */
+  reachMeters: number | null;
+
+  /** Where its pieces start from the middle, or null for all in the middle */
+  starts: Float32Array | null;
   seed: number;
   bornSeconds: number;
 };
@@ -65,6 +71,32 @@ const throwParticle = (blast: Blast, particle: number) => {
   thrown.z = ring * Math.sin(around);
 };
 
+/** Where a piece starts, from the middle. */
+const begun = { x: 0, y: 0, z: 0 };
+
+/** Where a piece starts, and thrown outwards from there. @hot */
+const beginPiece = ({ starts }: Blast, piece: number) => {
+  begun.x = 0;
+  begun.y = 0;
+  begun.z = 0;
+
+  if (starts === null) return;
+
+  const at = (piece * 3) % starts.length;
+
+  begun.x = starts[at];
+  begun.y = starts[at + 1];
+  begun.z = starts[at + 2];
+
+  if (begun.x * thrown.x + begun.y * thrown.y + begun.z * thrown.z >= 0) {
+    return;
+  }
+
+  thrown.x = -thrown.x;
+  thrown.y = -thrown.y;
+  thrown.z = -thrown.z;
+};
+
 /** How far something thrown at 1 m/s has got, the air stopping it. @hot */
 const carried = (seconds: number, slowSeconds: number) =>
   slowSeconds * (1 - Math.exp(-seconds / Math.max(slowSeconds, 1e-3)));
@@ -79,7 +111,7 @@ const placeMiddle = (blast: Blast, { settings }: BlastContext) => {
   const windZ = wind[2];
   const { position, velocity } = blast;
 
-  now.reachMeters = settings.radiusMeters * blast.scale;
+  now.reachMeters = (blast.reachMeters ?? settings.radiusMeters) * blast.scale;
   now.x = position.x + windX * age + (velocity.x - windX) * kept;
   now.y = position.y + windY * age + (velocity.y - windY) * kept;
   now.z = position.z + windZ * age + (velocity.z - windZ) * kept;
@@ -152,11 +184,12 @@ const placeDebris = (
   const reach = speed * carried(seconds, DEBRIS_SLOW_SECONDS);
 
   return target.set(
-    now.x + thrown.x * reach,
+    now.x + begun.x + thrown.x * reach,
     now.y +
+      begun.y +
       (Math.abs(thrown.y) * 0.9 + 0.1) * reach -
       0.35 * STANDARD_GRAVITY * seconds * seconds,
-    now.z + thrown.z * reach,
+    now.z + begun.z + thrown.z * reach,
   );
 };
 
@@ -168,6 +201,7 @@ const layDebris = (blast: Blast, piece: number, context: BlastContext) => {
   const life = settings.smokeSeconds * 0.45;
 
   throwParticle(blast, piece);
+  beginPiece(blast, piece - DEBRIS_FIRST);
 
   for (let index = 0; index < DEBRIS_PUFFS; index++) {
     const start = (flies * index) / DEBRIS_PUFFS;
@@ -205,15 +239,16 @@ const laySpark = (blast: Blast, spark: number, { layer }: BlastContext) => {
   if (age >= life) return;
 
   throwParticle(blast, spark);
+  beginPiece(blast, spark - SPARKS_FIRST);
 
   const speed = now.reachMeters * (2.5 + 4 * draw(blast, spark, 3));
   const reach = speed * carried(age, 0.6);
   const pace = speed * Math.exp(-age / 0.6);
 
   puff.position.set(
-    now.x + thrown.x * reach,
-    now.y + thrown.y * reach - 0.5 * STANDARD_GRAVITY * age * age,
-    now.z + thrown.z * reach,
+    now.x + begun.x + thrown.x * reach,
+    now.y + begun.y + thrown.y * reach - 0.5 * STANDARD_GRAVITY * age * age,
+    now.z + begun.z + thrown.z * reach,
   );
   puff.axis
     .set(
@@ -287,9 +322,9 @@ export const lightExplosion = (
   placeMiddle(blast, context);
   target.set(now.x, now.y, now.z);
 
-  return (
-    settings.lightIntensity * blast.scale ** 2 * Math.max(1 - burnt, 0) ** 2
-  );
+  const size = now.reachMeters / Math.max(settings.radiusMeters, 1e-3);
+
+  return settings.lightIntensity * size ** 2 * Math.max(1 - burnt, 0) ** 2;
 };
 
 /**

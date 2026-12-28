@@ -1,16 +1,31 @@
+import { readCapture } from "@aeronautic/core";
 import {
   Damage,
   DamagePoint,
   type ExplosionsHandle,
   Explosions,
 } from "@aeronautic/damage/react";
-import { type FC, type RefObject, useRef } from "react";
+import { useLoader } from "@react-three/fiber";
+import { type FC, type RefObject, useMemo, useRef } from "react";
+import { FileLoader } from "three";
+import { basePath } from "@/lib/shared";
 import { Controls, Range, useSettings } from "./shared/controls";
 import { useFlyingFighter } from "./shared/fighter";
 import { Stage } from "./shared/stage";
 
 const LEFT_ENGINE = [-0.6, 0.35, 6.2] as const;
-const RIGHT_WING = [3.4, 0.05, 2.6] as const;
+const RIGHT_WING = [3.4, 0.05, 1] as const;
+
+const readsBytes = (loader: FileLoader<unknown>) => {
+  loader.setResponseType("arraybuffer");
+};
+
+/** The fighter's shape, as the repository's `shape-capture` wrote it. */
+const useFighterShape = () => {
+  const file = useLoader(FileLoader, `${basePath}/fighter.shape`, readsBytes);
+
+  return useMemo(() => readCapture(file as ArrayBuffer), [file]);
+};
 
 const START_SETTINGS = {
   engineSmoke: 1,
@@ -27,13 +42,18 @@ type FighterProps = {
 /** The fighter, its left engine burning and its right wing holed. */
 const HitFighter: FC<FighterProps> = ({ settings, explosions }) => {
   const { scene } = useFlyingFighter();
+  const capture = useFighterShape();
   const { airspeedMetersPerSecond } = settings;
 
   return (
     <>
       <primitive object={scene} />
-      <Damage airspeedMetersPerSecond={airspeedMetersPerSecond}>
+      <Damage
+        capture={capture}
+        airspeedMetersPerSecond={airspeedMetersPerSecond}
+      >
         <DamagePoint
+          onSkin={false}
           position={LEFT_ENGINE}
           smoke={settings.engineSmoke}
           fire={settings.engineFire}

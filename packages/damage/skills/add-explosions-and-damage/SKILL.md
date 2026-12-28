@@ -2,7 +2,7 @@
 name: add-explosions-and-damage
 description: >
   Use when a three.js or React Three Fiber scene needs a game-style explosion (flash, fireball, lingering smoke, sparks),
-  or an aircraft should trail smoke and fire from where it is hit, driven by its health; when tuning their size, colour,
+  or an aircraft should trail smoke and fire from where it is hit, along its wing or body, driven by its health; when tuning their size, colour,
   timing or cost, or when the smoke glows at night or does not trail behind.
 metadata:
   purpose: "Documents @aeronautic/damage: <Explosions> and explode(), <Damage> and <DamagePoint>, the look they share, quality, and the vanilla classes."
@@ -14,6 +14,8 @@ sources:
   - "Romainlg29/aeronautic:packages/damage/src/explosions/explosionsOptions.ts"
   - "Romainlg29/aeronautic:packages/damage/src/trail/damageOptions.ts"
   - "Romainlg29/aeronautic:packages/damage/src/look.ts"
+  - "Romainlg29/aeronautic:packages/damage/src/skin/SkinFlow.ts"
+  - "Romainlg29/aeronautic:packages/damage/src/explosions/layStarts.ts"
   - "Romainlg29/aeronautic:packages/damage/src/react/Explosions.tsx"
   - "Romainlg29/aeronautic:packages/damage/src/react/DamagePoint.tsx"
 requires:
@@ -112,6 +114,43 @@ export const EngineDamage = ({ health }: { health: number }) => (
 
 Inside a `<FlightProvider>` the airspeed and the angles come from the shared flight.
 
+### Follow the aircraft's shape
+
+`capture` is the model's shape, a `.shape` file written once by the repository's `shape-capture` command and read by core's
+`readCapture`. Hits within a meter of the skin are moved onto it, and smoke and flames run along the wing or the body.
+`onSkin={false}` leaves a point where it is: use it for a nozzle. `explode({ aircraft })` sizes the fireball to the aircraft,
+in place of `radiusMeters`, and throws the pieces off its wings and body.
+
+```tsx
+import { readCapture } from "@aeronautic/core";
+import {
+  Damage,
+  DamagePoint,
+  type ExplosionsHandle,
+} from "@aeronautic/damage/react";
+import type { Object3D } from "three";
+
+// Outside of any component: one file does for every aircraft of its kind
+const capture = readCapture(
+  await fetch("/jet.shape").then((response) => response.arrayBuffer()),
+);
+
+export const HitJet = ({ model }: { model: Object3D }) => (
+  <group>
+    <primitive object={model} />
+    <Damage capture={capture}>
+      <DamagePoint position={[-3, 0, -0.5]} fire={0.7} />
+      <DamagePoint position={[0.6, 0, 5]} fire={1} onSkin={false} />
+    </Damage>
+  </group>
+);
+
+export const blowUp = (explosions: ExplosionsHandle, model: Object3D) => {
+  explosions.explode({ aircraft: { object: model, capture } });
+  model.visible = false;
+};
+```
+
 ### Match the light
 
 Both take `sunDirection`, `sunColor`, `sunIntensity`, `skyColor` and `skyIntensity`, as `<Contrails>` does, and `fireColor`,
@@ -162,6 +201,15 @@ Each has its own lights, and adding a light compiles every material again. Keep 
 ### Slow when smoke fills the screen
 
 The cost is overdraw. Put the effects in `<Volumes>` from `@aeronautic/core/react`, or lower `quality`.
+
+### Fire on top of the body instead of out of the nozzle
+
+With a `capture`, a point inside the aircraft is moved out to its skin. Give the nozzle's point `onSkin={false}`.
+
+### Smoke that runs beside the aircraft
+
+`<Damage>` has to sit where the captured model does, in the same group and with no offset. Fins and tailplanes are not in the
+captured surface: smoke does not follow them.
 
 ## Completion
 

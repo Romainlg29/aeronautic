@@ -1,4 +1,5 @@
-import type { SceneBackdrop } from "@aeronautic/core";
+import type { CapturedShape, SceneBackdrop } from "@aeronautic/core";
+import type { Object3D } from "three";
 import { defaultPuffLook, type PuffLook } from "../look";
 
 /**
@@ -85,12 +86,30 @@ export type ExplosionsOptions = ExplosionsSettings & {
   backdrop?: SceneBackdrop;
 };
 
+/** An aircraft that blows up. */
+export type ExplodedAircraft = {
+  /** The model the shape was captured from, where it is in the scene */
+  object: Object3D;
+
+  /** Its shape, from core's `readCapture` */
+  capture: CapturedShape;
+};
+
 /** One explosion to set off. */
 export type Explosion = {
-  /** Where, in the group's frame, metres. Its origin by default */
+  /**
+   * Where, in the group's frame, metres. By default its origin, or the middle
+   * of the `aircraft`
+   */
   position?: readonly [number, number, number];
 
-  /** How big, against the settings' `radiusMeters`. 1 by default */
+  /**
+   * What blows up. The fireball is then sized to it, in place of
+   * `radiusMeters`, and its pieces come off its wings and its body
+   */
+  aircraft?: ExplodedAircraft;
+
+  /** How big, against `radiusMeters` or the `aircraft`'s size. 1 by default */
   scale?: number;
 
   /**
