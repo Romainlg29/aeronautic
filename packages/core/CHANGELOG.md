@@ -1,5 +1,12 @@
 # @aeronautic/core
 
+## 1.0.0-beta.2
+
+### Minor Changes
+
+- `readRadarCrossSection` reads a `.rcs` file of the `radar-capture` command on the page, with no WebAssembly: how large an aircraft looks to a radar, from any side. `radarDetectionRangeMeters` says how far away a radar finds it, and `radarFlickerSquareMeters` draws one scan of a flickering echo. All give the same bits as the Rust reader. ([#88](https://github.com/Romainlg29/aeronautic/pull/88))
+- `readCapture` reads an aircraft's shape that the new `shape-capture` command measured ahead of time on a GPU: its wing, its body and its engines, in a file of 2.5 kB. Give it to `<WingVaporCapture measured={…}>` or `new WingVapor({ capture })` in place of measuring the model on the page. ([#85](https://github.com/Romainlg29/aeronautic/pull/85))
+
 ## 1.0.0-beta.1
 
 ### Minor Changes
