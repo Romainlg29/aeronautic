@@ -3,6 +3,7 @@ import {
   glareRadius,
   hideGlare,
   layGlare,
+  testHeadsetDepth,
   type GlareLight,
 } from "@aeronautic/core";
 import type { Object3D, PerspectiveCamera, Vector3 } from "three";
@@ -136,6 +137,7 @@ export const drawGlare = (
   scene: Object3D,
   camera: PerspectiveCamera,
 ) => {
+  testHeadsetDepth(lights.glare.material, camera, lights._backdrop);
   tick(lights, renderer);
   followExposure(lights, renderer);
 

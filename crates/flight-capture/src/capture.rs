@@ -1,4 +1,5 @@
 //! From an aircraft's triangles to how it flies.
+use crate::additions::{self, Change, Drags};
 use crate::assumed;
 use crate::body::{Body, Inlet, drag_area, wave_drag, wetted_area};
 use crate::controls::{Hand, Kind, MovingPart, Panels};
@@ -30,7 +31,9 @@ const ALPHAS: [f64; 45] = [
 const BODY_CROSSFLOW: f64 = 0.8;
 /// A panel square to the wind, over its area.
 const PANEL_DRAG: f64 = 1.17;
-/// The drag of a fighter's gear, over its wing's area.
+/// The change that is the landing gear, down.
+pub const GEAR: &str = "gear";
+/// The drag of a fighter's gear, over its wing's area, where it was not measured.
 const GEAR_DRAG: f64 = 0.02;
 /// And of its air brakes, where the model has none.
 const AIRBRAKE_DRAG: f64 = 0.05;
@@ -64,6 +67,8 @@ pub struct Captured {
     pub body: Body,
     pub fins: Option<Fins>,
     pub has_own_parts: bool,
+    /// Where the drag of each change comes from, in their order
+    pub drags: Vec<Drags>,
 }
 
 /// What both theories need of an aircraft.
@@ -83,7 +88,12 @@ struct Aircraft {
 /// # Errors
 ///
 /// If there is no wing in them.
-pub fn capture(triangles: &[Triangle], parts: &[MovingPart], settings: Settings) -> Result<Captured, String> {
+pub fn capture(
+    triangles: &[Triangle],
+    own_parts: &[MovingPart],
+    changes: &[Change],
+    settings: Settings,
+) -> Result<Captured, String> {
     let whole = View::draw(Frame::round(Side::Above, triangles), triangles);
     let beside = View::draw(Frame::round(Side::Beside, triangles), triangles);
     let with_fins = Planform::read(&whole)?;
@@ -92,9 +102,17 @@ pub fn capture(triangles: &[Triangle], parts: &[MovingPart], settings: Settings)
         triangles.iter().filter(|triangle| !fins.is_some_and(|fins| fins.hold(triangle))).copied().collect();
     let above = View::draw(whole.frame, &lying);
     let planform = Planform::read(&above)?;
-    let has_own_parts = parts.iter().any(|part| !matches!(part.kind, Kind::Airbrake | Kind::DragRudder));
+    let has_own_parts = own_parts
+        .iter()
+        .any(|part| !matches!(part.kind, Kind::Airbrake | Kind::DragRudder | Kind::LeadingEdge));
     let assumed = if has_own_parts { Vec::new() } else { assumed::parts(&planform, fins.as_ref()) };
-    let parts = [parts, &assumed].concat();
+    let mut parts = [own_parts, &assumed].concat();
+
+    // Hinged along a swept edge, it turns less of the air that comes straight at it
+    for part in parts.iter_mut().filter(|part| part.kind == Kind::LeadingEdge) {
+        part.throw_radians *= planform.wing.sweep_radians.cos();
+    }
+
     let panels = Panels::new(&parts, above.frame, beside.frame);
     let lattice = Lattice::cut(&planform, fins.as_ref(), &panels);
     let body = Body::measure(&whole, &View::draw(beside.frame, &lying));
@@ -128,16 +146,28 @@ pub fn capture(triangles: &[Triangle], parts: &[MovingPart], settings: Settings)
         wetted_area_square_meters: wetted as f32,
         airbrake_drag_square_meters: airbrakes(&parts).unwrap_or(AIRBRAKE_DRAG * wing.area()) as f32,
         stall_radians: airframe.stall.start as f32,
+        leading_edge_flap_radians: leading_edge_flaps(own_parts) as f32,
         ..reference(&wing, &body, centre)
     };
+    let additions = at_once(changes, |change| {
+        additions::measure(change, &aircraft.whole, &MACHS, centre, settings.friction)
+    });
+    let gear = additions.iter().find(|(addition, _)| addition.name == GEAR);
+    let reference = Reference {
+        gear_drag_square_meters: gear
+            .map_or(reference.gear_drag_square_meters, |(gear, _)| gear.drag_square_meters[0]),
+        ..reference
+    };
+    let drags = additions.iter().map(|(_, drags)| *drags).collect();
     let data = FlightData::new(
         reference,
         MACHS.map(|mach| mach as f32).to_vec(),
         ALPHAS.map(|alpha| alpha.to_radians() as f32).to_vec(),
         &rows,
-    );
+    )
+    .with_additions(additions.into_iter().map(|(addition, _)| addition).collect());
 
-    Ok(Captured { data, wing, body, fins, has_own_parts })
+    Ok(Captured { data, wing, body, fins, has_own_parts, drags })
 }
 
 fn reference(wing: &Trapezoid, body: &Body, centre: DVec3) -> Reference {
@@ -171,6 +201,31 @@ fn airbrakes(parts: &[MovingPart]) -> Option<f64> {
     let drags = parts.iter().filter(|part| part.kind == Kind::Airbrake).map(panel_drag);
 
     drags.reduce(|sum, drag| sum + drag)
+}
+
+/// Does the same with each of a list, on as many threads as there are cores.
+pub fn at_once<From: Sync, To: Send>(list: &[From], work: impl Fn(&From) -> To + Sync) -> Vec<To> {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let share = list.len().div_ceil(cores).max(1);
+
+    std::thread::scope(|scope| {
+        let work = &work;
+        let running: Vec<_> = list
+            .chunks(share)
+            .map(|each| scope.spawn(move || each.iter().map(work).collect::<Vec<_>>()))
+            .collect();
+
+        running.into_iter().flat_map(|each| each.join().expect("one of them failed")).collect()
+    })
+}
+
+/// How far the leading-edge flaps go down about their own hinge.
+fn leading_edge_flaps(parts: &[MovingPart]) -> f64 {
+    parts
+        .iter()
+        .filter(|part| part.kind == Kind::LeadingEdge)
+        .map(|part| part.throw_radians)
+        .fold(0.0, f64::max)
 }
 
 /// Those of one side, all the way open: they drag it back, and the nose with it.
@@ -238,12 +293,15 @@ impl Aircraft {
             .map(|slope| (slope - slope * slope / (std::f64::consts::PI * wing.aspect_ratio())).max(0.0));
         let suction = after / before.max(1e-6) * behind_cone;
         let share = |motion: Motion| up(&linear, motion) / up(slow, motion).abs().max(1e-6);
-        let (pull, flaps) = (share(Motion::Pull).abs(), share(Motion::Flaps).abs());
+        let (pull, flaps, leading) =
+            (share(Motion::Pull).abs(), share(Motion::Flaps).abs(), share(Motion::Leading).abs());
 
         linear.vortex = slow.vortex * suction;
         linear.suction *= suction;
         linear.pull_drag *= pull;
         linear.flap_drag *= flaps;
+        linear.leading.thrust_for_alpha *= lift;
+        linear.leading.thrust *= leading;
 
         linear
     }

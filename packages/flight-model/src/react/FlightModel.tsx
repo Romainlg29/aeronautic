@@ -8,7 +8,13 @@ import {
   useWarnWhenInitialPropChanges,
 } from "@aeronautic/core/react";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
-import { useImperativeHandle, useRef, type FC, type Ref } from "react";
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type FC,
+  type Ref,
+} from "react";
 import type { Group } from "three";
 import {
   defaultFlightModelSettings,
@@ -17,6 +23,7 @@ import {
   type PilotInput,
   type Placed,
 } from "../FlightModel";
+import type { Carried } from "../capture/additions";
 import type { Aircraft } from "../types";
 import { FlightModelStoreProvider } from "./flightModelStore";
 
@@ -50,6 +57,12 @@ export type FlightModelProps = Omit<
      * pedals. Or tell the ref's `input()`
      */
     input?: () => Partial<PilotInput>;
+
+    /**
+     * What it carries or has open, by the names it was captured with, and how
+     * much of each: `{ "bay open": 1 }`. Its shape alone by default
+     */
+    carried?: Carried;
 
     /** Steps a second. 240 by default. Read once */
     initialStepHertz?: number;
@@ -89,6 +102,7 @@ export const FlightModel: FC<FlightModelProps> = ({
   aircraft,
   initialPlacement,
   input,
+  carried,
   initialStepHertz,
   createWorker,
   paused = false,
@@ -134,6 +148,7 @@ export const FlightModel: FC<FlightModelProps> = ({
   }, [aircraft]);
 
   useSettings(model, settings);
+  useLayoutEffect(() => model.carry(carried ?? {}), [model, carried]);
   useImperativeHandle(ref, () => model, [model]);
 
   useFrame((_unused, delta) => {

@@ -1,4 +1,5 @@
 import type { Vec3 } from "../types";
+import { type CapturedAddition, GEAR } from "./additions";
 import { CHANNEL_COUNT } from "./channels";
 
 // The layout `flight-capture` writes
@@ -6,10 +7,16 @@ import { CHANNEL_COUNT } from "./channels";
 
 /** "AFLT", as a little-endian word */
 const MAGIC = 0x54_4c_46_41;
-const VERSION = 1;
-const HEADER_BYTES = 12;
-const REFERENCE_NUMBERS = 16;
 const STEPS = 32_767;
+
+/** What each version that this reads has; what it lacks is 0 */
+const LAYOUTS = new Map([
+  [1, { headerBytes: 12, numbers: 16, channels: 27, hasAdditions: false }],
+  [2, { headerBytes: 14, numbers: 17, channels: 33, hasAdditions: true }],
+]);
+
+/** An addition's numbers before its drags */
+const ADDITION_NUMBERS = 11;
 
 /**
  * How an aircraft flies, worked out from its model ahead of time by the
@@ -45,12 +52,21 @@ export type FlightData = {
   /** Where it starts to stall */
   stallRadians: number;
 
+  /** How far its leading-edge flaps go down, along the wind, or 0 for none */
+  leadingEdgeFlapRadians: number;
+
   /** What the tables were worked out at, both growing */
   machs: Float32Array;
   anglesOfAttackRadians: Float32Array;
 
-  /** The tables: 27 numbers for each angle of each Mach number */
+  /** The tables: 33 numbers for each angle of each Mach number */
   rows: Float32Array;
+
+  /** Its gear, if that was measured: `gearDragSquareMeters` is then its */
+  gear: CapturedAddition | null;
+
+  /** What `carry` takes the names of: stores, pylons, open bays */
+  additions: readonly CapturedAddition[];
 };
 
 const refuse = (what: string): never => {
@@ -65,26 +81,32 @@ const viewOf = (file: ArrayBuffer | ArrayBufferView): DataView =>
     : new DataView(file.buffer, file.byteOffset, file.byteLength);
 
 const checkFile = (view: DataView) => {
-  if (view.byteLength < HEADER_BYTES || view.getUint32(0, true) !== MAGIC) {
+  if (view.byteLength < 8 || view.getUint32(0, true) !== MAGIC) {
     refuse("this is not a file of `flight-capture`");
   }
 
   const version = view.getUint32(4, true);
+  const layout =
+    LAYOUTS.get(version) ??
+    refuse(
+      `flight data of version ${version}, and this reads ${[...LAYOUTS.keys()].join(" and ")}`,
+    );
+  const { headerBytes, numbers, channels, hasAdditions } = layout;
 
-  if (version !== VERSION) {
-    refuse(`flight data of version ${version}, and this reads ${VERSION}`);
-  }
+  if (view.byteLength < headerBytes) refuse("this flight data is damaged");
 
   const machs = view.getUint16(8, true);
   const angles = view.getUint16(10, true);
-  const numbers = REFERENCE_NUMBERS + machs + angles + CHANNEL_COUNT;
-  const bytes = HEADER_BYTES + numbers * 4 + machs * angles * CHANNEL_COUNT * 2;
+  const rowsAt = headerBytes + (numbers + machs + angles + channels) * 4;
+  const endsAt = rowsAt + machs * angles * channels * 2;
 
-  if (machs < 2 || angles < 2 || view.byteLength !== bytes) {
+  if (machs < 2 || angles < 2 || view.byteLength < endsAt) {
     refuse("this flight data is damaged");
   }
 
-  return { machs, angles };
+  const additions = hasAdditions ? view.getUint16(12, true) : 0;
+
+  return { ...layout, machs, angles, additions, rowsAt, endsAt };
 };
 
 const readNumbers = (view: DataView, at: number, count: number) => {
@@ -105,11 +127,15 @@ const isGrowing = (axis: Float32Array): boolean =>
   axis.every((value, index) => index === 0 || value > axis[index - 1]);
 
 /** The file has a channel after the other; a step reads all of one angle's */
-const readRows = (view: DataView, at: number, scales: Float32Array) => {
-  const count = (view.byteLength - at) / 2 / CHANNEL_COUNT;
+const readRows = (
+  view: DataView,
+  at: number,
+  count: number,
+  scales: Float32Array,
+) => {
   const rows = new Float32Array(count * CHANNEL_COUNT);
 
-  for (let channel = 0; channel < CHANNEL_COUNT; channel++) {
+  for (let channel = 0; channel < scales.length; channel++) {
     const start = at + channel * count * 2;
     const step = scales[channel] / STEPS;
 
@@ -120,6 +146,52 @@ const readRows = (view: DataView, at: number, scales: Float32Array) => {
   }
 
   return rows;
+};
+
+/** They are all that is left of the file, one after the other */
+const readAdditions = (
+  view: DataView,
+  from: number,
+  count: number,
+  machs: number,
+): CapturedAddition[] => {
+  const decoder = new TextDecoder();
+  let at = from;
+
+  const take = (bytes: number) => {
+    const taken = at;
+
+    at += bytes;
+    if (at > view.byteLength) refuse("this flight data is damaged");
+
+    return taken;
+  };
+
+  const additions = Array.from({ length: count }, () => {
+    const length = view.getUint16(take(2), true);
+    const name = decoder.decode(
+      new Uint8Array(view.buffer, view.byteOffset + take(length), length),
+    );
+    const places = readNumbers(
+      view,
+      take(ADDITION_NUMBERS * 4),
+      ADDITION_NUMBERS,
+    );
+
+    return {
+      name,
+      dragSquareMeters: readNumbers(view, take(machs * 4), machs),
+      dragAtMeters: [places[0], places[1], places[2]] as const,
+      sideSquareMeters: places[3],
+      sideAtMeters: [places[4], places[5], places[6]] as const,
+      upSquareMeters: places[7],
+      upAtMeters: [places[8], places[9], places[10]] as const,
+    };
+  });
+
+  if (at !== view.byteLength) refuse("this flight data is damaged");
+
+  return additions;
 };
 
 /**
@@ -143,12 +215,13 @@ export const readFlightData = (
   file: ArrayBuffer | ArrayBufferView,
 ): FlightData => {
   const view = viewOf(file);
-  const { machs, angles } = checkFile(view);
-  const axesAt = HEADER_BYTES + REFERENCE_NUMBERS * 4;
+  const layout = checkFile(view);
+  const { headerBytes, machs, angles, channels, rowsAt, endsAt } = layout;
+  const axesAt = headerBytes + layout.numbers * 4;
   const anglesAt = axesAt + machs * 4;
-  const scalesAt = anglesAt + angles * 4;
-  const reference = readNumbers(view, HEADER_BYTES, REFERENCE_NUMBERS);
-  const scales = readNumbers(view, scalesAt, CHANNEL_COUNT);
+  const reference = readNumbers(view, headerBytes, layout.numbers);
+  const scales = readNumbers(view, anglesAt + angles * 4, channels);
+  const additions = readAdditions(view, endsAt, layout.additions, machs);
   const data: FlightData = {
     wingAreaSquareMeters: reference[0],
     spanMeters: reference[1],
@@ -162,9 +235,12 @@ export const readFlightData = (
     crossflowSquareMeters: reference[13],
     crossflowAtMeters: reference[14],
     stallRadians: reference[15],
+    leadingEdgeFlapRadians: reference[16] ?? 0,
     machs: readNumbers(view, axesAt, machs),
     anglesOfAttackRadians: readNumbers(view, anglesAt, angles),
-    rows: readRows(view, scalesAt + CHANNEL_COUNT * 4, scales),
+    rows: readRows(view, rowsAt, machs * angles, scales),
+    gear: additions.find(({ name }) => name === GEAR) ?? null,
+    additions: additions.filter(({ name }) => name !== GEAR),
   };
 
   if (!isGrowing(data.machs) || !isGrowing(data.anglesOfAttackRadians)) {

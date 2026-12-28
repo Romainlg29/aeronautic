@@ -13,8 +13,11 @@ data.
 - **Deep stalls and spins** are bounded, not accurate.
 - **The ground**: no ground effect, no wheels, no runway.
 - **Fuel** is reported, but the mass doesn't fall as it burns.
-- **Stores, gusts across the span, a bending wing, an inlet that stalls**: none.
+- **Stores and open bays** need a [captured](../../guides/captured-aircraft/)
+  aircraft, and add no weight.
+- **Gusts across the span, a bending wing, an inlet that stalls**: none.
 - **A canard's** wake over the wing isn't there.
 - **Flaps** act where controls finds a surface of that kind. Leading-edge flaps
-  move, but don't change the lift. Split drag rudders don't either.
+  move, but change the lift only of a captured aircraft. Split drag rudders
+  never do.
 - **Rotors and propellers**: only engines that push with their exhaust.

@@ -1,4 +1,4 @@
-import { bisect } from "./bisect";
+import { bisect } from "@aeronautic/core";
 import {
   AIR_CP,
   AIR_GAS_CONSTANT,

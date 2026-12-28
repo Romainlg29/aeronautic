@@ -28,6 +28,7 @@ scope.onmessage = ({ data }) => {
   Object.assign(fleet.air, data.air);
 
   for (const placement of data.placements) fleet.place(placement);
+  for (const loading of data.loadings) fleet.carry(loading);
 
   fleet.advance(data.deltaSeconds, controls, output);
 

@@ -23,9 +23,12 @@ description: "What @aeronautic/countermeasures draws, what drives it, and what i
   from the aircraft's speed within a second, falling behind and below.
 - **Chaff**: an RR-178 class cartridge, 3.7 million aluminised glass
   dipoles. The airstream tears them into a cloud in a fifth of a second,
-  which stays where it formed, sinking at a fifth of a metre a second,
+  which sinks through the air at a fifth of a metre a second,
   spreading, and lit by its fibres' shadow and their aluminium, glittering
   where it is thin and flashing where the sun's reflection would be.
+- **The wake**: the air this aircraft leaves turning behind it carries the
+  chaff and the smoke, and drags the flares. It follows from its mass, its span
+  and how hard it pulls.
 - **The programs**: a burst of so many flares or chaff, a salvo of so many bursts, the
   dispensers taking turns.
 - **Glare**: each flame is drawn as the eye sees a bright light, spread by the
@@ -49,6 +52,7 @@ units, and a prop of its own:
 - **`flare`**: the cartridge, its grain and its composition.
 - **`chaff`**: the cartridge's dipoles, and how it blooms.
 - **The program**: what one press of the button lets go, flares or chaff.
+- **The aircraft**: its mass and its span, which make its wake.
 - **The flight**: how the aircraft moves through the air.
 - **The air**: the altitude, the day's visibility and its turbulence.
 - **The light**: the exposure, the eye, and the sun and sky on the smoke.
@@ -61,7 +65,7 @@ units, and a prop of its own:
 
 It pairs with the other `@aeronautic` packages on the same aircraft, but needs
 none of them. Inside a [`<FlightProvider>`](../../../core/guides/one-flight/)
-from `@aeronautic/core`, it reads the airspeed, the angles, the altitude and
-the air's density from the shared flight.
+from `@aeronautic/core`, it reads the airspeed, the angles, the load factor,
+the altitude and the air's density from the shared flight.
 
 Next, [install it](../installation/).

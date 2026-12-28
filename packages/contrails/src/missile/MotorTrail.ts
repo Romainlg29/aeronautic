@@ -1,6 +1,11 @@
-import { takeSettings, type MoistAir } from "@aeronautic/core";
+import {
+  fitPuffsPerWidth,
+  puffLevels,
+  takeSettings,
+  type MoistAir,
+  type PuffLevel,
+} from "@aeronautic/core";
 import type { Object3D } from "three";
-import { fitPuffsPerWidth, puffLevels, type PuffLevel } from "../puffs";
 import { MotorPath } from "./MotorPath";
 import {
   defaultMissileMotorSettings,

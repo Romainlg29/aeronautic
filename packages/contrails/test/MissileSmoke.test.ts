@@ -1,9 +1,8 @@
-import { Flight } from "@aeronautic/core";
+import { Flight, puffTexel } from "@aeronautic/core";
 import { Group, Matrix4, Object3D, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MissileSmoke } from "../src/missile/MissileSmoke";
 import { missileSmokeSigma } from "../src/missile/smokeWidth";
-import { puffTexel } from "../src/puffGeometry";
 
 const STEP_SECONDS = 1 / 60;
 const SPEED = 600;

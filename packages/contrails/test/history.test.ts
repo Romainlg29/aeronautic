@@ -1,3 +1,4 @@
+import { wake } from "@aeronautic/core";
 import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,7 +8,7 @@ import {
 } from "../src/trailAges";
 import { TrailHistory, type TrailFlight } from "../src/history";
 import { createLaidTrails } from "../src/laidTrails";
-import { exhaustOffset, wake } from "../src/wake";
+import { exhaustOffset } from "../src/wake";
 
 const flight = (fuel = 1e-3): TrailFlight => ({
   speedMetersPerSecond: 200,

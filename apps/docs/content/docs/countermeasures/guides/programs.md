@@ -58,15 +58,45 @@ They take turns in the order they are written.
 
 ## Many at once
 
-`quality` caps how many are drawn at once, the oldest dropped first, and how
-many chaff clouds, and how many of the brightest flares light the scene:
+`quality` caps how many are drawn at once, the oldest dropped first, how fine
+their smoke is, how many chaff clouds, and how many of the brightest flares light the scene:
 
-| quality  | flares | chaff | point lights |
-| -------- | ------ | ----- | ------------ |
-| `low`    | 16     | 16    | 0            |
-| `medium` | 32     | 32    | 1            |
-| `high`   | 64     | 64    | 2            |
-| `ultra`  | 128    | 128   | 4            |
+| quality  | flares | puffs a flare | chaff | point lights |
+| -------- | ------ | ------------- | ----- | ------------ |
+| `low`    | 16     | 192           | 16    | 0            |
+| `medium` | 32     | 256           | 32    | 1            |
+| `high`   | 64     | 384           | 64    | 2            |
+| `ultra`  | 128    | 512           | 128   | 4            |
 
 A flare burns about three seconds, so even `low` holds a long program. A
 chaff cloud lasts about half a minute.
+
+## Where the flares are
+
+`flares` lists the ones in the air, for a seeker to chase: each one's
+`position` in the world, its `velocity` through the air and whether it is `lit`
+yet. It is on the ref, and on the class without React:
+
+```tsx
+import {
+  Countermeasures,
+  type CountermeasuresHandle,
+} from "@aeronautic/countermeasures/react";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+
+const Decoys = () => {
+  const countermeasures = useRef<CountermeasuresHandle>(null);
+
+  useFrame(() => {
+    for (const { position, lit } of countermeasures.current?.flares ?? []) {
+      if (lit) seeker.consider(position);
+    }
+  });
+
+  return <Countermeasures ref={countermeasures} />;
+};
+```
+
+The list and its flares are kept from frame to frame and written as they are
+drawn, so read them each frame and copy what you keep.

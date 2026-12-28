@@ -84,6 +84,12 @@ coarser ones with `quality={{ missiles: 24, puffs: 1024 }}`. Changing it rebuild
 The smoke stands still in the frame of `<MissileSmoke>`'s own group. Put it in the group a floating origin shifts, or in
 the world that flows past a cockpit held still.
 
+### In a headset
+
+It is drawn for both eyes in a WebXR session, with nothing to set. There it is cut where it meets a surface instead of
+fading into it. Do not give three 0.187 `reversedDepthBuffer` in a WebGL headset unless you reverse each eye's projection:
+three does not, and far things are drawn over near ones.
+
 ### Pause and restart
 
 `timeScale={0}` pauses it with the game. `useMissileSmoke((smoke) => smoke.clear)` gives a child the action that takes all

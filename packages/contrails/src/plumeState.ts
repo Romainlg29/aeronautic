@@ -1,4 +1,11 @@
-import { moistAir, type MoistAir } from "@aeronautic/core";
+import {
+  buoyancyFrequency,
+  fitPuffLevels,
+  moistAir,
+  wake,
+  type MoistAir,
+  type Wake,
+} from "@aeronautic/core";
 import type { Contrails } from "./Contrails";
 import type { ContrailsState } from "./contrailsOptions";
 import { runEngines } from "./engines";
@@ -10,10 +17,8 @@ import {
   plumeFormation,
   schmidtAppleman,
 } from "./plume";
-import { fitPuffLevels } from "./puffs";
 import { TRAIL_MIN_AGE_SECONDS } from "./trailAges";
 import type { ContrailFlight } from "./types";
-import { buoyancyFrequency, wake, type Wake } from "./wake";
 
 type WorkedOut = { state: ContrailsState; flight: TrailFlight };
 

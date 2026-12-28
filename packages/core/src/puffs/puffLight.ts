@@ -1,6 +1,6 @@
-import type { FloatNode, Vector3Node } from "@aeronautic/core";
+import type { FloatNode, Vector3Node } from "../nodeTypes";
 import { dot, exp, float, max, normalize, pow, sqrt } from "three/tsl";
-import type { ContrailUniforms } from "./contrailUniforms";
+import type { PuffUniforms } from "./puffUniforms";
 import { erf, type PuffNodes } from "./puffNodes";
 
 // Ice is white: crystals a micron or more across scatter every colour alike
@@ -72,7 +72,7 @@ const sunDepth = (
 export const lightPuff = (
   puff: PuffNodes,
   centre: Vector3Node,
-  uniforms: ContrailUniforms,
+  uniforms: PuffUniforms,
 ): Vector3Node => {
   const camera = uniforms.camera as unknown as Vector3Node;
   const sunRay = uniforms.sunDirection as unknown as Vector3Node;

@@ -1,18 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from "three";
-import {
-  CustomBlending,
-  MeshBasicNodeMaterial,
-  OneFactor,
-  OneMinusSrcAlphaFactor,
-} from "three/webgpu";
-import type {
-  Vector4Node,
-  Vector3Node,
-  Vector2Node,
-  SceneBackdrop,
-} from "@aeronautic/core";
-import { attribute, exp, float, vec4 } from "three/tsl";
-import { unlessHidden } from "./hidden";
+import { roundWakeSigma } from "@aeronautic/core";
 
 // The flare's smoke
 // See docs/design/countermeasures.md
@@ -24,86 +10,17 @@ import { unlessHidden } from "./hidden";
 export const SMOKE_POINTS = 32;
 
 /**
- * Vertices a trail: two triangles between each two points
+ * How many puffs its width asks for, to each σ of a trail as it is laid. It
+ * widens after, and they come to be about the four an eddy each takes
  * @internal
  */
-export const SMOKE_VERTICES = (SMOKE_POINTS - 1) * 6;
-
-/**
- * The ribbon's half width, in σ: all but 5 % of the smoke across it
- * @internal
- */
-export const SMOKE_SIGMAS = 2;
+export const SMOKE_PUFFS_PER_WIDTH = 1.5;
 
 /**
  * The thinnest smoke kept, as its optical depth through its middle
  * @internal
  */
 export const SMOKE_FAINTEST = 0.02;
-
-/**
- * The smoke's ribbons, rewritten each frame.
- * @param count How many trails
- * @returns The geometry: positions in the group's frame, the light each
- * point scatters, and where across the ribbon it is with the depth there
- * @internal
- */
-export const createSmokeGeometry = (count: number): BufferGeometry => {
-  const geometry = new BufferGeometry();
-  const vertices = Math.max(count, 1) * SMOKE_VERTICES;
-
-  for (const [name, size] of [
-    ["position", 3],
-    ["color", 3],
-    ["smoke", 2],
-  ] as const) {
-    geometry.setAttribute(
-      name,
-      new Float32BufferAttribute(new Float32Array(vertices * size), size),
-    );
-  }
-
-  geometry.setDrawRange(0, 0);
-
-  return geometry;
-};
-
-/**
- * The smoke's material: its depth across the ribbon a Gaussian's, the
- * light it scatters shown as much as it hides what is behind.
- * @param backdrop The opaque scene, when drawn in core's volume pass
- * @returns The material
- * @internal
- */
-export const createSmokeMaterial = (
-  backdrop?: SceneBackdrop,
-): MeshBasicNodeMaterial => {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-  });
-
-  const smoke = attribute("smoke", "vec2") as unknown as Vector2Node;
-  const across = smoke.x.mul(SMOKE_SIGMAS);
-  const tau = smoke.y.mul(exp(across.mul(across).mul(-0.5)));
-  const alpha = float(1).sub(exp(tau.negate()));
-
-  material.fragmentNode = unlessHidden(
-    vec4(
-      (attribute("color", "vec3") as unknown as Vector3Node).mul(alpha),
-      alpha,
-    ) as unknown as Vector4Node,
-    backdrop,
-  );
-  material.blending = CustomBlending;
-  material.blendSrc = OneFactor;
-  material.blendDst = OneMinusSrcAlphaFactor;
-  material.blendSrcAlpha = OneFactor;
-  material.blendDstAlpha = OneMinusSrcAlphaFactor;
-
-  return material;
-};
 
 /**
  * Henyey and Greenstein's phase function.
@@ -128,16 +45,19 @@ export const henyeyGreenstein = (cosine: number, asymmetry: number): number => {
 };
 
 /**
- * How wide the smoke has spread.
+ * How wide the smoke has spread: stirred by the wake its flare left as the air
+ * slowed it, then by the air's own turbulence.
  * @param sigma0Meters Its σ when laid
  * @param turbulenceSquareMetersPerCubicSecond The air's turbulence, its dissipation rate ε
  * @param ageSeconds How long since
+ * @param pushCubicMetersPerSecond The flare's drag there over its speed and
+ *   the air's density, m³/s: none by default
  * @returns σ, metres
  * @example
  * ```tsx
  * import { smokeSigma } from "@aeronautic/countermeasures/physics";
  *
- * const result = smokeSigma(0.3, 1e-3, 5);
+ * const result = smokeSigma(0.2, 1e-3, 5, 0.7);
  *
  * console.log(result);
  * ```
@@ -146,11 +66,14 @@ export const smokeSigma = (
   sigma0Meters: number,
   turbulenceSquareMetersPerCubicSecond: number,
   ageSeconds: number,
+  pushCubicMetersPerSecond = 0,
 ): number => {
   const age = Math.max(ageSeconds, 0);
+  const wake = roundWakeSigma(pushCubicMetersPerSecond, age);
 
   return Math.sqrt(
     sigma0Meters * sigma0Meters +
+      wake * wake +
       0.5 * Math.max(turbulenceSquareMetersPerCubicSecond, 0) * age * age * age,
   );
 };

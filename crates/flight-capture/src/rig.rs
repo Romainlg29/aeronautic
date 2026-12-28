@@ -1,10 +1,14 @@
 //! The moving parts of a model, found as `findSurfaces` in `@aeronautic/controls` does:
 //! first those that a rig names itself, then panels by their names.
+use crate::additions::{Change, Piece};
 use crate::controls::{Hand, Kind, MovingPart};
 use crate::view::Triangle;
 use aeronautic_airframe::{Mesh, Model};
 use glam::{DVec3, Vec3};
 use serde_json::Value;
+
+/// What moves less than this has not moved.
+const STILL_METERS: f64 = 1e-3;
 
 /// Fixed structure that is named after what moves in it.
 const FIXED: [&str; 16] = [
@@ -22,8 +26,7 @@ const KINDS: [(Kind, &[&str], f64); 13] = [
     (Kind::Aileron, &["aileron", "flaperon"], 25.0),
     (Kind::Elevator, &["elevator"], 25.0),
     (Kind::Rudder, &["rudder"], 30.0),
-    // Of a leading edge: they change when the wing stalls, which is not worked out
-    (Kind::Flap, &["leflap", "leadingedge", "slat", "lef_"], 0.0),
+    (Kind::LeadingEdge, &["leflap", "leadingedge", "slat", "lef_"], 25.0),
     (Kind::Flap, &["flap"], 40.0),
     (Kind::Airbrake, &["airbrake", "speedbrake"], 60.0),
     (Kind::Airbrake, &["spoiler"], 60.0),
@@ -140,4 +143,55 @@ pub fn find(model: &Model, mesh: &Mesh) -> Vec<MovingPart> {
             (!triangles.is_empty()).then_some(MovingPart { kind, hand, throw_radians, triangles })
         })
         .collect()
+}
+
+/// What is different in another state of the aircraft: `clean` and `other` are its meshes
+/// in both, and `model` the one that `other` was made of.
+///
+/// # Errors
+///
+/// If the other state has less of the aircraft, which nothing added to it can say, or if
+/// nothing is different.
+pub fn change(name: &str, model: &Model, clean: &Mesh, other: &Mesh) -> Result<Change, String> {
+    let by_node = |mesh: &Mesh| {
+        let mut nodes = vec![Vec::new(); model.nodes.len()];
+
+        for (triangle, corners) in mesh.triangles.iter().zip(own_axes(mesh)) {
+            nodes[triangle.node as usize].push(corners);
+        }
+
+        nodes
+    };
+    let (before, after) = (by_node(clean), by_node(other));
+    let is_still = |one: &[Triangle], two: &[Triangle]| {
+        one.len() == two.len()
+            && one
+                .iter()
+                .flatten()
+                .zip(two.iter().flatten())
+                .all(|(one, two)| one.distance(*two) < STILL_METERS)
+    };
+    let mut left = Vec::new();
+    let mut has_moved = false;
+    let mut change = Change { name: name.to_owned(), ..Change::default() };
+
+    for (node, (before, after)) in before.into_iter().zip(after).enumerate() {
+        let name = &model.nodes[node].name;
+
+        if is_still(&before, &after) {
+            left.extend(before);
+        } else if after.is_empty() {
+            return Err(format!("it leaves out {name}. Capture an aircraft without it as a file of its own"));
+        } else {
+            has_moved |= !before.is_empty();
+            change.pieces.push(Piece { name: name.clone(), triangles: after });
+        }
+    }
+    if change.pieces.is_empty() {
+        return Err("nothing moves or is added in it".to_owned());
+    }
+
+    change.left = has_moved.then_some(left);
+
+    Ok(change)
 }

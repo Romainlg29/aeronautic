@@ -7,7 +7,7 @@ import {
   puffSize,
   puffsPerWidth,
   writePuffs,
-} from "../src/puffs";
+} from "../src/puffs/puffGrids";
 
 // A plume spreading as the square root of its age, from a metre at 0.1 s
 const sigma = (age: number) => Math.sqrt(age / 0.1);

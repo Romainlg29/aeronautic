@@ -1,6 +1,10 @@
-use aeronautic_airframe::{Frame, Mesh, Model, Selection};
-use aeronautic_flight_capture::{Captured, Inlet, MovingPart, Settings, capture, find_parts, own_axes};
-use aeronautic_flight_data::{Channel, FlightData};
+mod describe;
+
+use aeronautic_airframe::{Attachment, Frame, Mesh, Model, Selection, State, read_states};
+use aeronautic_flight_capture::{
+    Change, GEAR, Inlet, Settings, at_once, capture, change, find_parts, own_axes,
+};
+use aeronautic_flight_data::FlightData;
 use clap::Parser;
 use glam::{DVec3, Vec3};
 use std::error::Error;
@@ -28,6 +32,16 @@ struct Arguments {
     /// Leave out what these materials cover. Repeatable
     #[arg(long, value_name = "PATTERN")]
     without_material: Vec<String>,
+
+    /// Hang a part of another model from a node, as HP_L=stores.glb#STORE_Pylon, for good:
+    /// what comes and goes belongs in --states. Repeatable
+    #[arg(long, value_name = "NODE=MODEL#PART")]
+    attach: Vec<Attachment>,
+
+    /// A JSON list of what may be open or carried, each with a name and its own play and
+    /// attach, as radar-capture reads. The gear is measured without it, if --play raises it
+    #[arg(long, value_name = "FILE")]
+    states: Option<PathBuf>,
 
     /// Keep the nodes that the model hides by default (visible_default in its extras)
     #[arg(long)]
@@ -62,6 +76,25 @@ struct Arguments {
     inlet_at: f64,
 }
 
+type Failure = Box<dyn Error>;
+
+impl Arguments {
+    fn frame(&self) -> Frame {
+        Frame { forward: self.forward, up: self.up, ..Frame::default() }
+    }
+
+    fn settings(&self) -> Settings {
+        let centre = self.frame().to_canonical().transform_point3(self.centre_of_mass).as_dvec3();
+
+        Settings {
+            centre_of_mass: DVec3::new(-centre.z, centre.y, centre.x),
+            sharpness: self.sharpness,
+            friction: self.friction,
+            inlet: Inlet { area_square_meters: self.inlet_area, at_meters: self.inlet_at },
+        }
+    }
+}
+
 fn clip_fraction(text: &str) -> Result<(String, f32), String> {
     let (clip, fraction) = text.rsplit_once('=').ok_or("write it as CLIP=1")?;
 
@@ -83,140 +116,85 @@ fn vector(text: &str) -> Result<Vec3, String> {
     <[f32; 3]>::try_from(values).map(Vec3::from).map_err(|_| "write it as three numbers: 0,0,-1".to_owned())
 }
 
-fn read_mesh(model: &Model, arguments: &Arguments, frame: &Frame) -> Result<Mesh, Box<dyn Error>> {
-    let mut pose = model.rest_pose();
-
-    for (clip, fraction) in &arguments.play {
-        pose.play(model, clip, *fraction)?;
-    }
-
+/// The aircraft in one state on top of what all have, and the model that is of.
+fn read_mesh(
+    model: &Model,
+    common: &State,
+    state: &State,
+    arguments: &Arguments,
+) -> Result<(Model, Mesh), Failure> {
+    let (model, pose) = model.in_states(&[common, state])?;
     let selection = Selection::everything()
-        .without_nodes(&arguments.without)
+        .without_nodes(common.without.iter().chain(&state.without))
         .without_materials(&arguments.without_material);
 
-    for pattern in selection.unmatched(model) {
+    for pattern in selection.unmatched(&model) {
         eprintln!("warning: nothing in the model is called {pattern}");
     }
 
-    let selection = if arguments.keep_hidden { selection } else { selection.without_hidden(model) };
+    let selection = if arguments.keep_hidden { selection } else { selection.without_hidden(&model) };
+    let mesh = model.mesh(&pose, &selection, &arguments.frame());
 
-    Ok(model.mesh(&pose, &selection, frame))
+    Ok((model, mesh))
 }
 
-fn describe_parts(parts: &[MovingPart]) {
-    for part in parts {
-        println!(
-            "part    {:?} {:?}, {:.2} m², turns {:.0}°",
-            part.kind,
-            part.hand,
-            part.area(),
-            part.throw_radians.to_degrees()
-        );
+/// The states of the aircraft to measure besides the clean one: those that are asked for,
+/// and its gear down, if a clip that has it up was played.
+fn states(common: &State, arguments: &Arguments) -> Result<Vec<State>, Failure> {
+    let mut states = arguments.states.as_deref().map(read_states).transpose()?.unwrap_or_default();
+
+    states.retain(|state| *state != State { name: state.name.clone(), ..State::default() });
+
+    let gear = common.play.iter().find(|(clip, _)| clip.to_lowercase().contains(GEAR));
+
+    if let Some((clip, fraction)) = gear
+        && !states.iter().any(|state| state.name == GEAR)
+    {
+        let play = [(clip.clone(), 1.0 - fraction.round())].into();
+
+        states.push(State { name: GEAR.into(), play, ..State::default() });
     }
+
+    Ok(states)
 }
 
-fn describe_shape(captured: &Captured) {
-    let wing = &captured.wing;
-
-    println!(
-        "wing    span {:.2} m, area {:.1} m², sweep {:.1}°, {:.1} % thick",
-        wing.span_meters,
-        wing.area(),
-        wing.sweep_radians.to_degrees(),
-        wing.thickness * 100.0
-    );
-    println!(
-        "body    length {:.2} m, largest section {:.2} m²",
-        captured.body.length_meters, captured.body.cross_section_square_meters
-    );
-    match captured.fins {
-        Some(fins) => println!(
-            "fins    {}, {:.2} m² each, leaning {:.0}°",
-            fins.count,
-            fins.area(),
-            fins.cant_radians.to_degrees()
-        ),
-        None => println!("fins    none"),
-    }
-    if !captured.has_own_parts {
-        println!("part    none found: elevons, ailerons or a rudder were assumed");
-    }
-}
-
-/// What a file holds, as the coefficients that aerodynamics are told in.
-fn describe(data: &FlightData) {
-    let reference = &data.reference;
-    let (area, chord, span) =
-        (reference.wing_area_square_meters, reference.chord_meters, reference.span_meters);
-    let small = 2.5_f32.to_radians();
-
-    println!(
-        "over    wing area {area:.1} m², chord {chord:.2} m, span {span:.2} m; stalls from {:.0}°",
-        reference.stall_radians.to_degrees()
-    );
-    println!("\n Mach  lift/rad  centre  drag   nose up  roll    nose right   (centre: chords aft");
-    println!("                         alone  by stick by stick into wind    of the centre of mass)");
-
-    for &mach in data.machs() {
-        let (still, lifting) = (data.row(mach, 0.0), data.row(mach, small));
-        let up = lifting[Channel::Up as usize];
-        let at = |channel: Channel| still[channel as usize];
-
-        println!(
-            "{mach:5.2}  {:8.2}  {:6.3}  {:.4}  {:7.3}  {:6.3}  {:8.3}",
-            up / area / small,
-            -lifting[Channel::NoseUp as usize] / up / chord,
-            at(Channel::Aft) / area,
-            at(Channel::PullNoseUp) / area / chord,
-            -at(Channel::RollWingUp) / area / span,
-            -at(Channel::SlipNoseLeft) / area / span,
-        );
-    }
-
-    println!("\n Angle  lift   drag   (Mach 0.6)");
-
-    for degrees in [0.0_f32, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 60.0, 90.0] {
-        let row = data.row(0.6, degrees.to_radians());
-        let (sine, cosine) = degrees.to_radians().sin_cos();
-        let (up, aft) = (row[Channel::Up as usize] / area, row[Channel::Aft as usize] / area);
-
-        println!("{degrees:5.0}°  {:5.2}  {:6.3}", up * cosine - aft * sine, up * sine + aft * cosine);
-    }
-}
-
-fn main() -> Result<(), Box<dyn Error>> {
+fn main() -> Result<(), Failure> {
     let arguments = Arguments::parse();
     let bytes = std::fs::read(&arguments.model)
         .map_err(|error| format!("cannot read {}: {error}", arguments.model.display()))?;
 
     if let Ok(data) = FlightData::from_bytes(&bytes) {
-        describe(&data);
+        describe::data(&data);
 
         return Ok(());
     }
 
     let model = Model::parse(&bytes).map_err(|error| format!("{}: {error}", arguments.model.display()))?;
-    let frame = Frame { forward: arguments.forward, up: arguments.up, ..Frame::default() };
-    let mesh = read_mesh(&model, &arguments, &frame)?;
-    let parts = find_parts(&model, &mesh);
-    let centre = frame.to_canonical().transform_point3(arguments.centre_of_mass).as_dvec3();
-    let captured = capture(
-        &own_axes(&mesh),
-        &parts,
-        Settings {
-            centre_of_mass: DVec3::new(-centre.z, centre.y, centre.x),
-            sharpness: arguments.sharpness,
-            friction: arguments.friction,
-            inlet: Inlet { area_square_meters: arguments.inlet_area, at_meters: arguments.inlet_at },
-        },
-    )?;
+    let common = State {
+        name: String::new(),
+        play: arguments.play.iter().cloned().collect(),
+        without: arguments.without.clone(),
+        attach: arguments.attach.clone(),
+    };
+    let (clean_model, clean) = read_mesh(&model, &common, &State::default(), &arguments)?;
+    let parts = find_parts(&clean_model, &clean);
+    let changes = at_once(&states(&common, &arguments)?, |state| -> Result<Change, String> {
+        let named = |error: &dyn std::fmt::Display| format!("state {:?}: {error}", state.name);
+        let (model, mesh) = read_mesh(&model, &common, state, &arguments).map_err(|error| named(&error))?;
+
+        change(&state.name, &model, &clean, &mesh).map_err(|error| named(&error))
+    })
+    .into_iter()
+    .collect::<Result<Vec<_>, _>>()?;
+    let captured = capture(&own_axes(&clean), &parts, &changes, arguments.settings())?;
     let output = arguments.output.unwrap_or_else(|| arguments.model.with_extension("flight"));
     let file = captured.data.to_bytes();
 
     std::fs::write(&output, &file).map_err(|error| format!("cannot write {}: {error}", output.display()))?;
-    describe_parts(&parts);
-    describe_shape(&captured);
-    describe(&captured.data);
+    describe::parts(&parts);
+    describe::shape(&captured);
+    describe::additions(&changes, &captured.drags);
+    describe::data(&captured.data);
     println!("\n{}: {} bytes", output.display(), file.len());
 
     Ok(())

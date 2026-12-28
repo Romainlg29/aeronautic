@@ -24,6 +24,12 @@ export const OUTPUT_STRIDE = STATE_STRIDE + RESULT_STRIDE;
 export type Placement = { index: number; state: number[] };
 
 /**
+ * What an aircraft carries from now on: which, then its loads added up
+ * @internal
+ */
+export type Loading = { index: number; loads: Float64Array | null };
+
+/**
  * The aircraft and their states, wherever they are stepped.
  * @internal
  */
@@ -36,6 +42,7 @@ export class Fleet {
   protected readonly _before: Float64Array;
   protected readonly _results: Float64Array;
   protected readonly _slot: AircraftSlot;
+  protected readonly _carried: (Float64Array | null)[];
   protected _leftSeconds = 0;
 
   constructor(aircraft: Aircraft[], air: Air, stepHertz: number) {
@@ -52,7 +59,9 @@ export class Fleet {
       from: 0,
       results: this._results,
       to: 0,
+      carried: null,
     };
+    this._carried = aircraft.map(() => null);
 
     for (let index = 0; index < aircraft.length; index++) {
       this._state[index * STATE_STRIDE + STATE.attitude + 3] = 1;
@@ -68,6 +77,14 @@ export class Fleet {
   place({ index, state }: Placement) {
     this._state.set(state, index * STATE_STRIDE);
     this._before.set(state, index * STATE_STRIDE);
+  }
+
+  /**
+   * Load an aircraft, or unload it.
+   * @param loading Which, and what it carries
+   */
+  carry({ index, loads }: Loading) {
+    this._carried[index] = loads;
   }
 
   /**
@@ -91,6 +108,7 @@ export class Fleet {
         this._slot.at = index * STATE_STRIDE;
         this._slot.from = index * CONTROL_STRIDE;
         this._slot.to = index * RESULT_STRIDE;
+        this._slot.carried = this._carried[index];
         stepAircraft(this.aircraft[index], this._slot, this.air, stepSeconds);
       }
     }

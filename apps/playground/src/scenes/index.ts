@@ -1,6 +1,7 @@
 import { contrails, missileSmoke, wingVapor } from "./air";
 import { controls } from "./controls";
 import { damage, explosions } from "./fires";
+import { aircraftExplosion, damageOnSkin } from "./hitFighter";
 import { bulletImpacts, countermeasures, gunfire, lights } from "./lamps";
 import { landing, wetLanding } from "./runway";
 import { hud } from "./cockpit";
@@ -24,6 +25,8 @@ export const SCENES: ReadonlyMap<string, BuildScene> = new Map([
   ["controls", controls],
   ["explosions", explosions],
   ["damage", damage],
+  ["damage-on-skin", damageOnSkin],
+  ["aircraft-explosion", aircraftExplosion],
   ["together", together],
   ["rotor-dust", rotorDust],
   ["rotor-spray", rotorSpray],

@@ -5,7 +5,8 @@ description: "Thrown, slowed by its drag, falling."
 
 The flare leaves the dispenser at the cartridge's ejection speed, 30.3 m/s
 (US patent 5,400,712 measured 99.5 ft/s), on top of the aircraft's velocity
-through the air. From then on two forces act on it: its drag and its weight.
+through the air. From then on two forces act on it: its drag, in
+the air as [the wake](../the-wake/) moves it, and its weight.
 
 It is a small dense block, tumbling. A tumbling convex body shows, on
 average, a quarter of its surface to the flow (Cauchy's formula), and a

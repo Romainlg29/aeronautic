@@ -2,6 +2,7 @@ import {
   createGlareGeometry,
   createGlareMaterial,
   EFFECT_RENDER_ORDER,
+  testHeadsetDepth,
   type SceneBackdrop,
 } from "@aeronautic/core";
 import {
@@ -93,6 +94,9 @@ export const createGunMeshes = (gunfire: Gunfire, backdrop?: SceneBackdrop) => {
       camera as PerspectiveCamera,
     );
   };
+
+  glare.onBeforeRender = (_renderer, _scene, camera) =>
+    testHeadsetDepth(glare.material, camera, backdrop);
 
   // The light's lines lay the glare too, and are drawn before it
   for (const mesh of [light, smoke, glare]) {

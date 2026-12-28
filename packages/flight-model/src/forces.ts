@@ -87,11 +87,12 @@ export const forces = (
   settings.roll = state[at + STATE.roll];
   settings.yaw = state[at + STATE.yaw];
   settings.flaps = state[at + STATE.flaps];
+  settings.gear = state[at + STATE.gear];
   force.fill(0);
   moment.fill(0);
 
   const dirtySquareMeters =
-    aircraft.gearDragSquareMeters * state[at + STATE.gear] +
+    aircraft.gearDragSquareMeters * settings.gear +
     aircraft.airbrakeDragSquareMeters * state[at + STATE.airbrake] +
     aircraft.flapDragSquareMeters * settings.flaps;
 

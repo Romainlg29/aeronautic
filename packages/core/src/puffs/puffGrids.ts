@@ -1,4 +1,4 @@
-import { bisect } from "./bisect";
+import { bisect } from "../bisect";
 // The plume, drawn as the eddies it is made of
 // See docs/design/contrails.md
 

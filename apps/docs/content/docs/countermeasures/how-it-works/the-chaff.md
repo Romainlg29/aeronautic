@@ -1,11 +1,12 @@
 ---
 title: The chaff
-description: "A cartridge of dipoles torn into a cloud, sinking where it was let go."
+description: "A cartridge of dipoles torn into a cloud, sinking in the air it was let go in."
 ---
 
 A chaff cartridge holds millions of aluminised glass fibres, each cut to
 half a radar's wavelength. The airstream tears the packet into a cloud,
-which stays where it formed as the aircraft flies on. To the eye it is a
+which stays behind in the air, carried by [the wake](../the-wake/), as the
+aircraft flies on. To the eye it is a
 faint grey puff.
 
 `fire({ payload: "chaff" })` lets a program of it go, from the same
@@ -37,7 +38,8 @@ an **estimate**.
 ## The fall
 
 A fibre that thin is stopped by the air within a metre, so the cloud
-stays where it formed, in the air. It then falls broadside. Its Reynolds
+goes only where the air does: down, in [the aircraft's wake](../the-wake/).
+Through that air it falls broadside. Its Reynolds
 number across it is a few tenths: the air's wake reaches only a few of its
 diameters, far short of its length, so Stokes's drag over the whole rod
 does not hold. Each length of it is a cylinder in Oseen's flow, with

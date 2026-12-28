@@ -1,4 +1,4 @@
-import type { FloatNode, Vector2Node, Vector3Node } from "@aeronautic/core";
+import type { FloatNode, Vector2Node, Vector3Node } from "../nodeTypes";
 import type { DataArrayTexture } from "three";
 import {
   abs,
@@ -24,14 +24,14 @@ import {
   vec3,
 } from "three/tsl";
 import type { Node } from "three/webgpu";
-import type { ContrailUniforms } from "./contrailUniforms";
-import { PUFF_BLOCKS, PUFF_ROW } from "./puffGeometry";
+import type { PuffUniforms } from "./puffUniforms";
+import { GLOW_BLOCK, PUFF_BLOCKS, PUFF_ROW } from "./puffGeometry";
 import {
   PUFF_SIZE_MAX,
   PUFF_SIZE_MIN,
   PUFF_SIZE_STEPS,
   PUFF_UNMIXEDNESS,
-} from "./puffs";
+} from "./puffGrids";
 
 /**
  * (4π)^3/2 I² / 2π, which turns λ σ into the (1 - u²) / u³ a puff's size u
@@ -155,9 +155,27 @@ export const readPuff = (puffs: DataArrayTexture): PuffNodes => {
 };
 
 /**
+ * The light that lights near it leave a puff scattering to the camera.
+ * @param puffs The puffs, with a `GLOW_BLOCK`
+ * @returns The radiance
+ * @internal
+ */
+export const readGlow = (puffs: DataArrayTexture): Vector3Node => {
+  const puff = positionGeometry.z;
+
+  return textureLoad(
+    puffs,
+    texel(
+      puff.mod(PUFF_ROW) as unknown as FloatNode,
+      float(GLOW_BLOCK) as unknown as FloatNode,
+    ),
+  ).depth(int(floor(puff.div(PUFF_ROW)))).rgb as unknown as Vector3Node;
+};
+
+/**
  * How big a puff is, against the plume: what makes the plume wander by a
  * quarter for how far apart the puffs are, by Newton's steps from one as
- * puffs.ts does.
+ * puffGrids.ts does.
  * @param puff The puff
  * @returns Its σ over the plume's
  * @internal
@@ -194,7 +212,7 @@ export const sizePuff = ({
 export const scatterPuff = (
   { name, owner, sigma, axisPoint }: PuffNodes,
   size: FloatNode,
-  air: ContrailUniforms["air"],
+  air: PuffUniforms["air"],
 ): Vector3Node => {
   // Each draw hashes the last, scaled to the 2^24 integers a float holds
   // exactly

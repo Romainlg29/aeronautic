@@ -45,4 +45,10 @@ export const found = {
  * The controls, as far as they have got.
  * @internal
  */
-export const settings = { pitch: 0, roll: 0, yaw: 0, flaps: 0 };
+export const settings = { pitch: 0, roll: 0, yaw: 0, flaps: 0, gear: 0 };
+
+/**
+ * What the aircraft being stepped carries, added up by `sumLoads`.
+ * @internal
+ */
+export const carried: { loads: Float64Array | null } = { loads: null };

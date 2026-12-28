@@ -159,6 +159,41 @@ whole depth buffer once a render, however many others already have. Every
 effect reads this one instead, so a frame copies its depth once, whatever
 is drawn in it
 
+## In a headset
+
+A headset draws both eyes in one render, from an `ArrayCamera`. What reads the
+scene's depth cannot there. The copy is made in the middle of the frame, and
+in a simulated session on three 0.187:
+
+- with WebGL's multiview the copy fails (`glBlitFramebuffer: Attempt to read
+  from a multi-view framebuffer`), and the smoke shows through everything;
+- with WebGPU and `antialias` the copy is invalid, and the whole frame is
+  black.
+
+On a headset's own chip, which draws in tiles, a copy also stops the frame to
+write the tiles out. None of this has been run on a real one.
+
+So in a headset, and only there, `wallViewZ` answers the far plane without
+touching the depth, and `testHeadsetDepth` turns the material's depth test on
+just before the draw. What is lost is the soft edge where a puff meets a
+surface. On a page nothing changes: the same depth, the same fade. Three
+builds a shader for each kind of camera, so `wallViewZ` asks which it is when
+the shader is built and costs nothing. A `backdrop`, whose depth is a pass's
+own, is read everywhere.
+
+The glare is laid on the screen by the CPU, for one camera. In a headset its
+corners go back to rays from the first eye, out to the light's own depth, and
+each eye projects them: it sits on the light in both, and the depth test
+hides it.
+
+The contrails, the missiles' smoke, the flares and the lights' glare do this.
+The other effects still copy the depth.
+
+With `reversedDepthBuffer`, three 0.187 on WebGL uses the headset's own
+projections without reversing them, so far things are drawn over near ones,
+solid ones too. An app has to reverse each eye's projection itself, or leave
+`reversedDepthBuffer` off in a headset.
+
 ## The volume pass
 
 Draw raymarched volumes at a lower resolution than the scene, and composite
@@ -288,6 +323,13 @@ covers more than its far end does. This sorts whole effects, not their puffs:
 two that run through each other, a trail passing in front of an explosion and
 then behind it, are still drawn one over the other. Sorting every puff of every
 effect together would take one material and one draw for all of them.
+
+## Trails of puffs
+
+`src/puffs` is what contrails, missiles' smoke and flares' smoke are drawn
+with: the texture the puffs ride in, their geometry, uniforms and material,
+and the grids they are left on. Why a plume is drawn so is in
+[contrails.md](contrails.md), "The plume, drawn as the eddies it is made of".
 
 ## Puffs and lines
 
