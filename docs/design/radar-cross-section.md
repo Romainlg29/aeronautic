@@ -86,6 +86,15 @@ than 0.4 dB. Nose on, where the intakes count, 6 bounces are too few: there 12 g
 8 dB more. On its version of 400,000 triangles, going from 16 bounces to 40 moved the entries
 by 1 dB or less.
 
+A software Vulkan and the GPU of a Mac agree. The same jet, clean, with 10 dB on
+`Airframe_RAM*` only, X band, 33 entries a side: 0.077 m² on the first and 0.079 m² on the
+second, as the mean in square metres over a cone of 30° about the nose.
+
+What absorbs matters more than any setting above. With 10 dB on the intakes' walls
+(`Intake_Interior`) as well, that 0.077 m² is 0.031 m², as the rays that enter an intake
+strike its walls many times. Say which materials absorb whenever you compare two figures,
+and over which directions they are averaged.
+
 ## How far to trust it
 
 - It is a high-frequency method. Parts smaller than two or three wavelengths, and bands
