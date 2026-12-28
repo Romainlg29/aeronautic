@@ -181,6 +181,38 @@ describe("a tracer's streak", () => {
   });
 });
 
+describe("stopRound", () => {
+  const strafe = (tracerEvery: number) => {
+    let hits = 0;
+    const gunfire = new Gunfire({
+      tracerEvery,
+      airspeedMetersPerSecond: 0,
+      stopRound: (from, to) => {
+        const isHit = from.z >= -300 && to.z < -300;
+
+        if (isHit) hits++;
+
+        return isHit;
+      },
+    });
+
+    render(gunfire, 0);
+    gunfire.burst(20);
+    fly(gunfire, 0.2);
+
+    const { tracers } = gunfire.state;
+
+    fly(gunfire, 1.5);
+
+    return { hits, tracers };
+  };
+
+  it("is asked about every round, glowing or not", () => {
+    expect(strafe(5)).toEqual({ hits: 20, tracers: 2 });
+    expect(strafe(0)).toEqual({ hits: 20, tracers: 0 });
+  });
+});
+
 describe("the flash", () => {
   it("lights the scene in step with its flash", () => {
     const gunfire = new Gunfire({ roundsPerMinute: 60, flashSeconds: 0.01 });

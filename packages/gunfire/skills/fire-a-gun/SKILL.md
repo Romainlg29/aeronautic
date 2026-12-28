@@ -5,7 +5,7 @@ description: >
   the airframe, streaked tracers, and gun smoke left in the air, on a trigger or in bursts, from one or several muzzles.
   Also for bullet impacts: sparks on metal, dust on soil, splashes on water, and tracers that stop at what they hit.
 metadata:
-  purpose: "Documents @aeronautic/gunfire: <Gunfire> and <GunfireMuzzle>, firing by hook or ref, the look's settings, muzzles on a model's nodes, exposure, <BulletImpacts> and stopTracer, and the vanilla class."
+  purpose: "Documents @aeronautic/gunfire: <Gunfire> and <GunfireMuzzle>, firing by hook or ref, the look's settings, muzzles on a model's nodes, exposure, <BulletImpacts> and stopRound, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/gunfire"
@@ -118,8 +118,8 @@ when the firing starts and stops.
 
 ### Bullet impacts
 
-The app finds the hits. `stopTracer` is given each tracer's way through the frame, in the world: cast your ray between the
-two points, call `hit()`, and return `true` to end the tracer. `<BulletImpacts>` goes in the scene, not in the aircraft.
+The app finds the hits. `stopRound` is given each round's way through the frame, in the world: cast your ray between the
+two points, call `hit()`, and return `true` to end the round. `<BulletImpacts>` goes in the scene, not in the aircraft.
 
 ```tsx
 import {
@@ -136,7 +136,7 @@ const point = new Vector3();
 export const Strafing = () => {
   const impacts = useRef<BulletImpactsHandle>(null);
 
-  const stopTracer = useCallback((from: Vector3, to: Vector3) => {
+  const stopRound = useCallback((from: Vector3, to: Vector3) => {
     if (from.y < 0 || to.y >= 0) return false;
 
     point.lerpVectors(from, to, from.y / (from.y - to.y));
@@ -148,7 +148,7 @@ export const Strafing = () => {
   return (
     <>
       <group position={[0, 300, 0]} rotation-x={-0.3}>
-        <Gunfire stopTracer={stopTracer} />
+        <Gunfire stopRound={stopRound} />
       </group>
       <BulletImpacts ref={impacts} />
     </>
@@ -202,8 +202,8 @@ export const addGun = (jet: Object3D) => {
 - **Firing in a render.** It is an action: call `start()` in an event or an effect.
 - **Your trigger inside takes the default muzzle off.** Any child does: put `<GunfireDefaults />` beside it.
 - **Black smoke.** Nothing lights it: give `sunIntensity` and `skyIntensity`.
-- **Expecting hits.** It finds none: do your own ray cast in `stopTracer`, and call a `<BulletImpacts>`' `hit()`.
-- **Expecting a hit a round.** Only tracers are flown, one round in `tracerEvery`. Call `hit()` yourself for the others.
+- **Expecting hits.** It finds none: do your own ray cast in `stopRound`, and call a `<BulletImpacts>`' `hit()`.
+- **Glowing bullets.** Only tracers glow, one round in `tracerEvery`. For a gun without them give 0: every round still hits.
 - **`<BulletImpacts>` in the aircraft.** Its dust would fly along: put it in the scene, and give a hit's `object`.
 - **Smoke piling up on the muzzle.** The airspeed is 0: give `airspeedMetersPerSecond`, or a `<FlightProvider>`.
 
@@ -211,4 +211,4 @@ export const addGun = (jet: Object3D) => {
 
 - The flash flickers at the muzzle and lights the airframe while the trigger is held.
 - Tracers streak ahead, and the smoke stays behind.
-- With `stopTracer`, tracers end at what they hit, and sparks, dust or spray come out of it.
+- With `stopRound`, rounds end at what they hit, and sparks, dust or spray come out of it.

@@ -26,7 +26,7 @@ import {
   type GunfireQualityName,
   type GunfireState,
   type Muzzle,
-  type StopTracer,
+  type StopRound,
 } from "./gunfireOptions";
 import {
   defaultGunfireSettings,
@@ -81,8 +81,8 @@ export class Gunfire extends StatefulEffect<GunfireState> {
   /** The flight read every frame. null flies only the settings */
   flight: Flight | null;
 
-  /** Says which tracers hit something. null stops none */
-  stopTracer: StopTracer | null;
+  /** Says which rounds hit something. null stops none */
+  stopRound: StopRound | null;
 
   protected _settings: GunfireSettings = {};
   protected _state: GunfireState = {
@@ -101,6 +101,8 @@ export class Gunfire extends StatefulEffect<GunfireState> {
   _guns: FiringMuzzle[];
   /** @internal */
   readonly _tracers = new Pool(createTracer);
+  /** The rounds between them, flown unseen while `stopRound` is given. @internal */
+  readonly _dark = new Pool(createTracer);
   /** @internal */
   readonly _smoke = new Pool(createSmokeLength);
 
@@ -140,7 +142,7 @@ export class Gunfire extends StatefulEffect<GunfireState> {
     this.group.name = "Gunfire";
     this.group.userData.gunfire = this;
     this.flight = options.flight ?? null;
-    this.stopTracer = options.stopTracer ?? null;
+    this.stopRound = options.stopRound ?? null;
     this._quality = resolveGunfireQuality(options.quality);
     this._guns = (options.muzzles ?? DEFAULT_MUZZLES).map((muzzle) =>
       createFiringMuzzle(muzzle),
@@ -298,6 +300,7 @@ export class Gunfire extends StatefulEffect<GunfireState> {
     }
 
     this._tracers.count = 0;
+    this._dark.count = 0;
     this._smoke.count = 0;
     this._drift.set(0, 0, 0);
     this.stop();

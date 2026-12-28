@@ -76,11 +76,11 @@ export const resolveGunfireQuality = (
     : { ...GUNFIRE_QUALITY.high, ...quality };
 
 /**
- * Says whether a tracer hit something on its way from one point to another, in
- * the world, metres. It is called every frame for each tracer, so make nothing
+ * Says whether a round hit something on its way from one point to another, in
+ * the world, metres. It is called every frame for each round, so make nothing
  * in it, and copy the points to keep them: they are written again for the next.
  */
-export type StopTracer = (from: Vector3, to: Vector3) => boolean;
+export type StopRound = (from: Vector3, to: Vector3) => boolean;
 
 /**
  * How one aircraft's guns are set up: the settings, and what they hang on.
@@ -95,10 +95,11 @@ export type GunfireOptions = GunfireSettings & {
   quality?: GunfireQualityName | Partial<GunfireQuality>;
 
   /**
-   * Whether a tracer hit something this frame: one that did ends there. Look
-   * for the hit yourself, and give it to a `BulletImpacts`' `hit()`
+   * Whether a round hit something this frame: one that did ends there. Every
+   * round is asked about, not only the tracers. Look for the hit yourself, and
+   * give it to a `BulletImpacts`' `hit()`
    */
-  stopTracer?: StopTracer | null;
+  stopRound?: StopRound | null;
 
   /** The flight read every frame. What it gives wins over the settings */
   flight?: Flight | null;

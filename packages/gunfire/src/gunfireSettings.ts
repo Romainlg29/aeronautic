@@ -10,7 +10,7 @@ export type GunfireRate = {
   /** Rounds a minute, from each muzzle */
   roundsPerMinute: number;
 
-  /** One round in how many is a tracer. 0 draws none */
+  /** One round in how many is a tracer. 0 draws none: no round glows */
   tracerEvery: number;
 };
 
@@ -24,7 +24,7 @@ export type GunfireTracer = {
   /** How long the air takes to halve its speed, seconds */
   tracerHalfSpeedSeconds: number;
 
-  /** How long one burns, seconds */
+  /** How long one burns, and how long `stopRound` follows any round, seconds */
   tracerSeconds: number;
 
   /** How bright it is, candela */

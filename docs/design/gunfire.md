@@ -89,14 +89,22 @@ moving air mass is already where it should be.
 ## What a round hits
 
 The app finds the hits. A ray cast needs the app's own scene, its terrain and its
-physics, and the package would guess wrong about all three. `stopTracer` gives
-it each tracer's stretch of the frame, and a hit is a plain object, so one from a
+physics, and the package would guess wrong about all three. `stopRound` gives
+it each round's stretch of the frame, and a hit is a plain object, so one from a
 server or a replay draws the same.
 
 Its stretch is worked out in the air as it is at the end of the frame, not kept
 from the frame before: a world that moves its origin then makes no kilometre-long
-ray. Only tracers are flown. Flying every round would cost the app five times the
-ray casts for rounds it does not see.
+ray.
+
+Every round is flown while `stopRound` is given, the tracers in one pool and the
+unseen ones in another. Flying only the tracers was tried first: it was a fifth
+of the ray casts, but a gun with no tracers then hit nothing, and a burst left
+a fifth of its dust. Without `stopRound` nobody asks, and the unseen are not
+flown. Their number is not the quality's: what is hit must not depend on it.
+
+Five times the hits fill the pool of jets in a long burst. The oldest 40 % thin
+out as the room goes, so that none vanishes.
 
 `position`, `normal` and `direction` are in the group's frame or in `object`'s, so
 the position found on an aircraft goes to `@aeronautic/damage`'s `addPoint` as it

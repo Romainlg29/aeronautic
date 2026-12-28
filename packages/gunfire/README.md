@@ -70,9 +70,10 @@ aims it in its own frame.
 
 ## Bullet impacts
 
-Put a `<BulletImpacts>` in the scene. Your app finds the hits, and `stopTracer`
-is where to look for them: it is given each tracer's way through the frame, and
-ends the tracer when it returns `true`.
+Put a `<BulletImpacts>` in the scene. Your app finds the hits, and `stopRound`
+is where to look for them: it is given each round's way through the frame,
+glowing or not, and ends the round when it returns `true`. With `tracerEvery={0}`
+no round glows, and every one still hits.
 
 ```tsx
 import {
@@ -89,7 +90,7 @@ const point = new Vector3();
 export const Strafing = () => {
   const impacts = useRef<BulletImpactsHandle>(null);
 
-  const stopTracer = useCallback((from: Vector3, to: Vector3) => {
+  const stopRound = useCallback((from: Vector3, to: Vector3) => {
     if (from.y < 0 || to.y >= 0) return false;
 
     point.lerpVectors(from, to, from.y / (from.y - to.y));
@@ -101,7 +102,7 @@ export const Strafing = () => {
   return (
     <>
       <group position={[0, 300, 0]} rotation-x={-0.3}>
-        <Gunfire stopTracer={stopTracer} />
+        <Gunfire stopRound={stopRound} />
       </group>
       <BulletImpacts ref={impacts} />
     </>
@@ -136,8 +137,6 @@ Each is a prop of its own:
 ## What it leaves out
 
 - Finding what the rounds hit: that is your app's ray cast.
-- Rounds that are not tracers: they are counted, not flown, so `stopTracer` does
-  not see them.
 - Marks: an impact leaves no hole or scorch on what it hit.
 - The air's flow round the airframe: the smoke goes straight back from the
   muzzle, through whatever is behind it.

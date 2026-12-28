@@ -7,11 +7,11 @@ description: "Sparks from metal, dust from soil and splashes from water, where y
 the hits, with its own ray cast or its own physics, and gives each to `hit()`.
 Put one in the scene, not in an aircraft: what is thrown out stays behind.
 
-## Stopping the tracers
+## Stopping the rounds
 
-Tracers go through everything until `<Gunfire>` is given `stopTracer`. It is
-called every frame for each tracer with the stretch it has just flown, two
-points in the world. Return `true` and the tracer ends there:
+Rounds go through everything until `<Gunfire>` is given `stopRound`. It is
+called every frame for each round, glowing or not, with the stretch it has just
+flown, two points in the world. Return `true` and the round ends there:
 
 ```tsx
 import {
@@ -28,7 +28,7 @@ const point = new Vector3();
 export const Strafing = () => {
   const impacts = useRef<BulletImpactsHandle>(null);
 
-  const stopTracer = useCallback((from: Vector3, to: Vector3) => {
+  const stopRound = useCallback((from: Vector3, to: Vector3) => {
     if (from.y < 0 || to.y >= 0) return false;
 
     point.lerpVectors(from, to, from.y / (from.y - to.y));
@@ -40,7 +40,7 @@ export const Strafing = () => {
   return (
     <>
       <group position={[0, 300, 0]} rotation-x={-0.3}>
-        <Gunfire stopTracer={stopTracer} />
+        <Gunfire stopRound={stopRound} />
       </group>
       <BulletImpacts ref={impacts} />
     </>
@@ -48,10 +48,15 @@ export const Strafing = () => {
 };
 ```
 
-Only the tracers are flown, one round in five by default. For a hit from each
-round, call `hit()` from your own ballistics, or lower `tracerEvery`.
+Ordinary rounds do not glow: only tracers do, one round in five by default. For
+a gun loaded without any, give `tracerEvery={0}`. Nothing is then seen in the
+air, and every round still hits.
 
-`stopTracer` runs for each tracer every frame, so test cheap shapes first, and
+A round is followed for `tracerSeconds`, 2 by default. Raise it for hits further
+off.
+
+`stopRound` runs for each round every frame, up to some 80 a muzzle in a long
+burst, so test cheap shapes first, and
 copy the two points if you keep them: they are written again.
 
 ## What a hit says

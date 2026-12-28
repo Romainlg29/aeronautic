@@ -9,7 +9,8 @@ measurements, so set them by what you see.
 ## The rate
 
 `roundsPerMinute` is each muzzle's. `tracerEvery` is one round in how many that
-is drawn: 1 draws them all, 0 none.
+is drawn: 1 draws them all, 0 none, for a gun
+loaded without tracers. Ordinary rounds do not glow.
 
 ## The tracers
 

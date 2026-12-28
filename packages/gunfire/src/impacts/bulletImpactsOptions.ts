@@ -54,10 +54,10 @@ export type BulletImpactsQuality = {
  * Qualities, by name. `high` is the default.
  */
 export const BULLET_IMPACTS_QUALITY = {
-  low: { sparks: 96, jets: 96, sparksPerHit: 6, jetsPerHit: 6 },
-  medium: { sparks: 192, jets: 256, sparksPerHit: 10, jetsPerHit: 9 },
-  high: { sparks: 384, jets: 512, sparksPerHit: 16, jetsPerHit: 14 },
-  ultra: { sparks: 768, jets: 1024, sparksPerHit: 28, jetsPerHit: 20 },
+  low: { sparks: 96, jets: 192, sparksPerHit: 6, jetsPerHit: 6 },
+  medium: { sparks: 192, jets: 512, sparksPerHit: 10, jetsPerHit: 9 },
+  high: { sparks: 384, jets: 1024, sparksPerHit: 16, jetsPerHit: 14 },
+  ultra: { sparks: 768, jets: 2048, sparksPerHit: 28, jetsPerHit: 20 },
 } as const satisfies Record<string, BulletImpactsQuality>;
 
 /** A quality preset's name */

@@ -11,7 +11,7 @@ export {
   type GunfireQualityName,
   type GunfireState,
   type Muzzle,
-  type StopTracer,
+  type StopRound,
 } from "./gunfireOptions";
 export {
   defaultGunfireSettings,

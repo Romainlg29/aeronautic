@@ -30,7 +30,7 @@ gunfire.setSettings({ ...gunfire.settings, tracerEvery: 3 });
 ```
 
 `BulletImpacts` is a class of its own, for the scene rather than the aircraft.
-`stopTracer` says which tracers hit something:
+`stopRound` says which rounds hit something:
 
 ```ts
 import { BulletImpacts } from "@aeronautic/gunfire";
@@ -39,7 +39,7 @@ const impacts = new BulletImpacts();
 
 scene.add(impacts.group);
 
-gunfire.stopTracer = (from, to) => {
+gunfire.stopRound = (from, to) => {
   if (to.y > 0) return false;
 
   impacts.hit({ surface: "water", position: [to.x, 0, to.z] });

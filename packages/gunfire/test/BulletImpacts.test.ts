@@ -231,8 +231,21 @@ describe("the quality", () => {
   });
 });
 
-describe("stopTracer", () => {
-  it("is given a tracer's whole way, and ends the one that hit", () => {
+describe("a long burst", () => {
+  it("thins the oldest dust out before it is dropped for new", () => {
+    const impacts = started({ quality: { jets: 100, jetsPerHit: 10 } });
+    const amountOf = (index: number) =>
+      impacts.dust.geometry.getAttribute("lineLight").getW(index);
+
+    for (let hit = 0; hit < 10; hit++) impacts.hit({ surface: "soil" });
+    draw(impacts, 0.01);
+    expect(amountOf(0)).toBeLessThan(amountOf(99) * 0.05);
+    expect(amountOf(50)).toBeCloseTo(amountOf(99), 1);
+  });
+});
+
+describe("stopRound", () => {
+  it("is given a round's whole way, and ends the one that hit", () => {
     const wall = -120;
     const ways: { from: number; to: number }[] = [];
     const gunfire = new Gunfire({
@@ -240,7 +253,7 @@ describe("stopTracer", () => {
       airspeedMetersPerSecond: 0,
       dispersionRadians: 0,
       tracerEvery: 1,
-      stopTracer: (from, to) => {
+      stopRound: (from, to) => {
         ways.push({ from: from.z, to: to.z });
 
         return from.z >= wall && to.z < wall;

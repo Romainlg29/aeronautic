@@ -30,8 +30,7 @@ and how the smoke spreads.
 
 ## What it leaves out
 
-It finds no hits: your app does, and [says so](../../guides/bullet-impacts/). Only
-the tracers are flown, not the rounds between them. The flash does not light the smoke. The smoke goes straight back from the muzzle, through
+It finds no hits: your app does, and [says so](../../guides/bullet-impacts/). The flash does not light the smoke. The smoke goes straight back from the muzzle, through
 the airframe if it is in the way.
 
 ## Requirements

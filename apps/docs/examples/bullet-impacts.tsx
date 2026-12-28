@@ -22,6 +22,7 @@ const MUZZLE = [10, 14, 70] as const;
 
 const START_SETTINGS = {
   target: "metal" as ImpactSurface,
+  tracerEvery: 5,
   dustHeightMeters: 3,
   splashHeightMeters: 4,
   timeScale: 1,
@@ -44,7 +45,7 @@ const Shooting: FC<{
   const impacts = useRef<BulletImpactsHandle>(null);
   const camera = useThree((state) => state.camera);
 
-  const stopTracer = useCallback((from: Vector3, to: Vector3) => {
+  const stopRound = useCallback((from: Vector3, to: Vector3) => {
     const hit = range.current && findHit(range.current, from, to);
 
     if (hit) impacts.current?.hit(hit);
@@ -65,11 +66,11 @@ const Shooting: FC<{
         ref={gunfire}
         airspeedMetersPerSecond={0}
         roundsPerMinute={1800}
-        tracerEvery={2}
+        tracerEvery={settings.tracerEvery}
         dispersionRadians={0.01}
         smokeSquareMetersPerSecond={0}
         timeScale={settings.timeScale}
-        stopTracer={stopTracer}
+        stopRound={stopRound}
       >
         <GunfireMuzzle position={MUZZLE} direction={toward(settings)} />
       </Gunfire>
@@ -82,6 +83,56 @@ const Shooting: FC<{
     </>
   );
 };
+
+/** What it is aimed at, what glows, how high things fly, and the clock. */
+const Dials: FC<{
+  settings: Settings;
+  change: (next: Partial<Settings>) => void;
+}> = ({ settings, change }) => (
+  <>
+    <Choice
+      label="at"
+      table={TARGETS}
+      value={settings.target}
+      onChange={(target) => change({ target })}
+    />
+    <Range
+      label="tracer every"
+      min={0}
+      max={5}
+      step={1}
+      value={settings.tracerEvery}
+      onChange={(tracerEvery) => change({ tracerEvery })}
+    />
+    <Range
+      label="dust height"
+      unit=" m"
+      min={1}
+      max={8}
+      step={0.5}
+      value={settings.dustHeightMeters}
+      onChange={(dustHeightMeters) => change({ dustHeightMeters })}
+    />
+    <Range
+      label="splash height"
+      unit=" m"
+      min={1}
+      max={10}
+      step={0.5}
+      value={settings.splashHeightMeters}
+      onChange={(splashHeightMeters) => change({ splashHeightMeters })}
+    />
+    <Range
+      label="time"
+      unit="×"
+      min={0.05}
+      max={1}
+      step={0.05}
+      value={settings.timeScale}
+      onChange={(timeScale) => change({ timeScale })}
+    />
+  </>
+);
 
 /** A shore to shoot at: sparks, dust and splashes. */
 const BulletImpactsExample: FC = () => {
@@ -100,39 +151,7 @@ const BulletImpactsExample: FC = () => {
           <button type="button" onClick={() => gunfire.current?.burst(40)}>
             Fire a burst
           </button>
-          <Choice
-            label="at"
-            table={TARGETS}
-            value={settings.target}
-            onChange={(target) => change({ target })}
-          />
-          <Range
-            label="dust height"
-            unit=" m"
-            min={1}
-            max={8}
-            step={0.5}
-            value={settings.dustHeightMeters}
-            onChange={(dustHeightMeters) => change({ dustHeightMeters })}
-          />
-          <Range
-            label="splash height"
-            unit=" m"
-            min={1}
-            max={10}
-            step={0.5}
-            value={settings.splashHeightMeters}
-            onChange={(splashHeightMeters) => change({ splashHeightMeters })}
-          />
-          <Range
-            label="time"
-            unit="×"
-            min={0.05}
-            max={1}
-            step={0.05}
-            value={settings.timeScale}
-            onChange={(timeScale) => change({ timeScale })}
-          />
+          <Dials settings={settings} change={change} />
         </Controls>
       }
     >

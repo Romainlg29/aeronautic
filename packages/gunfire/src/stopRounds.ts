@@ -1,26 +1,28 @@
 import { Vector3 } from "three";
 import type { Gunfire } from "./Gunfire";
+import type { Pool, Tracer } from "./shots";
 import { tracerPath } from "./tracer";
 
 const from = new Vector3();
 const to = new Vector3();
 
 /**
- * Ask the app about each tracer's way through this frame, and end the ones that
+ * Ask the app about each round's way through this frame, and end the ones that
  * hit something.
  * @param gunfire Whose they are
+ * @param rounds The tracers, or the rounds between them
  * @hot
  * @internal
  */
-export const stopTracers = (gunfire: Gunfire) => {
-  const { stopTracer, _tracers: tracers, _timer: timer } = gunfire;
+export const stopRounds = (gunfire: Gunfire, rounds: Pool<Tracer>) => {
+  const { stopRound, _timer: timer } = gunfire;
 
-  if (!stopTracer || !(timer.deltaSeconds > 0)) return;
+  if (!stopRound || !(timer.deltaSeconds > 0)) return;
 
   const { tracerHalfSpeedSeconds } = gunfire._values;
 
-  for (let index = tracers.count - 1; index >= 0; index--) {
-    const { bornSeconds, velocity, from: left } = tracers.items[index];
+  for (let index = rounds.count - 1; index >= 0; index--) {
+    const { bornSeconds, velocity, from: left } = rounds.items[index];
     const age = timer.timeSeconds - bornSeconds;
 
     // Both ends in the air as it is now, so no stretch of it is missed
@@ -33,6 +35,6 @@ export const stopTracers = (gunfire: Gunfire) => {
       .add(gunfire._drift)
       .add(gunfire._origin);
 
-    if (stopTracer(from, to)) tracers.release(index);
+    if (stopRound(from, to)) rounds.release(index);
   }
 };

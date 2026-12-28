@@ -18,6 +18,9 @@ const SUN_TURN = 0.4;
 /** The share of the sky a cloud near the ground sees */
 const SKY_SHARE = 0.5;
 
+/** The share of the most jets that fade, so none vanishes to make room */
+const FADING_SHARE = 0.4;
+
 /** The puff of a hit on metal: a pale grey */
 const SMOKE_COLOR = [0.5, 0.5, 0.5] as const;
 
@@ -67,6 +70,18 @@ const colorOf = (impacts: BulletImpacts, { kind }: Fleck) => {
   return kind === "water" ? impacts._values.splashColor : SMOKE_COLOR;
 };
 
+/**
+ * How much of a jet is shown: once there is room for no more, the oldest thin
+ * out before new ones take their places.
+ * @hot
+ */
+const shownOf = (impacts: BulletImpacts, index: number) => {
+  const { jets: most } = impacts._quality;
+  const newer = most - impacts._jets.count + index;
+
+  return Math.min((newer + 1) / (FADING_SHARE * most), 1);
+};
+
 /** @hot */
 const layJet = (impacts: BulletImpacts, index: number, fleck: Fleck) => {
   const values = impacts._values;
@@ -96,7 +111,7 @@ const layJet = (impacts: BulletImpacts, index: number, fleck: Fleck) => {
     geometry,
     index,
     color,
-    fleck.amount * left * sight.meanTransmission,
+    fleck.amount * left * shownOf(impacts, index) * sight.meanTransmission,
   );
   layTear(geometry, index, fleck.seed);
 };
