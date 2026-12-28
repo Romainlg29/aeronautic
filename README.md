@@ -19,7 +19,7 @@ the day: the look comes out of them.
 | [`@aeronautic/tires`](packages/tires#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/tires/beta)](https://www.npmjs.com/package/@aeronautic/tires)                     | Tire smoke at touchdown, and the spray of a wet runway               |
 | [`@aeronautic/rotor`](packages/rotor#readme)                     | [![npm](https://img.shields.io/npm/v/@aeronautic/rotor/beta)](https://www.npmjs.com/package/@aeronautic/rotor)                     | A helicopter's blades, tip vortices, and the dust or spray it lifts  |
 | [`@aeronautic/engine-sound`](packages/engine-sound#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/engine-sound/beta)](https://www.npmjs.com/package/@aeronautic/engine-sound)       | Nothing: the engines, heard, with the fan, the crackle and the delay |
-| [`@aeronautic/gunfire`](packages/gunfire#readme)                 | [![npm](https://img.shields.io/npm/v/@aeronautic/gunfire/beta)](https://www.npmjs.com/package/@aeronautic/gunfire)                 | Muzzle flash, tracers and gun smoke, to visual estimates             |
+| [`@aeronautic/gunfire`](packages/gunfire#readme)                 | [![npm](https://img.shields.io/npm/v/@aeronautic/gunfire/beta)](https://www.npmjs.com/package/@aeronautic/gunfire)                 | Muzzle flash, tracers, gun smoke and impacts, to visual estimates    |
 | [`@aeronautic/damage`](packages/damage#readme)                   | [![npm](https://img.shields.io/npm/v/@aeronautic/damage/beta)](https://www.npmjs.com/package/@aeronautic/damage)                   | Stylized explosions, and smoke and fire from a hit aircraft          |
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
@@ -266,7 +266,8 @@ export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
 
 ## Gun fire
 
-The **muzzle flash**, the **tracers** and the **smoke** of an aircraft's gun.
+The **muzzle flash**, the **tracers** and the **smoke** of an aircraft's gun, and
+the **sparks**, **dust** and **splashes** where its rounds hit.
 Unlike the rest, its numbers are **visual estimates**, chosen by eye, and each
 is a setting.
 

@@ -29,5 +29,24 @@ A muzzle's `at` is a position in the group's frame or a node of the model.
 gunfire.setSettings({ ...gunfire.settings, tracerEvery: 3 });
 ```
 
+`BulletImpacts` is a class of its own, for the scene rather than the aircraft.
+`stopRound` says which rounds hit something:
+
+```ts
+import { BulletImpacts } from "@aeronautic/gunfire";
+
+const impacts = new BulletImpacts();
+
+scene.add(impacts.group);
+
+gunfire.stopRound = (from, to) => {
+  if (to.y > 0) return false;
+
+  impacts.hit({ surface: "water", position: [to.x, 0, to.z] });
+
+  return true;
+};
+```
+
 `flight` takes a `Flight` from `@aeronautic/core`, read every frame.
 `subscribe` hears `state` change. `dispose()` frees it all.

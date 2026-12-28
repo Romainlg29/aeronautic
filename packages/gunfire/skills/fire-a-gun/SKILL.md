@@ -3,8 +3,9 @@ name: fire-a-gun
 description: >
   Use when an aircraft in three.js or React Three Fiber should show its gun firing: a flickering muzzle flash that lights
   the airframe, streaked tracers, and gun smoke left in the air, on a trigger or in bursts, from one or several muzzles.
+  Also for bullet impacts: sparks on metal, dust on soil, splashes on water, and tracers that stop at what they hit.
 metadata:
-  purpose: "Documents @aeronautic/gunfire: <Gunfire> and <GunfireMuzzle>, firing by hook or ref, the look's settings, muzzles on a model's nodes, exposure, and the vanilla class."
+  purpose: "Documents @aeronautic/gunfire: <Gunfire> and <GunfireMuzzle>, firing by hook or ref, the look's settings, muzzles on a model's nodes, exposure, <BulletImpacts> and stopRound, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/gunfire"
@@ -12,6 +13,10 @@ metadata:
 sources:
   - "Romainlg29/aeronautic:packages/gunfire/src/Gunfire.ts"
   - "Romainlg29/aeronautic:packages/gunfire/src/gunfireSettings.ts"
+  - "Romainlg29/aeronautic:packages/gunfire/src/impacts/BulletImpacts.ts"
+  - "Romainlg29/aeronautic:packages/gunfire/src/impacts/bulletImpactsOptions.ts"
+  - "Romainlg29/aeronautic:packages/gunfire/src/impacts/bulletImpactsSettings.ts"
+  - "Romainlg29/aeronautic:packages/gunfire/src/react/BulletImpacts.tsx"
   - "Romainlg29/aeronautic:packages/gunfire/src/react/Gunfire.tsx"
   - "Romainlg29/aeronautic:packages/gunfire/src/react/GunfireMuzzle.tsx"
 requires:
@@ -111,6 +116,53 @@ export const Burst = () => {
 The hook and the ref both have `start()`, `stop()`, `burst(rounds)` and `clear()`. `useGunfire((gun) => gun.firing)` renders
 when the firing starts and stops.
 
+### Bullet impacts
+
+The app finds the hits. `stopRound` is given each round's way through the frame, in the world: cast your ray between the
+two points, call `hit()`, and return `true` to end the round. `<BulletImpacts>` goes in the scene, not in the aircraft.
+
+```tsx
+import {
+  BulletImpacts,
+  Gunfire,
+  type BulletImpactsHandle,
+} from "@aeronautic/gunfire/react";
+import { useCallback, useRef } from "react";
+import { Vector3 } from "three";
+
+const point = new Vector3();
+
+/** A gun over flat ground, at a height of 0. */
+export const Strafing = () => {
+  const impacts = useRef<BulletImpactsHandle>(null);
+
+  const stopRound = useCallback((from: Vector3, to: Vector3) => {
+    if (from.y < 0 || to.y >= 0) return false;
+
+    point.lerpVectors(from, to, from.y / (from.y - to.y));
+    impacts.current?.hit({ surface: "soil", position: point.toArray() });
+
+    return true;
+  }, []);
+
+  return (
+    <>
+      <group position={[0, 300, 0]} rotation-x={-0.3}>
+        <Gunfire stopRound={stopRound} />
+      </group>
+      <BulletImpacts ref={impacts} />
+    </>
+  );
+};
+```
+
+- `surface` is `"metal"`, `"soil"` or `"water"`. `normal` and `direction` aim what is thrown.
+- For a hit on an aircraft, give `object` with `position`, `normal` and `direction` in its frame, and its
+  `velocityMetersPerSecond` in world axes.
+- `useBulletImpacts((state) => state.hit)` is the action, for a child of `<BulletImpacts>`.
+- `dustHeightMeters`, `dustColor`, `splashHeightMeters`, `sparkCandelas` and the others are props.
+- It starts lit for the day: at night turn `sunIntensity` and `skyIntensity` down.
+
 ### By day
 
 `exposure` is the number one cd/m² is drawn as, EV100 8 by default: match it to the scene's light. The smoke is lit only by
@@ -150,10 +202,13 @@ export const addGun = (jet: Object3D) => {
 - **Firing in a render.** It is an action: call `start()` in an event or an effect.
 - **Your trigger inside takes the default muzzle off.** Any child does: put `<GunfireDefaults />` beside it.
 - **Black smoke.** Nothing lights it: give `sunIntensity` and `skyIntensity`.
-- **Expecting hits.** It draws, and hits nothing: do your own ray cast.
+- **Expecting hits.** It finds none: do your own ray cast in `stopRound`, and call a `<BulletImpacts>`' `hit()`.
+- **Glowing bullets.** Only tracers glow, one round in `tracerEvery`. For a gun without them give 0: every round still hits.
+- **`<BulletImpacts>` in the aircraft.** Its dust would fly along: put it in the scene, and give a hit's `object`.
 - **Smoke piling up on the muzzle.** The airspeed is 0: give `airspeedMetersPerSecond`, or a `<FlightProvider>`.
 
 ## Completion
 
 - The flash flickers at the muzzle and lights the airframe while the trigger is held.
 - Tracers streak ahead, and the smoke stays behind.
+- With `stopRound`, rounds end at what they hit, and sparks, dust or spray come out of it.

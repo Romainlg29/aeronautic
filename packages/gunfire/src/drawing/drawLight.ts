@@ -1,123 +1,19 @@
-import {
-  glareLaid,
-  glarePsf,
-  glareRadius,
-  hideGlare,
-  layGlare,
-  SightLine,
-  type GlareLight,
-} from "@aeronautic/core";
-import { Vector3, type Object3D, type PerspectiveCamera } from "three";
+import type { Object3D, PerspectiveCamera } from "three";
 import type { Gunfire } from "../Gunfire";
-import { layEnd, layLight, linesLaid } from "../lines";
 import type { FiringMuzzle, Tracer } from "../shots";
 import { step, type Renderer } from "../step";
 import { tracerPath } from "../tracer";
-
-/** The faintest luminance worth drawing, on the display: 10 bits' step */
-const FAINTEST = 1 / 1024;
-
-const DEGREES = 180 / Math.PI;
+import {
+  beginLight,
+  endLight,
+  far,
+  layLine,
+  layVeil,
+  near,
+} from "./lightLines";
 
 /** How much of a flash is its ball at the muzzle, the rest its tongue */
 const BALL_SHARE = 0.4;
-
-const sight = new SightLine();
-const near = new Vector3();
-const far = new Vector3();
-const color: [number, number, number] = [0, 0, 0];
-
-/** The glare being laid: one at a time, so none allocates */
-const glare: GlareLight = {
-  view: sight.view,
-  rgb: color,
-  core: 0,
-  coreLuminance: 0,
-  radius: 0,
-  bias: 0,
-};
-
-/** What is laid so far, for this camera */
-const laid = { lines: 0, glares: 0, floor: FAINTEST };
-
-/**
- * Lay one light: a line of it, and its glare from the line's middle.
- * @param gunfire Whose it is
- * @param rgb Its colour
- * @param candelas How bright it is
- * @param sigma How wide, metres
- * @hot
- */
-const layLine = (
-  gunfire: Gunfire,
-  rgb: readonly [number, number, number],
-  candelas: number,
-  sigma: number,
-) => {
-  const { geometry } = gunfire.light;
-  const index = laid.lines++;
-
-  sight.to(near.add(gunfire._origin), gunfire._extinction);
-  layEnd(
-    geometry,
-    index * 2,
-    sight.view,
-    Math.max(sigma, sight.pixelRadians * sight.distanceMeters),
-  );
-
-  sight.to(far.add(gunfire._origin), gunfire._extinction);
-  layEnd(
-    geometry,
-    index * 2 + 1,
-    sight.view,
-    Math.max(sigma, sight.pixelRadians * sight.distanceMeters),
-  );
-
-  sight.to(near.add(far).multiplyScalar(0.5), gunfire._extinction);
-
-  for (let channel = 0; channel < 3; channel++) {
-    color[channel] = rgb[channel] * sight.transmission[channel] * sight.kept;
-  }
-
-  layLight(
-    geometry,
-    index,
-    color,
-    candelas * gunfire._values.exposure * (1 - gunfire._scattered),
-  );
-};
-
-/**
- * Lay the glare of the light just laid, round its middle. The line itself is
- * the light's own disc, so the glare's middle is only the eye's veil.
- * @hot
- */
-const layVeil = (
-  gunfire: Gunfire,
-  camera: PerspectiveCamera,
-  rgb: readonly [number, number, number],
-  candelas: number,
-) => {
-  const { geometry } = gunfire.glare;
-  const values = gunfire._values;
-  const index = laid.glares++;
-  const brightest = sight.illuminance(rgb, candelas * values.exposure, color);
-
-  if (!(brightest > 0)) {
-    hideGlare(geometry, index);
-
-    return;
-  }
-
-  const disc = Math.max(0.1, sight.pixelRadians * DEGREES);
-
-  glare.core = disc / DEGREES;
-  glare.coreLuminance = glarePsf(disc, values);
-  glare.radius =
-    Math.max(glareRadius(brightest, laid.floor, values), disc) / DEGREES;
-  glare.bias = 0.5 + 2 * sight.pixelRadians * sight.distanceMeters;
-  layGlare(geometry, index, camera, glare);
-};
 
 /**
  * A tracer, streaked over where it went past the aircraft while the shutter
@@ -131,7 +27,8 @@ const drawTracer = (
 ) => {
   const values = gunfire._values;
   const age = gunfire._timer.timeSeconds - tracer.bornSeconds;
-  const open = Math.min(values.shutterSeconds, age);
+  const shutter = values.shutterSeconds * gunfire._filmRate;
+  const open = Math.min(shutter, age);
   const half = values.tracerHalfSpeedSeconds;
 
   tracerPath(tracer.velocity, half, age, far)
@@ -144,7 +41,7 @@ const drawTracer = (
 
   // One that has just left has lit only some of the exposure
   const candelas =
-    values.tracerCandelas * (open / Math.max(values.shutterSeconds, 1e-6));
+    values.tracerCandelas * Math.min(open / Math.max(shutter, 1e-9), 1);
 
   layLine(gunfire, gunfire._tracerColor, candelas, values.tracerRadiusMeters);
   layVeil(gunfire, camera, gunfire._tracerColor, candelas);
@@ -199,14 +96,10 @@ export const drawLight = (
   camera: PerspectiveCamera,
 ) => {
   step(gunfire, renderer);
-  laid.lines = 0;
-  laid.glares = 0;
-  laid.floor = FAINTEST / Math.max(renderer.toneMappingExposure ?? 1, 1e-12);
+  beginLight(renderer, scene, camera);
 
   if (camera.isPerspectiveCamera) {
     const { _tracers: tracers, _guns: guns } = gunfire;
-
-    sight.from(renderer, scene, camera);
 
     for (let index = 0; index < tracers.count; index++) {
       drawTracer(gunfire, camera, tracers.items[index]);
@@ -217,6 +110,5 @@ export const drawLight = (
     }
   }
 
-  linesLaid(gunfire.light.geometry, laid.lines);
-  glareLaid(gunfire.glare.geometry, laid.glares);
+  endLight(gunfire);
 };

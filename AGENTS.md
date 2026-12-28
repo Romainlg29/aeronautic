@@ -21,7 +21,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
   `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
 - `packages/tires`: the smoke of a touchdown and the spray of a wet runway.
-- `packages/gunfire`: muzzle flash, tracers and gun smoke. Its numbers are visual estimates, as its design notes say.
+- `packages/gunfire`: muzzle flash, tracers and gun smoke, and in `src/impacts` what the rounds knock out of what they hit. Its numbers are visual estimates, as its design notes say.
 - `packages/controls`: a model's moving parts, found and driven. `src/react` has one component a part.
 - `packages/flight-model`: the aircraft flown, on the page or in a worker (`src/worker.ts`).
 - `packages/hud`: the cockpit's head-up display. `src/symbols` is one file a symbol, `src/HudPen.ts` the strokes they are

@@ -184,6 +184,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Gun fire",
         description: "Muzzle flash, tracers and smoke, at dusk.",
       },
+      {
+        name: "bullet-impacts",
+        title: "Bullet impacts",
+        description:
+          "Rounds into soil, water and metal: dust, splashes and sparks. Click anywhere to put one in.",
+      },
     ],
   },
   {

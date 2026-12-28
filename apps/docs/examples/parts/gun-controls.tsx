@@ -35,7 +35,7 @@ export type GunSettings = {
 export const START_SETTINGS: GunSettings = {
   view: "chase",
   tracerEvery: 5,
-  shutterSeconds: 1 / 60,
+  shutterSeconds: 1 / 250,
   smoke: 60,
   timeScale: 1,
   ev100: 8,

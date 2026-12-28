@@ -140,6 +140,79 @@ describe("the aim", () => {
   });
 });
 
+describe("a tracer's streak", () => {
+  const streakAt = (timeScale: number) => {
+    const gunfire = new Gunfire({
+      timeScale,
+      tracerEvery: 1,
+      dispersionRadians: 0,
+      shutterSeconds: 0.01,
+      flashCandelas: 0,
+    });
+
+    render(gunfire, 0);
+    gunfire.burst(1);
+    render(gunfire, 0.05 / timeScale);
+
+    return gunfire;
+  };
+  const lengthOf = ({ light: { geometry } }: Gunfire) =>
+    new Vector3()
+      .fromBufferAttribute(geometry.getAttribute("lineStart") as never, 0)
+      .distanceTo(
+        new Vector3().fromBufferAttribute(
+          geometry.getAttribute("lineEnd") as never,
+          0,
+        ),
+      );
+
+  it("is what the shutter saw: shorter in slow motion", () => {
+    expect(lengthOf(streakAt(1))).toBeCloseTo(10, 0);
+    expect(lengthOf(streakAt(0.1))).toBeCloseTo(1, 1);
+  });
+
+  it("stays as it was while the clock is held", () => {
+    const gunfire = streakAt(1);
+    const before = lengthOf(gunfire);
+
+    gunfire.timeScale = 0;
+    render(gunfire, 1);
+    expect(lengthOf(gunfire)).toBeCloseTo(before);
+  });
+});
+
+describe("stopRound", () => {
+  const strafe = (tracerEvery: number) => {
+    let hits = 0;
+    const gunfire = new Gunfire({
+      tracerEvery,
+      airspeedMetersPerSecond: 0,
+      stopRound: (from, to) => {
+        const isHit = from.z >= -300 && to.z < -300;
+
+        if (isHit) hits++;
+
+        return isHit;
+      },
+    });
+
+    render(gunfire, 0);
+    gunfire.burst(20);
+    fly(gunfire, 0.2);
+
+    const { tracers } = gunfire.state;
+
+    fly(gunfire, 1.5);
+
+    return { hits, tracers };
+  };
+
+  it("is asked about every round, glowing or not", () => {
+    expect(strafe(5)).toEqual({ hits: 20, tracers: 2 });
+    expect(strafe(0)).toEqual({ hits: 20, tracers: 0 });
+  });
+});
+
 describe("the flash", () => {
   it("lights the scene in step with its flash", () => {
     const gunfire = new Gunfire({ roundsPerMinute: 60, flashSeconds: 0.01 });

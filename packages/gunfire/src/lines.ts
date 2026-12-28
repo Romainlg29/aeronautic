@@ -10,17 +10,24 @@ import type {
 
 const ATTRIBUTES = ["lineStart", "lineEnd", "lineLight"] as const;
 
+/** What a line torn by eddies has too: which it is, so no two are alike */
+const TORN_ATTRIBUTES = [...ATTRIBUTES, "lineTear"] as const;
+
 const written = (geometry: InstancedBufferGeometry, name: string) =>
   geometry.getAttribute(name) as InstancedBufferAttribute;
 
 /**
  * Room for so many lines.
  * @param count The most lines
+ * @param isTorn Whether they are drawn with the "dust" material
  * @returns The geometry
  * @internal
  */
-export const createLineGeometry = (count: number): InstancedBufferGeometry =>
-  createQuadGeometry("line", count, ATTRIBUTES);
+export const createLineGeometry = (
+  count: number,
+  isTorn = false,
+): InstancedBufferGeometry =>
+  createQuadGeometry("line", count, isTorn ? TORN_ATTRIBUTES : ATTRIBUTES);
 
 /**
  * Lay one end of a line.
@@ -65,6 +72,22 @@ export const layLight = (
 };
 
 /**
+ * Say which torn line one is.
+ * @param geometry The lines
+ * @param index Which one
+ * @param seed Its own number
+ * @hot
+ * @internal
+ */
+export const layTear = (
+  geometry: InstancedBufferGeometry,
+  index: number,
+  seed: number,
+) => {
+  written(geometry, "lineTear").setX(index, seed);
+};
+
+/**
  * Draw the first lines, and send only those to the GPU.
  * @param geometry The lines
  * @param count How many were laid
@@ -75,5 +98,9 @@ export const linesLaid = (geometry: InstancedBufferGeometry, count: number) => {
   // Still drawn with none, as a line that gives no light
   if (count === 0) written(geometry, "lineLight").setXYZW(0, 0, 0, 0, 0);
 
-  sendQuads(geometry, ATTRIBUTES, count);
+  sendQuads(
+    geometry,
+    geometry.hasAttribute("lineTear") ? TORN_ATTRIBUTES : ATTRIBUTES,
+    count,
+  );
 };

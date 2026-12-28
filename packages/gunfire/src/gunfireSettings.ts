@@ -10,7 +10,7 @@ export type GunfireRate = {
   /** Rounds a minute, from each muzzle */
   roundsPerMinute: number;
 
-  /** One round in how many is a tracer. 0 draws none */
+  /** One round in how many is a tracer. 0 draws none: no round glows */
   tracerEvery: number;
 };
 
@@ -24,7 +24,7 @@ export type GunfireTracer = {
   /** How long the air takes to halve its speed, seconds */
   tracerHalfSpeedSeconds: number;
 
-  /** How long one burns, seconds */
+  /** How long one burns, and how long `stopRound` follows any round, seconds */
   tracerSeconds: number;
 
   /** How bright it is, candela */
@@ -39,7 +39,10 @@ export type GunfireTracer = {
   /** How far off the aim the rounds scatter, a Gaussian's σ, radians */
   dispersionRadians: number;
 
-  /** How long the camera's shutter is open: a tracer's streak, seconds */
+  /**
+   * How long the camera's shutter is open, seconds of real time: a tracer's
+   * streak. In slow motion the streak is shorter, as on film
+   */
   shutterSeconds: number;
 };
 
@@ -141,6 +144,21 @@ export type GunfireSettings = Partial<
 >;
 
 /**
+ * The exposure, the eye and the light at their defaults: dusk, and no sun.
+ * @internal
+ */
+export const defaultGunfireLook = (): GunfireLook => ({
+  exposure: exposureEv100(8),
+  ageYears: 25,
+  pigmentation: 0.5,
+  sunDirection: [0.4, 0.8, 0.3],
+  sunColor: [1, 0.96, 0.9],
+  sunIntensity: 0,
+  skyColor: [0.55, 0.68, 0.9],
+  skyIntensity: 0,
+});
+
+/**
  * Every setting at its default. They are visual estimates, chosen by eye,
  * and not any real gun's numbers.
  * @returns A new object
@@ -157,11 +175,11 @@ export const defaultGunfireSettings = (): Required<GunfireSettings> => ({
   tracerSpeedMetersPerSecond: 1000,
   tracerHalfSpeedSeconds: 2,
   tracerSeconds: 2,
-  tracerCandelas: 3000,
+  tracerCandelas: 200,
   tracerColor: [1, 0.3, 0.08],
-  tracerRadiusMeters: 0.04,
+  tracerRadiusMeters: 0.012,
   dispersionRadians: 0.002,
-  shutterSeconds: 1 / 60,
+  shutterSeconds: 1 / 250,
   flashSeconds: 0.004,
   flashCandelas: 20_000,
   flashTemperatureKelvin: 2400,
@@ -176,13 +194,6 @@ export const defaultGunfireSettings = (): Required<GunfireSettings> => ({
   altitudeMeters: 1000,
   visibilityMeters: 23_000,
   turbulenceSquareMetersPerCubicSecond: 1e-3,
-  exposure: exposureEv100(8),
-  ageYears: 25,
-  pigmentation: 0.5,
-  sunDirection: [0.4, 0.8, 0.3],
-  sunColor: [1, 0.96, 0.9],
-  sunIntensity: 0,
-  skyColor: [0.55, 0.68, 0.9],
-  skyIntensity: 0,
+  ...defaultGunfireLook(),
   timeScale: 1,
 });

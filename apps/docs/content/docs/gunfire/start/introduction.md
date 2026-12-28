@@ -13,6 +13,8 @@ description: "What @aeronautic/gunfire draws, what drives it, and what it needs.
   shutter is open, slowing, falling and burning out.
 - **The smoke**: left in the air along the path the muzzle flew, spreading in
   its turbulence, lit by the sun and the sky.
+- **The impacts**: sparks from metal, dust from soil and splashes from water,
+  where your app says a round hit.
 - **Glare**: the eye's own scatter round each light, as CIE 146 gives it,
   dimmed and reddened by the haze.
 
@@ -28,8 +30,7 @@ and how the smoke spreads.
 
 ## What it leaves out
 
-It draws, and hits nothing: no impacts, and nothing stops a tracer. The flash
-does not light the smoke. The smoke goes straight back from the muzzle, through
+It finds no hits: your app does, and [says so](../../guides/bullet-impacts/). The flash does not light the smoke. The smoke goes straight back from the muzzle, through
 the airframe if it is in the way.
 
 ## Requirements
