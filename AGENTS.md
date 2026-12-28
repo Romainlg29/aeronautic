@@ -37,8 +37,9 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   changing one, and put long explanations there.
 - `crates`: capture tools in Rust, which measure a model ahead of time, and the readers of their files. `airframe` is shared:
   the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, which has no
-  dependencies and gives the same bits as WebAssembly. `shape-capture`
-  and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage: [crates/README.md](crates/README.md).
+  dependencies and gives the same bits as WebAssembly. Core's `src/radar` is that reader in TypeScript, bit for bit.
+  `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
+  [crates/README.md](crates/README.md).
 - `tools/oxlint-aeronautic`: the lint rules no published plugin has. Rules in `rules/`, fixtures in `test/`.
 - `scripts/migrate`: the script that moves an app to the camelCase names, published with the docs.
 

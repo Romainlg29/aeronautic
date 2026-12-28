@@ -116,3 +116,29 @@ fn flickers_about_its_mean() {
         assert!((variance / 4.0 - fluctuation).abs() < 0.1, "{fluctuation}: {}", variance / 4.0);
     }
 }
+
+/// `readRadarCrossSection` of `@aeronautic/core` has the same file and the same numbers
+/// in its tests.
+#[test]
+fn reads_to_the_bit_what_the_page_reads() {
+    let mut bytes = b"ARCS\x01\0\0\0\x05\0\x02\x01\x02\0\0\0".to_vec();
+
+    bytes.extend_from_slice(b"X\0\0\0\0\0\0\0");
+    bytes.extend_from_slice(&8f32.to_le_bytes());
+    bytes.extend_from_slice(&12f32.to_le_bytes());
+    bytes.extend_from_slice(b"clean\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
+    bytes.extend_from_slice(b"bay open\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
+    bytes.extend((0..200u32).map(|at| (at * 37 % 256) as u8));
+
+    let jet = RadarCrossSection::parse(&bytes).unwrap();
+    let bits = |state, toward| {
+        let look = jet.look(state, 0, from_gltf(toward));
+
+        [look.square_meters.to_bits(), look.fluctuation.to_bits()]
+    };
+
+    assert_eq!(bits(0, [0.0, 0.0, -1.0]), [897_988_541, 1_058_275_328]);
+    assert_eq!(bits(0, [-3.0, 0.7, -5.0]), [1_154_879_611, 1_077_702_947]);
+    assert_eq!(bits(0, [0.3, -0.2, 0.9]), [1_202_774_713, 1_065_596_636]);
+    assert_eq!(bits(1, [0.1, 0.8, -0.6]), [1_210_982_143, 1_073_796_292]);
+}

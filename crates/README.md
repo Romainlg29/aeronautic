@@ -12,6 +12,10 @@ depend on the readers by git.
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
 | `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
 
+A page needs no WebAssembly: `readRadarCrossSection` of `@aeronautic/core` reads the same
+file in TypeScript. The readers compile for `wasm32-unknown-unknown`, for an app whose own
+code is Rust, but have no JavaScript bindings. The commands do not run in a page.
+
 ## Radar cross-section
 
 ```sh
@@ -40,6 +44,12 @@ whose models are found from its own folder:
   }
 ]
 ```
+
+What hangs from something else comes after it in the list. Where several nodes share a
+name, as the hook of each pylon does, put a node above it first:
+`"to": "HP_Wing_L_01/HP_Pylon_C"` is the hook somewhere below that hardpoint. A part has to
+be in its model's scene, as nothing else of a file is read. Every state is checked before
+the first is measured, so a misspelt name stops the capture at once.
 
 In an app, in Cargo.toml:
 

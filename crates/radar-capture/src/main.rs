@@ -6,7 +6,7 @@ use aeronautic_radar_capture::states::{self, Absorber, Airframe, Attachment, Sta
 use clap::Parser;
 use std::collections::BTreeMap;
 use std::io::{IsTerminal, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
@@ -37,8 +37,8 @@ struct Arguments {
     /// Keeps parts whose extras say visible_default: false or on_ground: true
     #[arg(long)]
     keep_hidden: bool,
-    /// Hangs a part of another model from a node, as HP_L=stores.glb#STORE_Pylon.
-    /// May be repeated
+    /// Hangs a part of another model from a node, as HP_L=stores.glb#STORE_Pylon. Where
+    /// several nodes share a name, put one above it first, as HP_L/HP_Pylon. May be repeated
     #[arg(long)]
     attach: Vec<Attachment>,
     /// Decibels that a material swallows of what it is struck by, as '*RAM*=10'. Without
@@ -108,6 +108,8 @@ fn run(arguments: Arguments) -> Result<(), Error> {
         return Err(Error::new("--ray-waves and --facet-waves have to be above 0"));
     }
     let output = arguments.output.clone().unwrap_or_else(|| arguments.model.with_extension("rcs"));
+
+    check_output(&output)?;
     let states = match &arguments.states {
         Some(path) => states::read(path)?,
         None => vec![State { name: "clean".into(), ..State::default() }],
@@ -128,6 +130,23 @@ fn run(arguments: Arguments) -> Result<(), Error> {
 
     std::fs::write(&output, &bytes).map_err(|error| Error::new(format!("{}: {error}", output.display())))?;
     println!("{}: {} bytes", output.display(), bytes.len());
+
+    Ok(())
+}
+
+/// Hours of measuring are lost when they cannot be written.
+fn check_output(output: &Path) -> Result<(), Error> {
+    let folder = output.parent().filter(|folder| !folder.as_os_str().is_empty()).unwrap_or(Path::new("."));
+
+    if !folder.is_dir() {
+        return Err(Error::new(format!(
+            "there is no folder {} to write to. Make it first",
+            folder.display()
+        )));
+    }
+    if output.is_dir() {
+        return Err(Error::new(format!("{} is a folder. Name a file to write", output.display())));
+    }
 
     Ok(())
 }
