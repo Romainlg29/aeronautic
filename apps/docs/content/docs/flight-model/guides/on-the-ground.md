@@ -89,6 +89,6 @@ useFrame(() => {
 </Tires>;
 ```
 
-It also writes `travelMeters`, how far up the leg is from where the model has it,
+`TireSettings` here is `Tire` from `@aeronautic/tires`. It also writes `travelMeters`, how far up the leg is from where the model has it,
 to move a leg that can slide. [Take off and land](../../examples/take-off-and-land/)
 has all of it together.

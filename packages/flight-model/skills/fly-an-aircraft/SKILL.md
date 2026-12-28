@@ -156,27 +156,7 @@ Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not w
 
 ### Stand on the ground, take off and land
 
-Give `wheels` to `createAircraft` or `buildAircraft`, by the axles' nodes or points with the gear down, and `groundY` to the
-model: a height, or `(x, z) => height` from the terrain. `brake` is a control, 0 to 1.
-
-```tsx
-import type { Aircraft } from "@aeronautic/flight-model";
-import { FlightModel } from "@aeronautic/flight-model/react";
-
-declare const aircraft: Aircraft; // built with wheels: [{ at: [-1.4, -2, 1] }, …]
-
-export const Parked = () => (
-  <FlightModel
-    aircraft={aircraft}
-    groundY={0}
-    initialPlacement={{ isOnGround: true }}
-    input={() => ({ throttle: 0, brake: 1 })}
-  />
-);
-```
-
-Each frame, `model.writeWheel(tire, 0)` writes the first wheel's `isOnGround` and `loadNewtons` to a `<Tire>`'s ref of
-`@aeronautic/tires`, which then smokes when it touches.
+Give the aircraft `wheels` and the model `groundY`: see the skill `take-off-and-land`.
 
 ## Common Mistakes
 
@@ -187,7 +167,6 @@ Each frame, `model.writeWheel(tire, 0)` writes the first wheel's `isOnGround` an
 - **Full pedal turns a tailless aircraft round.** It has no fin: lower `limits.sideslipRadians`.
 - **Expecting the ground.** There is none without `groundY`, and only wheels touch it: with the gear up, end the flight at the
   terrain yourself.
-- **It rolls and never lifts its nose.** The main wheels are too far behind the centre of mass: about a meter is right.
 
 ## Completion
 

@@ -71,7 +71,7 @@ is a first estimate. The docs say
 
 ## Agent skills
 
-The package ships `fly-an-aircraft` for coding agents, in `skills/`.
+The package ships `fly-an-aircraft` and `take-off-and-land` for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License
