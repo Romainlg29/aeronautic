@@ -8,6 +8,16 @@ export type {
   EngineSoundBoomOptions,
   HeardBoom,
 } from "./boom/boomOptions";
+export type {
+  EngineSoundBlades,
+  EngineSoundPropellerOptions,
+  EngineSoundPropellerWork,
+  EngineSoundRotorOptions,
+  EngineSoundRotorWork,
+  MountedPropeller,
+  MountedRotor,
+} from "./blades/bladeOptions";
+export type { FlownNumber } from "./sources/FlownValue";
 export {
   ENGINE_SOUND_PRESETS,
   resolveEngineSound,

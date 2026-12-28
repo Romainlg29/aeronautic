@@ -202,6 +202,13 @@ export const CATALOG: readonly CatalogGroup[] = [
         description:
           "The fighter flying past, or alongside. Its sound comes late, from where it was, and falls in pitch as it goes by.",
       },
+      {
+        name: "helicopter-sound",
+        title: "Helicopter sound",
+        hint: "sound on",
+        description:
+          "Two rotors flying past, or alongside: the beat of the blades and the rush of the air off them.",
+      },
     ],
   },
   {

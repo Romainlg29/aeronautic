@@ -21,3 +21,13 @@ export {
 } from "./noise/spectra";
 export { createNoise, type NoiseOptions } from "./noise/synthesis";
 export { SoundPath, type Listening, type SoundSource } from "./path/SoundPath";
+export {
+  createBladeNoise,
+  type BladeNoise,
+  type BladeNoiseAir,
+  type BladeNoiseDirection,
+  type TurningBlades,
+} from "./blades/bladeNoiseTypes";
+export { propellerNoise } from "./blades/propellerNoise";
+export { rotorNoise } from "./blades/rotorNoise";
+export { rushSpectrum } from "./blades/bladeRush";

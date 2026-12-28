@@ -50,6 +50,16 @@ third.on = false;
 third.remove();
 ```
 
+`addPropeller` and `addRotor` put on [blades](../propellers-and-rotors/). What each
+returns has what they do, to change, and takes them off:
+
+```ts
+const propeller = sound.addPropeller({ at: [0, 0, -2], blades: 3 });
+
+propeller.rotorSpeedRadiansPerSecond = 240;
+propeller.remove();
+```
+
 `boom` in the options, or `setBoom` at any time, gives the aircraft its
 [sonic boom](../the-sonic-boom/). There is none by default:
 

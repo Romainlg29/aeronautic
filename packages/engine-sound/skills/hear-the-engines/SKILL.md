@@ -3,9 +3,9 @@ name: hear-the-engines
 description: >
   Use when an aircraft in three.js or React Three Fiber should be heard: jet, airliner or rocket engine sound that
   follows the throttle, afterburner roar and crackle, turbine whine, a flyby with its Doppler shift and delay, a sonic
-  boom; or when the engine sound is silent, too quiet, too loud, or jumps in pitch.
+  boom, a propeller, a helicopter's rotor; or when the engine sound is silent, too quiet, too loud, or jumps in pitch.
 metadata:
-  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle and EngineSoundBoom parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
+  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle, EngineSoundPropeller, EngineSoundRotor and EngineSoundBoom parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/engine-sound"
@@ -14,8 +14,10 @@ sources:
   - "Romainlg29/aeronautic:packages/engine-sound/src/EngineSound.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engine.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engineSoundOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/blades/bladeOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSound.tsx"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBlades.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBoom.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundNozzle.tsx"
 requires:
@@ -70,6 +72,57 @@ export const AirlinerSound = () => (
 Inside a `<FlightProvider>` the throttle, the airspeed and the altitude are the flight's. Inside controls'
 `<AirframeDefaults>` or `<AirframeEngine>`, `<EngineSoundNozzle />` needs no position: it sits on the exhaust and runs at
 that engine's throttle. Elsewhere, `target={nodes.Exhaust_L}`.
+
+### Propellers and helicopters
+
+```tsx
+import {
+  EngineSound,
+  EngineSoundPropeller,
+  EngineSoundRotor,
+} from "@aeronautic/engine-sound/react";
+
+// What the blades do is a number, or a function of the flight
+export const LightAircraftSound = () => (
+  <EngineSound fullScaleDecibels={115}>
+    <EngineSoundPropeller
+      position={[0, 0, -2]}
+      radiusMeters={0.95}
+      blades={2}
+      chordMeters={0.14}
+      rotorSpeedRadiansPerSecond={({ throttle }) => 80 + 180 * throttle}
+      thrustNewtons={({ throttle }) => 1900 * throttle}
+      shaftPowerWatts={({ throttle }) => 119_000 * throttle}
+    />
+  </EngineSound>
+);
+
+// The numbers <Rotor> of @aeronautic/rotor is drawn by. The tail's lifts aside
+export const HelicopterSound = () => (
+  <EngineSound fullScaleDecibels={115}>
+    <EngineSoundRotor
+      position={[0, 3.8, 0]}
+      radiusMeters={8.18}
+      blades={4}
+      chordMeters={0.53}
+      massKilograms={8000}
+      rotorSpeedRadiansPerSecond={27}
+    />
+    <EngineSoundRotor
+      position={[0.35, 3.9, 9.8]}
+      up={[1, 0, 0]}
+      radiusMeters={1.68}
+      blades={4}
+      chordMeters={0.25}
+      massKilograms={400}
+      rotorSpeedRadiansPerSecond={124}
+    />
+  </EngineSound>
+);
+```
+
+They sit at the hub. Only the blades are heard: a turboprop's exhaust is an `<EngineSoundNozzle>` beside them. Without React
+it is `propellers` and `rotors` in the options, or `sound.addPropeller({ at, … })` and `sound.addRotor({ at, … })`.
 
 ### The sonic boom
 
@@ -177,6 +230,8 @@ export const addEngineSound = (camera: Camera, jet: Object3D) => {
 - **A scene not in metres.** The delay, the pitch and the level all come from the distance.
 - **The airspeed left at 0 on an aircraft the scene holds still.** Then it is parked: give the airspeed, or a flight.
 - **Raising `volume` to hear an engine far off.** Lower `fullScaleDecibels`, or the near ones clip.
+- **A helicopter that sounds faint.** It is some 30 dB under a jet: give its `<EngineSound>` a `fullScaleDecibels` of 115.
+- **Turns a minute given as `rotorSpeedRadiansPerSecond`.** Multiply them by 2π / 60.
 - **Remounting it on a throttle change.** `throttle` can change every frame, as a prop or through the flight.
 - **No sonic boom.** Children replace the default parts: add `<EngineSoundBoom />`. There is none for a camera that flies
   along, nor on the ground under a high aircraft slower than about Mach 1.15, whose shock bends back up.

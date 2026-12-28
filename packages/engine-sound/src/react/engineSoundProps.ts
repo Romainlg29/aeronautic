@@ -2,6 +2,10 @@ import type { EffectPartProps, EffectProps } from "@aeronautic/core/react";
 import type { ReactNode, Ref } from "react";
 import type { AudioListener } from "three";
 import type { EngineSound as Core } from "../EngineSound";
+import type {
+  EngineSoundPropellerOptions,
+  EngineSoundRotorOptions,
+} from "../blades/bladeOptions";
 import type { EngineSoundBoomOptions } from "../boom/boomOptions";
 import type { EngineSoundParams, EngineSoundPresetName } from "../engine";
 import type {
@@ -28,14 +32,22 @@ export type EngineSoundProps = Omit<EffectProps, "children" | "pass"> &
     ref?: Ref<EngineSoundHandle>;
 
     /**
-     * The engines, `<EngineSoundNozzle>`s, and the `<EngineSoundBoom>`, at any
-     * depth. By default `<EngineSoundDefaults>`, a fighter's
+     * The engines, `<EngineSoundNozzle>`s, `<EngineSoundPropeller>`s or
+     * `<EngineSoundRotor>`s, and the `<EngineSoundBoom>`, at any depth. By default `<EngineSoundDefaults>`, a fighter's
      */
     children?: ReactNode;
   };
 
 /** Props for `<EngineSoundBoom>`: the airframe's, and what hears it. */
 export type EngineSoundBoomProps = EngineSoundBoomOptions;
+
+/** Props for `<EngineSoundPropeller>`: a `<group>`'s, and the propeller's. */
+export type EngineSoundPropellerProps = Omit<EffectPartProps, "children"> &
+  Omit<EngineSoundPropellerOptions, "at"> & { children?: ReactNode };
+
+/** Props for `<EngineSoundRotor>`: a `<group>`'s, and the rotor's. */
+export type EngineSoundRotorProps = Omit<EffectPartProps, "children"> &
+  Omit<EngineSoundRotorOptions, "at"> & { children?: ReactNode };
 
 /** Props for `<EngineSoundNozzle>`: a `<group>`'s, and the engine's. */
 export type EngineSoundNozzleProps = Omit<EffectPartProps, "children"> &
