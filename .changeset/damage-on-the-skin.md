@@ -1,0 +1,5 @@
+---
+"@aeronautic/damage": minor
+---
+
+Damage and explosions follow the aircraft's shape, as core's `readCapture` reads it. With `<Damage capture={…}>`, hits are moved onto the skin, and the smoke and the flames run along the wing or the body to where the air leaves it. `onSkin={false}` leaves a point where it is, for a nozzle. `explode({ aircraft: { object, capture } })` sizes the fireball to the aircraft, and its pieces come off its wings and its body.

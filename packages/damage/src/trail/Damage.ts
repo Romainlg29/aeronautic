@@ -4,10 +4,13 @@ import {
   pickSettings,
   takeSettings,
   velocityThroughAir,
+  type CapturedShape,
   type Flight,
 } from "@aeronautic/core";
 import { Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { PuffEffect } from "../PuffEffect";
+import { Skin } from "../skin/Skin";
+import type { PlacedSkin } from "../skin/SkinFlow";
 import {
   defaultDamageSettings,
   resolveDamageQuality,
@@ -20,7 +23,7 @@ import {
   type DamageSettings,
   type DamageState,
 } from "./damageOptions";
-import { DamageTrail, type TrailAir } from "./DamageTrail";
+import { DamageTrail, SKIN_PUFFS, type TrailAir } from "./DamageTrail";
 
 const turned = new Matrix4();
 const attitude = new Quaternion();
@@ -29,7 +32,7 @@ const attitude = new Quaternion();
 const stream = { speedMetersPerSecond: 0, cosAlpha: 1, sinAlpha: 0, flowZ: 0 };
 
 const puffsOf = ({ points, puffs, flames }: DamageQuality) =>
-  points * (puffs + flames);
+  points * (puffs + flames + SKIN_PUFFS);
 
 /**
  * Stylized damage: smoke and fire trailing from where an aircraft is hit.
@@ -62,6 +65,15 @@ export class Damage extends PuffEffect<DamageState> {
   protected readonly trails: DamageTrail[] = [];
   protected readonly frame = new Matrix4();
   protected flown: DamageFlight;
+
+  /** The skin's frame to the group's */
+  protected readonly skinFrame = new Matrix4();
+  protected readonly placed: PlacedSkin = {
+    skin: null,
+    toWorld: new Matrix4(),
+    toSkin: new Matrix4(),
+  };
+
   protected readonly air: TrailAir;
 
   constructor(options: DamageOptions = {}) {
@@ -86,7 +98,8 @@ export class Damage extends PuffEffect<DamageState> {
       flames: quality.flames,
     };
     this.setSettings(options);
-    this.setFrame(options.frame ?? {});
+    this.setFrame(options.frame ?? options.capture?.frame ?? {});
+    this.setCapture(options.capture ?? null);
 
     for (const point of options.points ?? []) this.addPoint(point);
   }
@@ -146,6 +159,17 @@ export class Damage extends PuffEffect<DamageState> {
   }
 
   /**
+   * Have the smoke and the flames follow an aircraft's skin.
+   * @param capture Its shape, from core's `readCapture`, or null for none
+   */
+  setCapture(capture: CapturedShape | null) {
+    if (capture === (this.placed.skin?.capture ?? null)) return;
+
+    this.placed.skin = capture && new Skin(capture);
+    if (capture) this.skinFrame.copy(canonicalFrame(capture.frame));
+  }
+
+  /**
    * Hit the aircraft somewhere.
    * @param point Where, and how badly
    * @returns How to change it, and how to put it out
@@ -196,6 +220,7 @@ export class Damage extends PuffEffect<DamageState> {
 
     air.timeSeconds = this.timeSeconds;
     this.placeVelocity();
+    this.placeSkin();
     air.drift.addScaledVector(air.velocity, -deltaSeconds);
 
     let kept = 0;
@@ -205,6 +230,7 @@ export class Damage extends PuffEffect<DamageState> {
 
       trails[kept++] = trail;
       this.placeSource(trail);
+      trail.follow(air, this.placed);
       trail.emit(air);
     }
 
@@ -246,6 +272,21 @@ export class Damage extends PuffEffect<DamageState> {
     stream.sinAlpha = Math.sin(flown.angleOfAttackRadians) * across;
     stream.flowZ = Math.sin(flown.sideslipRadians);
     velocityThroughAir(stream, attitude, this.air.velocity);
+  }
+
+  /** @hot */
+  protected placeSkin() {
+    const { skin, toSkin, toWorld } = this.placed;
+
+    if (skin === null) return;
+
+    toWorld.multiplyMatrices(this.group.matrixWorld, this.skinFrame);
+
+    // The group's origin only: where the skin's is from it stays
+    toWorld.elements[12] -= this.group.matrixWorld.elements[12];
+    toWorld.elements[13] -= this.group.matrixWorld.elements[13];
+    toWorld.elements[14] -= this.group.matrixWorld.elements[14];
+    toSkin.copy(toWorld).invert();
   }
 
   /** @hot */

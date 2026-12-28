@@ -17,6 +17,7 @@ import {
   type Blast,
   type BlastContext,
 } from "./layExplosion";
+import { aircraftMiddle, aircraftReach, layStarts } from "./layStarts";
 
 /**
  * Stylized explosions: a flash, a fireball with burning pieces and sparks
@@ -115,7 +116,8 @@ export class Explosions extends PuffEffect<ExplosionsState> {
    * @param explosion Where, how big, and how fast it was going
    */
   explode({
-    position = [0, 0, 0],
+    position,
+    aircraft,
     scale = 1,
     velocityMetersPerSecond = [0, 0, 0],
     seed = Math.random() * 2 ** 31,
@@ -124,10 +126,19 @@ export class Explosions extends PuffEffect<ExplosionsState> {
 
     this.dropOldest(this._quality.explosions - 1);
     group.updateWorldMatrix(true, false);
+
+    const middle =
+      aircraft && position === undefined
+        ? aircraftMiddle(aircraft)
+        : group.localToWorld(new Vector3(...(position ?? [0, 0, 0])));
+
     blasts.push({
+      starts: aircraft ? layStarts(aircraft, middle, seed) : null,
+      reachMeters: aircraft ? aircraftReach(aircraft) : null,
+
       // In world axes, but from the group: the group may move with its scene
-      position: group
-        .localToWorld(new Vector3(...position))
+      position: middle
+        .clone()
         .sub(new Vector3().setFromMatrixPosition(group.matrixWorld)),
       velocity: new Vector3(...velocityMetersPerSecond),
       scale,

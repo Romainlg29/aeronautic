@@ -5,6 +5,7 @@ export { Explosions } from "./explosions/Explosions";
 export {
   defaultExplosionsSettings,
   EXPLOSIONS_QUALITY,
+  type ExplodedAircraft,
   type Explosion,
   type ExplosionShape,
   type ExplosionsOptions,
