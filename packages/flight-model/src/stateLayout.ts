@@ -24,10 +24,17 @@ export const STATE = {
    */
   effect: 20,
   effectIn: 23,
+  brake: 24,
+  /**
+   * Where the stick's surfaces have been for a while, and what the full stick
+   * lifts by itself, newtons
+   */
+  trim: 25,
+  pitchLift: 26,
 } as const;
 
 /** @internal */
-export const STATE_STRIDE = 24;
+export const STATE_STRIDE = 27;
 
 /**
  * What an aircraft is told, by offset: as `FlightInput`'s own
@@ -41,10 +48,24 @@ export const CONTROL = {
   flaps: 4,
   airbrake: 5,
   gear: 6,
+  brake: 7,
 } as const;
 
+/**
+ * And the ground under it, by offset: a plane in the world, its normal up and
+ * how far the world's origin is above it. A normal of 0 is no ground
+ * @internal
+ */
+export const GROUND = { normal: 8, constant: 11 } as const;
+
 /** @internal */
-export const CONTROL_STRIDE = 7;
+export const CONTROL_STRIDE = 12;
+
+/**
+ * The most wheels an aircraft has
+ * @internal
+ */
+export const MOST_WHEELS = 8;
 
 /**
  * What a step made of it, by offset
@@ -64,10 +85,20 @@ export const RESULT = {
   moment: 9,
   /** And the share of them the nozzles make */
   nozzleMoment: 12,
+  /** Above the ground under it, metres */
+  height: 15,
+  wheelsOnGround: 16,
 } as const;
 
+/**
+ * Then each wheel's: what it carries, newtons, and how far up its leg is
+ * from where the model has it, metres
+ * @internal
+ */
+export const WHEEL = { first: 17, stride: 2, load: 0, travel: 1 } as const;
+
 /** @internal */
-export const RESULT_STRIDE = 15;
+export const RESULT_STRIDE = WHEEL.first + MOST_WHEELS * WHEEL.stride;
 
 /**
  * The day an aircraft flies in.
@@ -81,4 +112,10 @@ export type Air = {
 
   /** Where sea level is on the world's y */
   seaLevelY: number;
+
+  /**
+   * The most the ground holds a tire with, over its load: 0.7 on a dry
+   * runway, about 0.35 on a wet one and 0.1 on ice
+   */
+  groundFriction: number;
 };

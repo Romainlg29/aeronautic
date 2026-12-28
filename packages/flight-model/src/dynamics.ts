@@ -4,13 +4,23 @@ import { clamp } from "./regime";
 import { CONTROL, RESULT, STATE, type Air } from "./stateLayout";
 import { flow, readFlow } from "./step/flow";
 import {
+  airMoment,
   baseMoment,
   flyByWire,
   gyroMoment,
   pushed,
   wanted,
 } from "./step/flyByWire";
-import { carried, force, found, moment, nozzleMoment } from "./step/loads";
+import {
+  carried,
+  force,
+  found,
+  moment,
+  nozzleMoment,
+  settings,
+} from "./step/loads";
+import { addWheels, ground, readGround } from "./step/ground";
+import { groundTurn } from "./step/groundEffect";
 import { moveAircraft, moveControls } from "./step/move";
 import { runEngines } from "./step/nozzles";
 import type { Aircraft } from "./types";
@@ -72,6 +82,8 @@ const writeResults = (results: Float64Array, to: number) => {
   results[to + RESULT.thrust] = found.thrust;
   results[to + RESULT.fuelFlow] = found.fuel;
   results[to + RESULT.mach] = flow.mach;
+  results[to + RESULT.height] = ground.heightMeters;
+  results[to + RESULT.wheelsOnGround] = ground.wheelsDown;
   results.set(moment, to + RESULT.moment);
   results.set(nozzleMoment, to + RESULT.nozzleMoment);
 };
@@ -95,9 +107,18 @@ export const stepAircraft = (
   const { state, at, controls, from } = slot;
 
   readFlow(state, at, air);
+  readGround(slot);
+  settings.groundTurn = groundTurn(
+    aircraft,
+    flow,
+    ground.heightMeters,
+    slot.results[slot.to + RESULT.lift],
+  );
   runEngines(aircraft, flow, state[at + STATE.throttle]);
   carried.loads = slot.carried;
   forces(aircraft, flow, state, at);
+  airMoment.set(moment);
+  addWheels(aircraft, slot, air.groundFriction);
   keepLoads(aircraft);
   writeResults(slot.results, slot.to);
 

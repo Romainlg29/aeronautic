@@ -45,7 +45,16 @@ export const found = {
  * The controls, as far as they have got.
  * @internal
  */
-export const settings = { pitch: 0, roll: 0, yaw: 0, flaps: 0, gear: 0 };
+export const settings = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  flaps: 0,
+  gear: 0,
+
+  /** How far the ground turns the air on to the wing, radians */
+  groundTurn: 0,
+};
 
 /**
  * What the aircraft being stepped carries, added up by `sumLoads`.
