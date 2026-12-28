@@ -54,7 +54,8 @@ what is inboard of the wing's root.
 
 ## What to leave out
 
-What the model hides by itself (`visible_default: false` in a node's extras) is left out. Play the clip that raises the
+What the model hides by itself (`visible_default: false` in a node's extras), or has on the
+ground only (`on_ground: true`), is left out. Play the clip that raises the
 landing gear, and do not leave its doors out: without them the bays are holes, seen from below to the inside of the upper
 skin, and the body measures as if it had no thickness there.
 

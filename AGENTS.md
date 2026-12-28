@@ -29,14 +29,16 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - In each: `src/index.ts` is the vanilla three.js entry, `src/react` the components, `src/physics.ts` the formulas,
   `src/nodes` the TSL, `skills/` the Agent Skills shipped in the npm package, `test/` the unit tests. An export goes in the
   entry that fits what it is for.
-- `crates/shape` and `crates/shape-capture`: an aircraft's shape for its effects, in one file, and the Rust command that
-  measures it on a GPU. Its reader on a page is `readCapture` in core. See `docs/design/shape-capture.md`.
 - `apps/docs`: the docs site (Next.js and Fumadocs, static export). Live examples are files in `examples/`, shown by
   `<Example name="…" />` with every file they import. The guides are written by hand; the Reference pages are written from
   the packages' doc comments by `scripts/reference.ts` before each build, and not committed.
 - `apps/playground`: the examples full window, and the scenes the picture checks draw. Published at `/playground/`.
 - `docs/design/<package>.md`: why each package is built as it is: the sources, the measurements, what was tried. Read it before
   changing one, and put long explanations there.
+- `crates`: capture tools in Rust, which measure a model ahead of time, and the readers of their files. `airframe` is shared:
+  the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, which has no
+  dependencies and gives the same bits as WebAssembly. `shape-capture`
+  and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage: [crates/README.md](crates/README.md).
 - `tools/oxlint-aeronautic`: the lint rules no published plugin has. Rules in `rules/`, fixtures in `test/`.
 - `scripts/migrate`: the script that moves an app to the camelCase names, published with the docs.
 
@@ -109,6 +111,7 @@ pnpm validate:skills                  # the skills' frontmatter, size and links
 pnpm check:examples                   # every @example and every sample in the skills, against the source
 pnpm build:docs
 pnpm test:pictures                    # local only: draws each scene in Chromium and compares it with its reference
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --release   # crates/. Needs a GPU or a software Vulkan
 ```
 
 `typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7, and oxlint

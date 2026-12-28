@@ -5,6 +5,7 @@ use clap::Parser;
 use glam::Vec3;
 use std::error::Error;
 use std::path::PathBuf;
+use std::process::ExitCode;
 
 /// Captures an aircraft model's shape on the GPU, for the effects that need it.
 #[derive(Parser)]
@@ -29,7 +30,7 @@ struct Arguments {
     #[arg(long, value_name = "PATTERN")]
     without_material: Vec<String>,
 
-    /// Keep the nodes that the model hides by default (visible_default in its extras)
+    /// Keep parts whose extras say visible_default: false or on_ground: true
     #[arg(long)]
     keep_hidden: bool,
 
@@ -74,16 +75,12 @@ fn vector(text: &str) -> Result<Vec3, String> {
     <[f32; 3]>::try_from(values).map(Vec3::from).map_err(|_| "write it as three numbers: 0,0,-1".to_owned())
 }
 
-/// Nodes whose extras hold a value under a key.
-fn nodes_with(model: &Model, key: &str, value: impl Into<serde_json::Value>) -> Vec<usize> {
-    let value = value.into();
-
-    (0..model.nodes.len()).filter(|node| model.nodes[*node].extras.get(key) == Some(&value)).collect()
-}
-
 fn find_engines(model: &Model, names: &[String]) -> Result<Vec<usize>, String> {
     if names.is_empty() {
-        return Ok(nodes_with(model, "fx_kind", "exhaust"));
+        let is_exhaust =
+            |node: &usize| model.nodes[*node].extras.get("fx_kind").is_some_and(|kind| kind == "exhaust");
+
+        return Ok((0..model.nodes.len()).filter(is_exhaust).collect());
     }
 
     names
@@ -119,8 +116,17 @@ fn describe(shape: &Shape) {
     println!("measured to {:.1} mm", shape.cell_meters * 1000.0);
 }
 
-fn main() -> Result<(), Box<dyn Error>> {
-    let arguments = Arguments::parse();
+fn main() -> ExitCode {
+    match run(Arguments::parse()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(arguments: Arguments) -> Result<(), Box<dyn Error>> {
     let bytes = std::fs::read(&arguments.model)
         .map_err(|error| format!("cannot read {}: {error}", arguments.model.display()))?;
 
@@ -137,23 +143,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         pose.play(&model, clip, *fraction)?;
     }
 
-    let hidden =
-        if arguments.keep_hidden { Vec::new() } else { nodes_with(&model, "visible_default", false) };
     let selection = Selection::everything()
         .without_nodes(arguments.without)
         .without_materials(arguments.without_material);
-    let names: Vec<_> = model
-        .nodes
-        .iter()
-        .map(|node| node.name.as_str())
-        .chain(model.materials.iter().map(|material| material.name.as_str()))
-        .collect();
 
-    for pattern in selection.unmatched(&names) {
+    for pattern in selection.unmatched(&model) {
         eprintln!("warning: nothing in the model is called {pattern}");
     }
 
-    let selection = selection.without_nodes(hidden.iter().map(|node| model.nodes[*node].name.as_str()));
+    let selection = if arguments.keep_hidden { selection } else { selection.without_hidden(&model) };
     let frame =
         Frame { origin: arguments.origin, forward: arguments.forward, up: arguments.up, ..Frame::default() };
     let engines = engine_places(&model, &pose, &frame, &find_engines(&model, &arguments.engine)?);

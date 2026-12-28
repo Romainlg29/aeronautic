@@ -16,5 +16,4 @@ aeronautic-airframe.workspace = true
 aeronautic-shape = { path = "../shape" }
 clap = { version = "4", features = ["derive"] }
 glam.workspace = true
-serde_json.workspace = true
 wgpu.workspace = true

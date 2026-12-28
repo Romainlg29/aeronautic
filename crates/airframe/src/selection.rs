@@ -1,3 +1,5 @@
+use crate::Model;
+
 /// Which parts of a model to keep. A pattern is a name in which `*` stands for
 /// anything. A node's pattern holds for everything below it.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -28,6 +30,11 @@ impl Selection {
         self
     }
 
+    /// Leaves out what the model's rig says is not there in flight: `Node::is_hidden`.
+    pub fn without_hidden(self, model: &Model) -> Self {
+        self.without_nodes(model.nodes.iter().filter(|node| node.is_hidden()).map(|node| node.name.clone()))
+    }
+
     /// Whether a node is kept, by its own name and those of the nodes above it.
     pub(crate) fn keeps_node<'a>(&self, mut lineage: impl Iterator<Item = &'a str> + Clone) -> bool {
         let is_left_out = lineage.clone().any(|name| matches_any(&self.without_nodes, name));
@@ -40,15 +47,19 @@ impl Selection {
         !matches_any(&self.without_materials, name)
     }
 
-    /// Patterns that match none of these names: likely a mistake, or a model that
-    /// calls its parts something else.
-    pub fn unmatched<'a>(&'a self, names: &[&str]) -> Vec<&'a str> {
-        [&self.only_nodes, &self.without_nodes, &self.without_materials]
+    /// Patterns that fit nothing of a model: likely a mistake, or a model that calls its
+    /// parts something else.
+    pub fn unmatched(&self, model: &Model) -> Vec<&str> {
+        let of_nodes = [&self.only_nodes, &self.without_nodes]
             .into_iter()
             .flatten()
-            .filter(|pattern| !names.iter().any(|name| matches(pattern, name)))
-            .map(String::as_str)
-            .collect()
+            .filter(|pattern| !model.nodes.iter().any(|node| matches(pattern, &node.name)));
+        let of_materials = self
+            .without_materials
+            .iter()
+            .filter(|pattern| !model.materials.iter().any(|material| matches(pattern, &material.name)));
+
+        of_nodes.chain(of_materials).map(String::as_str).collect()
     }
 }
 
@@ -57,7 +68,7 @@ fn matches_any(patterns: &[String], name: &str) -> bool {
 }
 
 /// Whether a name fits a pattern in which `*` stands for anything.
-pub(crate) fn matches(pattern: &str, name: &str) -> bool {
+pub fn matches(pattern: &str, name: &str) -> bool {
     let Some((start, rest)) = pattern.split_once('*') else {
         return pattern == name;
     };
