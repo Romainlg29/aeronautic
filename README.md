@@ -446,7 +446,7 @@ Without it, point your agent at
 | [`@aeronautic/rotor`](packages/rotor/skills)                     | `add-rotor-effects`                                                                                 |
 | [`@aeronautic/engine-sound`](packages/engine-sound/skills)       | `hear-the-engines`                                                                                  |
 | [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                                             |
-| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`, `take-off-and-land`                                                              |
+| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`, `take-off-and-land`, `add-turbulence-and-fuel`                                   |
 | [`@aeronautic/hud`](packages/hud/skills)                         | `add-a-cockpit-hud`                                                                                 |
 
 Coming from an earlier version? See
