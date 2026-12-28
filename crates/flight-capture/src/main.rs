@@ -83,16 +83,6 @@ fn vector(text: &str) -> Result<Vec3, String> {
     <[f32; 3]>::try_from(values).map(Vec3::from).map_err(|_| "write it as three numbers: 0,0,-1".to_owned())
 }
 
-/// Nodes that the model says are not of the aircraft in flight.
-fn grounded(model: &Model, are_hidden_kept: bool) -> Vec<String> {
-    let is_left_out = |extras: &serde_json::Value| {
-        extras.get("on_ground") == Some(&true.into())
-            || (!are_hidden_kept && extras.get("visible_default") == Some(&false.into()))
-    };
-
-    model.nodes.iter().filter(|node| is_left_out(&node.extras)).map(|node| node.name.clone()).collect()
-}
-
 fn read_mesh(model: &Model, arguments: &Arguments, frame: &Frame) -> Result<Mesh, Box<dyn Error>> {
     let mut pose = model.rest_pose();
 
@@ -108,7 +98,7 @@ fn read_mesh(model: &Model, arguments: &Arguments, frame: &Frame) -> Result<Mesh
         eprintln!("warning: nothing in the model is called {pattern}");
     }
 
-    let selection = selection.without_nodes(grounded(model, arguments.keep_hidden));
+    let selection = if arguments.keep_hidden { selection } else { selection.without_hidden(model) };
 
     Ok(model.mesh(&pose, &selection, frame))
 }
