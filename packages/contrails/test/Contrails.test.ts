@@ -1,8 +1,7 @@
-import { Flight } from "@aeronautic/core";
+import { Flight, puffTexel } from "@aeronautic/core";
 import { Matrix4, Object3D, type DataArrayTexture } from "three";
 import { describe, expect, it } from "vitest";
 import { Contrails } from "../src/Contrails";
-import { puffTexel } from "../src/puffGeometry";
 
 const render = (trails: Contrails, frame: number) => {
   const camera = new Object3D() as unknown as Parameters<

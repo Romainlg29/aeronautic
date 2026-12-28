@@ -18,6 +18,13 @@ export const PUFF_ROW = 1024;
 export const PUFF_BLOCKS = 2;
 
 /**
+ * Where one trail's puffs have the light of what glows near them, a row past
+ * where they are: their texture is made for two trails
+ * @internal
+ */
+export const GLOW_BLOCK = PUFF_BLOCKS + 1;
+
+/**
  * How many layers of the puffs' texture so many puffs take.
  * @param puffs The puffs a trail
  * @returns The layers

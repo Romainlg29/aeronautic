@@ -24,8 +24,9 @@ and three.js, written in TSL for three's `WebGPURenderer`.
   openly: these numbers are estimates, and dials. Higher up it burns
   slower, as MTV's rate goes with the pressure, and is swept off less.
 - **The smoke**: 1.13 kg of MgO, MgF₂ and carbon a kilogram burnt, laid
-  along each flare's path, spreading in the air's turbulence, and lit by
-  the flames, the sun and the sky.
+  along each flare's path in the puffs a missile's smoke is drawn in, spreading
+  in the air's turbulence, and lit by the flames, the sun and the sky through
+  its own shadow.
 - **The flight**: thrown down at the cartridge's 30 m/s, then slowed by its
   own drag, a tumbling block's, from the aircraft's speed within a second,
   falling behind and below.
@@ -92,7 +93,8 @@ export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
 
 `flares.current?.fire()` lets the program go. A child of `<Countermeasures>`
 has the same from the hook, `useCountermeasures((flares) => flares.fire)`, with
-`release(dispenser, payload)`, `stop()` and `clear()`. Inside a
+`release(dispenser, payload)`, `stop()` and `clear()`. The ref's `flares` lists
+where each flare is, its velocity and whether it is lit, for a seeker to chase. Inside a
 `<FlightProvider>` from `@aeronautic/core` the airspeed, the angles, the load
 factor, the altitude and the air's density are the shared flight's.
 
@@ -135,8 +137,10 @@ model, and the `direction` it throws in.
   sea level that is about 770 m/s²; once slowed it falls at 28 m/s. Flares
   are laid in the air, so a turning aircraft leaves them behind.
 - **The smoke.** λ = ṁ Y / v a metre of path, spreading as σ² = σ₀² +
-  ½ ε t³ (Richardson), its depth κ λ / (√(2π) σ). Lit once, by Henyey and
-  Greenstein's phase. Its optics are estimates.
+  ½ ε t³ (Richardson) and first by the flare's own wake, its depth
+  κ λ / (√(2π) σ). Drawn as the eddies it is made of, up to 384 puffs a flare
+  at `high`, lit by Henyey and Greenstein's phase, with its own shadow and the
+  light it scatters again. Its optics are estimates.
 - **Chaff.** Its fibres stop light with their shadow, π d L / 4, 1.77 m²,
   and reflect 0.91 of it, every way alike. It blooms to the size US patent
   4,653,403 gives, 1.75 × 11 m at 244 m/s, then falls with
@@ -158,7 +162,7 @@ model, and the `direction` it throws in.
 
 - Altitude's effect on the flame's temperature: 2100 K everywhere.
 - The flame's shape at the grain: a disc of its area.
-- The smoke's own shadow, and light it scatters more than once.
+- The smoke's shadow on the flares' own light.
 - The wake's stretching and winding of a cloud, and the jets' push on it.
 - Chaff's fibres' bending and flutter, and what it returns to a radar.
 

@@ -59,4 +59,5 @@ behind the airframe. See [Earthkit's atmosphere](/docs/countermeasures/integrati
 
 `countermeasures.state` counts the flares `burning` and `pending`, the smoke
 trails and the chaff clouds; `subscribe` calls you when they change.
-`burnTimeSeconds` is how long one burns.
+`burnTimeSeconds` is how long one burns, and `flares` lists where each is: see
+[programs](../programs/#where-the-flares-are).

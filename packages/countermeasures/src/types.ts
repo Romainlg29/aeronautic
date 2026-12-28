@@ -1,5 +1,5 @@
 import { exposureEv100 } from "@aeronautic/core";
-import type { Object3D } from "three";
+import type { Object3D, Vector3 } from "three";
 import type { Chaff, ChaffName } from "./chaff";
 import type { Flare, FlareName } from "./flare";
 
@@ -24,6 +24,21 @@ export type Dispenser = {
    * the node's for a node. Down by default
    */
   direction?: readonly [number, number, number];
+};
+
+/**
+ * One flare in the air, from when it leaves until it has burnt out. The object
+ * is the flare's own for as long, and its numbers change every frame.
+ */
+export type BurningFlare = {
+  /** Where it is in the world, metres */
+  readonly position: Readonly<Vector3>;
+
+  /** Its velocity through the air, world axes, m/s */
+  readonly velocity: Readonly<Vector3>;
+
+  /** Whether its grain burns yet: the igniter takes a moment to light it */
+  readonly lit: boolean;
 };
 
 /**
@@ -203,6 +218,9 @@ export type CountermeasuresQuality = {
   /** The most burning at once; past it the oldest goes first */
   flares: number;
 
+  /** The most puffs along each one's smoke. Fewer, and it is smoother */
+  puffs: number;
+
   /** The most chaff clouds in the air at once, as the flares */
   chaff: number;
 
@@ -217,10 +235,10 @@ export type CountermeasuresQuality = {
  * Qualities, by name. `high` is the default.
  */
 export const COUNTERMEASURES_QUALITY = {
-  low: { flares: 16, chaff: 16, lights: 0 },
-  medium: { flares: 32, chaff: 32, lights: 1 },
-  high: { flares: 64, chaff: 64, lights: 2 },
-  ultra: { flares: 128, chaff: 128, lights: 4 },
+  low: { flares: 16, puffs: 192, chaff: 16, lights: 0 },
+  medium: { flares: 32, puffs: 256, chaff: 32, lights: 1 },
+  high: { flares: 64, puffs: 384, chaff: 64, lights: 2 },
+  ultra: { flares: 128, puffs: 512, chaff: 128, lights: 4 },
 } as const satisfies Record<string, CountermeasuresQuality>;
 
 /** A quality preset's name */

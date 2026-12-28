@@ -9,6 +9,12 @@ import {
   type Flight,
   type MoistAir,
   canonicalFrame,
+  createPuffGeometry,
+  createPuffMaterial,
+  createPuffTexture,
+  createPuffUniforms,
+  type PuffLevel,
+  type PuffUniforms,
 } from "@aeronautic/core";
 import {
   type Object3D,
@@ -21,12 +27,6 @@ import type { MeshBasicNodeMaterial } from "three/webgpu";
 import { trailAges } from "./trailAges";
 import { TrailHistory, type TrailFlight } from "./history";
 import { type LaidTrails, createLaidTrails } from "./laidTrails";
-import {
-  type ContrailUniforms,
-  createContrailUniforms,
-} from "./contrailUniforms";
-import { createPuffTexture, createPuffGeometry } from "./puffGeometry";
-import { createContrailMaterial } from "./material";
 import type { Emission } from "./plume";
 import { work, workOut } from "./plumeState";
 import { WidthTable } from "./WidthTable";
@@ -39,7 +39,6 @@ import {
   type ContrailsSettings,
   type ContrailsState,
 } from "./contrailsOptions";
-import type { PuffLevel } from "./puffs";
 import { layTrails } from "./trailLaying";
 import {
   type ContrailAirframe,
@@ -104,7 +103,7 @@ export class Contrails extends StatefulEffect<ContrailsState> {
   readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
 
   /** The uniforms the material is driven by */
-  readonly uniforms: ContrailUniforms;
+  readonly uniforms: PuffUniforms;
 
   /** What it follows */
   object: Object3D | null;
@@ -134,7 +133,8 @@ export class Contrails extends StatefulEffect<ContrailsState> {
   /** @internal */
   readonly _frame = new Matrix4();
   protected _frameOptions: ContrailsFrame = {};
-  protected readonly _backdrop: SceneBackdrop | undefined;
+  /** @internal */
+  readonly _backdrop: SceneBackdrop | undefined;
 
   /** @internal */
   _puffs: DataArrayTexture;
@@ -208,7 +208,7 @@ export class Contrails extends StatefulEffect<ContrailsState> {
     this.flight = options.flight ?? null;
     this._backdrop = options.backdrop;
 
-    this.uniforms = createContrailUniforms();
+    this.uniforms = createPuffUniforms();
 
     this._ages = trailAges(this._quality.points, this._lengthSeconds);
     this._sigma = new Float64Array(this._ages.length);
@@ -217,7 +217,7 @@ export class Contrails extends StatefulEffect<ContrailsState> {
 
     const mesh = new Mesh(
       createPuffGeometry(this._quality.puffs, 0),
-      createContrailMaterial({
+      createPuffMaterial({
         uniforms: this.uniforms,
         puffs: this._puffs,
         backdrop: this._backdrop,
@@ -381,7 +381,7 @@ export class Contrails extends StatefulEffect<ContrailsState> {
 
     this._puffs = createPuffTexture(this._quality.puffs, engines);
     this.mesh.geometry = createPuffGeometry(this._quality.puffs, engines);
-    this.mesh.material = createContrailMaterial({
+    this.mesh.material = createPuffMaterial({
       uniforms: this.uniforms,
       puffs: this._puffs,
       backdrop: this._backdrop,

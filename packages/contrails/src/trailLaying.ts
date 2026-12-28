@@ -1,3 +1,10 @@
+import {
+  foldDirection,
+  PUFF_BLOCKS,
+  puffLayers,
+  puffTexel,
+  writePuffs,
+} from "@aeronautic/core";
 import { Vector3, type Object3D } from "three";
 import type { Contrails } from "./Contrails";
 import {
@@ -6,10 +13,7 @@ import {
   scratchMatrix,
   scratchRotation,
 } from "./contrailsScratch";
-import { PUFF_BLOCKS, puffTexel, puffLayers } from "./puffGeometry";
-import { foldDirection } from "./foldDirection";
 import { refreshPlume } from "./plumeState";
-import { writePuffs } from "./puffs";
 import type { ContrailEngine } from "./types";
 
 /**

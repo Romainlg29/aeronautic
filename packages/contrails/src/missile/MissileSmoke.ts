@@ -1,4 +1,8 @@
 import {
+  createPuffGeometry,
+  createPuffMaterial,
+  createPuffTexture,
+  createPuffUniforms,
   EFFECT_RENDER_ORDER,
   EffectTimer,
   isUnchanged,
@@ -7,6 +11,7 @@ import {
   StatefulEffect,
   takeSettings,
   type Flight,
+  type PuffUniforms,
   type SceneBackdrop,
 } from "@aeronautic/core";
 import {
@@ -17,13 +22,7 @@ import {
   type Object3D,
 } from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
-import {
-  createContrailUniforms,
-  type ContrailUniforms,
-} from "../contrailUniforms";
 import { writeLook } from "../look";
-import { createContrailMaterial } from "../material";
-import { createPuffGeometry, createPuffTexture } from "../puffGeometry";
 import {
   defaultContrailAir,
   type ContrailAir,
@@ -78,7 +77,7 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
   readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
 
   /** The uniforms the material is driven by */
-  readonly uniforms: ContrailUniforms = createContrailUniforms();
+  readonly uniforms: PuffUniforms = createPuffUniforms();
 
   /** What stands still in the air, or null for the world itself */
   object: Object3D | null;
@@ -90,7 +89,8 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
   flight: Flight | null;
 
   protected _settings!: MissileSmokeSettings;
-  protected readonly _backdrop: SceneBackdrop | undefined;
+  /** @internal */
+  readonly _backdrop: SceneBackdrop | undefined;
   protected _quality: MissileSmokeQuality;
   protected _motorsAdded = 0;
 
@@ -302,7 +302,7 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
   }
 
   protected createMaterial(): MeshBasicNodeMaterial {
-    const material = createContrailMaterial({
+    const material = createPuffMaterial({
       uniforms: this.uniforms,
       puffs: this._puffs,
       backdrop: this._backdrop,

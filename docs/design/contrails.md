@@ -154,7 +154,8 @@ pair rises, the way the lift does not
 It is in this package, not one of its own, because it is the same thing drawn:
 Gaussian puffs left along a path in the air, on grids a power of two seconds
 apart, lit the same way. `src/missile` has its own path, width and optics, and
-shares the puffs, the texture and the material
+shares the puffs, the texture and the material. Those are in core's
+`src/puffs`, as the flares' smoke is drawn with them too
 
 Two things differ from an aircraft's contrails. A missile's trail outlives it,
 so it is laid in the frame of the air (`object`, the world by default), from

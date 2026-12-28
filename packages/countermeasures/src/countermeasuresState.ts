@@ -27,6 +27,9 @@ export type Burning = {
 
   /** The smoke it is leaving */
   smoke: Smoke;
+
+  /** What an app sees of it */
+  seen: { position: Vector3; velocity: Vector3; lit: boolean };
 };
 
 /**
@@ -46,6 +49,22 @@ export type Smoke = {
 
   /** The smoke there a metre of its path, kg/m */
   lineKilogramsPerMeter: Float64Array;
+
+  /** How fast the flare flew there, m/s: how far apart its puffs are */
+  speedMetersPerSecond: Float64Array;
+
+  /** The push its drag gave the air there, over the density, m³/s */
+  pushCubicMetersPerSecond: Float64Array;
+
+  /** How long until its flare was to lay the next, seconds */
+  spanSeconds: Float64Array;
+
+  /** How many puffs are left from each to the next, and in all */
+  puffs: Uint16Array;
+  puffCount: number;
+
+  /** Added to its puffs' names, so no two trails billow alike */
+  nameOffset: number;
 
   /** Its σ when laid, metres: the flame's width */
   sigma0Meters: Float64Array;

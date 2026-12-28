@@ -1,21 +1,31 @@
 import type { Vector4Node, Vector3Node, FloatNode } from "./nodeTypes";
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Matrix4,
+  type Camera,
+} from "three";
 import {
   CustomBlending,
   MeshBasicNodeMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
+  type Node,
   type UniformNode,
 } from "three/webgpu";
+import { isHeadset } from "./headset";
 import { sceneDepth, sceneViewZ } from "./scene";
 import type { SceneBackdrop } from "./volumePass";
 import {
   Fn,
   asin,
   attribute,
+  cameraProjectionMatrix,
+  cameraViewMatrix,
   clamp,
   float,
   length,
+  max,
   min,
   normalize,
   pow,
@@ -113,6 +123,35 @@ export const createGlareUniforms = (): GlareUniforms => ({
   pigmentation: uniform(0.5) as UniformNode<"float", number>,
 });
 
+/** No nearer than this is glare drawn in a headset, metres */
+const NEAREST_METERS = 1;
+
+/**
+ * A glare quad's corner as each eye of a headset sees it. It was laid for the
+ * first: at the light's own depth it is where the light is for both, and the
+ * depth test hides it.
+ * @returns The corner
+ */
+const cornerForEachEye = (): Vector4Node => {
+  const ray = attribute("ray", "vec3") as unknown as Vector3Node;
+  const depth = max(
+    (attribute("light", "vec4") as unknown as Vector4Node).w
+      .add((attribute("centre", "vec4") as unknown as Vector4Node).w)
+      .negate(),
+    NEAREST_METERS,
+  );
+  const laidFrom = uniform(new Matrix4()).onRenderUpdate(
+    ({ camera }: { camera: Camera | null }, self) => {
+      if (camera) self.value.copy(camera.matrixWorld);
+    },
+  ) as unknown as Node<"mat4">;
+  const world = laidFrom.mul(vec4(ray.mul(depth.div(ray.z.negate())), 1));
+
+  return cameraProjectionMatrix.mul(
+    cameraViewMatrix.mul(world),
+  ) as unknown as Vector4Node;
+};
+
 /**
  * The glare's material.
  * @param uniforms Its uniforms
@@ -149,9 +188,13 @@ export const createGlareMaterial = (
   // Laid on the screen as they are: the CPU worked out where
   const corner = attribute("position", "vec3") as unknown as Vector3Node;
 
-  material.vertexNode = vec4(corner.xy, 0.5, 1) as unknown as Vector4Node;
+  const place = Fn(({ camera }: { camera: Camera }) =>
+    isHeadset(camera) && !backdrop
+      ? cornerForEachEye()
+      : vec4(corner.xy, 0.5, 1),
+  ) as unknown as () => Vector4Node;
 
-  material.fragmentNode = Fn(() => {
+  const shade = Fn(({ camera }: { camera: Camera }) => {
     const ray = normalize(attribute("ray", "vec3") as unknown as Vector3Node);
     const light = attribute("light", "vec4") as unknown as Vector4Node;
     const glow = attribute("glow", "vec4") as unknown as Vector4Node;
@@ -175,6 +218,9 @@ export const createGlareMaterial = (
       .add(pigmentation.mul(0.0025));
     const spread = select(theta.lessThan(glow.w), centre.z, veil);
 
+    // In a headset the depth test hides it
+    if (isHeadset(camera) && !backdrop) return vec4(glow.rgb.mul(spread), 0);
+
     // Hidden, if the scene at the light is nearer than it
     const onScreen = centre.x.greaterThanEqual(0);
     const sceneZ = sceneViewZ(
@@ -187,7 +233,10 @@ export const createGlareMaterial = (
     );
 
     return vec4(glow.rgb.mul(spread).mul(seen), 0);
-  })() as unknown as Vector4Node;
+  }) as unknown as () => Vector4Node;
+
+  material.vertexNode = place();
+  material.fragmentNode = shade();
 
   // Light added over what is behind
   material.blending = CustomBlending;

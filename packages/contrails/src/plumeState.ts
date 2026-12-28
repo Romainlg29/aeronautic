@@ -1,5 +1,6 @@
 import {
   buoyancyFrequency,
+  fitPuffLevels,
   moistAir,
   wake,
   type MoistAir,
@@ -16,7 +17,6 @@ import {
   plumeFormation,
   schmidtAppleman,
 } from "./plume";
-import { fitPuffLevels } from "./puffs";
 import { TRAIL_MIN_AGE_SECONDS } from "./trailAges";
 import type { ContrailFlight } from "./types";
 

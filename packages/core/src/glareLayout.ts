@@ -6,6 +6,7 @@ import {
   type PerspectiveCamera,
 } from "three";
 import { GLARE_ATTRIBUTES } from "./glareMaterial";
+import { isHeadset } from "./headset";
 
 const scratchSize = new Vector2();
 const direction = new Vector3();
@@ -18,6 +19,12 @@ const RIM_POINTS = 24;
 
 /** Past this off the view's axis a cone's rim cannot be projected, radians */
 const WIDEST_RADIANS = (85 * Math.PI) / 180;
+
+/**
+ * How far off the first eye's picture a headset's other eye sees, NDC: its
+ * view reaches further out to its own side
+ */
+const HEADSET_EDGE = 2;
 
 /** The rectangle on the screen a quad covers, NDC */
 const quad = { left: -1, right: 1, bottom: -1, top: 1 };
@@ -106,7 +113,7 @@ const squareUp = () => {
  * its points, by up to 1/cos(π/24).
  * @hot
  */
-const boundCone = (camera: PerspectiveCamera, radius: number) => {
+const boundCone = (camera: PerspectiveCamera, radius: number, edge: number) => {
   const cosine = Math.cos(radius);
   const sine = Math.sin(radius);
 
@@ -134,10 +141,10 @@ const boundCone = (camera: PerspectiveCamera, radius: number) => {
   const padX = (quad.right - quad.left) * 0.01;
   const padY = (quad.top - quad.bottom) * 0.01;
 
-  quad.left = Math.max(quad.left - padX, -1);
-  quad.right = Math.min(quad.right + padX, 1);
-  quad.bottom = Math.max(quad.bottom - padY, -1);
-  quad.top = Math.min(quad.top + padY, 1);
+  quad.left = Math.max(quad.left - padX, -edge);
+  quad.right = Math.min(quad.right + padX, edge);
+  quad.bottom = Math.max(quad.bottom - padY, -edge);
+  quad.top = Math.min(quad.top + padY, edge);
 };
 
 /**
@@ -148,12 +155,14 @@ const boundCone = (camera: PerspectiveCamera, radius: number) => {
 const placeQuad = (camera: PerspectiveCamera, radius: number): boolean => {
   const offAxis = Math.acos(Math.min(Math.max(-direction.z, -1), 1));
 
-  quad.left = -1;
-  quad.right = 1;
-  quad.bottom = -1;
-  quad.top = 1;
+  const edge = isHeadset(camera) ? HEADSET_EDGE : 1;
 
-  if (offAxis + radius < WIDEST_RADIANS) boundCone(camera, radius);
+  quad.left = -edge;
+  quad.right = edge;
+  quad.bottom = -edge;
+  quad.top = edge;
+
+  if (offAxis + radius < WIDEST_RADIANS) boundCone(camera, radius, edge);
 
   return quad.right > quad.left && quad.top > quad.bottom;
 };
