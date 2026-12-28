@@ -10,6 +10,7 @@ import {
   buffetAcceleration,
   gustAcceleration,
   gustSeconds,
+  hasOwnGusts,
 } from "./shake/shaking";
 import { type JoltVelocity, ShakeMount } from "./shake/ShakeMount";
 import { GustNoise, ModeNoise, NormalRandom } from "./shake/ShakeNoise";
@@ -222,16 +223,22 @@ export class CameraShake {
     if (flight !== null) {
       this.stepNoise(flight);
 
+      const { values } = flight;
+      const isOwn = hasOwnGusts(values);
       const gust = gustAcceleration(
-        flight.values,
-        this._settings.gustMetersPerSecond,
+        values,
+        isOwn ? 1 : this._settings.gustMetersPerSecond,
         this._settings.wingLoadingKilogramsPerSquareMeter,
       );
-      const buffet = buffetAcceleration(flight.values, this._settings);
+      const upward = isOwn ? values.gustUpMetersPerSecond : this._upGust.value;
+      const sideways = isOwn
+        ? values.gustRightMetersPerSecond
+        : this._sideGust.value;
+      const buffet = buffetAcceleration(values, this._settings);
 
-      up = gust * this._upGust.value + buffet * this._upBuffet.value;
+      up = gust * upward + buffet * this._upBuffet.value;
       side =
-        SIDE_GUST_SHARE * gust * this._sideGust.value +
+        SIDE_GUST_SHARE * gust * sideways +
         SIDE_BUFFET_SHARE * buffet * this._sideBuffet.value;
     }
 

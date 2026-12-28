@@ -53,6 +53,9 @@ export type Placed = {
 
   throttle?: number;
 
+  /** How much fuel it has left, kilograms: full by default */
+  fuelKilograms?: number;
+
   /**
    * Stand it on its wheels, gear down, on the ground under `position`, whose
    * height is then left alone. Its speed, 0 by default, is over the ground
@@ -143,6 +146,7 @@ export const defaultFlightModelSettings =
     windMetersPerSecond: [0, 0, 0],
     seaLevelY: 0,
     groundFriction: 0.7,
+    gustMetersPerSecond: 0,
     groundY: null,
   });
 
@@ -304,6 +308,7 @@ export class FlightModel {
     }
 
     state[STATE.throttle] = throttle;
+    state[STATE.burned] = this.burnedBy(index, placed.fuelKilograms);
 
     this._inputs.fill(0, index * CONTROL_STRIDE, (index + 1) * CONTROL_STRIDE);
     this.input({ throttle, gear: isOnGround ? 1 : 0 }, index);
@@ -471,6 +476,8 @@ export class FlightModel {
       airbrake: output[at + STATE.airbrake],
       gear: output[at + STATE.gear],
       altitudeMeters: output[at + 1] - this.air.seaLevelY,
+      gustUpMetersPerSecond: output[from + RESULT.gustUp],
+      gustRightMetersPerSecond: output[from + RESULT.gustRight],
       temperatureOffsetKelvin: this.air.temperatureOffsetKelvin,
     });
   }
@@ -544,6 +551,20 @@ export class FlightModel {
     }
 
     return typeof groundY === "number" ? groundY : groundY(x, z);
+  }
+
+  /**
+   * What an aircraft has burned to have so much fuel left.
+   * @param index Which aircraft
+   * @param left The fuel, or undefined for all of it
+   * @returns Kilograms
+   */
+  protected burnedBy(index: number, left?: number): number {
+    const { fuelKilograms: full } = this.aircraft[index];
+
+    if (left === undefined || full === null) return 0;
+
+    return Math.min(Math.max(full - left, 0), full);
   }
 
   /**

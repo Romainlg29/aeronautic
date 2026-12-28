@@ -6,7 +6,8 @@ export type CameraShakeSettings = {
   /**
    * How rough the air is: the root mean square of its gusts, in metres per
    * second. Near the ground a tenth of the wind at 6 m, so 0.8 in light
-   * turbulence, 1.5 in moderate, 2.3 in severe
+   * turbulence, 1.5 in moderate, 2.3 in severe. A flight that is told its own
+   * gusts, as `@aeronautic/flight-model` does, shakes by those instead
    */
   gustMetersPerSecond?: number;
 

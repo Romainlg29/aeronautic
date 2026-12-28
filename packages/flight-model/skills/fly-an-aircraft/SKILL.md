@@ -158,6 +158,12 @@ Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not w
 
 Give the aircraft `wheels` and the model `groundY`: see the skill `take-off-and-land`.
 
+### Rough air, and fuel that burns off
+
+`gustMetersPerSecond` on the model is turbulence: 0.8 light, 1.5 moderate, 2.3 severe, 0 by default. A `<CameraShake>` on the
+same flight then shakes by the same gusts. `fuelKilograms` in the aircraft's options is how much of `massKilograms` is fuel: it
+burns off, and the engines stop without it. Read `model.read("fuel")` and `model.read("mass")`.
+
 ## Common Mistakes
 
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.

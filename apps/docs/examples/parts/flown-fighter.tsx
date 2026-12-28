@@ -32,6 +32,9 @@ type FlownFighterProps = {
   model: RefObject<FlightModelHandle | null>;
   start: StartName;
   isVectoring: boolean;
+
+  /** How rough the air is */
+  gustMetersPerSecond: number;
 };
 
 /** The fighter, flying itself, the camera with it and a grid on the ground. */
@@ -40,6 +43,7 @@ export const FlownFighter: FC<FlownFighterProps> = ({
   model,
   start,
   isVectoring,
+  gustMetersPerSecond,
 }) => {
   const { scene, animations } = useFighter();
   const { shape, aircraft } = useAircraft(scene, isVectoring);
@@ -75,6 +79,7 @@ export const FlownFighter: FC<FlownFighterProps> = ({
         key={start}
         ref={model}
         aircraft={aircraft}
+        gustMetersPerSecond={gustMetersPerSecond}
         initialPlacement={STARTS[start].place}
         input={() => pilot.current}
         createWorker={makeWorker}

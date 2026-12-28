@@ -137,6 +137,7 @@ type Airframe = Omit<
   | "controlRate"
   | "engines"
   | "frame"
+  | "fuelKilograms"
   | "limits"
   | "massKilograms"
   | "spoolSeconds"
@@ -236,6 +237,7 @@ export const buildAircraft = (
   options: AircraftOptions,
   object: Object3D | null = null,
 ): Aircraft => {
+  const massKilograms = Math.max(options.massKilograms, 1);
   const frame = bodyFrame(options);
   const toBody = frame.clone().invert();
   const origin: Vec3 = "machs" in shape ? shape.centreOfMassMeters : [0, 0, 0];
@@ -255,14 +257,18 @@ export const buildAircraft = (
 
   return {
     ...airframe,
-    massKilograms: Math.max(options.massKilograms, 1),
+    massKilograms,
+    fuelKilograms:
+      options.fuelKilograms === undefined
+        ? null
+        : Math.min(Math.max(options.fuelKilograms, 0), massKilograms * 0.95),
     centreOfMass:
       options.centreOfMass ?? middle.clone().applyQuaternion(frame).toArray(),
     frame: [frame.x, frame.y, frame.z, frame.w],
     engines,
     wheels: resolveWheels(
       options.wheels ?? [],
-      Math.max(options.massKilograms, 1),
+      massKilograms,
       object,
       intoBody,
     ),

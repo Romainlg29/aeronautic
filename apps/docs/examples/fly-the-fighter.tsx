@@ -21,6 +21,7 @@ const FlyTheFighter: FC = () => {
   const [start, setStart] = useState<StartName>("fast");
   const [throttle, setThrottle] = useState(STARTS.fast.throttle);
   const [isVectoring, setVectoring] = useState(true);
+  const [gusts, setGusts] = useState(0);
 
   const throttleTo = (value: number) => {
     setThrottle(value);
@@ -54,6 +55,15 @@ const FlyTheFighter: FC = () => {
               value={throttle}
               onChange={throttleTo}
             />
+            <Range
+              label="gusts"
+              unit=" m/s"
+              min={0}
+              max={2.5}
+              step={0.1}
+              value={gusts}
+              onChange={setGusts}
+            />
             <Toggle
               label="thrust vectoring"
               value={isVectoring}
@@ -70,6 +80,7 @@ const FlyTheFighter: FC = () => {
         model={model}
         start={start}
         isVectoring={isVectoring}
+        gustMetersPerSecond={gusts}
       />
     </FlightStage>
   );

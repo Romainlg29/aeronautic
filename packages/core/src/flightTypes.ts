@@ -56,6 +56,14 @@ export type FlightInput = {
   /** Metres above sea level */
   altitudeMeters: number;
 
+  /**
+   * The gust it is in, along its own axes, in metres per second: air coming
+   * from below, and from its left, positive. The flight model writes them, and
+   * `CameraShake` shakes by them in place of its own
+   */
+  gustUpMetersPerSecond: number;
+  gustRightMetersPerSecond: number;
+
   /** How much warmer the day is than the standard one, in kelvin */
   temperatureOffsetKelvin: number;
 

@@ -86,6 +86,9 @@ in a few swings. For a camera bolted to the airframe, stiffen it:
 | `strength`                           | 1       | how much of it is shown                                          |
 | `timeScale`                          | 1       | how fast it shakes, over `<EffectClock>`'s; 0 holds it           |
 
+An aircraft flown by the [flight model](../../../flight-model/guides/flying-it/) in
+rough air tells the flight its gusts, and they shake the camera in place of these.
+
 ## For those who ask for less motion
 
 Shaking a view makes some people ill. `strength={0}` turns it off, and leaves

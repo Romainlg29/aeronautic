@@ -47,11 +47,30 @@ export const gustAcceleration = (
  * @hot
  * @internal
  */
-export const gustSeconds = (air: Readonly<Air>): number =>
+export const gustSeconds = (
+  air: Readonly<
+    Pick<FlightValues, "airspeedMetersPerSecond" | "altitudeMeters">
+  >,
+): number =>
   Math.min(
     Math.max(air.altitudeMeters, LOWEST_SCALE_METERS),
     HIGHEST_SCALE_METERS,
   ) / Math.max(air.airspeedMetersPerSecond, 0);
+
+/**
+ * Whether a flight is told the gusts that it is in, rather than how rough the
+ * air is.
+ * @param flight The flight's values
+ * @returns Whether either is blowing
+ * @hot
+ * @internal
+ */
+export const hasOwnGusts = (
+  flight: Readonly<
+    Pick<FlightValues, "gustUpMetersPerSecond" | "gustRightMetersPerSecond">
+  >,
+): boolean =>
+  flight.gustUpMetersPerSecond !== 0 || flight.gustRightMetersPerSecond !== 0;
 
 type Pull = Pick<
   FlightValues,

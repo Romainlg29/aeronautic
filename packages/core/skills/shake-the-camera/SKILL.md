@@ -36,7 +36,8 @@ export const Cockpit = () => (
 );
 ```
 
-`gustMetersPerSecond` is 0.8 in light turbulence, 1.5 in moderate, 2.3 in severe, 0 in still air.
+`gustMetersPerSecond` is 0.8 in light turbulence, 1.5 in moderate, 2.3 in severe, 0 in still air. With `@aeronautic/flight-model`, set it on
+`<FlightModel>` too: the camera then shakes by the gusts that move the aircraft.
 
 ## Core Patterns
 
