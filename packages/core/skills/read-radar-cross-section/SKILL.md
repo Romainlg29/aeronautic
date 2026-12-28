@@ -78,6 +78,8 @@ The second prints the size level all round, to check it. For the first:
 - `--forward` and `--up` say which way the model faces, by default `0,0,-1` and `0,1,0`. `--both-sides` is for an aircraft
   that is not symmetric.
 - Without a real GPU, pass `--side 33 --views 1`: it is slow, and coarser.
+- A capture that stopped goes on from its last finished state when you run the same command again. Until the file is written,
+  keep the folder it left next to the output, such as `jet.rcs.finished`.
 
 ### Several states in one file
 

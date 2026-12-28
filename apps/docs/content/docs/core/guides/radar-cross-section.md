@@ -22,6 +22,11 @@ has every option, and the
 [design notes](https://github.com/Romainlg29/aeronautic/blob/main/docs/design/radar-cross-section.md)
 say how it is measured and how far to trust it.
 
+A capture can take hours. If it stops on the way, as when the GPU fails, run the
+same command again. It goes on from the last finished state, which it keeps in a
+folder next to the output, such as `jet.rcs.finished`, until the file is
+written. Other options, or a rebuilt command, start it over.
+
 ## Look it up
 
 ```ts
