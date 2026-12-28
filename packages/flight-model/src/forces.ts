@@ -1,6 +1,7 @@
 import { STATE } from "./stateLayout";
 import type { Flow } from "./step/flow";
 import { addCaptured } from "./step/captured";
+import { turnFlow } from "./step/groundEffect";
 import { force, found, moment, settings } from "./step/loads";
 import { addNozzles } from "./step/nozzles";
 import { addSurfaces, atMach } from "./step/strips";
@@ -96,12 +97,18 @@ export const forces = (
     aircraft.airbrakeDragSquareMeters * state[at + STATE.airbrake] +
     aircraft.flapDragSquareMeters * settings.flaps;
 
+  const turned = settings.groundTurn;
+
+  if (turned !== 0) turnFlow(flow, turned);
+
   if (aircraft.captured) {
     addCaptured(aircraft.captured, flow, dirtySquareMeters);
   } else {
     addSurfaces(aircraft, flow);
     addBody(aircraft, flow, dirtySquareMeters);
   }
+
+  if (turned !== 0) turnFlow(flow, -turned);
 
   findLift(flow);
   addNozzles(aircraft, flow);

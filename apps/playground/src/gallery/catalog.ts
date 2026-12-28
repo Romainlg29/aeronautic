@@ -256,6 +256,13 @@ export const CATALOG: readonly CatalogGroup[] = [
           "Flown by its own wing and engines, in a worker. Drag the stick, or use the keys.",
       },
       {
+        name: "take-off-and-land",
+        title: "Take off and land",
+        hint: "W A S D",
+        description:
+          "On its own wheels: roll, brake, lift off, and leave smoke where it touches down.",
+      },
+      {
         name: "cockpit-hud",
         title: "Cockpit HUD",
         hint: "W A S D",

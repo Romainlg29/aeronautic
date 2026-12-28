@@ -12,12 +12,12 @@ import {
 } from "@aeronautic/wing-vapor/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef } from "react";
-import { type Camera, type GridHelper, Object3D, Vector3 } from "three";
-import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { type GridHelper, Object3D } from "three";
 import { Exhaust } from "../shared/exhaust";
 import { useFighter } from "../shared/fighter";
 import { useAircraft } from "../shared/flown-aircraft";
 import { useOrbit } from "../shared/orbit";
+import { Chase } from "./chase";
 import { type StartName, STARTS } from "./starts";
 
 const GRID_SQUARE_METERS = 500;
@@ -25,24 +25,6 @@ const LOWEST_METERS = 30;
 
 const makeWorker = () =>
   new Worker(new URL("flight.worker.ts", import.meta.url), { type: "module" });
-
-/** Takes the camera along with what it watches, wherever it is turned to. */
-class Chase {
-  protected readonly seen = new Vector3();
-  protected isStarted = false;
-
-  /** @hot */
-  follow(at: Vector3, camera: Camera, orbit: OrbitControls | null) {
-    if (this.isStarted && orbit) {
-      camera.position.add(at).sub(this.seen);
-      orbit.target.copy(at);
-      orbit.update();
-    }
-
-    this.isStarted = true;
-    this.seen.copy(at);
-  }
-}
 
 type FlownFighterProps = {
   /** What the pilot does, read each step */

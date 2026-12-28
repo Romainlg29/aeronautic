@@ -8,16 +8,19 @@ export {
   type AircraftShape,
   type EngineInput,
   type MeasureOptions,
+  type WheelInput,
 } from "./aircraftOptions";
 export type { CapturedAddition, Carried } from "./capture/additions";
 export { type FlightData, readFlightData } from "./capture/readFlightData";
 export {
   defaultFlightModelSettings,
   FlightModel,
+  type GroundY,
   type PilotInput,
   type Placed,
   type FlightModelOptions,
   type FlightModelSettings,
+  type WheelContact,
 } from "./FlightModel";
 export type { Air } from "./stateLayout";
 export type {
@@ -36,6 +39,7 @@ export {
 export type {
   Aircraft,
   AircraftEngine,
+  AircraftWheel,
   CapturedAirframe,
   EngineSettings,
   FlightLimits,

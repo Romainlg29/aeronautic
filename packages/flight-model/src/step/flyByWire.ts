@@ -4,7 +4,8 @@ import { clamp } from "../regime";
 import { STATE, STATE_STRIDE } from "../stateLayout";
 import type { Aircraft } from "../types";
 import { axes, flow } from "./flow";
-import { found, moment } from "./loads";
+import { ground, HARDEST_TURN } from "./ground";
+import { force, found, moment } from "./loads";
 
 /** The control system's gains, a second: how fast it takes an error out */
 const TURN_GAIN = [6, 4, 8] as const;
@@ -13,6 +14,16 @@ const SIDESLIP_GAIN = 2;
 
 /** Below this the path's own curve is not worth reading, m/s */
 const SLOWEST = 25;
+
+/** How fast the stick lifts the nose off the runway, and how it comes down */
+const ROTATION = 0.2;
+const LOWERING = 0.06;
+
+/** With the gear down the full stick asks for no more, to land by hand */
+const GEAR_DOWN_G = 2;
+
+/** Slower than this on its wheels the pedals only steer, m/s */
+const TAXI = 10;
 
 /** How many steps what a control turns is kept: a sixtieth of a second */
 const EFFECT_STEPS = 4;
@@ -37,6 +48,12 @@ export const wanted = new Float64Array(3);
  * @internal
  */
 export const baseMoment = new Float64Array(3);
+
+/**
+ * And the share of that the air and the engines had.
+ * @internal
+ */
+export const airMoment = new Float64Array(3);
 
 /**
  * What its own turn turns it by.
@@ -76,8 +93,11 @@ const tryControls = (aircraft: Aircraft, state: Float64Array, at: number) => {
     trial[channel] = now + nudge;
     forces(aircraft, flow, trial, 0);
     trial[channel] = now;
+    if (axis === 0) {
+      state[at + STATE.pitchLift] = (force[1] - pushed.up) / nudge;
+    }
     state[at + STATE.effect + axis] =
-      ((moment[axis] - baseMoment[axis]) / nudge) * SIGNS[axis];
+      ((moment[axis] - airMoment[axis]) / nudge) * SIGNS[axis];
   }
 };
 
@@ -104,35 +124,86 @@ const braked = (
 /**
  * How fast the nose should come up. The stick asks for g, turned into an
  * angle by how much a radian lifts and held to the limit. Let go, it holds
- * its path: the g that carries its weight across it.
+ * its path: the g that carries its weight across it. What a surface lifts as
+ * it moves is no lift of the wing's, and is not chased.
  * @param aircraft The aircraft
  * @param stick The stick, -1 to 1
- * @param effect What the full control turns
+ * @param state Every aircraft's state
+ * @param at Where this one's starts
  * @hot
  */
-const askNose = (aircraft: Aircraft, stick: number, effect: number) => {
+const askNose = (
+  aircraft: Aircraft,
+  stick: number,
+  state: Float64Array,
+  at: number,
+) => {
   const { limits, massKilograms, inertiaKilogramSquareMeters } = aircraft;
   const { angleOfAttackRadians: alpha, airspeedMetersPerSecond } = flow;
   const level = axes[4];
-  const asked =
-    stick >= 0
-      ? level + (limits.maxLoadFactor - level) * stick
-      : level + (level - limits.minLoadFactor) * stick;
+  const moving = state[at + STATE.pitch] - state[at + STATE.trim];
+  const loadFactor =
+    pushed.loadFactor -
+    (moving * state[at + STATE.pitchLift]) / (massKilograms * STANDARD_GRAVITY);
+  const isGearDown = state[at + STATE.gear] > 0.5;
+  const mostG = isGearDown
+    ? Math.min(limits.maxLoadFactor, GEAR_DOWN_G)
+    : limits.maxLoadFactor;
+  const leastG = isGearDown
+    ? Math.max(limits.minLoadFactor, 0)
+    : limits.minLoadFactor;
+  const asked = level + (stick >= 0 ? mostG - level : level - leastG) * stick;
   const perRadian = Math.max(
     found.slope / (massKilograms * STANDARD_GRAVITY),
     0.5,
   );
   const most = limits.maxAngleOfAttackRadians;
-  const goal = clamp(
-    alpha + (asked - pushed.loadFactor) / perRadian,
-    -most / 2,
-    most,
-  );
+  const goal = clamp(alpha + (asked - loadFactor) / perRadian, -most / 2, most);
   const path = STANDARD_GRAVITY / Math.max(airspeedMetersPerSecond, SLOWEST);
 
   turn.noseUp =
-    path * (pushed.loadFactor - level) +
-    braked(effect, inertiaKilogramSquareMeters[0], goal - alpha, ANGLE_GAIN);
+    path * (loadFactor - level) +
+    braked(
+      state[at + STATE.effect],
+      inertiaKilogramSquareMeters[0],
+      goal - alpha,
+      ANGLE_GAIN,
+    );
+};
+
+/**
+ * On its wheels: the stick aft lifts the nose at a steady rate, and let go
+ * the nose comes down.
+ * @param aircraft The aircraft
+ * @param stick The stick, -1 to 1
+ * @hot
+ */
+const askNoseOnGround = ({ limits }: Aircraft, stick: number) => {
+  if (stick <= 0) {
+    turn.noseUp = stick * ROTATION - LOWERING;
+
+    return;
+  }
+
+  const above = -axes[7];
+  const most = limits.maxAngleOfAttackRadians / 2;
+
+  turn.noseUp = Math.min(stick * ROTATION, ANGLE_GAIN * (most - above));
+};
+
+/**
+ * What the pedals need besides, on the wheels, for the turn that they ask for:
+ * a jet whose nose the wind takes away runs straight without the pilot.
+ * @param pedals The pedals, -1 to 1
+ * @returns More pedals
+ * @hot
+ */
+const holdStraight = (pedals: number): number => {
+  const speed = -ground.speedAft;
+
+  if (speed < TAXI) return 0;
+
+  return clamp(pedals + (flow.turnY * speed) / HARDEST_TURN, -1, 1);
 };
 
 /**
@@ -198,7 +269,14 @@ export const flyByWire = (
   }
 
   state[at + STATE.effectIn] -= 1;
-  askNose(aircraft, pitch, state[at + STATE.effect]);
+
+  const isRolling = ground.wheelsDown > 0;
+
+  // With the nose wheel down there is nothing to hold but the runway
+  const isDirect = isRolling && ground.hasNoseDown && pitch <= 0;
+
+  if (isRolling) askNoseOnGround(aircraft, pitch);
+  else askNose(aircraft, pitch, state, at);
   askRoll(aircraft, roll, yaw, state[at + STATE.effect + 1]);
 
   // To the body's axes: about y the nose goes left, about z the left wing
@@ -220,5 +298,12 @@ export const flyByWire = (
       -1,
       1,
     );
+  }
+
+  if (isDirect) wanted[0] = pitch;
+
+  if (isRolling) {
+    wanted[1] = clamp(yaw + holdStraight(yaw), -1, 1);
+    wanted[2] = roll;
   }
 };

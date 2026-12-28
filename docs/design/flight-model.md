@@ -79,3 +79,31 @@ x, nose right negative about y, right wing down negative about z
 
 It steps the aircraft it is started with when asked, and hands back where
 they are
+
+## The wheels on the ground
+
+The page asks the app how high the ground is, as a function cannot cross to a worker, and sends a plane for each aircraft with
+its controls. A frame is a few metres of runway, and the plane goes on past them.
+
+A leg is a spring and a damper along the ground's normal, nine times as stiff on its stops. The model is taken to be drawn as it
+stands, so a leg has already given half its travel there, and its stiffness is the weight that it carries over that. Those
+weights are loads that vary evenly over the ground, hold the mass up and turn it neither way.
+
+A tire holds within a circle, its load times the friction: the brakes take up to 0.8 of it, as an anti-skid would have it, and
+what is left holds sideways, all of it from a slip of 8°. Both fade to nothing at a crawl, over 0.1 m/s, so an aircraft parked on
+a slope creeps by millimetres rather than shakes. The full pedals ask for 2 m/s² across at most, or the nose wheel would tip it.
+
+Near the ground the wingtips' vortices wash the wing down less. The share of the downwash that is left at a height `h` for a span
+`b` is Raymer's `33 (h/b)^1.5 / (1 + 33 (h/b)^1.5)`. The air is turned up by what is lost before the surfaces see it, which
+gives both the lift that is gained and the drag that is spared, for a measured aircraft and a captured one alike. How the ground
+moves the lift along the chord is not in it.
+
+## The control system near the ground
+
+With weight on the wheels the g it asks for elsewhere means nothing, since the runway carries the aircraft. The stick lifts the
+nose at 0.2 radians a second then, up to half the greatest angle of attack, and let go it comes down. The pedals also hold the
+heading: the docs' fighter turns away from the wind by itself, and a crosswind took it off the runway in four seconds.
+
+A surface at the tail lifts as it moves. Slow, a full elevon is worth half a g for an instant, and chasing that made the
+aircraft nod by 0.7 g without end at 80 m/s. So the g that is held leaves out what the surfaces lift beyond where they have
+rested for the last second, and it settles in three.

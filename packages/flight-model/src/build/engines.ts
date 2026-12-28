@@ -1,8 +1,9 @@
 import { SEA_LEVEL_PASCALS, SEA_LEVEL_KELVIN } from "@aeronautic/core";
-import { type Object3D, Vector3 } from "three";
+import type { Object3D, Vector3 } from "three";
 import type { EngineInput } from "../aircraftOptions";
 import { breathesAir, settingsThrust, noThrust } from "../thrust";
 import type { AircraftEngine } from "../types";
+import { placeInModel } from "./placeInModel";
 
 /**
  * One engine, from what was given.
@@ -19,18 +20,7 @@ export const resolveEngine = (
 ): AircraftEngine => {
   const { settings, at } = input;
   const breathes = breathesAir(settings);
-  const point = new Vector3();
-
-  if ("isObject3D" in at) {
-    at.updateWorldMatrix(true, false);
-    point.setFromMatrixPosition(at.matrixWorld);
-    object?.updateWorldMatrix(true, false);
-    object?.worldToLocal(point);
-  } else {
-    point.fromArray(at);
-  }
-
-  toBody(point);
+  const point = toBody(placeInModel(at, object));
 
   const standing = (throttle: number) =>
     settingsThrust(

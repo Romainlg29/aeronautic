@@ -133,6 +133,29 @@ export const STRIP = {
 export const STRIP_STRIDE = 17;
 
 /**
+ * A wheel, or a bogie of them, resolved.
+ */
+export type AircraftWheel = {
+  /**
+   * The middle of its axle as the aircraft stands, from the centre of mass, in
+   * the body's axes
+   */
+  at: Vec3;
+  radiusMeters: number;
+
+  /** How far its leg and tire give, and how much of it they have standing */
+  travelMeters: number;
+  standingMeters: number;
+
+  stiffnessNewtonsPerMeter: number;
+  dampingNewtonSecondsPerMeter: number;
+
+  /** How far the full pedals steer it, slow */
+  steerRadians: number;
+  hasBrake: boolean;
+};
+
+/**
  * What the control system holds the aircraft within.
  */
 export type FlightLimits = {
@@ -190,6 +213,9 @@ export type Aircraft = {
   /** Its tables, if it was captured ahead of time */
   captured: CapturedAirframe | null;
   engines: AircraftEngine[];
+
+  /** What it stands on with its gear down */
+  wheels: AircraftWheel[];
 
   /** Parasite drag area by Mach number: skin friction and wave drag, m² */
   dragAreaSquareMeters: Float64Array;

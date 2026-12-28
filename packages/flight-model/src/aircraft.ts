@@ -13,6 +13,7 @@ import type {
   AircraftOptions,
 } from "./aircraftOptions";
 import { resolveEngine } from "./build/engines";
+import { resolveWheels } from "./build/wheels";
 import { buildSurfaces, trapezoidArea } from "./build/liftingSurfaces";
 import {
   measureBody,
@@ -139,6 +140,7 @@ type Airframe = Omit<
   | "limits"
   | "massKilograms"
   | "spoolSeconds"
+  | "wheels"
 >;
 
 const measuredAirframe = (
@@ -241,10 +243,10 @@ export const buildAircraft = (
     ? new Vector3().fromArray(options.centreOfMass).applyQuaternion(toBody)
     : new Vector3(...origin);
   const middleOfBody = middle.toArray();
+  const intoBody = (point: Vector3) =>
+    point.applyQuaternion(toBody).sub(middle);
   const engines = (options.engines ?? []).map((engine) =>
-    resolveEngine(engine, object, (point) =>
-      point.applyQuaternion(toBody).sub(middle),
-    ),
+    resolveEngine(engine, object, intoBody),
   );
   const airframe =
     "machs" in shape
@@ -258,6 +260,12 @@ export const buildAircraft = (
       options.centreOfMass ?? middle.clone().applyQuaternion(frame).toArray(),
     frame: [frame.x, frame.y, frame.z, frame.w],
     engines,
+    wheels: resolveWheels(
+      options.wheels ?? [],
+      Math.max(options.massKilograms, 1),
+      object,
+      intoBody,
+    ),
     limits: { ...defaultLimits(), ...options.limits },
     control: options.control ?? "fly-by-wire",
     spoolSeconds: options.spoolSeconds ?? 0.8,

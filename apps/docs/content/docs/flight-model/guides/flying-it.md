@@ -12,6 +12,7 @@ description: "The controls, the control system, starting over and reading the nu
 | `throttle`                  | 0 to 1.1 | 1 is military power, 1.1 full reheat |
 | `pitch`, `roll`, `yaw`      | -1 to 1  | nose up, right wing down, nose right |
 | `flaps`, `airbrake`, `gear` | 0 to 1   | out                                  |
+| `brake`                     | 0 to 1   | on, for the wheels                   |
 
 Or call the ref's `input()`, or `useFlightModel((state) => state.input)` in a
 component inside it. Both keep what they were last told.
@@ -38,8 +39,7 @@ model.current?.place({
 });
 ```
 
-There is no ground. Watch the height yourself, and place it again or end the
-flight.
+There is no ground until you give one: see [on the ground](../on-the-ground/).
 
 ## Reading it
 

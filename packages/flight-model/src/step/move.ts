@@ -3,13 +3,18 @@ import { clamp } from "../regime";
 import { CONTROL, STATE } from "../stateLayout";
 import type { Aircraft } from "../types";
 import { axes, flow } from "./flow";
+import { ground } from "./ground";
 import { CHANNELS, baseMoment, gyroMoment, pushed, wanted } from "./flyByWire";
+
+/** How long the pitch controls are held before that is where they rest */
+const TRIM_SECONDS = 1;
 
 /** The controls that go where they are told, and how long each takes */
 const HANDLES = [
   { state: STATE.flaps, control: CONTROL.flaps, seconds: 3 },
   { state: STATE.airbrake, control: CONTROL.airbrake, seconds: 1 },
   { state: STATE.gear, control: CONTROL.gear, seconds: 3 },
+  { state: STATE.brake, control: CONTROL.brake, seconds: 0.3 },
 ] as const;
 
 /**
@@ -134,6 +139,10 @@ export const moveControls = (
     state[channel] = toward(state[channel], wanted[axis], most);
   }
 
+  state[at + STATE.trim] +=
+    (state[at + STATE.pitch] - state[at + STATE.trim]) *
+    Math.min(deltaSeconds / TRIM_SECONDS, 1);
+
   const throttle = at + STATE.throttle;
   const spooled =
     1 - Math.exp(-deltaSeconds / Math.max(aircraft.spoolSeconds, 1e-3));
@@ -144,6 +153,9 @@ export const moveControls = (
 
   for (let index = 0; index < HANDLES.length; index++) {
     const handle = HANDLES[index];
+
+    // The gear does not come up with the aircraft's weight on it
+    if (handle.state === STATE.gear && ground.wheelsDown > 0) continue;
 
     state[at + handle.state] = toward(
       state[at + handle.state],

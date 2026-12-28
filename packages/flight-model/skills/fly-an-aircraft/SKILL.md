@@ -154,6 +154,10 @@ export const Loaded = () => (
 
 Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not weight. A name that was not captured throws.
 
+### Stand on the ground, take off and land
+
+Give the aircraft `wheels` and the model `groundY`: see the skill `take-off-and-land`.
+
 ## Common Mistakes
 
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.
@@ -161,7 +165,8 @@ Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not w
 - **`createAircraft` on every render.** It measures the whole model: memoise it.
 - **A position on the `<FlightModel>`.** It writes its own each frame: use `initialPlacement` and `place()`.
 - **Full pedal turns a tailless aircraft round.** It has no fin: lower `limits.sideslipRadians`.
-- **Expecting the ground.** There is none: stop it at the terrain yourself, or `place()` it.
+- **Expecting the ground.** There is none without `groundY`, and only wheels touch it: with the gear up, end the flight at the
+  terrain yourself.
 
 ## Completion
 

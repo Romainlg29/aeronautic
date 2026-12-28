@@ -1,7 +1,11 @@
 import { resolveAfterburnerParams } from "@aeronautic/afterburner";
 import { findSurfaces } from "@aeronautic/controls";
 import { degreesToRadians } from "@aeronautic/core";
-import { buildAircraft, measureShape } from "@aeronautic/flight-model";
+import {
+  buildAircraft,
+  measureShape,
+  type WheelInput,
+} from "@aeronautic/flight-model";
 import { useMemo } from "react";
 import type { Object3D, Vector3Tuple } from "three";
 import { airframeOnly } from "./fighter";
@@ -20,7 +24,11 @@ const GIMBAL = {
 };
 
 /** The fighter as what flies: its shape off the model, its thrust its plumes'. */
-export const useAircraft = (scene: Object3D, isVectoring: boolean) => {
+export const useAircraft = (
+  scene: Object3D,
+  isVectoring: boolean,
+  wheels?: readonly WheelInput[],
+) => {
   // Before the surfaces are driven: measured as the model rests
   const shape = useMemo(
     () =>
@@ -40,8 +48,9 @@ export const useAircraft = (scene: Object3D, isVectoring: boolean) => {
           at,
           vectoring: isVectoring ? GIMBAL : undefined,
         })),
+        wheels,
       }),
-    [shape, isVectoring],
+    [shape, isVectoring, wheels],
   );
 
   return { shape, aircraft };

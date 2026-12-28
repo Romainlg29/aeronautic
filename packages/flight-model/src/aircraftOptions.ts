@@ -48,6 +48,32 @@ export type EngineInput = {
 };
 
 /**
+ * One wheel, or a bogie of them, as given.
+ */
+export type WheelInput = {
+  /**
+   * The middle of its axle with the gear down: a node of the model, or a point
+   * in the model's frame, metres. The aircraft stands with it there
+   */
+  at: Object3D | Vec3;
+
+  /** By default a node's own size, or 0.38 m for a point */
+  radiusMeters?: number;
+
+  /** How far its leg and tire give between them, 0.3 m by default */
+  travelMeters?: number;
+
+  /**
+   * How far the pedals steer it when slow: 60° by default for a wheel ahead of
+   * the mass, and 0 for the others
+   */
+  steerRadians?: number;
+
+  /** By default those behind the mass have one */
+  hasBrake?: boolean;
+};
+
+/**
  * Everything about an aircraft its shape does not say.
  */
 export type AircraftOptions = {
@@ -55,6 +81,9 @@ export type AircraftOptions = {
 
   /** Its engines. None for a glider */
   engines?: readonly EngineInput[];
+
+  /** What it rolls on, at most 8. Without any it can't stand on the ground */
+  wheels?: readonly WheelInput[];
 
   /**
    * The centre of mass in the model's frame, metres. By default its origin,
