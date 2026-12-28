@@ -9,7 +9,7 @@ import {
   type Quaternion,
   Vector3,
 } from "three";
-import { createSoundSource, SoundPath } from "./path/SoundPath";
+import { createSoundSource, SoundPath, type Listening } from "./path/SoundPath";
 
 // The aircraft's and the listener's ways through still air
 // See docs/design/engine-sound.md
@@ -25,6 +25,9 @@ const EASING_SECONDS = 0.1;
 
 /** How long it looks before it trusts what it reads: `SteadyVelocity`'s window */
 const SETTLING_SECONDS = 0.2;
+
+/** Two fronts made closer together than this are one, its middle moved. */
+const FRONT_SECONDS = 0.25;
 
 /** The stream `velocityThroughAir` reads, written in place. */
 const stream = {
@@ -56,6 +59,18 @@ export class Movement {
 
   delaySeconds = -1;
 
+  /** The aircraft as it made the shock front that came by in this frame */
+  readonly front = createSoundSource();
+
+  /** How long ago it made it, or -1 in a frame when none came by */
+  frontDelaySeconds = -1;
+
+  protected _frontMadeSeconds = -Infinity;
+  protected readonly _before: Listening = {
+    position: new Vector3(),
+    timeSeconds: 0,
+  };
+  protected readonly _now: Listening = { position: this.ears, timeSeconds: 0 };
   protected _timeSeconds = 0;
   protected _isStarted = false;
   protected _trackedSeconds = 0;
@@ -72,6 +87,8 @@ export class Movement {
     this._flown.reset();
     this._heard.reset();
     this.delaySeconds = -1;
+    this.frontDelaySeconds = -1;
+    this._frontMadeSeconds = -Infinity;
   }
 
   /**
@@ -134,6 +151,9 @@ export class Movement {
       .add(this.now.position);
 
     this.follow(this.earsVelocity, this._heard, scratchEars, deltaSeconds);
+    this._before.position.copy(this.ears);
+    this._before.timeSeconds = this._timeSeconds - deltaSeconds;
+    this._now.timeSeconds = this._timeSeconds;
     this.ears.copy(scratchEars);
     this._isStarted = true;
     this.delaySeconds = this.path.hear(
@@ -142,6 +162,44 @@ export class Movement {
       soundMetersPerSecond,
       this.source,
     );
+    this.meetFront(soundMetersPerSecond, deltaSeconds);
+  }
+
+  /**
+   * See whether a shock front went by the listener in this frame.
+   * @hot
+   */
+  protected meetFront(soundMetersPerSecond: number, deltaSeconds: number) {
+    this.frontDelaySeconds = -1;
+
+    // A cut goes through fronts that never went by
+    const isCut =
+      this._before.position.distanceTo(this.ears) >
+      FASTEST_METERS_PER_SECOND * Math.max(deltaSeconds, 1 / 30);
+
+    if (isCut || this._trackedSeconds < SETTLING_SECONDS) return;
+
+    const delay = this.path.findFront(
+      this._before,
+      this._now,
+      soundMetersPerSecond,
+      this.front,
+    );
+
+    if (delay < 0) return;
+
+    // Ears that fly along with the aircraft stay where they are in its cone
+    const isAlong =
+      this.earsVelocity.distanceTo(this.front.velocity) <
+      soundMetersPerSecond / 2;
+    const madeSeconds = this._timeSeconds - delay;
+    const isSame =
+      Math.abs(madeSeconds - this._frontMadeSeconds) < FRONT_SECONDS;
+
+    if (isAlong || isSame) return;
+
+    this._frontMadeSeconds = madeSeconds;
+    this.frontDelaySeconds = delay;
   }
 
   /**

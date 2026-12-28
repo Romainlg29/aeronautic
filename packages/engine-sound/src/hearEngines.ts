@@ -1,5 +1,6 @@
 import type { FlightValues } from "@aeronautic/core";
 import { type AudioListener, type Object3D, Quaternion, Vector3 } from "three";
+import { playBoom } from "./boom/playBoom";
 import type { EngineSound } from "./EngineSound";
 import type { MountedEngine } from "./MountedEngine";
 import { runEngine } from "./exhaust";
@@ -190,6 +191,37 @@ const playEngine = (
 };
 
 /**
+ * How far under full scale a level plays: the ear's and the recordist's say,
+ * which brings loud and faint closer.
+ * @hot
+ */
+const underFullScale = ({ _look: look }: EngineSound, decibels: number) =>
+  Math.min(decibels - look.fullScaleDecibels, 0) * (1 - look.adaptation);
+
+/** The threshold of hearing, which decibels count from. */
+const THRESHOLD_PASCALS = 2e-5;
+
+/** Play the shock wave that has just come by. */
+const hearBoom = (sound: EngineSound, listener: AudioListener) => {
+  const { _boom: mounted, _movement: movement, _output: output } = sound;
+  const boom = mounted?.arrive(movement, sound.values);
+
+  if (!mounted || !boom || !output) return;
+
+  mounted.onBoom?.(boom);
+
+  // Started before the first click they would all wait, and play at once
+  if (output.context.state !== "running") return;
+
+  // Its peak plays where the peaks of a noise as high would
+  const peak = 20 * Math.log10(boom.overpressurePascals / THRESHOLD_PASCALS);
+  const gain = 10 ** (underFullScale(sound, peak - HEADROOM_DECIBELS) / 20);
+
+  scratchPlace.setFromMatrixPosition(listener.matrixWorld).add(mounted.heard);
+  playBoom(output, boom, gain, scratchPlace);
+};
+
+/**
  * Play nothing.
  * @param sound Whose it is
  * @hot
@@ -228,6 +260,9 @@ export const hearEngines = (
     engine.record(movement.path.slot, values);
   }
 
+  sound._boom?.record(movement.path.slot, values.loadFactor);
+  if (movement.frontDelaySeconds >= 0) hearBoom(sound, listener);
+
   if (movement.delaySeconds < 0) {
     silence(sound);
 
@@ -248,10 +283,7 @@ export const hearEngines = (
 
   sound._soundPressureDecibels = level;
 
-  // The ear's and the recordist's say: loud and faint brought closer
-  const { fullScaleDecibels, adaptation } = sound._look;
-  const under = Math.min(level - fullScaleDecibels, 0) * (1 - adaptation);
-  const played = under - HEADROOM_DECIBELS - level;
+  const played = underFullScale(sound, level) - HEADROOM_DECIBELS - level;
 
   for (const engine of engines) playEngine(engine, listener, played);
 };

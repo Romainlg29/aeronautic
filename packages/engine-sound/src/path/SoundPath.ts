@@ -20,6 +20,9 @@ export type SoundSource = {
   slot: number;
 };
 
+/** Where the listener is in the still air, and when. */
+export type Listening = { position: Vector3; timeSeconds: number };
+
 /**
  * Somewhere to write a source.
  * @returns A new one, at the origin
@@ -135,9 +138,70 @@ export class SoundPath {
       : -1;
   }
 
+  /**
+   * Find a shock front that went by the listener between two moments: many of
+   * the path's sounds arriving at once, where it closed in at sound's speed.
+   * @param before Where the listener was, and when
+   * @param now Where the listener is, and when
+   * @param soundMetersPerSecond How fast sound runs
+   * @param target Where to write the aircraft as it made the front
+   * @returns How long before now it made it, in seconds, or -1 for no front
+   * @hot
+   */
+  findFront(
+    before: Listening,
+    now: Listening,
+    soundMetersPerSecond: number,
+    target: SoundSource,
+  ): number {
+    let newer = Infinity;
+    let spare = this.spareOf(this.offset(0), now, soundMetersPerSecond);
+
+    // A front is where a sound arrives sooner than those left just before and
+    // just after it
+    for (let age = 0; age + 1 < this._count; age++) {
+      const older = this.spareOf(
+        this.offset(age + 1),
+        now,
+        soundMetersPerSecond,
+      );
+      const isFirst = spare >= newer && spare > older;
+
+      if (
+        isFirst &&
+        spare >= 0 &&
+        this.spareOf(this.offset(age), before, soundMetersPerSecond) < 0
+      ) {
+        return this.write(age, 0, now.timeSeconds, target);
+      }
+
+      newer = spare;
+      spare = older;
+    }
+
+    return this._count > 0
+      ? this.findFrontBefore(before, now, soundMetersPerSecond, target)
+      : -1;
+  }
+
   /** Where a sample is in the data, so many before the newest. @hot */
   protected offset(age: number): number {
     return ((this._head - age + 2 * PATH_SAMPLES) % PATH_SAMPLES) * STRIDE;
+  }
+
+  /**
+   * How much further a sample's sound has run than it had to, in metres.
+   * @hot
+   */
+  protected spareOf(
+    at: number,
+    { position, timeSeconds }: Listening,
+    soundMetersPerSecond: number,
+  ): number {
+    return (
+      soundMetersPerSecond * (timeSeconds - this._data[at]) -
+      this.distance(at, position)
+    );
   }
 
   /** @hot */
@@ -173,6 +237,50 @@ export class SoundPath {
     target.slot = at / STRIDE;
 
     return timeSeconds - data[at] - (data[next] - data[at]) * share;
+  }
+
+  /**
+   * The front made before the oldest sample, flying on straight as it did
+   * then.
+   * @hot
+   */
+  protected findFrontBefore(
+    before: Listening,
+    now: Listening,
+    soundMetersPerSecond: number,
+    target: SoundSource,
+  ): number {
+    const oldest = this.offset(this._count - 1);
+
+    this.write(this._count - 1, 0, now.timeSeconds, target);
+
+    const { position, velocity } = target;
+    const speed = velocity.length();
+
+    if (speed <= soundMetersPerSecond) return -1;
+
+    // How far on the listener is along the line flown, and how far off it
+    const along = (velocity.dot(now.position) - velocity.dot(position)) / speed;
+    const off = Math.sqrt(
+      Math.max(this.distance(oldest, now.position) ** 2 - along * along, 0),
+    );
+    const beta = Math.sqrt((speed / soundMetersPerSecond) ** 2 - 1);
+    const seconds = (along - off / beta) / speed;
+
+    // A front made between the oldest sample and the next is found here
+    if (seconds > SPACING_SECONDS) return -1;
+
+    position.addScaledVector(velocity, seconds);
+
+    const madeSeconds = this._data[oldest] + seconds;
+    const hasCome =
+      soundMetersPerSecond * (now.timeSeconds - madeSeconds) >=
+      position.distanceTo(now.position);
+    const hadCome =
+      soundMetersPerSecond * (before.timeSeconds - madeSeconds) >=
+      position.distanceTo(before.position);
+
+    return hasCome && !hadCome ? now.timeSeconds - madeSeconds : -1;
   }
 
   /**

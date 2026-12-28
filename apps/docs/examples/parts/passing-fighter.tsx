@@ -1,8 +1,10 @@
 import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import { radiansToDegrees } from "@aeronautic/core";
 import { useFlight } from "@aeronautic/core/react";
+import type { HeardBoom } from "@aeronautic/engine-sound";
 import {
   EngineSound,
+  EngineSoundBoom,
   EngineSoundNozzle,
   type EngineSoundHandle,
 } from "@aeronautic/engine-sound/react";
@@ -28,13 +30,17 @@ const BESIDE: Vector3Tuple = [-14, 4, 26];
 const FIGHTER: Vector3Tuple = [0, 0, 0];
 
 /** What is heard, in words. */
-const describe = (sound: EngineSoundHandle) => {
+const describe = (sound: EngineSoundHandle, boom: HeardBoom | null) => {
   if (!sound.state.isPlaying) return "Click anywhere to hear it";
   if (sound.delaySeconds < 0) return "Ahead of its own sound: nothing yet";
 
   const level = Math.max(sound.soundPressureDecibels, 0).toFixed(0);
 
-  return `${level} dB · left the aircraft ${sound.delaySeconds.toFixed(2)} s ago`;
+  const heard = `${level} dB · left the aircraft ${sound.delaySeconds.toFixed(2)} s ago`;
+
+  return boom
+    ? `${heard} · sonic boom, ${boom.overpressurePascals.toFixed(0)} Pa`
+    : heard;
 };
 
 /** Turns the camera to the fighter as it goes by, zoomed in on it. */
@@ -70,6 +76,7 @@ export const PassingFighter: FC<{
   const flight = useFlight();
   const fighter = useRef<Group>(null);
   const sound = useRef<EngineSoundHandle>(null);
+  const boom = useRef<HeardBoom>(null);
 
   useFrame(({ camera }, deltaSeconds) => {
     const { current: group } = fighter;
@@ -82,12 +89,15 @@ export const PassingFighter: FC<{
     if (group.position.z < -START_METERS) {
       group.position.z = START_METERS;
       sound.current?.reset();
+      boom.current = null;
     }
 
     watch(camera as PerspectiveCamera, group);
   });
 
-  useReadout(line, () => (sound.current ? describe(sound.current) : undefined));
+  useReadout(line, () =>
+    sound.current ? describe(sound.current, boom.current) : undefined,
+  );
 
   return (
     <group
@@ -104,6 +114,11 @@ export const PassingFighter: FC<{
             <EngineSoundNozzle />
           </AirframeDefaults>
         </Airframe>
+        <EngineSoundBoom
+          onBoom={(heard) => {
+            boom.current = heard;
+          }}
+        />
       </EngineSound>
     </group>
   );

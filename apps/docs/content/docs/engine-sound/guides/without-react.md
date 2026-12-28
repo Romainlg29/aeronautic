@@ -49,3 +49,10 @@ third.throttle = 0.4;
 third.on = false;
 third.remove();
 ```
+
+`boom` in the options, or `setBoom` at any time, gives the aircraft its
+[sonic boom](../the-sonic-boom/). There is none by default:
+
+```ts
+sound.setBoom({ lengthMeters: 19, massKilograms: 20_000 });
+```

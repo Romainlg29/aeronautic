@@ -2,6 +2,7 @@ import type { EffectPartProps, EffectProps } from "@aeronautic/core/react";
 import type { ReactNode, Ref } from "react";
 import type { AudioListener } from "three";
 import type { EngineSound as Core } from "../EngineSound";
+import type { EngineSoundBoomOptions } from "../boom/boomOptions";
 import type { EngineSoundParams, EngineSoundPresetName } from "../engine";
 import type {
   EngineSoundSettings,
@@ -27,11 +28,14 @@ export type EngineSoundProps = Omit<EffectProps, "children" | "pass"> &
     ref?: Ref<EngineSoundHandle>;
 
     /**
-     * The engines: `<EngineSoundNozzle>`s, at any depth. By default
-     * `<EngineSoundDefaults>`, a fighter's two
+     * The engines, `<EngineSoundNozzle>`s, and the `<EngineSoundBoom>`, at any
+     * depth. By default `<EngineSoundDefaults>`, a fighter's
      */
     children?: ReactNode;
   };
+
+/** Props for `<EngineSoundBoom>`: the airframe's, and what hears it. */
+export type EngineSoundBoomProps = EngineSoundBoomOptions;
 
 /** Props for `<EngineSoundNozzle>`: a `<group>`'s, and the engine's. */
 export type EngineSoundNozzleProps = Omit<EffectPartProps, "children"> &

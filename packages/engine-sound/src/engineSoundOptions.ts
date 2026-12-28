@@ -5,6 +5,7 @@ import {
   type FlightValues,
 } from "@aeronautic/core";
 import type { AudioListener, Object3D } from "three";
+import type { EngineSoundBoomOptions } from "./boom/boomOptions";
 import type { EngineSoundParams, EngineSoundPresetName } from "./engine";
 
 /**
@@ -96,6 +97,12 @@ export type EngineSoundOptions = EngineSoundSettings & {
   listener?: AudioListener | null;
 
   nozzles?: readonly EngineSoundNozzleOptions[];
+
+  /**
+   * The airframe whose sonic boom is heard, `{}` being a light fighter's. None
+   * by default
+   */
+  boom?: EngineSoundBoomOptions | null;
   frame?: EngineSoundFrame;
 
   /**

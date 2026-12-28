@@ -6,6 +6,8 @@ import {
   takeSettings,
 } from "@aeronautic/core";
 import { Quaternion, type AudioListener, type Object3D } from "three";
+import type { EngineSoundBoomOptions } from "./boom/boomOptions";
+import { MountedBoom } from "./boom/MountedBoom";
 import {
   defaultEngineSoundLook,
   defaultEngineSoundSettings,
@@ -28,7 +30,7 @@ const FADE_SECONDS = 0.1;
 
 /**
  * One aircraft's engines, heard: the roar and the crackle of the jet, its
- * shocks, the fan's whine and buzz-saw.
+ * shocks, the fan's whine and buzz-saw. And its airframe's sonic boom.
  *
  * Give it the aircraft's `object` and three's `AudioListener`, on the camera,
  * and call `update` once a frame. The browser holds all sound until the page
@@ -69,17 +71,22 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
   protected _settings!: EngineSoundSettings;
   protected _state: EngineSoundState = { isPlaying: false };
   protected _listener: AudioListener | null = null;
-  protected _output: GainNode | null = null;
   protected _placed = 0;
 
   // What the settings say of the flight, for when there is none
   protected readonly _ownFlight = new Flight();
+
+  /** What everything is heard through. @internal */
+  _output: GainNode | null = null;
 
   /** @internal */
   _look!: EngineSoundLook;
 
   /** @internal */
   readonly _engines: MountedEngine[] = [];
+
+  /** @internal */
+  _boom: MountedBoom | null = null;
 
   /** @internal */
   readonly _movement = new Movement();
@@ -99,6 +106,7 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
 
     for (const nozzle of options.nozzles ?? []) this.addNozzle(nozzle);
 
+    this.setBoom(options.boom ?? null);
     this.setListener(options.listener ?? null);
   }
 
@@ -226,6 +234,14 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
         engine.voice = null;
       },
     };
+  }
+
+  /**
+   * Say whose sonic boom is heard, when it flies faster than sound.
+   * @param boom The airframe: `{}` is a light fighter's. null is no boom
+   */
+  setBoom(boom: EngineSoundBoomOptions | null) {
+    this._boom = boom && new MountedBoom(boom, this.values.loadFactor);
   }
 
   /**
