@@ -33,6 +33,21 @@ name = "aeronautic-radar-cross-section"
 version = "0.1.0"
 
 [[package]]
+name = "aeronautic-shape"
+version = "0.1.0"
+
+[[package]]
+name = "aeronautic-shape-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-shape",
+ "clap",
+ "glam",
+ "wgpu",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"

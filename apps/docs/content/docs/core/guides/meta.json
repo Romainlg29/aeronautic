@@ -9,6 +9,7 @@
     "camera-shake",
     "engines",
     "volumes",
+    "captured-shapes",
     "pausing",
     "radar-cross-section",
     "without-react",

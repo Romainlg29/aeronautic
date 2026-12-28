@@ -9,6 +9,8 @@ depend on the readers by git.
 | `airframe`            | Shared: a `.glb` read, posed and turned into triangles, and a GPU to use    |
 | `radar-capture`       | The command `radar-capture`: a radar cross-section from a model, on the GPU |
 | `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
+| `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
+| `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
 
 A page needs no WebAssembly: `readRadarCrossSection` of `@aeronautic/core` reads the same
 file in TypeScript. The readers compile for `wasm32-unknown-unknown`, for an app whose own
@@ -77,3 +79,24 @@ the checks and the limits are in
 
 Without a GPU, a software Vulkan does (on Debian, `mesa-vulkan-drivers`), slowly: pass
 `--side 33 --views 1`.
+
+## Shape
+
+```sh
+cargo run --release --bin shape-capture -- jet.glb --output jet.shape \
+  --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+cargo run --release --bin shape-capture -- jet.shape
+```
+
+The second prints what a file holds. A page reads it with `readCapture` of
+`@aeronautic/core`, for the wing vapor and the contrails: see the docs' guide,
+Captured shapes. In Rust:
+
+```rust
+let shape = aeronautic_shape::Shape::from_bytes(include_bytes!("jet.shape"))?;
+
+println!("{} m across", shape.dials.span_meters);
+```
+
+The format, the measurements and their limits are in
+[docs/design/shape-capture.md](../docs/design/shape-capture.md).

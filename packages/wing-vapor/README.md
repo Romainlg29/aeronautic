@@ -166,7 +166,12 @@ Without React, `await vapor.captureAsync(model, { budgetMilliseconds, signal })`
 `captureAirframeAsync` for the measurement alone. `vapor.capture` and
 `captureAirframe` are the same, all at once.
 
-Or measure at build time, and ship the numbers in place of the capture:
+Or measure ahead of time on a GPU, sixteen times as finely, with the repository's
+`shape-capture` command, and give `<WingVaporCapture measured={…}>` what core's
+`readCapture` reads from its file: see
+[Captured shapes](https://romainlg29.github.io/aeronautic/docs/core/guides/captured-shapes/).
+
+With no Rust at hand, measure in a Node script, as the page would:
 
 ```ts
 // build script, in Node: captureAirframe needs no renderer

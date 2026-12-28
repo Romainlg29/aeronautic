@@ -1,0 +1,8 @@
+[package]
+name = "aeronautic-shape"
+description = "An aircraft's captured shape: its wing, its body and its engines, in one small file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true

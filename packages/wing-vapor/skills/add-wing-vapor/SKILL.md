@@ -14,6 +14,7 @@ sources:
   - "Romainlg29/aeronautic:packages/wing-vapor/src/WingVapor.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/wingVaporOptions.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/measure.ts"
+  - "Romainlg29/aeronautic:packages/core/src/capture/readCapture.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVapor.tsx"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVaporParts.tsx"
 requires:
@@ -118,7 +119,35 @@ export const LoadFactorLog = () => {
 };
 ```
 
-### Measure once, at build time
+### Load a shape captured ahead of time
+
+Prefer this for a model known ahead of time. In a clone of the aeronautic repository, with Rust and a GPU:
+
+```sh
+cargo run --release --bin shape-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+```
+
+It writes `jet.shape`, 2.5 kB. Raise the gear with its clip; leaving its doors out would leave holes in the body.
+
+```tsx
+import type { CapturedShape } from "@aeronautic/core";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
+
+// Read once, outside of any component:
+// const capture = readCapture(await (await fetch("/jet.shape")).arrayBuffer())
+export const CapturedVapor = ({ capture }: { capture: CapturedShape }) => (
+  <WingVapor relativeHumidity={0.9}>
+    <WingVaporCapture measured={capture} />
+    <WingVaporDefaults />
+  </WingVapor>
+);
+```
+
+### Measure once, in a Node script
 
 ```ts
 import {
