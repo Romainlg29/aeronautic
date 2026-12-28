@@ -23,7 +23,7 @@ const DEFAULT_PARTS = <EngineSoundDefaults />;
 
 /**
  * One aircraft's engines, heard from the camera: the `<EngineSoundNozzle>`s
- * inside it. It starts with the page's first click or key press, as browsers
+ * inside it, and the `<EngineSoundBoom>` of its airframe. It starts with the page's first click or key press, as browsers
  * ask.
  * @param props The volume, the day, and the flight if no provider gives it
  * @returns The group

@@ -7,6 +7,7 @@ import { WebGPURenderer } from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EngineSound,
+  EngineSoundBoom,
   EngineSoundNozzle,
   useEngineSound,
   type EngineSoundHandle,
@@ -71,13 +72,14 @@ afterEach(() => {
 });
 
 describe("<EngineSound>", () => {
-  it("has a fighter's two engines when it is given none", async () => {
+  it("has a fighter's two engines and its boom when it is given none", async () => {
     const { listener } = createFakeListener();
     const { sound, unmount } = await render((ref) => (
       <EngineSound ref={ref} listener={listener} />
     ));
 
     expect(sound._engines).toHaveLength(2);
+    expect(sound._boom?.airframe.lengthMeters).toBe(15);
     expect(sound.object?.type).toBe("Group");
     expect(sound.listener).toBe(listener);
     await unmount();
@@ -122,6 +124,38 @@ describe("<EngineSound>", () => {
     await act(() => context.resume());
     expect(seen).toEqual([false, true]);
     await unmount();
+  });
+});
+
+describe("<EngineSoundBoom>", () => {
+  it("calls the newest callback, on the boom it already has", async () => {
+    const { listener } = createFakeListener();
+    const first = vi.fn<() => void>();
+    const second = vi.fn<() => void>();
+    const draw = (onBoom: () => void) =>
+      function Drawn(ref: { current: EngineSoundHandle | null }) {
+        return (
+          <EngineSound ref={ref} listener={listener}>
+            <EngineSoundBoom lengthMeters={62} onBoom={onBoom} />
+          </EngineSound>
+        );
+      };
+    const { sound, again, unmount } = await render(draw(first));
+    const boom = sound._boom;
+
+    await again(draw(second)({ current: null }));
+    expect(sound._boom).toBe(boom);
+    expect(boom?.airframe.lengthMeters).toBe(62);
+
+    boom?.onBoom?.({
+      overpressurePascals: 50,
+      durationSeconds: 0.1,
+      delaySeconds: 1,
+    });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+    await unmount();
+    expect(sound._boom).toBeNull();
   });
 });
 

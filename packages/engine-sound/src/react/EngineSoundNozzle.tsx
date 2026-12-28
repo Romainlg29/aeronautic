@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, type FC } from "react";
 import type { Group } from "three";
 import { resolveEngineSound } from "../engine";
 import type { MountedNozzle } from "../engineSoundOptions";
+import { EngineSoundBoom } from "./EngineSoundBoom";
 import type { EngineSoundNozzleProps } from "./engineSoundProps";
 import { useParentEngineSound } from "./engineSoundStore";
 
@@ -86,9 +87,9 @@ export const EngineSoundNozzle: FC<EngineSoundNozzleProps> = ({
 };
 
 /**
- * The engines an `<EngineSound>` has when it is given no children: a twin
- * fighter's two, side by side.
- * @returns Two `<EngineSoundNozzle>`s
+ * What an `<EngineSound>` has when it is given no children: a twin fighter's
+ * two engines, side by side, and its sonic boom.
+ * @returns Two `<EngineSoundNozzle>`s and an `<EngineSoundBoom>`
  * @example
  * ```tsx
  * import {
@@ -107,5 +108,6 @@ export const EngineSoundDefaults: FC = () => (
   <>
     <EngineSoundNozzle position={LEFT} />
     <EngineSoundNozzle position={RIGHT} />
+    <EngineSoundBoom />
   </>
 );

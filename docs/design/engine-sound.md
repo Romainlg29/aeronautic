@@ -84,6 +84,43 @@ fainter.
 
 The air between the two is taken as the aircraft's: its speed of sound and its absorption, whatever the listener's height.
 
+## The sonic boom
+
+**When.** For a sound left at time s, `spare(s) = c (t - s) - r(s)` is how much further it has run than it had to. It is what the
+delay is searched with. Its slope is the closing speed less c, so where an aircraft closing faster than sound falls through
+c, `spare` has a peak: that is the shock's ray, and it arrives when the peak goes through zero. Each frame looks for a peak
+that was under zero for the last frame's ears and is not for this one's. One rule covers a straight pass, a turn and an
+acceleration, and needs no angle or cone. Before the oldest sample the peak has a closed form. A peak can move to the sample
+beside it and come through again, so two within a quarter of a second are one.
+
+**Whom.** Ears that go within c/2 of the aircraft's velocity fly along with it: they would meet the standing shock, not an N,
+and orbiting a held aircraft would bang at each turn. A cut is not heard either.
+
+**How strong.** Whitham's far field, with β² = M² - 1 and r the distance to the line flown:
+
+Δp = 2^¼ γ (γ + 1)^-½ β^¼ r^-¾ √G √(p_aircraft p_ears),
+T = 2 √(2 k G) r^¼ / V, with k = (γ + 1) M⁴ / (√2 β^1.5),
+
+G being the greatest running integral of the F function. The area is a parabolic body's, 16 S x² (1 - x)², plus the lift's,
+`β L / (γ p M²)`, growing as 3x² - 2x³. Both make G a polynomial in √x times a quadratic, with its peak in closed form. The root of
+the two pressures is Carlson's (NASA TP-1122, 1978, NTRS 19780012135), whose lift parameter is the same `β L / (γ p M² l²)`.
+
+Near the aircraft the far field is too strong and too short. An N wave's length squared grows evenly with its age, its
+impulse kept, so T² = T_far² + (l / V)², and Δp goes down by T_far / T. NASA's fact sheet FS-016 has up to 144 lb/ft² for flights
+under 100 feet: an F-4 at 29 m and Mach 1.26 comes to 138 here, doubled by the ground. The high cases are in
+`sonicBoom.test.ts`, all within 30 %. Cross-sections are estimates, and were not tuned one by one.
+
+Under Mach 1.05 the strength is that of 1.05: T has no limit at Mach one.
+
+**Where it can't get.** By Snell's law the ray turns back up where `c(z) cos(elevation)` reaches the aircraft's c. That is one line,
+with the standard atmosphere at the listener's height, and gives both the cutoff Mach number, 1.15 from 11 km, and the edge of
+the carpet. The delay itself still takes the aircraft's c all the way.
+
+**The wave.** The shocks' rise is 0.15 Pa·s over their strength: 2 to 3 ms were measured at 30 to 100 Pa (NTRS 19940028990).
+It is written out for each boom, some thousands of samples. The peak is known, unlike a noise's, so it plays where
+the peaks of a noise as high would, 18 dB over its mean. A boom is not started in a suspended context: they would all wait
+for the click, and play at once.
+
 ## The air's absorption
 
 Absorption grows about as the square of the pitch. Two low-pass filters in a row, each with a Q of a half (-6.02 dB, as Web Audio
@@ -119,10 +156,13 @@ frame, falls silent.
 The scenes were rendered through an `OfflineAudioContext` in Chromium, and their levels, peaks and spectra looked at: a throttle
 sweep, ahead and abeam, a pass at Mach 0.6, an airliner, and a pass at Mach 1.5, silent and then 121 dB.
 
+The boom, the same way: a fighter in reheat 85 m off at Mach 1.2 gives 1196 Pa and peaks at 0.94 with the roar behind it, and
+one at 9 km and Mach 1.5, 38 Pa, peaks at 0.13, over engines at 0.02. An `OfflineAudioContext` says it is suspended while its
+callbacks run, so a boom is dropped there unless its `state` is overridden. The search and all the rest of a frame took 0.09 ms.
+
 ## What is left out
 
-- The sonic boom: the airframe's shock waves, which are not the engines'.
-- Reflections: the ground doubles the pressure and combs it. The place to add it is a second source under the ground.
+- Reflections: the ground doubles the pressure, the boom's too, and combs it. The place to add it is a second source under the ground.
 - The core's compressor and turbine tones, higher and fainter than the fan's.
 - Vectored nozzles: the jet is taken down the aircraft's axis.
 - Air that changes between the aircraft and the listener: wind, layers, and the loudness of thin air heard from thick.

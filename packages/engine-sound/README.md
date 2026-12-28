@@ -15,6 +15,8 @@ and three.js, made in Web Audio. No recordings, and nothing to load.
 - **Late, from where it was**: the sound of each moment crosses the distance at
   the speed of sound. The pitch falls as the aircraft goes by, and ahead of a
   supersonic one there is silence.
+- **The sonic boom**, as the shock wave goes by: from the aircraft's size, its
+  weight, its speed and the distance, by Whitham's theory.
 - **The air** takes the highs first (ISO 9613-1).
 
 **[Docs](https://romainlg29.github.io/aeronautic/docs/engine-sound/start/introduction/)** ·
@@ -75,13 +77,16 @@ runs at its throttle.
 its `throttle`, `on`, and any of the engine's numbers, which have the
 afterburner's names.
 
+`<EngineSoundBoom>` beside them is the airframe's sonic boom. It takes
+**`lengthMeters`**, **`crossSectionSquareMeters`** and **`massKilograms`**, a
+light fighter's by default, and calls **`onBoom`** as it is heard.
+
 `useEngineSound()` inside gives the `EngineSound` class, with
 `soundPressureDecibels` and `delaySeconds`, and
 `useEngineSound((sound) => sound.isPlaying)` whether the browser lets it play.
 
 ### What it leaves out
 
-- The sonic boom, which is the airframe's.
 - Echoes, off the ground or off buildings.
 - The inside of a cockpit or a cabin.
 - The core compressor's own whine.

@@ -36,6 +36,7 @@ class FakeNode {
     node.inputs.push(this);
   }
 
+  addEventListener() {}
   disconnect() {}
   setPeriodicWave() {}
   start() {}

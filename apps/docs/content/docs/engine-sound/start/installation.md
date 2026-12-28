@@ -24,10 +24,10 @@ pnpm add @react-three/fiber react react-dom
 
 ## Entry points
 
-| import                             | what's in it                                                          |
-| ---------------------------------- | --------------------------------------------------------------------- |
-| `@aeronautic/engine-sound/react`   | `<EngineSound>`, `<EngineSoundNozzle>`, `useEngineSound`.             |
-| `@aeronautic/engine-sound`         | The plain three.js class, the engine presets, defaults and types.     |
-| `@aeronautic/engine-sound/physics` | The engine's cycle, the jet's and the fan's noise, the air, the path. |
+| import                             | what's in it                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| `@aeronautic/engine-sound/react`   | `<EngineSound>`, `<EngineSoundNozzle>`, `<EngineSoundBoom>`, `useEngineSound`.  |
+| `@aeronautic/engine-sound`         | The plain three.js class, the engine presets, defaults and types.               |
+| `@aeronautic/engine-sound/physics` | The engine's cycle, the jet's and the fan's noise, the boom, the air, the path. |
 
 Next, [hear an aircraft](../quick-start/).

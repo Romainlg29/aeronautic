@@ -2,10 +2,10 @@
 name: hear-the-engines
 description: >
   Use when an aircraft in three.js or React Three Fiber should be heard: jet, airliner or rocket engine sound that
-  follows the throttle, afterburner roar and crackle, turbine whine, a flyby with its Doppler shift and delay; or when
-  the engine sound is silent, too quiet, too loud, or jumps in pitch.
+  follows the throttle, afterburner roar and crackle, turbine whine, a flyby with its Doppler shift and delay, a sonic
+  boom; or when the engine sound is silent, too quiet, too loud, or jumps in pitch.
 metadata:
-  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
+  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle and EngineSoundBoom parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/engine-sound"
@@ -14,7 +14,9 @@ sources:
   - "Romainlg29/aeronautic:packages/engine-sound/src/EngineSound.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engine.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engineSoundOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSound.tsx"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBoom.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundNozzle.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -68,6 +70,37 @@ export const AirlinerSound = () => (
 Inside a `<FlightProvider>` the throttle, the airspeed and the altitude are the flight's. Inside controls'
 `<AirframeDefaults>` or `<AirframeEngine>`, `<EngineSoundNozzle />` needs no position: it sits on the exhaust and runs at
 that engine's throttle. Elsewhere, `target={nodes.Exhaust_L}`.
+
+### The sonic boom
+
+```tsx
+import {
+  EngineSound,
+  EngineSoundBoom,
+  EngineSoundNozzle,
+} from "@aeronautic/engine-sound/react";
+
+export const SupersonicSound = ({
+  shake,
+}: {
+  shake: (pascals: number) => void;
+}) => (
+  <EngineSound>
+    <EngineSoundNozzle position={[-0.75, 0, 7]} />
+    <EngineSoundNozzle position={[0.75, 0, 7]} />
+    <EngineSoundBoom
+      lengthMeters={19}
+      crossSectionSquareMeters={4}
+      massKilograms={20_000}
+      onBoom={({ overpressurePascals }) => shake(overpressurePascals)}
+    />
+  </EngineSound>
+);
+```
+
+It plays by itself as the shock cone of an aircraft faster than sound goes by the camera: never trigger it. `onBoom` is
+for what else it does, such as a camera shake. Without React it is the `boom` option, or `sound.setBoom({ … })`. On a
+globe, where up is not +Y, give `worldUp`.
 
 ### Loudness
 
@@ -145,7 +178,8 @@ export const addEngineSound = (camera: Camera, jet: Object3D) => {
 - **The airspeed left at 0 on an aircraft the scene holds still.** Then it is parked: give the airspeed, or a flight.
 - **Raising `volume` to hear an engine far off.** Lower `fullScaleDecibels`, or the near ones clip.
 - **Remounting it on a throttle change.** `throttle` can change every frame, as a prop or through the flight.
-- **Expecting a sonic boom.** Faster than sound it is silent until it has gone by, then roars: the boom is not played.
+- **No sonic boom.** Children replace the default parts: add `<EngineSoundBoom />`. There is none for a camera that flies
+  along, nor on the ground under a high aircraft slower than about Mach 1.15, whose shock bends back up.
 
 ## Completion
 

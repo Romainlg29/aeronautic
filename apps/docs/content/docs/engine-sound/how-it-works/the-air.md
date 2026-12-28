@@ -11,7 +11,8 @@ searched for the moment whose sound arrives now. The engine is then worked out a
 was then: where it was, which way it pointed, and its throttle.
 
 Ahead of an aircraft faster than its sound, there is no such moment, and there is
-silence. Behind the cone, the latest is taken.
+silence. Behind the cone, the latest is taken. As the cone goes by comes
+[the sonic boom](../the-sonic-boom/).
 
 ## The pitch
 

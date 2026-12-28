@@ -1,3 +1,4 @@
+import { PANNED, ROUND_THE_HEAD } from "./hearing";
 import {
   createBuzz,
   createWhine,
@@ -16,10 +17,6 @@ const GLIDE_SECONDS = 0.03;
 
 /** A filter's Q, which Web Audio reads in decibels: a half. */
 const HALF_Q_DECIBELS = -6.02;
-
-/** What reaches the far ear round the head, and what is left to be panned. */
-const ROUND_THE_HEAD = 0.35;
-const PANNED = 0.8;
 
 /** No two engines turn alike: this far apart, so they beat. */
 const TRIM = 0.004;

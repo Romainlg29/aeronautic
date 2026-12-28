@@ -19,6 +19,8 @@ out from the engine.
 - **The way to the listener**: sound takes its time. It is heard from where the
   aircraft was when it left, its pitch up as it comes and down as it goes, its
   highs lost to the air. Ahead of a supersonic aircraft there is nothing.
+- **The sonic boom**: the aircraft's shock wave as it goes by, as strong as its
+  size, its weight and the distance make it.
 
 ## What drives it
 
@@ -30,6 +32,8 @@ are is read from the scene, in metres.
   scale is, and the flight if no provider gives it.
 - **`<EngineSoundNozzle>`** is one engine: where its nozzle is, which preset it
   starts from, and its throttle.
+- **`<EngineSoundBoom>`** is the airframe's sonic boom: its length, its
+  cross-section and its mass.
 
 ## Requirements
 
@@ -44,7 +48,6 @@ engine.
 
 ## What it leaves out
 
-- The sonic boom: the aircraft's own shock wave is not the engines' sound.
 - The sound off the ground and off buildings.
 - A cockpit or a cabin: inside one, turn `volume` down.
 
