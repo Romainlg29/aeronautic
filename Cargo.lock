@@ -6,6 +6,7 @@ version = 4
 name = "aeronautic-airframe"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "glam",
  "meshopt",
  "pollster",
@@ -26,6 +27,24 @@ dependencies = [
 
 [[package]]
 name = "aeronautic-flight-data"
+version = "0.1.0"
+
+[[package]]
+name = "aeronautic-radar-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-radar-cross-section",
+ "bytemuck",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
+name = "aeronautic-radar-cross-section"
 version = "0.1.0"
 
 [[package]]
@@ -815,6 +834,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]

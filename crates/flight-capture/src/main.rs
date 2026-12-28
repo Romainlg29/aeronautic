@@ -103,14 +103,8 @@ fn read_mesh(model: &Model, arguments: &Arguments, frame: &Frame) -> Result<Mesh
     let selection = Selection::everything()
         .without_nodes(&arguments.without)
         .without_materials(&arguments.without_material);
-    let names: Vec<&str> = model
-        .nodes
-        .iter()
-        .map(|node| node.name.as_str())
-        .chain(model.materials.iter().map(|material| material.name.as_str()))
-        .collect();
 
-    for pattern in selection.unmatched(&names) {
+    for pattern in selection.unmatched(model) {
         eprintln!("warning: nothing in the model is called {pattern}");
     }
 
