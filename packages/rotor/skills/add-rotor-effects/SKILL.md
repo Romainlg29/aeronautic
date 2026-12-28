@@ -1,7 +1,7 @@
 ---
 name: add-rotor-effects
 description: >
-  Use when a helicopter, tiltrotor or drone in three.js or React Three Fiber needs its rotor drawn: blades with motion
+  Use when a helicopter, tiltrotor, drone or propeller aircraft in three.js or React Three Fiber needs its rotor drawn: blades with motion
   blur, downwash that kicks up dust, sand, snow or sea spray (brownout, whiteout), or condensation spiralling off the
   blade tips; or when the dust never appears, sits at the wrong height, or the blades strobe.
 metadata:
@@ -81,6 +81,33 @@ export const TailRotor = () => (
 ```
 
 The others are `<RotorTipVortices>` and `<RotorOutwash>`.
+
+### Draw a propeller
+
+It is a rotor that lifts forward, with its blades turned to the disc. Give it `<RotorBlades>` alone: the other two parts are
+for a disc that lies flat.
+
+```tsx
+import { Rotor, RotorBlades } from "@aeronautic/rotor/react";
+
+export const Propeller = () => (
+  <Rotor
+    position={[0, 0, -3]}
+    up={[0, 0, -1]}
+    forward={[0, 1, 0]}
+    radiusMeters={0.95}
+    blades={2}
+    chordMeters={0.14}
+    rootMeters={0.12}
+    coningRadians={0}
+    twistRadians={0.4}
+    bladePitchRadians={0.3}
+    rotorSpeedRadiansPerSecond={250}
+  >
+    <RotorBlades />
+  </Rotor>
+);
+```
 
 ### Start up and stand on the ground
 

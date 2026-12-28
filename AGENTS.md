@@ -35,6 +35,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   `<Example name="…" />` with every file they import. The guides are written by hand; the Reference pages are written from
   the packages' doc comments by `scripts/reference.ts` before each build, and not committed.
 - `apps/playground`: the examples full window, and the scenes the picture checks draw. Published at `/playground/`.
+- `docs/design/propellers-and-rotors.md`: the plan for propeller aircraft and helicopters, across the packages.
 - `docs/design/<package>.md`: why each package is built as it is: the sources, the measurements, what was tried. Read it before
   changing one, and put long explanations there.
 - `crates`: capture tools in Rust, which measure a model ahead of time, and the readers of their files. `airframe` is shared:

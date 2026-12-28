@@ -155,3 +155,10 @@ export {
 } from "./instancedQuads";
 export { gaussianPuff, type GaussianPuff } from "./gaussianPuff";
 export { errorFunction, henyeyGreenstein } from "./scattering";
+export { propellerLoads, type PropellerState } from "./blades/propellerLoads";
+export {
+  rotorLoads,
+  type RotorLoads,
+  type RotorState as RotorBladeState,
+} from "./blades/rotorLoads";
+export type { BladeAir, BladeLoads, BladeShape } from "./blades/bladeTypes";

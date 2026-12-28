@@ -70,6 +70,8 @@ export const writeLook = (rotor: Rotor) => {
   blades.radius.value = geometry.radiusMeters;
   blades.root.value = Math.min(geometry.rootMeters, geometry.radiusMeters);
   blades.chord.value = geometry.chordMeters;
+  blades.pitch.value = geometry.bladePitchRadians;
+  blades.twist.value = geometry.twistRadians;
   blades.coning.value = coning;
   blades.turn.value = turn;
   blades.color.value.setRGB(...look.bladeColor);

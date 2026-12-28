@@ -1,7 +1,7 @@
 // The physics behind a rotor's effects, for tools, tests and anyone curious.
 // The air itself is `@aeronautic/core`'s
 
-export { bladeCoverage } from "./bladeBlur";
+export { bladeCoverage, seenChord } from "./bladeBlur";
 export { fallSpeed, grainExtinction, liftedFlux } from "./lifting";
 export {
   inducedVelocity,
