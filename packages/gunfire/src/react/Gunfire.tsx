@@ -45,6 +45,7 @@ export const Gunfire: FC<GunfireProps> = ({
   quality = "high",
   children = DEFAULT_PARTS,
   ref,
+  stopTracer = null,
   target,
   forward,
   up,
@@ -64,6 +65,10 @@ export const Gunfire: FC<GunfireProps> = ({
   useSettings(gunfire, settings);
   useFlownInstance(gunfire, { forward, up }, useEffectFlight(givenFlight));
   useImperativeHandle(ref, () => gunfire, [gunfire]);
+
+  useLayoutEffect(() => {
+    gunfire.stopTracer = stopTracer;
+  }, [gunfire, stopTracer]);
 
   useLayoutEffect(
     () => gunfire.setQuality(stableQuality),

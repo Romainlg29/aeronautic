@@ -2,6 +2,7 @@ import type { Vector2 } from "three";
 import type { Gunfire } from "./Gunfire";
 import { isNode, type FiringMuzzle } from "./shots";
 import { laySmoke, thinSmoke } from "./smoke";
+import { stopTracers } from "./stopTracers";
 
 /** The longest a tab left behind is caught up with, seconds of fire */
 const CATCH_UP_SECONDS = 0.25;
@@ -214,6 +215,7 @@ export const step = (gunfire: Gunfire, renderer: Renderer) => {
   readFlight(gunfire);
   stepAir(gunfire);
   stepMuzzles(gunfire);
+  stopTracers(gunfire);
   dropBurntOut(gunfire);
   thinSmoke(gunfire);
 

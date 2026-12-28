@@ -79,3 +79,45 @@ comes out behind.
 There is no wind setting. Everything here is laid from the aircraft, and the
 airspeed says how fast the air goes past it, wind and all: smoke at rest in a
 moving air mass is already where it should be.
+
+## What a round hits
+
+The app finds the hits. A ray cast needs the app's own scene, its terrain and its
+physics, and the package would guess wrong about all three. `stopTracer` gives
+it each tracer's stretch of the frame, and a hit is a plain object, so one from a
+server or a replay draws the same.
+
+Its stretch is worked out in the air as it is at the end of the frame, not kept
+from the frame before: a world that moves its origin then makes no kilometre-long
+ray. Only tracers are flown. Flying every round would cost the app five times the
+ray casts for rounds it does not see.
+
+`position`, `normal` and `direction` are in the group's frame or in `object`'s, so
+the position found on an aircraft goes to `@aeronautic/damage`'s `addPoint` as it
+is. The two packages share no type and do not depend on each other.
+
+**Everything thrown out is one of the lines above.** A spark is a tracer's streak.
+A jet of dust or water is a length of smoke whose near end leaves slower than its
+far end, so it stretches as it goes. Round puffs, tried by other packages, read
+as balls when there are this few of them.
+
+**One motion for all.** Its speed through the air dies off as exp(-t / T), which
+has an exact path with the wind and the weight in it: a fleck's place is worked
+out from its age, and nothing is stepped. Dust is stopped in 0.22 s and hardly
+falls, so its launch speed is its height over 0.22 s. Water is stopped in 4 s,
+which leaves gravity to bring it down, and leaves at √(2 g h). A drag that grows
+with the square of the speed, as the tracers', has no such path once the weight
+counts.
+
+**Torn by noise**, in the line's own frame and scaled by its width, so the pattern
+grows with the jet. The noise thins it and darkens its folds: without the second,
+twenty hits in one place made a flat patch of one colour.
+
+**Dust is kept its own width over the surface** it came from. Its quad is upright,
+and the ground would cut it in a straight line.
+
+Within the one mesh the jets are not sorted. Those of one hit have one colour, so
+their order hardly shows; dust in front of spray can be drawn behind it.
+
+The dust starts lit by day where the gun's smoke starts dark: a gun is at home at
+dusk, but black dust is only ever a mistake.

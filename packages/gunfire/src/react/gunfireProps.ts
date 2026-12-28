@@ -10,7 +10,7 @@ export type GunfireHandle = Core;
 /** Props for `<Gunfire>`: a `<group>`'s, its settings, and these. */
 export type GunfireProps = Omit<EffectProps, "children"> &
   GunfireSettings &
-  Pick<GunfireOptions, "quality"> & {
+  Pick<GunfireOptions, "quality" | "stopTracer"> & {
     /** The guns themselves, to `start()`, `stop()` or `burst()` */
     ref?: Ref<GunfireHandle>;
 

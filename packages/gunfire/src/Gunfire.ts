@@ -26,6 +26,7 @@ import {
   type GunfireQualityName,
   type GunfireState,
   type Muzzle,
+  type StopTracer,
 } from "./gunfireOptions";
 import {
   defaultGunfireSettings,
@@ -79,6 +80,9 @@ export class Gunfire extends StatefulEffect<GunfireState> {
 
   /** The flight read every frame. null flies only the settings */
   flight: Flight | null;
+
+  /** Says which tracers hit something. null stops none */
+  stopTracer: StopTracer | null;
 
   protected _settings: GunfireSettings = {};
   protected _state: GunfireState = {
@@ -134,6 +138,7 @@ export class Gunfire extends StatefulEffect<GunfireState> {
     this.group.name = "Gunfire";
     this.group.userData.gunfire = this;
     this.flight = options.flight ?? null;
+    this.stopTracer = options.stopTracer ?? null;
     this._quality = resolveGunfireQuality(options.quality);
     this._guns = (options.muzzles ?? DEFAULT_MUZZLES).map((muzzle) =>
       createFiringMuzzle(muzzle),

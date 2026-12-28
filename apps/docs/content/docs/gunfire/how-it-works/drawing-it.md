@@ -34,6 +34,14 @@ Every twentieth of a second of fire leaves a length of smoke in the air, from
 where the muzzle was to where it is. Its width's square grows by `½ ε t³`, `ε`
 being the air's turbulence. It goes once it is too thin to see.
 
+## The impacts
+
+A hit's sparks are tracers' streaks, short ones. Its dust and its water are
+lengths of smoke, each thrown out with one end faster than the other so that it
+stretches into a jet, and torn by noise. Dust is stopped by the air at its
+height and hangs there; water goes up and falls back by its
+own weight.
+
 ## The glare
 
 Each light's glare is the eye's, as the

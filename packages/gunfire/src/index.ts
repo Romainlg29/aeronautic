@@ -11,6 +11,7 @@ export {
   type GunfireQualityName,
   type GunfireState,
   type Muzzle,
+  type StopTracer,
 } from "./gunfireOptions";
 export {
   defaultGunfireSettings,
@@ -22,3 +23,21 @@ export {
   type GunfireSmoke,
   type GunfireTracer,
 } from "./gunfireSettings";
+export { BulletImpacts } from "./impacts/BulletImpacts";
+export {
+  BULLET_IMPACTS_QUALITY,
+  type BulletHit,
+  type BulletImpactsOptions,
+  type BulletImpactsQuality,
+  type BulletImpactsQualityName,
+  type BulletImpactsState,
+  type ImpactSurface,
+} from "./impacts/bulletImpactsOptions";
+export {
+  defaultBulletImpactsSettings,
+  type BulletImpactsSettings,
+  type ImpactAir,
+  type ImpactDust,
+  type ImpactSparks,
+  type ImpactSplash,
+} from "./impacts/bulletImpactsSettings";

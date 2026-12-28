@@ -23,6 +23,7 @@ const ALL = [
   "lights",
   "countermeasures",
   "gunfire",
+  "bullet-impacts",
   "controls",
   "explosions",
   "damage",

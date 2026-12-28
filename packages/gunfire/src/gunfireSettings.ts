@@ -141,6 +141,21 @@ export type GunfireSettings = Partial<
 >;
 
 /**
+ * The exposure, the eye and the light at their defaults: dusk, and no sun.
+ * @internal
+ */
+export const defaultGunfireLook = (): GunfireLook => ({
+  exposure: exposureEv100(8),
+  ageYears: 25,
+  pigmentation: 0.5,
+  sunDirection: [0.4, 0.8, 0.3],
+  sunColor: [1, 0.96, 0.9],
+  sunIntensity: 0,
+  skyColor: [0.55, 0.68, 0.9],
+  skyIntensity: 0,
+});
+
+/**
  * Every setting at its default. They are visual estimates, chosen by eye,
  * and not any real gun's numbers.
  * @returns A new object
@@ -176,13 +191,6 @@ export const defaultGunfireSettings = (): Required<GunfireSettings> => ({
   altitudeMeters: 1000,
   visibilityMeters: 23_000,
   turbulenceSquareMetersPerCubicSecond: 1e-3,
-  exposure: exposureEv100(8),
-  ageYears: 25,
-  pigmentation: 0.5,
-  sunDirection: [0.4, 0.8, 0.3],
-  sunColor: [1, 0.96, 0.9],
-  sunIntensity: 0,
-  skyColor: [0.55, 0.68, 0.9],
-  skyIntensity: 0,
+  ...defaultGunfireLook(),
   timeScale: 1,
 });
