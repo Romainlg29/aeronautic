@@ -12,6 +12,7 @@ import {
   liftThreshold,
   outwash,
   rotorThrust,
+  seenChord,
   tipCirculation,
   vortexCloud,
   wallJetHeight,
@@ -188,5 +189,34 @@ describe("a shutter on the blades", () => {
         3,
       );
     }
+  });
+});
+
+describe("a pitched blade", () => {
+  /** Its two edges, carried down the line of sight onto the disc */
+  const castOnDisc = (pitch: number, look: readonly [number, number]) => {
+    const [along, down] = look;
+    const edge = (side: number) => {
+      const height = side * Math.sin(pitch);
+
+      return side * Math.cos(pitch) + (height * along) / down;
+    };
+
+    return Math.abs(edge(0.5) - edge(-0.5));
+  };
+
+  it("covers what its edges cast on the disc, from either side", () => {
+    for (const pitch of [0, 0.3, 0.8]) {
+      for (const along of [-1.5, -0.4, 0, 0.4, 1.5]) {
+        expect(seenChord(pitch, along)).toBeCloseTo(
+          castOnDisc(pitch, [along, 1]),
+          6,
+        );
+      }
+    }
+  });
+
+  it("stays finite edge on", () => {
+    expect(seenChord(0.4, Infinity)).toBeLessThan(3);
   });
 });

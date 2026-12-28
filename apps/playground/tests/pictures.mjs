@@ -31,6 +31,7 @@ const ALL = [
   "together",
   "rotor-dust",
   "rotor-spray",
+  "propellers",
   "landing",
   "wet-landing",
   "hud",

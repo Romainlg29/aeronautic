@@ -190,3 +190,10 @@ export { createPuffUniforms, type PuffUniforms } from "./puffs/puffUniforms";
 export { roundWakeSigma } from "./puffs/roundWake";
 export { sendPuffs } from "./puffs/sendPuffs";
 export { errorFunction, henyeyGreenstein } from "./scattering";
+export { propellerLoads, type PropellerState } from "./blades/propellerLoads";
+export {
+  rotorLoads,
+  type RotorLoads,
+  type RotorState as RotorBladeState,
+} from "./blades/rotorLoads";
+export type { BladeAir, BladeLoads, BladeShape } from "./blades/bladeTypes";

@@ -16,6 +16,38 @@ shutter is open:
 At a standstill the blades are there as they are, so one component draws a
 start-up from end to end.
 
+## A propeller
+
+A propeller is a rotor that lifts forward. Its blades are turned to the disc, by
+`bladePitchRadians` at three quarters of the radius and `twistRadians` less at
+the tip than at the root. From a side the coming blades look wide and the going
+ones thin.
+
+```tsx
+import { Rotor, RotorBlades } from "@aeronautic/rotor/react";
+
+export const Propeller = () => (
+  <Rotor
+    position={[0, 0, -3]}
+    up={[0, 0, -1]}
+    forward={[0, 1, 0]}
+    radiusMeters={0.95}
+    blades={2}
+    chordMeters={0.14}
+    rootMeters={0.12}
+    coningRadians={0}
+    twistRadians={0.4}
+    bladePitchRadians={0.3}
+    rotorSpeedRadiansPerSecond={250}
+  >
+    <RotorBlades />
+  </Rotor>
+);
+```
+
+Give it only `<RotorBlades>`: the vortices and the outwash are a helicopter's,
+under a disc that lies flat.
+
 ## A model's own blades
 
 Hide them while `<RotorBlades>` is drawn. To keep them for a rotor at rest, swap
@@ -34,6 +66,6 @@ useFrame(() => {
 
 ## What it leaves out
 
-The blades are flat: seen edge on the disc is a line, and they cast no shadow.
-Their pitch, flapping and droop at rest are not drawn. `coningRadians` lifts the
+The blades have no thickness: seen edge on the disc is a line, and they cast no
+shadow. Their flapping and droop at rest are not drawn. `coningRadians` lifts the
 disc into the shallow cone a loaded rotor makes.

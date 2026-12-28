@@ -23,6 +23,12 @@ export type RotorGeometry = {
   /** How much less a blade's tip is pitched than its root, radians */
   twistRadians: number;
 
+  /**
+   * How far the blades are turned to the disc at three quarters of the radius,
+   * radians. A propeller's go from about 0.25 on the ground to 0.8 flying fast
+   */
+  bladePitchRadians: number;
+
   /** Whether it turns clockwise, seen from above. American ones do not */
   clockwise: boolean;
 
@@ -117,6 +123,7 @@ export const defaultRotorGeometry = (): RotorGeometry => ({
   rootMeters: 0.4,
   coningRadians: 0.05,
   twistRadians: 0.31,
+  bladePitchRadians: 0.17,
   clockwise: false,
   massKilograms: 8000,
 });
