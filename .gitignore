@@ -20,3 +20,4 @@ apps/docs/CLAUDE.md
 apps/docs/content/docs/*/reference/
 apps/docs/public/migrate/
 test-results
+target
