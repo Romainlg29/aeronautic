@@ -19,6 +19,14 @@ pub struct Node {
     pub(crate) primitives: Vec<Primitive>,
 }
 
+impl Node {
+    /// Whether the rig says to leave it out of an aircraft in flight: a part that is
+    /// not shown by default, as a pylon, or that stays on the ground, as chocks.
+    pub fn is_hidden(&self) -> bool {
+        self.extras["visible_default"] == false || self.extras["on_ground"] == true
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Material {
     pub name: String,

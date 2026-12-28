@@ -16,6 +16,7 @@
 //! println!("{} triangles", mesh.triangles.len());
 //! # Ok::<(), aeronautic_airframe::Error>(())
 //! ```
+mod bvh;
 mod error;
 mod frame;
 mod glb;
@@ -25,10 +26,11 @@ mod model;
 mod pose;
 mod selection;
 
+pub use bvh::{Bvh, BvhNode, DEEPEST, Hit};
 pub use error::Error;
 pub use frame::Frame;
 pub use gpu::Gpu;
 pub use mesh::{Mesh, Triangle};
 pub use model::{Material, Model, Node};
 pub use pose::Pose;
-pub use selection::Selection;
+pub use selection::{Selection, matches};

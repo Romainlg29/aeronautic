@@ -40,6 +40,9 @@ itself; in R3F, `gl={webgpuGl()}` from `@aeronautic/core/react` makes one (`rend
 React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
+There are also command line tools in Rust that measure a model ahead of time, for an app to read
+while it runs. The first captures its **radar cross-section**: see [crates](crates/README.md).
+
 ## Afterburner
 
 ![A twin-engined fighter banking, both afterburners lit, rendered with @aeronautic/afterburner](.github/assets/afterburner.gif)
