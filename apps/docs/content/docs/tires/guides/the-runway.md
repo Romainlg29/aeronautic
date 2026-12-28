@@ -71,6 +71,9 @@ makes no second burst.
 To hold the smoke and the spray with your game, use
 [`<EffectClock>`](../../../core/guides/pausing/).
 
+`@aeronautic/flight-model` has [wheels of its own](../../../flight-model/guides/on-the-ground/),
+and writes to each `<Tire>` whether it touches and what it carries.
+
 ## Moving the aircraft elsewhere
 
 A jump is not taken for a landing, but the smoke stays where it was. Call

@@ -11,7 +11,8 @@ data.
 - **Between Mach 0.9 and 1.2** it is an interpolation.
 - **Past Mach 4** the tables stop, and hold.
 - **Deep stalls and spins** are bounded, not accurate.
-- **The ground**: no ground effect, no wheels, no runway.
+- **The ground** is felt by the wheels alone: no belly landing, no tail strike,
+  no wheel that locks or bursts. It is a plane under each aircraft, with no bumps.
 - **Fuel** is reported, but the mass doesn't fall as it burns.
 - **Stores and open bays** need a [captured](../../guides/captured-aircraft/)
   aircraft, and add no weight.

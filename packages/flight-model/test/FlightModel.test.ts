@@ -360,6 +360,37 @@ describe("FlightModel in a worker", () => {
   });
 });
 
+describe("FlightModel in a worker, on the ground", () => {
+  it("tells the worker where the ground is", async () => {
+    const { worker, answer } = await pair();
+    const aircraft = fighter({
+      wheels: [
+        { at: [-1.4, -2, 1] },
+        { at: [1.4, -2, 1] },
+        { at: [0, -2, -6] },
+      ],
+    });
+    const away = new FlightModel({ aircraft, worker, groundY: () => 40 });
+
+    away.place({ isOnGround: true });
+    away.input({ brake: 1 });
+
+    for (let frame = 0; frame < 60; frame++) {
+      away.update(1 / 60);
+      answer();
+    }
+
+    const tire = { isOnGround: false, loadNewtons: 0 };
+
+    away.writeWheel(tire, 0);
+
+    expect(pose(away).position.y).toBeCloseTo(42.38, 1);
+    expect(tire.isOnGround).toBe(true);
+    expect(tire.loadNewtons).toBeGreaterThan(50_000);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("FlightModel settings", () => {
   it("replaces them all: one left out is back at its default", () => {
     const flightModel = new FlightModel({

@@ -59,6 +59,9 @@ The `flight-capture` command in the repository does the measuring
 instead, into a 48 kB file for `readFlightData` and `buildAircraft`. The file also has the
 gear's drag, and that of stores and open bays for `carry`.
 
+With `wheels` on the aircraft and `groundY` on the model, it also
+[takes off and lands](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/take-off-and-land/).
+
 ## How far to trust it
 
 It is textbook aerodynamics, not CFD: a believable aircraft for a game or a

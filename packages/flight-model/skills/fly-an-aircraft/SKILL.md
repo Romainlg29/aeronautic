@@ -154,6 +154,30 @@ export const Loaded = () => (
 
 Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not weight. A name that was not captured throws.
 
+### Stand on the ground, take off and land
+
+Give `wheels` to `createAircraft` or `buildAircraft`, by the axles' nodes or points with the gear down, and `groundY` to the
+model: a height, or `(x, z) => height` from the terrain. `brake` is a control, 0 to 1.
+
+```tsx
+import type { Aircraft } from "@aeronautic/flight-model";
+import { FlightModel } from "@aeronautic/flight-model/react";
+
+declare const aircraft: Aircraft; // built with wheels: [{ at: [-1.4, -2, 1] }, …]
+
+export const Parked = () => (
+  <FlightModel
+    aircraft={aircraft}
+    groundY={0}
+    initialPlacement={{ isOnGround: true }}
+    input={() => ({ throttle: 0, brake: 1 })}
+  />
+);
+```
+
+Each frame, `model.writeWheel(tire, 0)` writes the first wheel's `isOnGround` and `loadNewtons` to a `<Tire>`'s ref of
+`@aeronautic/tires`, which then smokes when it touches.
+
 ## Common Mistakes
 
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.
@@ -161,7 +185,9 @@ Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not w
 - **`createAircraft` on every render.** It measures the whole model: memoise it.
 - **A position on the `<FlightModel>`.** It writes its own each frame: use `initialPlacement` and `place()`.
 - **Full pedal turns a tailless aircraft round.** It has no fin: lower `limits.sideslipRadians`.
-- **Expecting the ground.** There is none: stop it at the terrain yourself, or `place()` it.
+- **Expecting the ground.** There is none without `groundY`, and only wheels touch it: with the gear up, end the flight at the
+  terrain yourself.
+- **It rolls and never lifts its nose.** The main wheels are too far behind the centre of mass: about a meter is right.
 
 ## Completion
 
