@@ -84,7 +84,18 @@ const measured = await vapor.captureAsync(model, {
 
 ## Ahead of time
 
-Or measure at build time, and ship the numbers in place of the capture:
+When you know the model ahead of time, the `shape-capture` command measures it
+on a GPU, sixteen times as finely, and the page only loads a 2.5 kB file:
+
+```tsx
+<WingVaporCapture measured={readCapture(file)} />
+```
+
+[Captured shapes](../../../core/guides/captured-shapes/) has the command and the
+loading.
+
+With no Rust at hand, measure in a Node script, as the page would, and ship the
+numbers:
 
 ```ts
 // A build script, in Node: captureAirframe needs no renderer

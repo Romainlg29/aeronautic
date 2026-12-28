@@ -29,6 +29,8 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - In each: `src/index.ts` is the vanilla three.js entry, `src/react` the components, `src/physics.ts` the formulas,
   `src/nodes` the TSL, `skills/` the Agent Skills shipped in the npm package, `test/` the unit tests. An export goes in the
   entry that fits what it is for.
+- `crates/shape` and `crates/shape-capture`: an aircraft's shape for its effects, in one file, and the Rust command that
+  measures it on a GPU. Its reader on a page is `readCapture` in core. See `docs/design/shape-capture.md`.
 - `apps/docs`: the docs site (Next.js and Fumadocs, static export). Live examples are files in `examples/`, shown by
   `<Example name="…" />` with every file they import. The guides are written by hand; the Reference pages are written from
   the packages' doc comments by `scripts/reference.ts` before each build, and not committed.

@@ -188,6 +188,11 @@ renderer is needed and the result is the same everywhere. Each function has a
 `runAsync` to spread a large model's capture over several frames.
 `@aeronautic/wing-vapor` shapes its pressure field from these views.
 
+For a model known ahead of time, the repository's `shape-capture` command takes
+the views on a GPU and writes what the effects measure from them to a 2.5 kB
+file. `readCapture(await response.arrayBuffer())` reads it in place: see
+[Captured shapes](https://romainlg29.github.io/aeronautic/docs/core/guides/captured-shapes/).
+
 ## Volumes at half resolution
 
 `createVolumePass(scene, camera)` draws the effects' raymarched volumes, the
