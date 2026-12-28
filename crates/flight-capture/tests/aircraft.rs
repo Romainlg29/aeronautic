@@ -1,0 +1,155 @@
+//! Whole aircraft, as plain as they can be, all the way to what a flight model reads.
+use aeronautic_flight_capture::{Captured, Hand, Kind, MovingPart, Settings, Triangle, capture};
+use aeronautic_flight_data::{Air, Controls, Push};
+use glam::DVec3;
+
+/// Flat between four corners, two centimetres thick across `thick`.
+fn slab(corners: [DVec3; 4], thick: DVec3) -> Vec<Triangle> {
+    let [one, two, three, four] = corners;
+
+    [-0.01, 0.01]
+        .into_iter()
+        .flat_map(|side| {
+            let moved = |corner: DVec3| corner + thick * side;
+
+            [[one, two, three].map(moved), [one, three, four].map(moved)]
+        })
+        .collect()
+}
+
+/// A delta of 12 m span and 10 m chord about its middle, on a body, with a fin.
+fn aircraft() -> Vec<Triangle> {
+    let at = DVec3::new;
+    let mut triangles = Vec::new();
+
+    for side in [1.0, -1.0] {
+        triangles.extend(slab(
+            [at(0.0, 0.0, -5.0), at(6.0 * side, 0.0, 4.0), at(6.0 * side, 0.0, 5.0), at(0.0, 0.0, 5.0)],
+            DVec3::Y,
+        ));
+    }
+    for height in [-0.6, 0.6] {
+        triangles.extend(slab(
+            [at(-0.6, height, -9.0), at(0.6, height, -9.0), at(0.6, height, 5.0), at(-0.6, height, 5.0)],
+            DVec3::Y,
+        ));
+    }
+    for out in [-0.6, 0.6] {
+        triangles.extend(slab(
+            [at(out, -0.6, -9.0), at(out, 0.6, -9.0), at(out, 0.6, 5.0), at(out, -0.6, 5.0)],
+            DVec3::X,
+        ));
+    }
+    triangles
+        .extend(slab([at(0.0, 0.6, 1.0), at(0.0, 3.6, 4.0), at(0.0, 3.6, 5.5), at(0.0, 0.6, 5.0)], DVec3::X));
+
+    triangles
+}
+
+fn captured() -> Captured {
+    capture(&aircraft(), &[], Settings::default()).expect("an aircraft")
+}
+
+fn push(captured: &Captured, mach: f32, change: impl Fn(&mut Air, &mut Controls)) -> Push {
+    let mut controls = Controls::default();
+    let mut air = Air {
+        density_kilograms_per_cubic_meter: 1.0,
+        speed_meters_per_second: 100.0,
+        mach,
+        ..Air::default()
+    };
+
+    change(&mut air, &mut controls);
+
+    captured.data.push(&air, &controls)
+}
+
+#[test]
+fn measures_what_is_there() {
+    let captured = captured();
+    let fins = captured.fins.expect("a fin");
+
+    assert!((captured.wing.span_meters - 12.0).abs() < 0.05, "{:?}", captured.wing);
+    assert!((captured.wing.sweep_radians.to_degrees() - 56.3).abs() < 1.0, "{:?}", captured.wing);
+    assert_eq!(fins.count, 1);
+    assert!((fins.height_meters - 3.0).abs() < 0.25, "{fins:?}");
+    assert!((fins.root_chord_meters - 4.0).abs() < 0.25, "{fins:?}");
+    assert!((captured.body.length_meters - 14.5).abs() < 0.2, "{:?}", captured.body);
+}
+
+#[test]
+fn answers_the_air_and_the_stick_the_right_way() {
+    let captured = captured();
+
+    for mach in [0.3, 0.95, 1.6] {
+        let of = |change: fn(&mut Air, &mut Controls)| push(&captured, mach, change);
+        let climbing = of(|air, _| air.angle_of_attack_radians = 0.1);
+        assert!(climbing.force[1] > 0.0 && climbing.force[2] > 0.0, "it lifts and drags: {climbing:?}");
+
+        let from_right = of(|air, _| air.sideslip_sine = 0.1);
+        assert!(from_right.force[0] < 0.0, "air from the right pushes it left: {from_right:?}");
+        assert!(from_right.moment[1] < 0.0, "its fin turns the nose into the wind: {from_right:?}");
+        let climbing_in_it = of(|air, _| (air.sideslip_sine, air.angle_of_attack_radians) = (0.1, 0.15));
+        assert!(climbing_in_it.moment[2] > 0.0, "its sweep lifts the right wing: {climbing_in_it:?}");
+
+        assert!(of(|air, _| air.turn = [0.2, 0.0, 0.0]).moment[0] < 0.0, "pitching is damped");
+        assert!(of(|air, _| air.turn = [0.0, 0.2, 0.0]).moment[1] < 0.0, "yawing is damped");
+        assert!(of(|air, _| air.turn = [0.0, 0.0, 0.2]).moment[2] < 0.0, "rolling is damped");
+
+        assert!(of(|_, stick| stick.pitch = 1.0).moment[0] > 0.0, "stick aft, nose up");
+        assert!(of(|_, stick| stick.roll = 1.0).moment[2] < 0.0, "stick right, right wing down");
+        assert!(of(|_, stick| stick.yaw = 1.0).moment[1] < 0.0, "right pedal, nose right");
+    }
+}
+
+#[test]
+fn feels_the_same_on_either_side() {
+    let captured = captured();
+    let right = push(&captured, 0.6, |air, stick| (air.sideslip_sine, stick.roll) = (0.2, 0.5));
+    let left = push(&captured, 0.6, |air, stick| (air.sideslip_sine, stick.roll) = (-0.2, -0.5));
+
+    assert_eq!(right.force[0], -left.force[0]);
+    assert_eq!(right.moment[1..], left.moment[1..].iter().map(|turn| -turn).collect::<Vec<_>>());
+}
+
+#[test]
+fn stalls_and_then_is_a_plate() {
+    let captured = captured();
+    let lift = |alpha: f32| push(&captured, 0.3, |air, _| air.angle_of_attack_radians = alpha).force;
+    let across = lift(std::f32::consts::FRAC_PI_2);
+    let plate = 5000.0 * 1.17 * 71.0;
+
+    assert!(lift(0.4)[1] > lift(0.2)[1] && lift(0.2)[1] > lift(0.1)[1]);
+    assert!((across[1] / plate - 1.0).abs() < 0.1, "{across:?}, not {plate}");
+    assert!((lift(-0.2)[1] + lift(0.2)[1]).abs() < 1.0, "the same upside down");
+}
+
+#[test]
+fn turns_by_the_parts_that_the_model_has() {
+    let at = DVec3::new;
+    let brake = |hand, out: f64| MovingPart {
+        kind: Kind::DragRudder,
+        hand,
+        throw_radians: 0.9,
+        triangles: slab(
+            [
+                at(out - 0.5, 0.0, 4.0),
+                at(out + 0.5, 0.0, 4.0),
+                at(out + 0.5, 0.0, 5.0),
+                at(out - 0.5, 0.0, 5.0),
+            ],
+            DVec3::Y,
+        ),
+    };
+    let parts = [brake(Hand::Right, 5.0), brake(Hand::Left, -5.0)];
+    let captured = capture(&aircraft(), &parts, Settings::default()).expect("an aircraft");
+    let still = push(&captured, 0.5, |_, _| ());
+    let right_pedal = push(&captured, 0.5, |_, stick| stick.yaw = 1.0);
+    let left_pedal = push(&captured, 0.5, |_, stick| stick.yaw = -1.0);
+    // Half of its two skins, which is one square metre, at sin 0.9 of a plate's drag
+    let drag = 5000.0 * 1.17 * 0.9_f32.sin();
+
+    assert!((right_pedal.force[2] - still.force[2] - drag).abs() < drag * 0.02, "{right_pedal:?}");
+    assert_eq!(right_pedal.force[2], left_pedal.force[2], "either way it brakes");
+    assert!(right_pedal.moment[1] < 0.0 && left_pedal.moment[1] > 0.0);
+}

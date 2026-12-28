@@ -11,7 +11,9 @@ publish = false
 
 [workspace.dependencies]
 aeronautic-airframe = { path = "crates/airframe" }
+aeronautic-flight-data = { path = "crates/flight-data" }
 bytemuck = { version = "1", features = ["derive"] }
+clap = { version = "4.6", features = ["derive"] }
 glam = { version = "0.34", features = ["bytemuck"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }

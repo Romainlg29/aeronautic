@@ -1,0 +1,8 @@
+[package]
+name = "aeronautic-flight-data"
+description = "How an aircraft flies, read from the small file that aeronautic-flight-capture writes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true

@@ -1,0 +1,172 @@
+//! The aircraft as a lattice of flat panels, its right half only: the left one mirrors
+//! it. Each holds a vortex across its first quarter, and lets no air through at three
+//! quarters.
+use crate::controls::{Panels, Turned};
+use crate::fins::Fins;
+use crate::planform::{Planform, Section};
+use crate::view::Side;
+use glam::DVec3;
+
+/// Panels along the whole length of the aircraft.
+const ALONG: f64 = 26.0;
+const LEAST_ALONG: usize = 4;
+/// Panels up a fin, and along it.
+const FIN_ROWS: usize = 8;
+const FIN_COLUMNS: usize = 6;
+/// Places looked at on a panel, each way, to see which moving part it is.
+const LOOKS: usize = 5;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Surface {
+    Body,
+    Wing,
+    Fin,
+    /// A fin on the centre line, which is its own mirror image
+    CentreFin,
+}
+
+/// Panels one behind the other.
+#[derive(Clone, Copy, Debug)]
+pub struct Row {
+    pub surface: Surface,
+    pub first: usize,
+    pub count: usize,
+    /// The sweep of its leading edge, and where the middle of that is
+    pub sweep_radians: f64,
+    pub leading: DVec3,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Panel {
+    pub surface: Surface,
+    /// The ends of its vortex, from the root out
+    pub from: DVec3,
+    pub to: DVec3,
+    /// Where it lets no air through
+    pub control: DVec3,
+    /// The way that its lift goes
+    pub normal: DVec3,
+    pub turned: Turned,
+}
+
+impl Panel {
+    pub fn vortex_middle(&self) -> DVec3 {
+        (self.from + self.to) / 2.0
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Lattice {
+    pub panels: Vec<Panel>,
+    pub rows: Vec<Row>,
+}
+
+/// A flat stretch between two chords, each from its leading to its trailing edge.
+struct Sheet {
+    surface: Surface,
+    inner: [DVec3; 2],
+    outer: [DVec3; 2],
+}
+
+impl Sheet {
+    /// A place on it, by its shares along the chord and out.
+    fn at(&self, along: f64, out: f64) -> DVec3 {
+        let chord = |[leading, trailing]: [DVec3; 2]| leading.lerp(trailing, along);
+
+        chord(self.inner).lerp(chord(self.outer), out)
+    }
+}
+
+impl Lattice {
+    pub fn cut(planform: &Planform, fins: Option<&Fins>, parts: &Panels) -> Self {
+        let mut lattice = Self::default();
+        let length = length_of(planform);
+
+        for section in &planform.sections {
+            let count = (section.chord() / length * ALONG).round() as usize;
+
+            lattice.lay(&sheet_of(planform, section), count.max(LEAST_ALONG), parts, Side::Above);
+        }
+
+        for row in 0..fins.map_or(0, |_| FIN_ROWS) {
+            if let Some(fins) = fins {
+                lattice.lay(&fin_sheet(fins, row), FIN_COLUMNS, parts, Side::Beside);
+            }
+        }
+
+        lattice
+    }
+
+    fn lay(&mut self, sheet: &Sheet, count: usize, parts: &Panels, side: Side) {
+        let first = self.panels.len();
+        let edge = sheet.outer[0] - sheet.inner[0];
+
+        for index in 0..count {
+            let along = |share: f64| (index as f64 + share) / count as f64;
+            let (from, to) = (sheet.at(along(0.25), 0.0), sheet.at(along(0.25), 1.0));
+            let look = |place: usize| (place as f64 + 0.5) / LOOKS as f64;
+            let places: Vec<DVec3> = (0..LOOKS * LOOKS)
+                .map(|place| sheet.at(along(look(place / LOOKS)), look(place % LOOKS)))
+                .collect();
+
+            self.panels.push(Panel {
+                surface: sheet.surface,
+                from,
+                to,
+                control: sheet.at(along(0.75), 0.5),
+                normal: DVec3::Z.cross(to - from).normalize(),
+                turned: parts.over(side, &places),
+            });
+        }
+
+        self.rows.push(Row {
+            surface: sheet.surface,
+            first,
+            count,
+            sweep_radians: edge.z.atan2(edge.x.hypot(edge.y)).abs(),
+            leading: sheet.at(0.0, 0.5),
+        });
+    }
+}
+
+fn length_of(planform: &Planform) -> f64 {
+    let nose = planform.sections.iter().map(Section::middle_leading).fold(f64::INFINITY, f64::min);
+    let tail = planform
+        .sections
+        .iter()
+        .map(|section| section.middle_leading() + section.chord())
+        .fold(f64::NEG_INFINITY, f64::max);
+
+    (tail - nose).max(1e-3)
+}
+
+fn sheet_of(planform: &Planform, section: &Section) -> Sheet {
+    let strip = planform.strips[section.strip];
+    let is_body = section.strip < planform.root;
+    let chord = |end: usize, out: f64| {
+        [section.leading[end], section.trailing[end]].map(|aft| DVec3::new(out, section.height[end], aft))
+    };
+
+    Sheet {
+        surface: if is_body { Surface::Body } else { Surface::Wing },
+        inner: chord(0, strip.inner),
+        outer: chord(1, strip.outer),
+    }
+}
+
+fn fin_sheet(fins: &Fins, row: usize) -> Sheet {
+    let chord = |up: f64| {
+        let height = up * fins.height_meters;
+        let long = fins.root_chord_meters + (fins.tip_chord_meters - fins.root_chord_meters) * up;
+        let leading = fins.leading_meters + fins.sweep_radians.tan() * height;
+        let out = fins.offset_meters + fins.cant_radians.tan() * height;
+
+        [leading, leading + long].map(|aft| DVec3::new(out, fins.root_meters + height, aft))
+    };
+
+    Sheet {
+        surface: if fins.count > 1 { Surface::Fin } else { Surface::CentreFin },
+        inner: chord(row as f64 / FIN_ROWS as f64),
+        outer: chord((row + 1) as f64 / FIN_ROWS as f64),
+    }
+}

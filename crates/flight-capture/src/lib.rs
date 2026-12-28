@@ -1,0 +1,30 @@
+//! Works out how an aircraft flies from its 3D model alone: what the air pushes it with
+//! and turns it by, at any speed up to Mach 2.5 and any angle, with any stick. The result
+//! is an [`aeronautic_flight_data::FlightData`], for a small file.
+//!
+//! Why each part is as it is, and what it was checked against, is in
+//! `docs/design/flight-capture.md`.
+mod assumed;
+mod body;
+mod capture;
+mod controls;
+mod fins;
+mod lattice;
+mod linear;
+mod loads;
+mod planform;
+mod polar;
+mod rig;
+#[cfg(test)]
+mod shapes;
+mod subsonic;
+mod supersonic;
+mod view;
+
+pub use body::Inlet;
+pub use capture::{Captured, Settings, capture};
+pub use controls::{Hand, Kind, MovingPart};
+pub use fins::Fins;
+pub use planform::Trapezoid;
+pub use rig::{find as find_parts, own_axes};
+pub use view::Triangle;
