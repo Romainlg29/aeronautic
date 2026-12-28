@@ -15,6 +15,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeronautic-flight-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-flight-data",
+ "clap",
+ "glam",
+ "serde_json",
+]
+
+[[package]]
+name = "aeronautic-flight-data"
+version = "0.1.0"
+
+[[package]]
 name = "aeronautic-radar-capture"
 version = "0.1.0"
 dependencies = [

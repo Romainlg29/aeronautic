@@ -3,6 +3,7 @@
   "icon": "BookOpen",
   "pages": [
     "the-aircraft",
+    "captured-aircraft",
     "engines-and-thrust",
     "flying-it",
     "workers",

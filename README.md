@@ -41,7 +41,8 @@ React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
 There are also command line tools in Rust that measure a model ahead of time, for an app to read
-while it runs. The first captures its **radar cross-section**, which `@aeronautic/core` reads on the page: see [crates](crates/README.md).
+while it runs: its **radar cross-section**, its **shape** for the effects, and **how it flies**. The packages read the
+files on the page, with no WebAssembly: see [crates](crates/README.md).
 
 ## Afterburner
 

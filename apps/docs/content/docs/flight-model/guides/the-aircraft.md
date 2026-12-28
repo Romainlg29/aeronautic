@@ -32,6 +32,9 @@ and a rudder on every fin.
 build again for another mass or other engines. A shape is plain numbers and
 typed arrays.
 
+If you know the model ahead of time, the `flight-capture` command can work out
+how it flies instead: see [captured aircraft](../captured-aircraft/).
+
 ## What you give
 
 | option                        | what it is                                             | by default                    |

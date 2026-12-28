@@ -56,7 +56,10 @@ export type AircraftOptions = {
   /** Its engines. None for a glider */
   engines?: readonly EngineInput[];
 
-  /** The centre of mass in the model's frame, metres. Its origin by default */
+  /**
+   * The centre of mass in the model's frame, metres. By default its origin,
+   * or where a captured aircraft's was
+   */
   centreOfMass?: Vec3;
 
   /**
@@ -65,7 +68,11 @@ export type AircraftOptions = {
    */
   inertiaKilogramSquareMeters?: Vec3;
 
-  /** How sharp the wing's leading edge is, 0 to 1. 1 by default, a fighter's */
+  /**
+   * How sharp the wing's leading edge is, 0 to 1. 1 by default, a fighter's.
+   * This and the next two are in the file of a captured aircraft: there they
+   * are the command's `--sharpness` and `--friction`
+   */
   leadingEdgeSharpness?: number;
 
   /**

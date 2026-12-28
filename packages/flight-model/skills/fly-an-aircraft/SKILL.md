@@ -13,6 +13,7 @@ metadata:
 sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/FlightModel.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/types.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/readFlightData.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -116,12 +117,33 @@ one line is `import "@aeronautic/flight-model/worker"`. One aircraft takes about
 0.06 ms a frame and needs none; dozens do. Fly those together, in one `FlightModel` class given an array of aircraft and one
 worker, not in a `<FlightModel>` each.
 
+### From a file, not the model
+
+When the model is known ahead of time, capture it once in the aeronautic repository, with Rust:
+`cargo run --release --bin flight-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'`. It writes `jet.flight`,
+39 kB, which flies with no model on the page:
+
+```ts
+import { buildAircraft, readFlightData } from "@aeronautic/flight-model";
+
+export const loadJet = async () => {
+  const response = await fetch("/jet.flight");
+
+  return buildAircraft(readFlightData(await response.arrayBuffer()), {
+    massKilograms: 20_000,
+  });
+};
+```
+
+A Rust server reads the same file with the crate `aeronautic-flight-data`.
+
 ## Common Mistakes
 
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.
 - **It sinks.** Too slow for its weight, or the thrust is too low: check `massKilograms` and the engines' settings.
 - **`createAircraft` on every render.** It measures the whole model: memoise it.
 - **A position on the `<FlightModel>`.** It writes its own each frame: use `initialPlacement` and `place()`.
+- **Full pedal turns a tailless aircraft round.** It has no fin: lower `limits.sideslipRadians`.
 - **Expecting the ground.** There is none: stop it at the terrain yourself, or `place()` it.
 
 ## Completion

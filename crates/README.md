@@ -11,10 +11,14 @@ depend on the readers by git.
 | `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
 | `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
+| `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
+| `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
 
-A page needs no WebAssembly: `readRadarCrossSection` of `@aeronautic/core` reads the same
-file in TypeScript. The readers compile for `wasm32-unknown-unknown`, for an app whose own
-code is Rust, but have no JavaScript bindings. The commands do not run in a page.
+A page needs no WebAssembly: `@aeronautic/core` reads `.rcs` files with `readRadarCrossSection`
+and `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
+with `readFlightData`, all in TypeScript. The readers here compile for
+`wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
+The commands do not run in a page.
 
 ## Radar cross-section
 
@@ -100,3 +104,28 @@ println!("{} m across", shape.dials.span_meters);
 
 The format, the measurements and their limits are in
 [docs/design/shape-capture.md](../docs/design/shape-capture.md).
+
+## Flight
+
+```sh
+cargo run --release --bin flight-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+cargo run --release --bin flight-capture -- jet.flight
+```
+
+It needs no GPU and takes about 3 seconds. The second line prints what the file holds, and `--help` has the rest. In an app:
+
+```toml
+aeronautic-flight-data = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_flight_data::{Air, Controls, FlightData};
+
+let jet = FlightData::from_bytes(include_bytes!("jet.flight"))?;
+
+// Newtons right, up and aft, and newton metres nose up, nose left and right wing up
+let push = jet.push(&air, &controls);
+```
+
+The thrust and the weight are the app's to add. On a page, `readFlightData` of `@aeronautic/flight-model` reads the same
+file. The physics, the checks and the limits are in [docs/design/flight-capture.md](../docs/design/flight-capture.md).
