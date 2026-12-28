@@ -8,7 +8,7 @@ import {
   useSettings,
   type EffectProps,
 } from "@aeronautic/core/react";
-import type { FC, ReactNode, Ref } from "react";
+import { useLayoutEffect, type FC, type ReactNode, type Ref } from "react";
 import { Damage as Core } from "../trail/Damage";
 import {
   defaultDamageSettings,
@@ -28,7 +28,7 @@ export type DamageHandle = Core;
 /** Props for `<Damage>`: a `<group>`'s, its settings, and these. */
 export type DamageProps = Omit<EffectProps, "children"> &
   DamageSettings &
-  Pick<DamageOptions, "quality"> & {
+  Pick<DamageOptions, "quality" | "capture"> & {
     /** The damage itself */
     ref?: Ref<DamageHandle>;
 
@@ -64,6 +64,7 @@ export const Damage: FC<DamageProps> = ({
   forward,
   up,
   quality = "high",
+  capture = null,
   flight: givenFlight,
   pass: givenPass,
   ref,
@@ -80,7 +81,15 @@ export const Damage: FC<DamageProps> = ({
   const group = usePuffEffect(damage, { pass, quality, ref, target });
 
   useSettings(damage, settings);
-  useFlownInstance(damage, { forward, up }, flight);
+  useFlownInstance(
+    damage,
+    {
+      forward: forward ?? capture?.frame.forward,
+      up: up ?? capture?.frame.up,
+    },
+    flight,
+  );
+  useLayoutEffect(() => damage.setCapture(capture), [damage, capture]);
 
   return (
     <EffectGroup ref={group} target={target} {...groupProps}>
