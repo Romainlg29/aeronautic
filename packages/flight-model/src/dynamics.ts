@@ -10,7 +10,7 @@ import {
   pushed,
   wanted,
 } from "./step/flyByWire";
-import { force, found, moment, nozzleMoment } from "./step/loads";
+import { carried, force, found, moment, nozzleMoment } from "./step/loads";
 import { moveAircraft, moveControls } from "./step/move";
 import { runEngines } from "./step/nozzles";
 import type { Aircraft } from "./types";
@@ -32,6 +32,9 @@ export type AircraftSlot = {
   /** What came of the step, written */
   results: Float64Array;
   to: number;
+
+  /** What it carries, added up by `sumLoads` */
+  carried: Float64Array | null;
 };
 
 /**
@@ -93,6 +96,7 @@ export const stepAircraft = (
 
   readFlow(state, at, air);
   runEngines(aircraft, flow, state[at + STATE.throttle]);
+  carried.loads = slot.carried;
   forces(aircraft, flow, state, at);
   keepLoads(aircraft);
   writeResults(slot.results, slot.to);

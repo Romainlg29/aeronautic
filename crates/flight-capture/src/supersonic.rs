@@ -13,9 +13,16 @@ use std::f64::consts::PI;
 const BOXES: usize = 72;
 
 /// The motions that a flat aircraft feels.
-const FELT: [Motion; 6] =
-    [Motion::Alpha, Motion::PitchRate, Motion::Pull, Motion::Flaps, Motion::RollRate, Motion::Roll];
-const ALIKE: usize = 4;
+const FELT: [Motion; 7] = [
+    Motion::Alpha,
+    Motion::PitchRate,
+    Motion::Pull,
+    Motion::Flaps,
+    Motion::Leading,
+    Motion::RollRate,
+    Motion::Roll,
+];
+const ALIKE: usize = 5;
 
 type Each = [f64; FELT.len()];
 
@@ -162,6 +169,7 @@ fn upwash(place: DVec3, turned: Turned) -> Each {
     FELT.map(|motion| match motion {
         Motion::Pull => turned.pull,
         Motion::Flaps => turned.flaps,
+        Motion::Leading => turned.leading,
         Motion::Roll => turned.roll,
         _ => motion.air(place).y,
     })

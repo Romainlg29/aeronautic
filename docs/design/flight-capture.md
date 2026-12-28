@@ -1,6 +1,6 @@
 # How `flight-capture` works
 
-`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 39 kB.
+`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 48 kB.
 `crates/flight-data` reads the file and says what the air pushes the aircraft with and turns it by, in Rust and in
 WebAssembly. `readFlightData` of `@aeronautic/flight-model` reads it on a page.
 
@@ -32,12 +32,42 @@ that. A server or CI without a GPU runs it.
   the other: neither theory holds there.
 - **Drag.** Raymer's equivalent friction over the wetted area, and the waves of the volume: von Kármán's integral over the
   areas cut along the Mach cones, 12 ways round. `--inlet-area` is the air that goes through the aircraft.
+- **Leading-edge flaps** turn the nose of the wing into the wind. By thin aerofoil theory a flap of so much of the chord takes
+  `down · acos(1 - 2 · share) / π` off the angle that the edge feels, so the suction, the vortices, the stall and the burst all
+  come later, and the lift on the drooped nose pulls ahead. What they do is worked out half and all the way down and held as a
+  line and a square through both, as the drag they save is not linear.
 - **The body** turns broadside to the wind by itself (Munk) and pushes sideways ahead of where the flow leaves it (DATCOM).
 - **Past the stall**, as in [flight-model.md](flight-model.md): Kirchhoff's flow, the vortices burst, then a flat plate.
 
 A step in height between two strips lets air through that a real wing would not, and the lift then falls with every strip
 added. So the edges of neighbouring strips are made to meet. A jet then lifts 2.98, 2.93 and 2.94 a radian with 16, 28 and
 44 strips.
+
+## What it has on or open
+
+A state is the aircraft with its bay open, its gear down or a store on a pylon. Solving the flow again for each would take a
+file each, and stores combine: four hardpoints and five stores already make over a thousand. So a state is measured as what it
+adds to the clean aircraft, and what is on at once is summed. How the pieces disturb each other and the wing is not in it.
+
+Only what sticks out of the clean aircraft counts, piece by piece, and what a piece ahead hides is not counted twice. By name
+and by shape, over the area seen from ahead:
+
+| piece                                  | drag                                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| a wheel                                | 0.25, Raymer's                                                                          |
+| a strut, a leg, a brace                | 0.30, Raymer's                                                                          |
+| anything else that is short            | 1.2, as Raymer's fork and fittings are 1.0 to 1.4                                       |
+| 3 times as long as it is wide, or more | the friction of its own skin with Hoerner's form factor, and 1.3 for what it hangs from |
+| a hole, over its opening               | 0.02 up to 8 times as long as deep, 0.05 from 14 times                                  |
+
+The first three are 1.2 times that for the clutter, Raymer's too, and up to 1.5 times past Mach 1. A long piece makes waves past
+Mach 0.85, twice those of Sears and Haack's body. NASA's cavity tests ([a report of them](https://ntrs.nasa.gov/citations/19940019991))
+say where a hole goes from the air jumping over it to diving in, but its two drags, the 1.3 and the twice are guesses.
+
+Each piece is also a plate across the wind, by Helmbold's slope, which turns the aircraft from where it hangs.
+
+The docs' fighter's gear comes to 1.03 m², 0.014 of its wing's area, where 0.02 was assumed before. A gear is measured whenever a
+clip with "gear" in its name is played: the other end of the clip is the gear down.
 
 ## What it was held against
 
@@ -78,9 +108,13 @@ from the aircraft.
 - **The waves' drag is calibrated.** The areas' slopes are taken as 12 harmonics. With more, the steps of a model count as
   waves and the drag grows without end: 48 give two and a half times as much. 12 puts the fighter where the page's model has it.
 - **Between Mach 0.9 and 1.2** it is a curve from one theory to the other.
-- **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps are not in it.
+- **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test.
 - **Slip is linear**, but for the body's crossflow, and so are the controls. A steep angle and a wide slip together are a guess.
 - **Nothing lifts at no angle**: camber and twist are left out, as on the page.
+- **Leading-edge flaps follow the angle and the flaps** as `leadingEdgeFlaps` of `@aeronautic/controls` moves them by default.
+  Rust can set them by hand.
+- **Loads on or open have no weight**, and do not change where the wing stalls. A piece is known as a wheel or a strut only by
+  its name.
 - **Another centre of mass** than the captured one moves the moments, and leaves the damping as it was.
 
 ## The file
@@ -89,17 +123,19 @@ Little endian. Areas and volumes, not coefficients: each number times the dynami
 newton metres. Those for a turn rate are for each radian a metre flown. The axes are the aircraft's own: x right, y up, z aft,
 and the turns right-handed about them, nose up, nose left and right wing up.
 
-| byte | what                                                                              |
-| ---- | --------------------------------------------------------------------------------- |
-| 0    | `AFLT`                                                                            |
-| 4    | version, 1, 32 bits                                                               |
-| 8    | how many Mach numbers and how many angles, 16 bits each: 16 and 45                |
-| 12   | 16 floats: `Reference`, in its order                                              |
-| 76   | the Mach numbers, then the angles in radians, floats that grow                    |
-| then | 27 floats: the greatest of each channel                                           |
-| then | a table for each `Channel`: a 16-bit share of its greatest, every angle of a Mach |
+| byte | what                                                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | `AFLT`                                                                                                                                      |
+| 4    | version, 2, 32 bits                                                                                                                         |
+| 8    | how many Mach numbers, angles and additions, 16 bits each: 16, 45 and any                                                                   |
+| 14   | 17 floats: `Reference`, in its order                                                                                                        |
+| 82   | the Mach numbers, then the angles in radians, floats that grow                                                                              |
+| then | 33 floats: the greatest of each channel                                                                                                     |
+| then | a table for each `Channel`: a 16-bit share of its greatest, every angle of a Mach                                                           |
+| then | each `Addition`: 16 bits of its name's length, the name in UTF-8, 11 floats of where it pulls and pushes, then its drag at each Mach number |
 
-A change of layout raises the version, and both readers refuse any other. The Rust reader has no dependency and only adds,
+A change of layout raises the version. Both readers still read version 1, which has no leading-edge flaps and no additions: its
+counts are two, its floats 16 and 27, and it flies as it did. They refuse any other. The Rust reader has no dependency and only adds,
 multiplies and divides, so a server and a page in WebAssembly get the same bits. The page's reader works in doubles, and
 the same case is in both sets of tests to a newton.
 
@@ -108,6 +144,15 @@ The docs' fighter, as the tests fly it:
 ```sh
 cargo run --release --bin flight-capture -- apps/docs/public/fighter.glb \
   --play ANIM_Gear_Retract=1 --without 'PYLON_*' --without 'CKPT_*' \
-  --inlet-area 0.53 --inlet-at -2 \
+  --inlet-area 0.53 --inlet-at -2 --states states.json \
   --output packages/flight-model/test/fixtures/fighter.flight
+```
+
+With this in `states.json`:
+
+```json
+[
+  { "name": "bay open", "play": { "ANIM_Bay_Open": 1 } },
+  { "name": "gun out", "play": { "ANIM_Gun_Deploy": 1 } }
+]
 ```

@@ -1,8 +1,8 @@
-use aeronautic_airframe::{Error, Frame, Gpu, Model};
+use aeronautic_airframe::{Attachment, Error, Frame, Gpu, Model, State, read_states};
 use aeronautic_radar_capture::bands::CaptureBand;
 use aeronautic_radar_capture::capture::{Settings, capture};
 use aeronautic_radar_capture::looks::Sampling;
-use aeronautic_radar_capture::states::{self, Absorber, Airframe, Attachment, State};
+use aeronautic_radar_capture::states::{Absorber, Airframe};
 use clap::Parser;
 use std::collections::BTreeMap;
 use std::io::{IsTerminal, Write};
@@ -111,7 +111,7 @@ fn run(arguments: Arguments) -> Result<(), Error> {
 
     check_output(&output)?;
     let states = match &arguments.states {
-        Some(path) => states::read(path)?,
+        Some(path) => read_states(path)?,
         None => vec![State { name: "clean".into(), ..State::default() }],
     };
     let airframe = airframe(arguments)?;

@@ -3,6 +3,7 @@ import {
   type EffectStoreHook,
   type EffectStoreState,
 } from "@aeronautic/core/react";
+import type { Carried } from "../capture/additions";
 import type { FlightModel, PilotInput, Placed } from "../FlightModel";
 
 const createActions = (model: FlightModel) => ({
@@ -11,6 +12,9 @@ const createActions = (model: FlightModel) => ({
 
   /** Tell it what the pilot does. What is left out keeps its last value */
   input: (input: Partial<PilotInput>) => model.input(input),
+
+  /** Say what it carries or has open, by the names it was captured with */
+  carry: (carried: Carried) => model.carry(carried),
 });
 
 /** What `useFlightModel` selects from: its actions, and `instance`. */

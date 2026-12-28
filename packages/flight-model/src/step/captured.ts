@@ -1,11 +1,19 @@
+import { DRAG_STRIDE, LOAD } from "../capture/additions";
 import { CHANNEL, CHANNEL_COUNT } from "../capture/channels";
 import type { FlightData } from "../capture/readFlightData";
 import type { CapturedAirframe } from "../types";
 import type { Flow } from "./flow";
-import { force, found, moment, settings } from "./loads";
+import { carried, force, found, moment, settings } from "./loads";
 
 // The air on an aircraft whose tables were captured, as `FlightData::push`
 // in crates/flight-data has it, line for line
+
+/**
+ * The leading-edge flaps start down at this angle, and go this far for each
+ * radian past it, as `leadingEdgeFlaps` in `@aeronautic/controls` moves them
+ */
+const LEADING_FROM_RADIANS = (2 * Math.PI) / 180;
+const LEADING_FOR_ALPHA = 1.4;
 
 /** The tables where the aircraft now flies */
 const row = new Float64Array(CHANNEL_COUNT);
@@ -65,6 +73,67 @@ const readRow = (
 
     row[channel] = slower + (faster - slower) * machShare;
   }
+};
+
+/**
+ * Add what its leading-edge flaps do, into `row`: they go down by themselves.
+ * @param data The tables
+ * @param angleOfAttackRadians The angle
+ * @hot
+ */
+const addLeadingEdge = (data: FlightData, angleOfAttackRadians: number) => {
+  const most = data.leadingEdgeFlapRadians;
+
+  if (most <= 0) return;
+
+  const past = Math.max(angleOfAttackRadians - LEADING_FROM_RADIANS, 0);
+  const down = Math.min(
+    Math.max((past * LEADING_FOR_ALPHA) / most + settings.flaps, 0),
+    1,
+  );
+
+  row[CHANNEL.up] +=
+    down * (row[CHANNEL.leadingUp] + down * row[CHANNEL.leadingSquareUp]);
+  row[CHANNEL.aft] +=
+    down * (row[CHANNEL.leadingAft] + down * row[CHANNEL.leadingSquareAft]);
+  row[CHANNEL.noseUp] +=
+    down *
+    (row[CHANNEL.leadingNoseUp] + down * row[CHANNEL.leadingSquareNoseUp]);
+};
+
+/**
+ * Add loads that `sumLoads` added up, at the Mach number `place` is on.
+ * @param loads The sums
+ * @param flow The air past it
+ * @param slip The sine of its sideslip
+ * @param pressure The dynamic pressure, times how much of them there is
+ * @hot
+ */
+const addLoads = (
+  loads: Float64Array,
+  flow: Flow,
+  slip: number,
+  pressure: number,
+) => {
+  const low = LOAD.drag + place.step * DRAG_STRIDE;
+  const high = low + DRAG_STRIDE;
+
+  if (high >= loads.length) return;
+
+  const { share } = place;
+  const drag = loads[low] + (loads[high] - loads[low]) * share;
+  const right = loads[low + 1] + (loads[high + 1] - loads[low + 1]) * share;
+  const up = loads[low + 2] + (loads[high + 2] - loads[low + 2]) * share;
+  const sine = pressure * Math.sin(flow.angleOfAttackRadians);
+  const cosine = pressure * Math.cos(flow.angleOfAttackRadians);
+  const across = pressure * slip;
+
+  force[0] -= across * (loads[LOAD.side] + drag);
+  force[1] += sine * (loads[LOAD.up] + drag);
+  force[2] += cosine * drag;
+  moment[0] += cosine * up - sine * loads[LOAD.upAft];
+  moment[1] -= across * loads[LOAD.sideAft] + cosine * right;
+  moment[2] += sine * loads[LOAD.upRight] + across * loads[LOAD.sideUp];
 };
 
 /**
@@ -158,7 +227,7 @@ export const addCaptured = (
   flow: Flow,
   dirtySquareMeters: number,
 ) => {
-  const { data, fromCaptured, liftSlopes } = airframe;
+  const { data, fromCaptured, liftSlopes, gearLoads } = airframe;
   const speed = flow.airspeedMetersPerSecond;
   const mass = (flow.densityKilogramsPerCubicMeter * speed) / 2;
   const slip = speed > 1e-3 ? -flow.right / speed : 0;
@@ -167,15 +236,18 @@ export const addCaptured = (
   const aft = fromCaptured[2];
 
   readRow(data, flow.mach, flow.angleOfAttackRadians);
+  addLeadingEdge(data, flow.angleOfAttackRadians);
   addSteady(data, slip, mass * speed, dirtySquareMeters);
   addTurning(flow, mass);
+  findOn(data.machs, flow.mach);
+
+  if (gearLoads) addLoads(gearLoads, flow, slip, mass * speed * settings.gear);
+  if (carried.loads) addLoads(carried.loads, flow, slip, mass * speed);
 
   // The tables turn it about the mass they were captured with
   moment[0] -= up * force[2] - aft * force[1];
   moment[1] -= aft * force[0] - right * force[2];
   moment[2] -= right * force[1] - up * force[0];
-
-  findOn(data.machs, flow.mach);
 
   const slope = liftSlopes[place.step];
 

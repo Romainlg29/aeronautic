@@ -44,8 +44,16 @@ pub enum Channel {
     FlapsUp,
     FlapsAft,
     FlapsNoseUp,
+    /// The leading-edge flaps all the way down
+    LeadingUp,
+    LeadingAft,
+    LeadingNoseUp,
+    /// And what goes with the square of how far down they are
+    LeadingSquareUp,
+    LeadingSquareAft,
+    LeadingSquareNoseUp,
 }
 
 impl Channel {
-    pub const COUNT: usize = Self::FlapsNoseUp as usize + 1;
+    pub const COUNT: usize = Self::LeadingSquareNoseUp as usize + 1;
 }

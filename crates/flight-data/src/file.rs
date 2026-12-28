@@ -1,11 +1,16 @@
 use crate::Channel;
+use crate::addition::{Addition, Carried, GEAR, Unknown};
 use alloc::vec::Vec;
 use core::fmt;
 
 /// What the file is told by, before its version.
 const MAGIC: [u8; 4] = *b"AFLT";
 /// Bumped whenever the layout changes, so that an old file is refused and not misread.
-pub const VERSION: u32 = 1;
+///
+/// Version 1 had no leading-edge flaps and no additions. It is still read.
+pub const VERSION: u32 = 2;
+/// How many channels version 1 had. They are the first of today's.
+const FIRST_CHANNELS: usize = 27;
 /// How finely a number is told, over the greatest of its channel.
 const STEPS: f32 = 32767.0;
 
@@ -32,9 +37,13 @@ pub struct Reference {
     pub crossflow_at_meters: f32,
     /// Where it starts to stall
     pub stall_radians: f32,
+    /// How far down its leading-edge flaps go, or 0 without any
+    pub leading_edge_flap_radians: f32,
 }
 
-const REFERENCE_NUMBERS: usize = 16;
+const REFERENCE_NUMBERS: usize = 17;
+/// The first of them, that version 1 had.
+const FIRST_NUMBERS: usize = 16;
 
 impl Reference {
     fn to_numbers(self) -> [f32; REFERENCE_NUMBERS] {
@@ -58,12 +67,30 @@ impl Reference {
             self.crossflow_square_meters,
             self.crossflow_at_meters,
             self.stall_radians,
+            self.leading_edge_flap_radians,
         ]
     }
 
     fn from_numbers(numbers: [f32; REFERENCE_NUMBERS]) -> Self {
-        let [area, span, chord, length, x, y, z, pitch, yaw, roll, wetted, airbrake, gear, across, at, stall] =
-            numbers;
+        let [
+            area,
+            span,
+            chord,
+            length,
+            x,
+            y,
+            z,
+            pitch,
+            yaw,
+            roll,
+            wetted,
+            airbrake,
+            gear,
+            across,
+            at,
+            stall,
+            leading,
+        ] = numbers;
 
         Self {
             wing_area_square_meters: area,
@@ -78,6 +105,7 @@ impl Reference {
             crossflow_square_meters: across,
             crossflow_at_meters: at,
             stall_radians: stall,
+            leading_edge_flap_radians: leading,
         }
     }
 }
@@ -91,6 +119,10 @@ pub struct FlightData {
     alphas: Vec<f32>,
     /// `Channel::COUNT` numbers for each angle of each Mach number
     rows: Vec<f32>,
+    /// How far down it is comes with the controls, so it is not among the others
+    gear: Option<Addition>,
+    pub(crate) gear_carried: Carried,
+    additions: Vec<Addition>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -118,7 +150,7 @@ impl fmt::Display for ReadError {
 impl core::error::Error for ReadError {}
 
 /// Takes a file apart from its start.
-struct Bytes<'a>(&'a [u8]);
+pub(crate) struct Bytes<'a>(&'a [u8]);
 
 impl Bytes<'_> {
     fn take<const COUNT: usize>(&mut self) -> Result<[u8; COUNT], ReadError> {
@@ -129,11 +161,29 @@ impl Bytes<'_> {
         Ok(*taken)
     }
 
-    fn count(&mut self) -> Result<usize, ReadError> {
+    pub(crate) fn slice(&mut self, length: usize) -> Result<&[u8], ReadError> {
+        let (taken, left) = self.0.split_at_checked(length).ok_or(ReadError::Damaged)?;
+
+        self.0 = left;
+
+        Ok(taken)
+    }
+
+    pub(crate) fn numbers<const COUNT: usize>(&mut self) -> Result<[f32; COUNT], ReadError> {
+        let mut numbers = [0.0; COUNT];
+
+        for number in &mut numbers {
+            *number = self.number()?;
+        }
+
+        Ok(numbers)
+    }
+
+    pub(crate) fn count(&mut self) -> Result<usize, ReadError> {
         Ok(usize::from(u16::from_le_bytes(self.take()?)))
     }
 
-    fn number(&mut self) -> Result<f32, ReadError> {
+    pub(crate) fn number(&mut self) -> Result<f32, ReadError> {
         let number = f32::from_le_bytes(self.take()?);
 
         if number.is_finite() { Ok(number) } else { Err(ReadError::Damaged) }
@@ -158,19 +208,21 @@ impl FlightData {
 
         let version = u32::from_le_bytes(bytes.take()?);
 
-        if version != VERSION {
-            return Err(ReadError::OtherVersion(version));
-        }
-
+        let (channels, numbers) = match version {
+            1 => (FIRST_CHANNELS, FIRST_NUMBERS),
+            VERSION => (Channel::COUNT, REFERENCE_NUMBERS),
+            _ => return Err(ReadError::OtherVersion(version)),
+        };
         let (mach_count, alpha_count) = (bytes.count()?, bytes.count()?);
+        let addition_count = if version == 1 { 0 } else { bytes.count()? };
 
         if mach_count < 2 || alpha_count < 2 {
             return Err(ReadError::Damaged);
         }
 
-        let mut numbers = [0.0; REFERENCE_NUMBERS];
+        let mut reference = [0.0; REFERENCE_NUMBERS];
 
-        for number in &mut numbers {
+        for number in &mut reference[..numbers] {
             *number = bytes.number()?;
         }
 
@@ -178,26 +230,45 @@ impl FlightData {
         let alphas = bytes.axis(alpha_count)?;
         let mut scales = [0.0; Channel::COUNT];
 
-        for scale in &mut scales {
+        for scale in &mut scales[..channels] {
             *scale = bytes.number()? / STEPS;
         }
 
         let count = mach_count * alpha_count;
 
-        if bytes.0.len() != count * Channel::COUNT * 2 {
+        // Before anything as large as a damaged file may say is set aside
+        if bytes.0.len() < count * channels * 2 {
             return Err(ReadError::Damaged);
         }
 
         let mut rows = alloc::vec![0.0; count * Channel::COUNT];
 
         // A channel after the other, as those compress better
-        for (channel, scale) in scales.iter().enumerate() {
+        for (channel, scale) in scales[..channels].iter().enumerate() {
             for row in 0..count {
                 rows[row * Channel::COUNT + channel] = f32::from(i16::from_le_bytes(bytes.take()?)) * scale;
             }
         }
 
-        Ok(Self { reference: Reference::from_numbers(numbers), machs, alphas, rows })
+        let additions = (0..addition_count)
+            .map(|_| Addition::read(&mut bytes, mach_count))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        if !bytes.0.is_empty() {
+            return Err(ReadError::Damaged);
+        }
+
+        let data = Self {
+            reference: Reference::from_numbers(reference),
+            machs,
+            alphas,
+            rows,
+            gear: None,
+            gear_carried: Carried::default(),
+            additions: Vec::new(),
+        };
+
+        Ok(data.with_additions(additions))
     }
 
     /// Puts tables together: a row for each angle of each Mach number.
@@ -214,7 +285,72 @@ impl FlightData {
         assert!(rows.len() == machs.len() * alphas.len(), "a row for each angle of each Mach number");
         assert!(machs.len().max(alphas.len()) <= usize::from(u16::MAX), "too fine for a file");
 
-        Self { reference, machs, alphas, rows: rows.concat() }
+        Self {
+            reference,
+            machs,
+            alphas,
+            rows: rows.concat(),
+            gear: None,
+            gear_carried: Carried::default(),
+            additions: Vec::new(),
+        }
+    }
+
+    /// The same with what the aircraft may carry or open. One called `gear` is its
+    /// landing gear, which goes with the controls.
+    ///
+    /// # Panics
+    ///
+    /// If one has not as many drags as there are Mach numbers.
+    pub fn with_additions(mut self, additions: Vec<Addition>) -> Self {
+        assert!(
+            additions.iter().all(|addition| addition.drag_square_meters.len() == self.machs.len()),
+            "a drag for each Mach number"
+        );
+
+        let (gear, others): (Vec<_>, Vec<_>) =
+            additions.into_iter().partition(|addition| addition.name == GEAR);
+
+        self.gear = gear.into_iter().next();
+        self.gear_carried = Carried::default();
+        self.additions = others;
+
+        if let Some(gear) = &self.gear {
+            self.gear_carried.add(gear, 1.0);
+        }
+
+        self
+    }
+
+    /// The landing gear, if the model had one to measure. `Controls::gear` lowers it.
+    pub fn gear(&self) -> Option<&Addition> {
+        self.gear.as_ref()
+    }
+
+    /// What was captured besides the aircraft itself: its open bays, pylons and stores.
+    pub fn additions(&self) -> &[Addition] {
+        &self.additions
+    }
+
+    /// Adds up what the aircraft carries, for `push_carrying`: the name of each, and how
+    /// much of it there is. 1 is all of it, and 0.5 a bay's doors on their way.
+    ///
+    /// # Errors
+    ///
+    /// If nothing was captured by one of the names.
+    pub fn carrying<'a>(
+        &self,
+        carried: impl IntoIterator<Item = (&'a str, f32)>,
+    ) -> Result<Carried, Unknown> {
+        let mut sum = Carried::default();
+
+        for (name, amount) in carried {
+            let found = self.additions.iter().find(|addition| addition.name == name);
+
+            sum.add(found.ok_or_else(|| Unknown(name.into()))?, amount);
+        }
+
+        Ok(sum)
     }
 
     /// The file that holds this. Reading it gives each number to 1/32767 of the greatest
@@ -226,6 +362,7 @@ impl FlightData {
         bytes.extend(VERSION.to_le_bytes());
         bytes.extend((self.machs.len() as u16).to_le_bytes());
         bytes.extend((self.alphas.len() as u16).to_le_bytes());
+        bytes.extend(((self.additions.len() + usize::from(self.gear.is_some())) as u16).to_le_bytes());
 
         let of_channel = |channel: usize| self.rows.iter().skip(channel).step_by(Channel::COUNT).copied();
         let scales: Vec<f32> = (0..Channel::COUNT)
@@ -246,6 +383,9 @@ impl FlightData {
                 bytes.extend(nearest.to_le_bytes());
             }
         }
+        for addition in self.gear.iter().chain(&self.additions) {
+            addition.write(&mut bytes);
+        }
 
         bytes
     }
@@ -263,7 +403,19 @@ impl FlightData {
     /// All its numbers at a Mach number and an angle of attack, in the order of
     /// `Channel`: in a straight line between those that it was worked out at.
     pub fn row(&self, mach: f32, angle_of_attack_radians: f32) -> [f32; Channel::COUNT] {
-        let (mach, mach_share) = between(&self.machs, mach);
+        self.row_at(self.on_machs(mach), angle_of_attack_radians)
+    }
+
+    /// The step of the Mach numbers that one is on, and how far along it.
+    pub(crate) fn on_machs(&self, mach: f32) -> (usize, f32) {
+        between(&self.machs, mach)
+    }
+
+    pub(crate) fn row_at(
+        &self,
+        (mach, mach_share): (usize, f32),
+        angle_of_attack_radians: f32,
+    ) -> [f32; Channel::COUNT] {
         let (alpha, alpha_share) = between(&self.alphas, angle_of_attack_radians);
         let from = |mach: usize, alpha: usize| {
             let start = (mach * self.alphas.len() + alpha) * Channel::COUNT;

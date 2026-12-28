@@ -25,6 +25,7 @@ mod mesh;
 mod model;
 mod pose;
 mod selection;
+mod states;
 
 pub use bvh::{Bvh, BvhNode, DEEPEST, Hit};
 pub use error::Error;
@@ -34,3 +35,4 @@ pub use mesh::{Mesh, Triangle};
 pub use model::{Material, Model, Node};
 pub use pose::Pose;
 pub use selection::{Selection, matches};
+pub use states::{Attachment, State, read_states};

@@ -13,7 +13,8 @@ import {
   STATE_STRIDE,
   type Air,
 } from "./stateLayout";
-import { Fleet, OUTPUT_STRIDE, type Placement } from "./Fleet";
+import { type Carried, sumLoads } from "./capture/additions";
+import { Fleet, type Loading, OUTPUT_STRIDE, type Placement } from "./Fleet";
 import type { FromWorker, ToWorker } from "./protocol";
 import type { Aircraft, Vec3 } from "./types";
 
@@ -142,6 +143,7 @@ export class FlightModel {
   protected readonly _fleet: Fleet | null;
   protected readonly _worker: Worker | null;
   protected _placements: Placement[] = [];
+  protected _loadings: Loading[] = [];
   protected _waitingSeconds = 0;
 
   // The buffers that go across, or null while the worker has them
@@ -285,6 +287,37 @@ export class FlightModel {
   }
 
   /**
+   * Say what an aircraft carries or has open, from the next step: what it was
+   * captured with, by name. It replaces what it carried. Their drag and where
+   * it pulls are added; their weight is not.
+   * @param carried How much of each, 0 to 1: `{ "bay open": 1 }`
+   * @param index Which aircraft
+   */
+  carry(carried: Carried, index = 0) {
+    const captured = this.aircraft[index].captured?.data.additions ?? [];
+    const additions = Object.entries(carried).map(([name, amount]) => {
+      const addition = captured.find((each) => each.name === name);
+
+      if (!addition) {
+        const names = captured.map((each) => JSON.stringify(each.name));
+
+        throw new Error(
+          `@aeronautic/flight-model: nothing was captured as "${name}". Name one of [${names.join(", ")}], or capture the model again with it in \`flight-capture --states\`.`,
+        );
+      }
+
+      return [addition, amount] as const;
+    });
+    const loading = {
+      index,
+      loads: additions.length > 0 ? sumLoads(additions) : null,
+    };
+
+    if (this._fleet) this._fleet.carry(loading);
+    else this._loadings.push(loading);
+  }
+
+  /**
    * Fly on by a frame. Call it once a frame, before reading anything.
    * @param deltaSeconds How long the frame is
    */
@@ -322,6 +355,7 @@ export class FlightModel {
         deltaSeconds: this._waitingSeconds,
         air: this.air,
         placements: this._placements,
+        loadings: this._loadings,
         controls,
         output,
       },
@@ -330,6 +364,7 @@ export class FlightModel {
 
     this._waitingSeconds = 0;
     this._placements = [];
+    this._loadings = [];
   }
 
   /**

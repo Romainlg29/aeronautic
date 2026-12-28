@@ -1,5 +1,5 @@
 //! What is written is read back, what is no such file is refused, and pushes add up.
-use aeronautic_flight_data::{Air, Channel, Controls, FlightData, Push, ReadError, Reference};
+use aeronautic_flight_data::{Addition, Air, Channel, Controls, FlightData, Push, ReadError, Reference};
 
 /// An aircraft whose every number is its channel's place, times one more than the Mach
 /// number, but that lifts by its angle of attack.
@@ -52,6 +52,26 @@ fn reads_what_it_wrote() {
 }
 
 #[test]
+fn reads_what_may_be_added_to_it() {
+    let bay = Addition {
+        name: "bay open, à moitié".into(),
+        drag_square_meters: vec![0.1, 0.2, 0.3],
+        drag_at_meters: [1.0, 2.0, 3.0],
+        side_square_meters: 4.0,
+        side_at_meters: [5.0, 6.0, 7.0],
+        up_square_meters: 8.0,
+        up_at_meters: [9.0, 10.0, 11.0],
+    };
+    let gear = Addition { name: "gear".into(), ..bay.clone() };
+    let bytes = data().with_additions(vec![gear.clone(), bay.clone()]).to_bytes();
+    let read = FlightData::from_bytes(&bytes).unwrap();
+
+    assert_eq!((read.gear(), read.additions()), (Some(&gear), [bay].as_slice()));
+    assert_eq!(read.to_bytes(), bytes);
+    assert_eq!(FlightData::from_bytes(&bytes[..bytes.len() - 1]).err(), Some(ReadError::Damaged));
+}
+
+#[test]
 fn goes_straight_between_what_it_holds_and_no_further() {
     let data = data();
     let aft = |mach: f32| data.row(mach, 0.0)[Channel::Aft as usize];
@@ -69,7 +89,7 @@ fn refuses_what_is_no_file_of_it() {
     let mut endless = bytes.clone();
 
     newer[4] = 9;
-    endless[12..16].copy_from_slice(&f32::NAN.to_le_bytes());
+    endless[14..18].copy_from_slice(&f32::NAN.to_le_bytes());
 
     assert!(matches!(FlightData::from_bytes(b"glTF and more"), Err(ReadError::NotFlightData)));
     assert!(matches!(FlightData::from_bytes(&newer), Err(ReadError::OtherVersion(9))));

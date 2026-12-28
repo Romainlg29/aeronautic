@@ -1,6 +1,6 @@
 ---
 title: Captured aircraft
-description: "Work out how a model flies ahead of time, and load it as a 39 kB file, on a page or in Rust."
+description: "Work out how a model flies ahead of time, and load it as a 48 kB file, on a page or in Rust."
 ---
 
 `createAircraft` measures the model on the page. When you know the model ahead
@@ -44,6 +44,30 @@ fins    2, 3.63 m² each, leaning 39°
   doesn't have to go round, so there is less drag past Mach 1. `--inlet-at` is
   how far aft of the model's origin it goes in.
 
+### Gear, bays and stores
+
+Raise the gear with a clip that has "gear" in its name, as above, and the
+command also measures the gear's drag from its wheels, struts and doors.
+
+List what else can be open or carried in a JSON file, and give it as
+`--states states.json`:
+
+```json
+[
+  { "name": "bay open", "play": { "ANIM_Bay_Open": 1 } },
+  {
+    "name": "left bomb",
+    "attach": [
+      { "to": "HP_Wing_L_01", "model": "stores.glb", "node": "STORE_Bomb" }
+    ]
+  }
+]
+```
+
+Each is measured on its own, as what it adds to the clean aircraft. In flight
+they add up in any combination, so capture each store once on each hardpoint.
+The drag of a piece depends on its name: call wheels and struts what they are.
+
 Give it a `.flight` instead of a model, and it prints what the file holds.
 
 ## Fly it
@@ -65,6 +89,23 @@ const aircraft = buildAircraft(data, {
   <primitive object={scene} />
 </FlightModel>;
 ```
+
+Say what it carries by the names in `states.json`, and how much of each, from 0
+to 1:
+
+```tsx
+<FlightModel aircraft={aircraft} carried={{ "left bomb": 1, "bay open": 0.5 }}>
+  <primitive object={scene} />
+</FlightModel>
+```
+
+Without React, or to change it every frame while a bay opens, call
+`flightModel.carry({ "bay open": 0.5 })`. The gear isn't in that list, because
+it follows the `gear` input. Loads add drag and pull from where they hang, but
+no weight.
+
+Leading-edge flaps go down by themselves with the angle of attack and the flaps,
+as `leadingEdgeFlaps` in `@aeronautic/controls` moves them.
 
 Everything else is as for a measured aircraft: the engines, the limits, the
 fly-by-wire and the worker. `leadingEdgeSharpness`, `skinFriction` and
@@ -93,6 +134,14 @@ let push = jet.push(
     },
     &Controls { pitch: 0.2, ..Controls::default() },
 );
+```
+
+Add up what it carries once, and again when that changes. Leading-edge flaps
+follow by themselves unless `Controls::leading_edge_flaps` is set:
+
+```rust
+let carried = jet.carrying([("left bomb", 1.0), ("bay open", 0.5)])?;
+let push = jet.push_carrying(&air, &controls, &carried);
 ```
 
 `push.force` is in newtons, right, up and aft. `push.moment` is in newton

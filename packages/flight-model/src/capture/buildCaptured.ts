@@ -1,4 +1,5 @@
 import type { CapturedAirframe, Vec3 } from "../types";
+import { sumLoads } from "./additions";
 import { CHANNEL, CHANNEL_COUNT } from "./channels";
 import type { FlightData } from "./readFlightData";
 
@@ -42,5 +43,6 @@ export const buildCaptured = (
       centreOfMass[2] - aft,
     ],
     liftSlopes: liftSlopes(data),
+    gearLoads: data.gear && sumLoads([[data.gear, 1]]),
   };
 };

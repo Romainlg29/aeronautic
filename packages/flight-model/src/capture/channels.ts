@@ -32,7 +32,13 @@ export const CHANNEL = {
   flapsUp: 24,
   flapsAft: 25,
   flapsNoseUp: 26,
+  leadingUp: 27,
+  leadingAft: 28,
+  leadingNoseUp: 29,
+  leadingSquareUp: 30,
+  leadingSquareAft: 31,
+  leadingSquareNoseUp: 32,
 } as const;
 
 /** @internal */
-export const CHANNEL_COUNT = 27;
+export const CHANNEL_COUNT = 33;

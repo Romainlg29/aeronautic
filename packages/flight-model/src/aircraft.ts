@@ -192,7 +192,8 @@ const capturedAirframe = (
     wingAreaSquareMeters: data.wingAreaSquareMeters,
     spanMeters: data.spanMeters,
     captured: buildCaptured(data, middle),
-    gearDragSquareMeters: data.gearDragSquareMeters,
+    // One that was measured is added with where it pulls
+    gearDragSquareMeters: data.gear ? 0 : data.gearDragSquareMeters,
     airbrakeDragSquareMeters: data.airbrakeDragSquareMeters,
 
     // All of these are in the tables

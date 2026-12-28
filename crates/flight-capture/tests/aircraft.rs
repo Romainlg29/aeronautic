@@ -1,5 +1,7 @@
 //! Whole aircraft, as plain as they can be, all the way to what a flight model reads.
-use aeronautic_flight_capture::{Captured, Hand, Kind, MovingPart, Settings, Triangle, capture};
+use aeronautic_flight_capture::{
+    Captured, Change, Hand, Kind, MovingPart, Piece, Settings, Triangle, capture,
+};
 use aeronautic_flight_data::{Air, Controls, Push};
 use glam::DVec3;
 
@@ -47,7 +49,7 @@ fn aircraft() -> Vec<Triangle> {
 }
 
 fn captured() -> Captured {
-    capture(&aircraft(), &[], Settings::default()).expect("an aircraft")
+    capture(&aircraft(), &[], &[], Settings::default()).expect("an aircraft")
 }
 
 fn push(captured: &Captured, mach: f32, change: impl Fn(&mut Air, &mut Controls)) -> Push {
@@ -142,7 +144,7 @@ fn turns_by_the_parts_that_the_model_has() {
         ),
     };
     let parts = [brake(Hand::Right, 5.0), brake(Hand::Left, -5.0)];
-    let captured = capture(&aircraft(), &parts, Settings::default()).expect("an aircraft");
+    let captured = capture(&aircraft(), &parts, &[], Settings::default()).expect("an aircraft");
     let still = push(&captured, 0.5, |_, _| ());
     let right_pedal = push(&captured, 0.5, |_, stick| stick.yaw = 1.0);
     let left_pedal = push(&captured, 0.5, |_, stick| stick.yaw = -1.0);
@@ -152,4 +154,76 @@ fn turns_by_the_parts_that_the_model_has() {
     assert!((right_pedal.force[2] - still.force[2] - drag).abs() < drag * 0.02, "{right_pedal:?}");
     assert_eq!(right_pedal.force[2], left_pedal.force[2], "either way it brakes");
     assert!(right_pedal.moment[1] < 0.0 && left_pedal.moment[1] > 0.0);
+}
+
+/// A closed box between two corners, in triangles.
+fn cuboid(least: DVec3, most: DVec3) -> Vec<Triangle> {
+    let corner = |bits: usize| {
+        let pick = |axis: usize| if bits >> axis & 1 == 1 { most[axis] } else { least[axis] };
+
+        DVec3::new(pick(0), pick(1), pick(2))
+    };
+
+    [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
+        .into_iter()
+        .flat_map(|face| {
+            let [one, two, three, four] = face.map(corner);
+
+            [[one, two, three], [one, three, four]]
+        })
+        .collect()
+}
+
+fn captured_with(name: &str, least: DVec3, most: DVec3) -> Captured {
+    let pieces = vec![Piece { name: name.into(), triangles: cuboid(least, most) }];
+    let change = Change { name: "added".into(), pieces, left: None };
+
+    capture(&aircraft(), &[], &[change], Settings::default()).expect("an aircraft")
+}
+
+#[test]
+fn drags_by_what_sticks_out() {
+    let at = DVec3::new;
+    // Half a metre square, under the wing on the right
+    let wheel = captured_with("WHEEL_R", at(2.0, -1.5, 2.0), at(2.5, -1.0, 2.5));
+    let brick = captured_with("BRICK", at(2.0, -1.5, 2.0), at(2.5, -1.0, 2.5));
+    let [wheel, brick] = [&wheel, &brick].map(|captured| &captured.data.additions()[0]);
+
+    assert!((wheel.drag_square_meters[0] - 0.25 * 0.25 * 1.2).abs() < 0.004, "{wheel:?}");
+    assert!((brick.drag_square_meters[0] / wheel.drag_square_meters[0] - 4.8).abs() < 0.01);
+    assert!((brick.drag_at_meters[0] - 2.25).abs() < 0.01, "{brick:?}");
+    assert!((brick.drag_at_meters[1] + 1.25).abs() < 0.01, "{brick:?}");
+
+    // All of it in the body
+    let inside = captured_with("WHEEL_R", at(-0.2, -0.2, 0.0), at(0.2, 0.2, 0.4));
+
+    assert_eq!(inside.data.additions()[0].drag_square_meters[0], 0.0);
+}
+
+#[test]
+fn drags_less_when_it_is_long_until_it_makes_waves() {
+    let at = DVec3::new;
+    let store = captured_with("STORE", at(2.0, -1.2, 0.0), at(2.2, -1.0, 4.0));
+    let drag = &store.data.additions()[0].drag_square_meters;
+    let past = store.data.machs().iter().position(|mach| *mach > 1.1).unwrap();
+    // A brick of the same section
+    let blunt = 0.04 * 1.2 * 1.2;
+
+    assert!(drag[0] < blunt / 2.0 && drag[0] > 0.005, "{drag:?}");
+    assert!(drag[past] > 1.1 * drag[0], "{drag:?}");
+}
+
+#[test]
+fn drags_by_the_hole_it_leaves() {
+    // The belly gone from under the body, with what is above it still there
+    let left = aircraft()
+        .into_iter()
+        .filter(|triangle| !triangle.iter().all(|corner| (corner.y + 0.6).abs() < 0.02))
+        .collect();
+    let change = Change { name: "added".into(), pieces: Vec::new(), left: Some(left) };
+    let captured = capture(&aircraft(), &[], &[change], Settings::default()).expect("an aircraft");
+    let drag = captured.data.additions()[0].drag_square_meters[0];
+
+    // Fourteen metres by 1.2, less what the wing's roots are above
+    assert!((0.02 * 16.8 * 0.7..0.05 * 16.8 * 1.05).contains(&drag), "{drag}");
 }

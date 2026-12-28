@@ -9,6 +9,7 @@ export {
   type EngineInput,
   type MeasureOptions,
 } from "./aircraftOptions";
+export type { CapturedAddition, Carried } from "./capture/additions";
 export { type FlightData, readFlightData } from "./capture/readFlightData";
 export {
   defaultFlightModelSettings,
