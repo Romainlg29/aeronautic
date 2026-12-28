@@ -1,0 +1,16 @@
+[package]
+name = "aeronautic-airframe"
+description = "What the capture tools share: an aircraft's model as triangles, and a GPU"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+glam.workspace = true
+meshopt = "0.7"
+pollster.workspace = true
+serde_json.workspace = true
+wgpu.workspace = true

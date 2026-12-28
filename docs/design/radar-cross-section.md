@@ -1,0 +1,118 @@
+# How the radar cross-section is captured
+
+`crates/radar-capture` measures how large an aircraft looks to a radar from its 3D
+model, on the GPU. `crates/radar-cross-section` is the file it writes and the lookup.
+
+## Why not one number
+
+A radar cross-section is the area of a sphere that would send as much back. A fighter's
+changes by a factor of a thousand between its nose and its side. At 10 GHz the wave is
+3 cm long and the aircraft 17 m, so its echo is the sum of thousands of parts whose
+phases turn over as it moves by a twentieth of a degree. A file of every lobe would need
+some 10⁷ directions a frequency, and no simulated radar could tell it from its average.
+
+So an entry of the file stands for about a degree of directions and the whole of a band.
+It has the **mean** cross-section over them, and the **fluctuation**: the variance over
+the square of the mean. Together they are a gamma distribution, of which Swerling's
+cases are members, and from which `Look::flicker` draws one pulse.
+
+## What is added up
+
+An amplitude is a complex number whose square is in square metres. Three passes add to
+it, for each direction and frequency:
+
+1. **Facets** (`facets.wgsl`): physical optics, the current that the wave makes on a
+   conductor it strikes. For a radar that hears its own echo it comes to
+   `(ik/√π) ∫ e^(−2ik m·x) dS cos θ`, with `m` toward the radar. Over a triangle the
+   integral has a closed form, a divided difference of e^(iφ) at the corners, so a
+   facet may be many wavelengths long. It is only cut (4 wavelengths) for one ray to
+   say whether a piece is seen.
+2. **Edges** (`edges.wgsl`): what physical optics lacks at a sharp edge, Ufimtsev's
+   fringe wave. For a wedge of outer angle nπ and a wave at φ from its face, with
+   `X = sin(π/n) / n / (cos(π/n) − 1)` and
+   `Y = sin(π/n) / n / (cos(π/n) − cos(2φ/n))`, an edge of length L adds
+   `(L/√π)(X − Y − P)` to a field along it and `(L/√π)(−X − Y − P)` to one square to
+   it. `P` is what the facets have already counted, ½ tan φ for each face that is lit.
+3. **Bounces** (`bounces.wgsl`): rays, 0.4 wavelengths apart, thrown from surface to
+   surface up to 16 times (shooting and bouncing rays). From the second bounce on, the
+   current that a tube of the wave makes sends some of it back to the radar, when
+   nothing is in between. It is what makes intakes, bays and pylons large.
+
+Many directions are read from one tracing of rays: 64, each with a frequency of its own,
+within half a degree or so. Only what is seen and where the rays go is taken from the
+view's middle, and the phases are each direction's own.
+
+## Noise that averages to nothing
+
+Rays on a grid cut a surface's rim into steps, and one ray says whether a whole facet is
+seen. The error is an amplitude of its own, and squared it would only ever add: a stealthy
+aircraft would look larger the coarser the rays. So each view is measured twice, with the
+grid turned and moved at random. The mean of `a·b*` over the two has no such error,
+where the mean of `|a|²` has. On the dogfight's jet, with rays 2 cm apart, nose on:
+−5.0 dBsm so, −1.0 dBsm by the square, and −4.5 dBsm with rays 1 cm apart.
+
+## The file
+
+A square of directions for the left half of the aircraft: the hemisphere's octahedron,
+turned by 45° so that the plane of symmetry is the square's rim. To find a place on it
+takes no trigonometry and no root. The rim's entries lie on the plane itself, so the two
+halves meet without a seam, and a symmetric aircraft needs only one.
+
+An entry is two bytes: the mean in steps of 0.5 dB from −60 dBsm, and the fluctuation in
+steps of 1/64. With 65 entries a side, a band and a state take 8.3 kB.
+
+A lookup blends four entries, in square metres and not in decibels, as they are means of
+power. The square metres of the 256 levels are a table that the compiler works out. What is
+left is addition, multiplication, division and comparison, which IEEE 754 defines to the
+last bit, so a server and a page as WebAssembly agree. Some 20 ns, measured on a busy
+machine.
+
+## Checked against theory
+
+`crates/radar-capture/tests/known_shapes.rs`, at a wavelength of 3 cm:
+
+| Shape                                      | Off by          |
+| ------------------------------------------ | --------------- |
+| Plate, square on: 4πA²/λ²                  | 0.00 dB         |
+| Plate, its first side lobes                | 0.02 to 0.13 dB |
+| Sphere: πr²                                | 0.03 dB         |
+| Two walls at 45°, 35° and 25°, both fields | 0.20 dB or less |
+| Three walls along their diagonal           | 0.20 dB         |
+| Edge of a plate, edge on: L²/π             | 0.00 dB         |
+
+How fine the cuts have to be was found on the dogfight's jet, at seven entries in the X
+band. On its version of 29,000 triangles, rays and facets of half the size moved none by more
+than 0.4 dB. Nose on, where the intakes count, 6 bounces are too few: there 12 gave
+8 dB more. On its version of 400,000 triangles, going from 16 bounces to 40 moved the entries
+by 1 dB or less.
+
+A software Vulkan and the GPU of a Mac agree. The same jet, clean, with 10 dB on
+`Airframe_RAM*` only, X band, 33 entries a side: 0.077 m² on the first and 0.079 m² on the
+second, as the mean in square metres over a cone of 30° about the nose.
+
+What absorbs matters more than any setting above. With 10 dB on the intakes' walls
+(`Intake_Interior`) as well, that 0.077 m² is 0.031 m², as the rays that enter an intake
+strike its walls many times. Say which materials absorb whenever you compare two figures,
+and over which directions they are averaged.
+
+## How far to trust it
+
+- It is a high-frequency method. Parts smaller than two or three wavelengths, and bands
+  below about 1 GHz, are beyond it.
+- It leaves out waves that travel along a surface or creep round it, and gaps and rivets
+  that the model does not have. For a stealthy shape these can be the most of what is left,
+  so take what is below −20 dBsm or so as "very small", not as a number.
+- Everything is metal unless `--absorb` says otherwise, and then it swallows as much from
+  any angle and at any frequency. Glass counts as metal, as a coated canopy does. A radome
+  does too, unless `--without-material` or `--without` takes it away.
+- The model is the aircraft: its panels are as flat, and its intakes as deep, as they were
+  drawn. It has not been compared with a measured aircraft.
+
+## Sources
+
+- P. Ya. Ufimtsev, _Fundamentals of the Physical Theory of Diffraction_, Wiley: the
+  wedge's coefficients.
+- E. F. Knott, J. F. Shaeffer and M. T. Tuley, _Radar Cross Section_: physical optics,
+  the shapes with a closed form, and Swerling's cases.
+- H. Ling, R.-C. Chou and S.-W. Lee, "Shooting and bouncing rays: calculating the RCS of an
+  arbitrarily shaped cavity", IEEE Transactions on Antennas and Propagation, 1989.

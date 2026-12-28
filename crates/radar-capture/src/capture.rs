@@ -1,0 +1,140 @@
+//! From an aircraft's states to the bytes of a `.rcs` file.
+use crate::bands::CaptureBand;
+use crate::looks::{Random, Sampling};
+use crate::passes::Passes;
+use crate::scatterer::Scatterer;
+use crate::solver::{Echo, Quality, Solver};
+use crate::states::{Airframe, State};
+use aeronautic_airframe::{Error, Gpu};
+use aeronautic_radar_cross_section::{Band, Contents, Look, encode};
+
+/// What to measure, and how finely.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Settings {
+    pub bands: Vec<CaptureBand>,
+    pub sampling: Sampling,
+    /// The side of a tube of rays, in the shortest wavelength
+    pub ray_waves: f32,
+    /// The longest side of a facet or an edge, in the shortest wavelength
+    pub facet_waves: f32,
+    pub bounces: u32,
+    /// Takes the right side to be as the left
+    pub is_symmetric: bool,
+}
+
+/// Measures every entry of every state. Calls `progress` with a state's number and the
+/// entries that are done and to do in it.
+pub fn capture(
+    gpu: &Gpu,
+    airframe: &Airframe,
+    states: &[State],
+    settings: &Settings,
+    mut progress: impl FnMut(usize, usize, usize),
+) -> Result<Vec<u8>, Error> {
+    let surfaces = airframe.surfaces_of_all(states)?;
+    let passes = Passes::new(gpu);
+    let mut looks = Vec::new();
+
+    for (index, surfaces) in surfaces.into_iter().enumerate() {
+        looks.extend(measure_state(gpu, &passes, surfaces, settings, |done, all| {
+            progress(index, done, all);
+        })?);
+    }
+    let bands: Vec<Band> = settings
+        .bands
+        .iter()
+        .map(|band| Band {
+            name: &band.name,
+            least_gigahertz: band.least_gigahertz,
+            greatest_gigahertz: band.greatest_gigahertz,
+        })
+        .collect();
+    let names: Vec<_> = states.iter().map(|state| state.name.as_str()).collect();
+
+    Ok(encode(&Contents {
+        side: settings.sampling.side,
+        is_symmetric: settings.is_symmetric,
+        bands: &bands,
+        states: &names,
+        looks: &looks,
+    }))
+}
+
+/// By band, square, row and column.
+fn measure_state(
+    gpu: &Gpu,
+    passes: &Passes,
+    surfaces: Vec<crate::facets::Surface>,
+    settings: &Settings,
+    mut progress: impl FnMut(usize, usize),
+) -> Result<Vec<Look>, Error> {
+    let Settings { bands, sampling, .. } = settings;
+    let shortest = bands.iter().map(CaptureBand::shortest_wave_meters).fold(f32::INFINITY, f32::min);
+    let scatterer = Scatterer::new(surfaces, settings.facet_waves * shortest);
+    let quality = Quality { ray_meters: settings.ray_waves * shortest, bounces: settings.bounces };
+    let per_band = sampling.looks_per_band();
+    let solver = Solver::new(gpu, passes, &scatterer, quality, per_band * bands.len())?;
+    let squares = if settings.is_symmetric { 1 } else { 2 };
+    let square = sampling.side * sampling.side;
+    let entries = square * squares;
+    let mut looks = vec![Look { square_meters: 0.0, fluctuation: 0.0 }; entries * bands.len()];
+    let mut random = Random::new(1);
+
+    for entry in 0..entries {
+        let mut echoes = vec![Vec::new(); bands.len()];
+
+        for view in sampling.views(entry % square, entry >= square, bands, &mut random) {
+            for (all, new) in echoes.iter_mut().zip(solver.measure(&view)?.chunks(per_band)) {
+                all.extend_from_slice(new);
+            }
+        }
+        for (band, echoes) in echoes.iter().enumerate() {
+            looks[band * entries + entry] = summarize(echoes);
+        }
+        progress(entry + 1, entries);
+    }
+
+    Ok(looks)
+}
+
+/// The mean of what comes back with each of both polarizations, and how it varies.
+fn summarize(echoes: &[Echo]) -> Look {
+    let both = |read: fn(&Echo, usize) -> f32| {
+        echoes.iter().flat_map(move |echo| [read(echo, 0), read(echo, 1)]).map(f64::from)
+    };
+    let count = echoes.len() as f64 * 2.0;
+    let square_meters = both(Echo::square_meters).sum::<f64>() / count;
+    // Of the powers, as they are never below 0
+    let mean = both(Echo::power).sum::<f64>() / count;
+    let variance = both(Echo::power).map(|power| (power - mean).powi(2)).sum::<f64>() / count;
+
+    Look {
+        square_meters: square_meters.max(0.0) as f32,
+        fluctuation: if mean > 0.0 { (variance / (mean * mean)) as f32 } else { 0.0 },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn echo(horizontal: f32, vertical: f32) -> Echo {
+        Echo { halves: [[[horizontal, 0.0], [0.0, vertical]]; 2] }
+    }
+
+    #[test]
+    fn has_the_mean_of_both_polarizations() {
+        let look = summarize(&[echo(1.0, 2.0), echo(1.0, 2.0)]);
+
+        assert_eq!(look.square_meters, 2.5);
+        assert!((look.fluctuation - 0.36).abs() < 1e-6, "{look:?}");
+    }
+
+    #[test]
+    fn does_not_take_noise_for_an_echo() {
+        // What the halves do not agree on cancels
+        let noise = [1.0, -1.0].map(|sign| Echo { halves: [[[1.0, 0.0]; 2], [[sign, 0.0]; 2]] });
+
+        assert_eq!(summarize(&noise).square_meters, 0.0);
+    }
+}
