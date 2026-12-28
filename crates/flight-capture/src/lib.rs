@@ -4,6 +4,7 @@
 //!
 //! Why each part is as it is, and what it was checked against, is in
 //! `docs/design/flight-capture.md`.
+mod additions;
 mod assumed;
 mod body;
 mod capture;
@@ -21,10 +22,11 @@ mod subsonic;
 mod supersonic;
 mod view;
 
+pub use additions::{Change, Drags, Piece};
 pub use body::Inlet;
-pub use capture::{Captured, Settings, capture};
+pub use capture::{Captured, GEAR, Settings, at_once, capture};
 pub use controls::{Hand, Kind, MovingPart};
 pub use fins::Fins;
 pub use planform::Trapezoid;
-pub use rig::{find as find_parts, own_axes};
+pub use rig::{change, find as find_parts, own_axes};
 pub use view::Triangle;

@@ -47,7 +47,7 @@ fn aircraft() -> Vec<Triangle> {
 }
 
 fn captured() -> Captured {
-    capture(&aircraft(), &[], Settings::default()).expect("an aircraft")
+    capture(&aircraft(), &[], &[], Settings::default()).expect("an aircraft")
 }
 
 fn push(captured: &Captured, mach: f32, change: impl Fn(&mut Air, &mut Controls)) -> Push {
@@ -142,7 +142,7 @@ fn turns_by_the_parts_that_the_model_has() {
         ),
     };
     let parts = [brake(Hand::Right, 5.0), brake(Hand::Left, -5.0)];
-    let captured = capture(&aircraft(), &parts, Settings::default()).expect("an aircraft");
+    let captured = capture(&aircraft(), &parts, &[], Settings::default()).expect("an aircraft");
     let still = push(&captured, 0.5, |_, _| ());
     let right_pedal = push(&captured, 0.5, |_, stick| stick.yaw = 1.0);
     let left_pedal = push(&captured, 0.5, |_, stick| stick.yaw = -1.0);

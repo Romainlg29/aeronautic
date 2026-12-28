@@ -68,8 +68,9 @@ struct Holding {
 }
 
 impl Holding {
-    fn at(stall: &Stall, alpha: f64) -> Self {
-        let steep = if alpha.cos() > 0.0 { alpha.abs() } else { std::f64::consts::FRAC_PI_2 };
+    /// `eased` is how much of the angle the leading edges do not feel.
+    fn at(stall: &Stall, alpha: f64, eased: f64) -> Self {
+        let steep = if alpha.cos() > 0.0 { (alpha - eased).abs() } else { std::f64::consts::FRAC_PI_2 };
         let attached = 1.0 - smooth_step(stall.start, stall.start + STALL_WIDTH, steep);
         let unburst = ((stall.burst_apex - steep) / (stall.burst_apex - stall.burst)).clamp(0.0, 1.0);
 
@@ -83,18 +84,37 @@ impl Holding {
 }
 
 impl Airframe {
+    /// What it is pushed up and aft with, and turned nose up by, with no stick and its
+    /// leading-edge flaps `leading` of the way down.
+    fn still(&self, linear: &Linear, drag: f64, alpha: f64, leading: f64) -> [f64; 3] {
+        let eased = leading * linear.leading.eased_radians;
+        let holding = Holding::at(&self.stall, alpha, eased);
+        let (sine, cosine) = alpha.sin_cos();
+        let along = cosine.abs();
+        let plate =
+            DVec3::Y * PLATE_DRAG * self.plate_square_meters * (1.0 - holding.attached) * sine * sine.abs();
+        // What the edges feel
+        let felt = sine - eased * along;
+        let load = linear.of(Motion::Alpha) * (sine * along * holding.lift)
+            + linear.of(Motion::Leading) * (leading * along * holding.wake)
+            + linear.vortex * (felt * felt.abs() * holding.whole * holding.attached)
+            + Load::at(self.plate_at, plate);
+        let thrust = linear.suction * felt * felt
+            + leading * (linear.leading.thrust_for_alpha * sine + leading * linear.leading.thrust);
+
+        [load.force.y + drag * sine, drag * cosine - thrust * holding.attached, load.moment.x]
+    }
+
     /// All the numbers of a file at one Mach number and angle of attack.
     pub fn row(&self, linear: &Linear, drag: f64, alpha: f64) -> [f32; Channel::COUNT] {
-        let holding = Holding::at(&self.stall, alpha);
+        let holding = Holding::at(&self.stall, alpha, 0.0);
         let (sine, cosine) = alpha.sin_cos();
-        let steep = sine * sine.abs();
         let along = cosine.abs();
         let potential = sine * along * holding.lift;
-        let plate = DVec3::Y * PLATE_DRAG * self.plate_square_meters * (1.0 - holding.attached) * steep;
-        let still = linear.of(Motion::Alpha) * potential
-            + linear.vortex * (steep * holding.whole * holding.attached)
-            + Load::at(self.plate_at, plate);
-        let suction = linear.suction * sine * sine * holding.attached;
+        let [still, half, full] = [0.0, 0.5, 1.0].map(|leading| self.still(linear, drag, alpha, leading));
+        // The curve through none, half and all of the leading-edge flaps
+        let square = |index: usize| 2.0 * (full[index] - 2.0 * half[index] + still[index]);
+        let line = |index: usize| full[index] - still[index] - square(index);
         let opposed = |motion: Motion| {
             linear.of(motion) * (holding.wake * along) + linear.with_alpha[motion as usize] * potential
         };
@@ -108,9 +128,15 @@ impl Airframe {
         let mut row = [0.0; Channel::COUNT];
         let mut put = |channel: Channel, value: f64| row[channel as usize] = value as f32;
 
-        put(Channel::Up, still.force.y + drag * sine);
-        put(Channel::Aft, drag * cosine - suction);
-        put(Channel::NoseUp, still.moment.x);
+        put(Channel::Up, still[0]);
+        put(Channel::Aft, still[1]);
+        put(Channel::NoseUp, still[2]);
+        put(Channel::LeadingUp, line(0));
+        put(Channel::LeadingAft, line(1));
+        put(Channel::LeadingNoseUp, line(2));
+        put(Channel::LeadingSquareUp, square(0));
+        put(Channel::LeadingSquareAft, square(1));
+        put(Channel::LeadingSquareNoseUp, square(2));
         put(Channel::SlipRight, slip.force.x);
         put(Channel::SlipNoseLeft, slip.moment.y);
         put(Channel::SlipWingUp, slip.moment.z);

@@ -26,10 +26,12 @@
 #![no_std]
 extern crate alloc;
 
+mod addition;
 mod channel;
 mod file;
 mod push;
 
+pub use addition::{Addition, Carried, Unknown};
 pub use channel::Channel;
 pub use file::{FlightData, ReadError, Reference, VERSION};
 pub use push::{Air, Controls, Push};

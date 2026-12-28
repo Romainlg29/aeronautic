@@ -69,7 +69,7 @@ fn refuses_what_is_no_file_of_it() {
     let mut endless = bytes.clone();
 
     newer[4] = 9;
-    endless[12..16].copy_from_slice(&f32::NAN.to_le_bytes());
+    endless[14..18].copy_from_slice(&f32::NAN.to_le_bytes());
 
     assert!(matches!(FlightData::from_bytes(b"glTF and more"), Err(ReadError::NotFlightData)));
     assert!(matches!(FlightData::from_bytes(&newer), Err(ReadError::OtherVersion(9))));

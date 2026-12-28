@@ -10,6 +10,7 @@ dependencies = [
  "glam",
  "meshopt",
  "pollster",
+ "serde",
  "serde_json",
  "wgpu",
 ]
@@ -38,8 +39,6 @@ dependencies = [
  "bytemuck",
  "clap",
  "glam",
- "serde",
- "serde_json",
  "wgpu",
 ]
 

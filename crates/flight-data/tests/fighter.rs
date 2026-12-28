@@ -1,7 +1,8 @@
 //! The docs' fighter, flown by the file that the browser's tests fly it by.
 use aeronautic_flight_data::{Air, Controls, FlightData};
 
-const FIGHTER: &[u8] = include_bytes!("../../../packages/flight-model/test/fixtures/fighter.flight");
+const FIGHTER: &[u8] =
+    include_bytes!("../../../packages/flight-model/test/fixtures/fighter-version-1.flight");
 
 #[test]
 fn is_pushed_as_in_the_browser() {
@@ -14,7 +15,15 @@ fn is_pushed_as_in_the_browser() {
         sideslip_sine: 0.08,
         turn: [0.1, -0.2, 0.6],
     };
-    let controls = Controls { pitch: 0.4, roll: -0.3, yaw: 0.7, flaps: 0.5, airbrake: 1.0, gear: 0.5 };
+    let controls = Controls {
+        pitch: 0.4,
+        roll: -0.3,
+        yaw: 0.7,
+        flaps: 0.5,
+        airbrake: 1.0,
+        gear: 0.5,
+        ..Controls::default()
+    };
     let push = data.push(&air, &controls);
     let got = [push.force, push.moment].concat().into_iter().map(|value| value.round() as i32);
 

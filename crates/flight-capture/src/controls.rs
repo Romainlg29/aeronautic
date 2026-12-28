@@ -21,6 +21,8 @@ pub enum Kind {
     /// Opens on the side that the nose is to turn to
     DragRudder,
     Airbrake,
+    /// Turns the leading edge down
+    LeadingEdge,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -49,12 +51,17 @@ pub struct Turned {
     pub roll: f64,
     pub yaw: f64,
     pub flaps: f64,
+    pub leading: f64,
 }
 
 impl MovingPart {
     fn turned(&self) -> Turned {
         let throw = self.throw_radians
-            * if matches!(self.kind, Kind::Stabilator | Kind::Canard) { 1.0 } else { FLAPPED };
+            * if matches!(self.kind, Kind::Stabilator | Kind::Canard | Kind::LeadingEdge) {
+                1.0
+            } else {
+                FLAPPED
+            };
         let none = Turned::default();
 
         match self.kind {
@@ -66,6 +73,7 @@ impl MovingPart {
             Kind::Canard => Turned { pull: throw, ..none },
             Kind::Rudder => Turned { yaw: throw, ..none },
             Kind::Flap => Turned { flaps: throw, ..none },
+            Kind::LeadingEdge => Turned { leading: -throw, ..none },
             Kind::DragRudder | Kind::Airbrake => none,
         }
     }
@@ -130,6 +138,7 @@ impl Panels {
             turned.roll += full.roll * covered;
             turned.yaw += full.yaw * covered;
             turned.flaps += full.flaps * covered;
+            turned.leading += full.leading * covered;
         }
 
         turned
