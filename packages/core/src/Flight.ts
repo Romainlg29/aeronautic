@@ -50,6 +50,8 @@ export const defaultFlightInput = (): FlightInput => ({
   airbrake: 0,
   gear: 0,
   altitudeMeters: 0,
+  gustUpMetersPerSecond: 0,
+  gustRightMetersPerSecond: 0,
   temperatureOffsetKelvin: 0,
   relativeHumidity: 0.6,
 });

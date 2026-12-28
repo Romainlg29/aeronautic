@@ -45,6 +45,8 @@ export type {
   CameraShakeOptions,
   CameraShakeSettings,
 } from "./shake/cameraShakeOptions";
+export { gustSeconds } from "./shake/shaking";
+export { GustNoise, NormalRandom } from "./shake/ShakeNoise";
 export type { JoltVelocity } from "./shake/ShakeMount";
 export { checkRenderer, devWarn, THREE_REVISION } from "./dev";
 export {

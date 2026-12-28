@@ -195,6 +195,9 @@ export type CapturedAirframe = {
 export type Aircraft = {
   massKilograms: number;
 
+  /** How much of that is fuel that burns off, or null if none does */
+  fuelKilograms: number | null;
+
   /** About the body's x (pitch), y (yaw) and z (roll), kg m² */
   inertiaKilogramSquareMeters: Vec3;
 

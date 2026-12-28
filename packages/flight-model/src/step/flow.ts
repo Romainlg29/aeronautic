@@ -112,10 +112,16 @@ const readDay = (altitudeMeters: number, air: Air): number => {
  * @param state Every aircraft's state
  * @param at Where this one's starts
  * @param air The day
+ * @param gust And the gust it is in, in the body's axes
  * @hot
  * @internal
  */
-export const readFlow = (state: Float64Array, at: number, air: Air) => {
+export const readFlow = (
+  state: Float64Array,
+  at: number,
+  air: Air,
+  gust: Float64Array,
+) => {
   const sound = readDay(state[at + 1] - air.seaLevelY, air);
 
   readAxes(state, at);
@@ -124,9 +130,9 @@ export const readFlow = (state: Float64Array, at: number, air: Air) => {
   const y = air.windMetersPerSecond[1] - state[at + STATE.velocity + 1];
   const z = air.windMetersPerSecond[2] - state[at + STATE.velocity + 2];
 
-  flow.right = x * axes[0] + y * axes[1] + z * axes[2];
-  flow.up = x * axes[3] + y * axes[4] + z * axes[5];
-  flow.aft = x * axes[6] + y * axes[7] + z * axes[8];
+  flow.right = x * axes[0] + y * axes[1] + z * axes[2] + gust[0];
+  flow.up = x * axes[3] + y * axes[4] + z * axes[5] + gust[1];
+  flow.aft = x * axes[6] + y * axes[7] + z * axes[8] + gust[2];
   flow.turnX = state[at + STATE.turn];
   flow.turnY = state[at + STATE.turn + 1];
   flow.turnZ = state[at + STATE.turn + 2];

@@ -6,6 +6,7 @@ import {
   type Air,
 } from "./stateLayout";
 import { stepAircraft, type AircraftSlot } from "./dynamics";
+import { Gusts } from "./step/gusts";
 import type { Aircraft } from "./types";
 
 // Many aircraft, stepped together, off any clock of their own
@@ -43,6 +44,7 @@ export class Fleet {
   protected readonly _results: Float64Array;
   protected readonly _slot: AircraftSlot;
   protected readonly _carried: (Float64Array | null)[];
+  protected readonly _gusts: Gusts[];
   protected _leftSeconds = 0;
 
   constructor(aircraft: Aircraft[], air: Air, stepHertz: number) {
@@ -52,6 +54,7 @@ export class Fleet {
     this._state = new Float64Array(aircraft.length * STATE_STRIDE);
     this._before = new Float64Array(aircraft.length * STATE_STRIDE);
     this._results = new Float64Array(aircraft.length * RESULT_STRIDE);
+    this._gusts = aircraft.map((_unused, index) => new Gusts(index + 1));
     this._slot = {
       state: this._state,
       at: 0,
@@ -60,6 +63,7 @@ export class Fleet {
       results: this._results,
       to: 0,
       carried: null,
+      gusts: this._gusts[0],
     };
     this._carried = aircraft.map(() => null);
 
@@ -108,6 +112,7 @@ export class Fleet {
         this._slot.at = index * STATE_STRIDE;
         this._slot.from = index * CONTROL_STRIDE;
         this._slot.to = index * RESULT_STRIDE;
+        this._slot.gusts = this._gusts[index];
         this._slot.carried = this._carried[index];
         stepAircraft(this.aircraft[index], this._slot, this.air, stepSeconds);
       }

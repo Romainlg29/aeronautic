@@ -107,3 +107,18 @@ heading: the docs' fighter turns away from the wind by itself, and a crosswind t
 A surface at the tail lifts as it moves. Slow, a full elevon is worth half a g for an instant, and chasing that made the
 aircraft nod by 0.7 g without end at 80 m/s. So the g that is held leaves out what the surfaces lift beyond where they have
 rested for the last second, and it settles in three.
+
+## The rough air an aircraft flies through
+
+The gusts are those of core's `CameraShake`: MIL-F-8785C's, with the same noise, scale and dial, so that the camera and the
+aircraft can share them. Each of the three axes has its own. Below 1,000 ft the ones along the ground are stronger than the one
+from it by `(0.177 + 0.000823 h)^-0.4`, `h` in feet, the same standard's: 1.9 times at 3 m. They are added to the air past the
+aircraft in its own axes, all of it at once, and the lift, the angle and the slip follow.
+
+The model writes the gust that it flew through to the shared flight. A `CameraShake` that finds one there shakes by it, and by
+its own noise otherwise. It is read once a frame and held, where its own noise moves 240 times a second.
+
+## Fuel
+
+What is burned is part of an aircraft's state, so two of one kind can have different tanks. The moments of inertia go down with
+the mass, as if the fuel were spread like the rest of it, and the centre of mass stays: where the tanks are is not known.

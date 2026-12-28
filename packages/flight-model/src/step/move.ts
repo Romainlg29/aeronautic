@@ -4,6 +4,7 @@ import { CONTROL, STATE } from "../stateLayout";
 import type { Aircraft } from "../types";
 import { axes, flow } from "./flow";
 import { ground } from "./ground";
+import { mass } from "./loads";
 import { CHANNELS, baseMoment, gyroMoment, pushed, wanted } from "./flyByWire";
 
 /** How long the pitch controls are held before that is where they rest */
@@ -71,7 +72,6 @@ const turnAttitude = (
  * Move an aircraft by what pushes and turns it. The turn first, then the
  * attitude by the new turn; the speed, then the place: energy neither creeps
  * in nor out.
- * @param aircraft The aircraft
  * @param state Every aircraft's state
  * @param at Where this one's starts
  * @param deltaSeconds How long the step is
@@ -79,13 +79,12 @@ const turnAttitude = (
  * @internal
  */
 export const moveAircraft = (
-  aircraft: Aircraft,
   state: Float64Array,
   at: number,
   deltaSeconds: number,
 ) => {
-  const inertia = aircraft.inertiaKilogramSquareMeters;
-  const perKilogram = deltaSeconds / aircraft.massKilograms;
+  const { inertia } = mass;
+  const perKilogram = deltaSeconds / mass.kilograms;
 
   state[at + STATE.turn] = flow.turnX;
   state[at + STATE.turn + 1] = flow.turnY;
@@ -148,7 +147,10 @@ export const moveControls = (
     1 - Math.exp(-deltaSeconds / Math.max(aircraft.spoolSeconds, 1e-3));
 
   state[throttle] +=
-    (clamp(controls[from + CONTROL.throttle], 0, 1.1) - state[throttle]) *
+    ((mass.fuelKilograms > 0
+      ? clamp(controls[from + CONTROL.throttle], 0, 1.1)
+      : 0) -
+      state[throttle]) *
     spooled;
 
   for (let index = 0; index < HANDLES.length; index++) {

@@ -31,10 +31,12 @@ export const STATE = {
    */
   trim: 25,
   pitchLift: 26,
+  /** The fuel it has burned, kilograms */
+  burned: 27,
 } as const;
 
 /** @internal */
-export const STATE_STRIDE = 27;
+export const STATE_STRIDE = 28;
 
 /**
  * What an aircraft is told, by offset: as `FlightInput`'s own
@@ -88,6 +90,12 @@ export const RESULT = {
   /** Above the ground under it, metres */
   height: 15,
   wheelsOnGround: 16,
+  /** All of it, and the fuel that is left: endless if none was given, kg */
+  mass: 17,
+  fuel: 18,
+  /** The gust it is in, along the body's axes, metres a second */
+  gustRight: 19,
+  gustUp: 20,
 } as const;
 
 /**
@@ -95,7 +103,7 @@ export const RESULT = {
  * from where the model has it, metres
  * @internal
  */
-export const WHEEL = { first: 17, stride: 2, load: 0, travel: 1 } as const;
+export const WHEEL = { first: 21, stride: 2, load: 0, travel: 1 } as const;
 
 /** @internal */
 export const RESULT_STRIDE = WHEEL.first + MOST_WHEELS * WHEEL.stride;
@@ -118,4 +126,10 @@ export type Air = {
    * runway, about 0.35 on a wet one and 0.1 on ice
    */
   groundFriction: number;
+
+  /**
+   * How rough the air is, as `CameraShake` has it: the root mean square of its
+   * gusts up and down. 0.8 is light, 1.5 moderate and 2.3 severe
+   */
+  gustMetersPerSecond: number;
 };

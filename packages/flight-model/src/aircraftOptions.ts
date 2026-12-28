@@ -77,7 +77,14 @@ export type WheelInput = {
  * Everything about an aircraft its shape does not say.
  */
 export type AircraftOptions = {
+  /** All of it, its fuel too */
   massKilograms: number;
+
+  /**
+   * How much of the mass is fuel, a rocket's oxidiser too. The engines burn it
+   * off and stop with it. Left out, they never run dry and nothing gets lighter
+   */
+  fuelKilograms?: number;
 
   /** Its engines. None for a glider */
   engines?: readonly EngineInput[];

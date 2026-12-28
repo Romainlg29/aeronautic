@@ -158,6 +158,10 @@ Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not w
 
 Give the aircraft `wheels` and the model `groundY`: see the skill `take-off-and-land`.
 
+### Rough air, and fuel that burns off
+
+`gustMetersPerSecond` on the model and `fuelKilograms` on the aircraft: see the skill `add-turbulence-and-fuel`.
+
 ## Common Mistakes
 
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.

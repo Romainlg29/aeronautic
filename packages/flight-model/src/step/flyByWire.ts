@@ -5,7 +5,7 @@ import { STATE, STATE_STRIDE } from "../stateLayout";
 import type { Aircraft } from "../types";
 import { axes, flow } from "./flow";
 import { ground, HARDEST_TURN } from "./ground";
-import { force, found, moment } from "./loads";
+import { force, found, mass, moment } from "./loads";
 
 /** The control system's gains, a second: how fast it takes an error out */
 const TURN_GAIN = [6, 4, 8] as const;
@@ -138,13 +138,14 @@ const askNose = (
   state: Float64Array,
   at: number,
 ) => {
-  const { limits, massKilograms, inertiaKilogramSquareMeters } = aircraft;
+  const { limits } = aircraft;
   const { angleOfAttackRadians: alpha, airspeedMetersPerSecond } = flow;
   const level = axes[4];
   const moving = state[at + STATE.pitch] - state[at + STATE.trim];
   const loadFactor =
     pushed.loadFactor -
-    (moving * state[at + STATE.pitchLift]) / (massKilograms * STANDARD_GRAVITY);
+    (moving * state[at + STATE.pitchLift]) /
+      (mass.kilograms * STANDARD_GRAVITY);
   const isGearDown = state[at + STATE.gear] > 0.5;
   const mostG = isGearDown
     ? Math.min(limits.maxLoadFactor, GEAR_DOWN_G)
@@ -154,7 +155,7 @@ const askNose = (
     : limits.minLoadFactor;
   const asked = level + (stick >= 0 ? mostG - level : level - leastG) * stick;
   const perRadian = Math.max(
-    found.slope / (massKilograms * STANDARD_GRAVITY),
+    found.slope / (mass.kilograms * STANDARD_GRAVITY),
     0.5,
   );
   const most = limits.maxAngleOfAttackRadians;
@@ -163,12 +164,7 @@ const askNose = (
 
   turn.noseUp =
     path * (loadFactor - level) +
-    braked(
-      state[at + STATE.effect],
-      inertiaKilogramSquareMeters[0],
-      goal - alpha,
-      ANGLE_GAIN,
-    );
+    braked(state[at + STATE.effect], mass.inertia[0], goal - alpha, ANGLE_GAIN);
 };
 
 /**
@@ -221,11 +217,11 @@ const askRoll = (
   pedals: number,
   effect: number,
 ) => {
-  const { limits, massKilograms, inertiaKilogramSquareMeters } = aircraft;
+  const { limits } = aircraft;
   const { angleOfAttackRadians: alpha, airspeedMetersPerSecond } = flow;
   const slipError = -pedals * limits.sideslipRadians - flow.sideslipRadians;
   const drift =
-    (pushed.right / massKilograms - STANDARD_GRAVITY * axes[1]) /
+    (pushed.right / mass.kilograms - STANDARD_GRAVITY * axes[1]) /
     Math.max(airspeedMetersPerSecond, SLOWEST);
 
   turn.rightDown =
@@ -235,12 +231,7 @@ const askRoll = (
   turn.noseRight =
     (turn.rightDown * Math.sin(alpha) +
       drift -
-      braked(
-        effect,
-        inertiaKilogramSquareMeters[1],
-        slipError,
-        SIDESLIP_GAIN,
-      )) /
+      braked(effect, mass.inertia[1], slipError, SIDESLIP_GAIN)) /
     Math.max(Math.cos(alpha), 0.3);
 };
 
@@ -261,7 +252,7 @@ export const flyByWire = (
   const pitch = wanted[0];
   const yaw = wanted[1];
   const roll = wanted[2];
-  const inertia = aircraft.inertiaKilogramSquareMeters;
+  const { inertia } = mass;
 
   if (state[at + STATE.effectIn] <= 0) {
     state[at + STATE.effectIn] = EFFECT_STEPS;

@@ -1,7 +1,18 @@
 import { engineThrust, noThrust } from "../thrust";
 import type { Aircraft, AircraftEngine } from "../types";
 import type { Flow } from "./flow";
-import { force, found, moment, nozzleMoment, settings, thrusts } from "./loads";
+import {
+  force,
+  found,
+  mass,
+  moment,
+  nozzleMoment,
+  settings,
+  thrusts,
+} from "./loads";
+
+/** An engine with nothing left to burn */
+const OUT = noThrust();
 
 /** What an engine runs in, written once a step */
 const conditions = {
@@ -32,7 +43,10 @@ export const runEngines = (
   conditions.mach = flow.mach;
 
   for (let index = 0; index < engines.length; index++) {
-    engineThrust(engines[index], conditions, (thrusts[index] ??= noThrust()));
+    const made = (thrusts[index] ??= noThrust());
+
+    if (mass.fuelKilograms > 0) engineThrust(engines[index], conditions, made);
+    else Object.assign(made, OUT);
   }
 };
 

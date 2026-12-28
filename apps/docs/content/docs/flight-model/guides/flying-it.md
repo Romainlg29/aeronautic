@@ -53,5 +53,11 @@ model.current.moments().nozzles; // newton metres: nose up, right, right wing do
 ## The day
 
 `temperatureOffsetKelvin`, `windMetersPerSecond` and `seaLevelY` are props.
-Changed while it flies, it flies in the new day: a gust is a
-`windMetersPerSecond` that changes.
+Changed while it flies, it flies in the new day: the wind can
+turn or drop as you like.
+
+`gustMetersPerSecond` makes the air rough: 0.8 for light turbulence, 1.5 for
+moderate and 2.3 for severe, as [`<CameraShake>`](../../../core/guides/camera-shake/)
+has it. The gusts push the aircraft about, more of them sideways near the ground,
+and its control system fights them. They are in the shared flight too, so a
+`<CameraShake>` on the same flight shakes by these gusts instead of its own.

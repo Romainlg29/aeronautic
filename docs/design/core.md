@@ -240,7 +240,8 @@ to 1,750 ft, with no blend between. Low down the root mean square is a tenth of
 the wind at 20 ft, given as 15, 30 and 45 knots for light, moderate and severe:
 0.8, 1.5 and 2.3 m/s. The spectrum used is Dryden's first-order one on every
 axis, where the vertical has a second pole. The height is the flight's altitude
-above the sea, all it knows of the ground.
+above the sea, all it knows of the ground. A flight that the flight model writes
+has the gusts that the aircraft is in, and those shake the camera instead.
 
 **Buffet.** From NASA's flights of an F-104
 ([TN D-6943](https://ntrs.nasa.gov/citations/19720022354)): the buffet's root

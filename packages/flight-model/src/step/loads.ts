@@ -42,6 +42,19 @@ export const found = {
 };
 
 /**
+ * What the aircraft being stepped weighs now, with the fuel it has left: its
+ * turning inertia goes down as its mass does.
+ * @internal
+ */
+export const mass = {
+  kilograms: 0,
+  fuelKilograms: Infinity,
+
+  /** About the body's x, y and z, kg m² */
+  inertia: new Float64Array(3),
+};
+
+/**
  * The controls, as far as they have got.
  * @internal
  */
