@@ -67,6 +67,16 @@ left is addition, multiplication, division and comparison, which IEEE 754 define
 last bit, so a server and a page as WebAssembly agree. Some 20 ns, measured on a busy
 machine.
 
+## A capture that stops
+
+A full capture takes hours, and a GPU can fail in any of them. So each state's numbers go to
+a folder next to the output as soon as they are measured, before they are rounded to the
+file's steps. Each is named by a hash of all that they follow from: the triangles and what
+they absorb, the settings, and the program itself. Nothing else says whether a state is still
+good, so no list can go stale, and a state changed in `states.json` is measured again while
+the others are kept. The random numbers start anew with each state, so a capture that was
+stopped gives the same bytes as one that was not. What is lost is the state in progress.
+
 ## On a page
 
 `packages/core/src/radar` reads the file in TypeScript. WebAssembly would need a build, a

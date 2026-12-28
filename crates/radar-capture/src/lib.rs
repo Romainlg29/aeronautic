@@ -4,6 +4,7 @@ pub mod bands;
 pub mod capture;
 pub mod edges;
 pub mod facets;
+pub mod finished;
 pub mod looks;
 pub mod passes;
 pub mod scatterer;

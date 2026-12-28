@@ -1,9 +1,11 @@
 //! The whole way, from the docs' fighter to a file. Coarse, for a machine without a GPU.
 use aeronautic_airframe::{Frame, Gpu, Model};
 use aeronautic_radar_capture::capture::{Settings, capture};
+use aeronautic_radar_capture::finished::Finished;
 use aeronautic_radar_capture::looks::Sampling;
 use aeronautic_radar_capture::states::{Absorber, Airframe, State};
 use aeronautic_radar_cross_section::RadarCrossSection;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 fn fighter(absorbers: Vec<Absorber>) -> Airframe {
     let model = Model::open(concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/docs/public/fighter.glb"));
@@ -18,18 +20,21 @@ fn fighter(absorbers: Vec<Absorber>) -> Airframe {
     }
 }
 
-fn file(airframe: &Airframe) -> Vec<u8> {
-    let settings = Settings {
+fn settings() -> Settings {
+    Settings {
         bands: vec!["S".parse().unwrap()],
         sampling: Sampling { side: 3, views_across: 1, looks_across: 8 },
         ray_waves: 0.4,
         facet_waves: 4.0,
         bounces: 6,
         is_symmetric: true,
-    };
+    }
+}
+
+fn file(airframe: &Airframe) -> Vec<u8> {
     let state = State { name: "clean".into(), ..State::default() };
 
-    capture(&Gpu::open().unwrap(), airframe, &[state], &settings, |_, _, _| {}).unwrap()
+    capture(&Gpu::open().unwrap(), airframe, &[state], &settings(), None, |_, _, _| {}).unwrap()
 }
 
 #[test]
@@ -49,4 +54,33 @@ fn is_larger_from_the_side_than_from_ahead_and_smaller_when_it_absorbs() {
     // One bounce off the belly takes 10 dB. The bytes are 0.5 dB apart
     assert!((9.0..=12.0).contains(&(10.0 * (belly / sizes[1][0]).log10())), "{sizes:?}");
     assert_eq!(metal, file(&fighter(vec![])), "a capture comes out the same each time");
+}
+
+#[test]
+fn goes_on_from_the_last_finished_state_to_the_same_file() {
+    let folder = std::env::temp_dir().join(format!("radar-capture-stopped-{}", std::process::id()));
+    let states = [("clean", 0.0), ("bay open", 1.0)].map(|(name, open)| State {
+        name: name.into(),
+        play: [("ANIM_Bay_Open".into(), open)].into(),
+        ..State::default()
+    });
+    let (gpu, airframe, settings) = (Gpu::open().unwrap(), fighter(vec![]), settings());
+    let run = |finished: Option<&Finished>, stops: bool| {
+        let mut heard = Vec::new();
+        let bytes = capture(&gpu, &airframe, &states, &settings, finished, |state, done, _| {
+            heard.push((state, done));
+            assert!(!(stops && state == 1), "the GPU stopped");
+        });
+
+        (bytes.unwrap(), heard)
+    };
+    let finished = Finished::new(&folder, b"tool");
+
+    catch_unwind(AssertUnwindSafe(|| run(Some(&finished), true))).unwrap_err();
+    let (resumed, heard) = run(Some(&finished), false);
+
+    assert_eq!(heard[..2], [(0, 9), (1, 1)], "only the second state is measured");
+    assert_eq!(resumed, run(None, false).0);
+    finished.remove().unwrap();
+    assert!(!folder.exists());
 }

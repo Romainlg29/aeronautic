@@ -1,6 +1,7 @@
 use aeronautic_airframe::{Error, Frame, Gpu, Model};
 use aeronautic_radar_capture::bands::CaptureBand;
 use aeronautic_radar_capture::capture::{Settings, capture};
+use aeronautic_radar_capture::finished::Finished;
 use aeronautic_radar_capture::looks::Sampling;
 use aeronautic_radar_capture::states::{self, Absorber, Airframe, Attachment, State};
 use clap::Parser;
@@ -11,6 +12,9 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 /// Captures how large an aircraft looks to a radar, from every side, from its 3D model.
+///
+/// Each state is kept in a folder next to the output, as jet.rcs.finished, until all are
+/// done. After a failure, run the same command again to go on from there.
 ///
 /// Example: radar-capture jet.glb --output jet.rcs --band X --play ANIM_Gear_Retract=1
 #[derive(Parser)]
@@ -123,13 +127,17 @@ fn run(arguments: Arguments) -> Result<(), Error> {
             "this is no real GPU: expect a hundred times the time, or pass a smaller --side and --views 1"
         );
     }
+    let finished = finished(&output)?;
     let mut progress = Progress::default();
-    let bytes = capture(&gpu, &airframe, &states, &settings, |state, done, all| {
+    let bytes = capture(&gpu, &airframe, &states, &settings, Some(&finished), |state, done, all| {
         progress.show(&states[state].name, done, all);
     })?;
 
     std::fs::write(&output, &bytes).map_err(|error| Error::new(format!("{}: {error}", output.display())))?;
     println!("{}: {} bytes", output.display(), bytes.len());
+    if let Err(error) = finished.remove() {
+        eprintln!("the finished states are of no more use, but could not be removed: {error}");
+    }
 
     Ok(())
 }
@@ -149,6 +157,18 @@ fn check_output(output: &Path) -> Result<(), Error> {
     }
 
     Ok(())
+}
+
+/// Beside the output. A program built anew may measure differently, so it starts over.
+fn finished(output: &Path) -> Result<Finished, Error> {
+    let tool = std::env::current_exe()
+        .and_then(std::fs::read)
+        .map_err(|error| Error::new(format!("cannot read this program: {error}")))?;
+    let mut folder = output.as_os_str().to_owned();
+
+    folder.push(".finished");
+
+    Ok(Finished::new(folder, &tool))
 }
 
 fn airframe(arguments: Arguments) -> Result<Airframe, Error> {
@@ -188,6 +208,9 @@ impl Progress {
 
         if done == 1 {
             self.began = Some(now);
+        } else if self.began.is_none() {
+            eprintln!("{state}: kept from an earlier run");
+            return;
         }
         if !is_due && done != all {
             return;
@@ -200,6 +223,9 @@ impl Progress {
         eprint!("{state}: {done} of {all} directions, {:.0} min left   {end}", (left / 60.0).ceil());
         // Nothing is lost when nobody reads it
         let _ = std::io::stderr().flush();
+        if done == all {
+            self.began = None;
+        }
     }
 }
 
