@@ -27,6 +27,17 @@ export type Dispenser = {
 };
 
 /**
+ * What of the aircraft its wake is made by, which carries what it lets go.
+ */
+export type CountermeasuresAirframe = {
+  /** In kilograms: with the load factor, the lift its wake carries. 0, none */
+  massKilograms: number;
+
+  /** Tip to tip, metres: the wake's two vortices trail π/4 of it apart */
+  spanMeters: number;
+};
+
+/**
  * How the aircraft moves through the air.
  */
 export type CountermeasuresFlight = {
@@ -41,6 +52,9 @@ export type CountermeasuresFlight = {
 
   /** How far the oncoming air comes from one side, radians, from the right */
   sideslipRadians: number;
+
+  /** Lift over weight, in g: a hard pull leaves a stronger wake */
+  loadFactor: number;
 };
 
 /**
@@ -55,7 +69,7 @@ export type CountermeasuresAir = {
 
   /**
    * The air's turbulence, its dissipation rate ε, m²/s³: how fast it
-   * spreads the smoke
+   * spreads the smoke, and how soon it breaks up the wake
    */
   turbulenceSquareMetersPerCubicSecond: number;
 };
@@ -103,6 +117,16 @@ export const defaultDispensers = (): Dispenser[] => [
 ];
 
 /**
+ * The docs' fighter, as contrails has it: a heavy one with a combat load.
+ * @returns A fresh airframe
+ * @internal
+ */
+export const defaultCountermeasuresAirframe = (): CountermeasuresAirframe => ({
+  massKilograms: 20_000,
+  spanMeters: 14,
+});
+
+/**
  * Cruising at low level.
  * @returns A fresh flight
  * @internal
@@ -111,6 +135,7 @@ export const defaultCountermeasuresFlight = (): CountermeasuresFlight => ({
   airspeedMetersPerSecond: 250,
   angleOfAttackRadians: 0,
   sideslipRadians: 0,
+  loadFactor: 1,
 });
 
 /**

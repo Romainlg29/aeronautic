@@ -5,7 +5,7 @@ description: "What the flame burns to, laid along each flare's path, spreading a
 
 The flame burns to a white smoke: magnesium oxide and fluoride, and the
 Teflon's carbon. It is laid along the flare's path through the air, where
-it stays as the aircraft flies on.
+it stays as the aircraft flies on, carried by [the wake](../the-wake/).
 
 ## How much
 
@@ -56,6 +56,7 @@ flare's. Its particles are a fraction of a micron; 2 m² a gram
 
 - **The wind**: the smoke drifts with the air the flares are laid in. A
   wind moves that air, the aircraft and its smoke alike.
+- **Its stretching**: where the wake pulls a trail longer, it is not thinned.
 - **Its own shadow**: the sunlight reaching a point of it has not crossed
   the rest of it. A thick young trail is as lit on its far side.
 - **Light scattered more than once**: in a thick trail more of it reaches

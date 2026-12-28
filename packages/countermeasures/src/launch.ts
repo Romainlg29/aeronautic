@@ -45,6 +45,7 @@ const createSmoke = (): Smoke => ({
   bornSeconds: new Float64Array(SMOKE_POINTS),
   lineKilogramsPerMeter: new Float64Array(SMOKE_POINTS),
   sigma0Meters: new Float64Array(SMOKE_POINTS),
+  sections: Array.from({ length: SMOKE_POINTS }, () => null),
   count: 0,
   flare: null,
   nextSeconds: 0,
@@ -77,6 +78,8 @@ const launchFlare = (countermeasures: Countermeasures, ageSeconds: number) => {
     velocity: countermeasures._velocity
       .clone()
       .addScaledVector(scratchDirection, make.ejectionMetersPerSecond),
+    section: countermeasures._wake,
+    wash: new Vector3(),
     ageSeconds: 0,
     grain: grainAt(make, 0),
     light: { intensityCandelas: 0, trailCandelas: 0, radiusMeters: 0 },
@@ -91,7 +94,7 @@ const launchFlare = (countermeasures: Countermeasures, ageSeconds: number) => {
 
 /**
  * Let a cartridge's chaff go. The air stops its fibres within a metre: they
- * stay where they were let go, laid out ahead along the throw.
+ * go only where it does, laid out ahead along the throw.
  * @param countermeasures Whose it is
  * @param ageSeconds How long ago, seconds, within this frame
  */
@@ -115,6 +118,7 @@ const launchChaff = (countermeasures: Countermeasures, ageSeconds: number) => {
       .sub(scratchOrigin)
       .addScaledVector(countermeasures._velocity, -ageSeconds)
       .sub(countermeasures._drift),
+    section: countermeasures._wake,
     direction:
       speed > 1e-6
         ? velocity.clone().multiplyScalar(1 / speed)
@@ -156,8 +160,8 @@ export const launch = (
 };
 
 /**
- * Fly a flare on: its drag, its weight, and the aircraft flying on from
- * it.
+ * Fly a flare on: its drag in the wake's wind, its weight, and the aircraft
+ * flying on from it.
  * @param countermeasures Whose it is
  * @param flare The flare
  * @param deltaSeconds How long, seconds
@@ -183,7 +187,7 @@ export const fly = (
 
   const steps = Math.ceil(span / MAX_STEP_SECONDS);
   const step = span / steps;
-  const velocity = flare.velocity;
+  const { velocity, wash } = flare;
 
   // Its grain halfway through: a frame burns off little of it
   grainAt(
@@ -198,6 +202,9 @@ export const fly = (
     countermeasures._densityKilogramsPerCubicMeter,
   );
 
+  // Through the air as the wake moves it, then back to the free stream
+  velocity.sub(wash);
+
   for (let index = 0; index < steps; index++) {
     // Semi-implicit: the speed first, then where it takes it
     velocity.multiplyScalar(1 / (1 + drag * velocity.length() * step));
@@ -205,8 +212,11 @@ export const fly = (
 
     flare.position
       .addScaledVector(velocity, step)
+      .addScaledVector(wash, step)
       .addScaledVector(countermeasures._velocity, -step);
   }
+
+  velocity.add(wash);
 
   flare.ageSeconds += deltaSeconds;
 };

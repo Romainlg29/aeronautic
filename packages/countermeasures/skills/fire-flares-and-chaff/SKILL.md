@@ -5,7 +5,7 @@ description: >
   fall, light the scene and trail smoke, clouds of glinting chaff, bursts and salvos on a button press, from several
   dispensers in turn.
 metadata:
-  purpose: "Documents @aeronautic/countermeasures: <Countermeasures> and <CountermeasuresDispenser>, firing by hook or ref, programs, flares and chaff, exposure, how many are drawn, and the vanilla class."
+  purpose: "Documents @aeronautic/countermeasures: <Countermeasures> and <CountermeasuresDispenser>, firing by hook or ref, programs, flares and chaff, the wake that carries them, exposure, how many are drawn, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/countermeasures"
@@ -13,6 +13,8 @@ metadata:
 sources:
   - "Romainlg29/aeronautic:packages/countermeasures/src/Countermeasures.ts"
   - "Romainlg29/aeronautic:packages/countermeasures/src/program.ts"
+  - "Romainlg29/aeronautic:packages/countermeasures/src/types.ts"
+  - "Romainlg29/aeronautic:packages/countermeasures/src/wake.ts"
   - "Romainlg29/aeronautic:packages/countermeasures/src/react/Countermeasures.tsx"
   - "Romainlg29/aeronautic:packages/countermeasures/src/react/CountermeasuresDispenser.tsx"
 requires:
@@ -100,6 +102,26 @@ over three and a quarter seconds, the dispensers taking turns.
 
 A flare is hundreds of thousands of candela. `exposure` is the number one cd/m² is drawn as, EV100 8 by default:
 match it to the scene's light, or the flare burns out the frame, or shows as a dot.
+
+### The aircraft's wake
+
+Chaff and smoke are carried by the air this aircraft leaves behind it. Give its `massKilograms` and `spanMeters`: by default
+a 20 t fighter's, 14 m across. A shape read by core's `readCapture` has the span. `loadFactor` is the shared flight's, or a
+prop.
+
+```tsx
+import { Countermeasures } from "@aeronautic/countermeasures/react";
+import type { CapturedShape } from "@aeronautic/core";
+
+export const Transport = ({ capture }: { capture: CapturedShape }) => (
+  <Countermeasures
+    massKilograms={70_000}
+    spanMeters={capture.airframe.spanMeters}
+  />
+);
+```
+
+`massKilograms={0}` leaves no wake: chaff then only falls, at 0.2 m/s.
 
 ### Without React
 

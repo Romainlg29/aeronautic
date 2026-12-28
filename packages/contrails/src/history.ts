@@ -2,11 +2,11 @@ import {
   velocityThroughAir,
   attitudeBetween,
   flightSteps,
+  type Wake,
 } from "@aeronautic/core";
 import { Vector3, Quaternion } from "three";
 import { createLaidTrails, type LaidTrails } from "./laidTrails";
 import { layAlongPath, laySteady, type Sample } from "./pathWalk";
-import { type Wake } from "./wake";
 
 // The most frames of history kept: minutes at any frame rate
 const MAX_SAMPLES = 8192;

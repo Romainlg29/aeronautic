@@ -31,11 +31,14 @@ and three.js, written in TSL for three's `WebGPURenderer`.
   falling behind and below.
 - **Chaff**: an RR-178 class cartridge, 88,775 m of aluminised glass
   fibre, 117 g. The airstream tears it into a cloud in a fifth of a second;
-  it stays where it formed, falling at a fifth of a metre a second as
+  it falls through the air at a fifth of a metre a second, as
   one-mil chaff is measured to, and spreading as the smoke does. Its
   fibres' shadow and aluminium light it, and each fibre, a mirror
   cylinder, glints: where the cloud thins it glitters. Falling, its
   fibres level out, and seen where the sun's reflection would be it flashes.
+- **The wake**: the air this very aircraft leaves turning behind it carries
+  the chaff and the smoke and drags the flares, from its mass, its span and
+  how hard it pulls.
 - **Programs**: bursts and salvos, the dispensers taking turns, of flares
   or chaff.
 - **Glare** from the flame's real luminance and the exposure: the eye's own
@@ -90,8 +93,8 @@ export const Jet = ({ flares }: { flares: Ref<CountermeasuresHandle> }) => (
 `flares.current?.fire()` lets the program go. A child of `<Countermeasures>`
 has the same from the hook, `useCountermeasures((flares) => flares.fire)`, with
 `release(dispenser, payload)`, `stop()` and `clear()`. Inside a
-`<FlightProvider>` from `@aeronautic/core` the airspeed, the angles, the
-altitude and the air's density are the shared flight's.
+`<FlightProvider>` from `@aeronautic/core` the airspeed, the angles, the load
+factor, the altitude and the air's density are the shared flight's.
 
 The flames are in candela and the scene's light in cd/m²: `exposure` is
 the number one cd/m² is drawn as, EV100 8 by default.
@@ -107,8 +110,9 @@ Each is a physical quantity in SI units, and a prop of its own:
   reflectance, the throw and the bloom.
 - **The program**: `burst`, `burstIntervalSeconds`, `salvo`,
   `salvoIntervalSeconds`, `alternate`, `payload`: `"flare"` or `"chaff"`.
+- **The aircraft**: `massKilograms` and `spanMeters`, which make its wake.
 - **The flight**: `airspeedMetersPerSecond`, `angleOfAttackRadians`,
-  `sideslipRadians`.
+  `sideslipRadians`, `loadFactor`.
 - **The air**: `altitudeMeters`, `visibilityMeters` and
   `turbulenceSquareMetersPerCubicSecond`.
 - **The light**: `exposure`, the observer's age and eyes, and the sun and sky
@@ -142,6 +146,10 @@ model, and the `direction` it throws in.
   the flow's torque and the eddies balance, and the share of mirror facing
   the half way sets the light: a flash at the sun's reflection. Its throw,
   its fibres' tumbling and their tilt are estimates.
+- **The wake.** Two vortices π/4 of the span apart, Γ = n m g / (ρ V b₀), sink
+  and break up as the contrails' do. What was let go turns round both, a cloud
+  by the mean of the air over it: at 1 g the docs' fighter throws the air
+  between them down at 3.7 m/s, at 7 g at 26.
 - **Glare.** CIE 146's glare spread function times the illuminance at the
   eye, through the haze: the same as `@aeronautic/lights`, from
   `@aeronautic/core`.
@@ -151,6 +159,7 @@ model, and the `direction` it throws in.
 - Altitude's effect on the flame's temperature: 2100 K everywhere.
 - The flame's shape at the grain: a disc of its area.
 - The smoke's own shadow, and light it scatters more than once.
+- The wake's stretching and winding of a cloud, and the jets' push on it.
 - Chaff's fibres' bending and flutter, and what it returns to a radar.
 
 ## Agent skills

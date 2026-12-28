@@ -4,9 +4,11 @@ import type { Flare, FlareName } from "./flare";
 import { defaultProgram, type Program } from "./program";
 import {
   defaultCountermeasuresAir,
+  defaultCountermeasuresAirframe,
   defaultCountermeasuresFlight,
   defaultCountermeasuresLook,
   type CountermeasuresAir,
+  type CountermeasuresAirframe,
   type CountermeasuresFlight,
   type CountermeasuresLook,
   type CountermeasuresQuality,
@@ -26,11 +28,15 @@ export type CountermeasuresFrame = {
 };
 
 /**
- * What can change as the aircraft flies: what one press lets go, its speed,
- * the air, the light and the eye. Each one left out is at its default.
+ * What can change as the aircraft flies: what one press lets go, its weight and
+ * span, its speed, the air, the light and the eye. Each one left out is at its default.
  */
 export type CountermeasuresSettings = Partial<
-  Program & CountermeasuresFlight & CountermeasuresAir & CountermeasuresLook
+  Program &
+    CountermeasuresAirframe &
+    CountermeasuresFlight &
+    CountermeasuresAir &
+    CountermeasuresLook
 > & {
   /** The flare: a real one's name, or its numbers over the MJU-7's */
   flare?: FlareName | Partial<Flare>;
@@ -98,6 +104,7 @@ export type CountermeasuresState = {
 export const defaultCountermeasuresSettings =
   (): Required<CountermeasuresSettings> => ({
     ...defaultProgram(),
+    ...defaultCountermeasuresAirframe(),
     ...defaultCountermeasuresFlight(),
     ...defaultCountermeasuresAir(),
     ...defaultCountermeasuresLook(),

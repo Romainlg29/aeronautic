@@ -25,18 +25,17 @@ export {
   type PlumeFormation,
   type PlumeState,
 } from "./plume";
+export { captureTime, exhaustOffset } from "./wake";
 export {
   buoyancyFrequency,
   CRUISE_EDDY_DISSIPATION_SQUARE_METERS_PER_CUBIC_SECOND,
-  captureTime,
-  exhaustOffset,
   linkTime,
   wake,
   wakeDescent,
   type Wake,
   type WakeAir,
   type WakeAircraft,
-} from "./wake";
+} from "@aeronautic/core";
 export {
   reheatConsumption,
   THROTTLE_RATIO,

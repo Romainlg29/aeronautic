@@ -1,5 +1,6 @@
 import {
   AIR_GAS_CONSTANT,
+  buoyancyFrequency,
   chromaticityRgb,
   densityRatio,
   extinction,
@@ -117,6 +118,10 @@ export const writeAir = (countermeasures: Countermeasures) => {
   countermeasures._densityKilogramsPerCubicMeter =
     values?.densityKilogramsPerCubicMeter ??
     air.pressurePascals / (AIR_GAS_CONSTANT * air.temperatureKelvin);
+  countermeasures._buoyancyRadiansPerSecond = buoyancyFrequency(
+    values?.altitudeMeters ?? altitudeMeters,
+    values?.temperatureOffsetKelvin,
+  );
   countermeasures._extinction = extinction(
     visibilityMeters,
     values?.densityRatio ?? densityRatio(altitudeMeters),
@@ -164,6 +169,7 @@ export const readFlight = (countermeasures: Countermeasures) => {
     airspeedMetersPerSecond: values.airspeedMetersPerSecond,
     angleOfAttackRadians: values.angleOfAttackRadians,
     sideslipRadians: values.sideslipRadians,
+    loadFactor: values.loadFactor,
   };
 
   // The burn and the fall are worked out again only for new air: most

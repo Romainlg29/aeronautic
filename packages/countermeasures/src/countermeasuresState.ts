@@ -1,6 +1,7 @@
 import { type Vector3, type Vector2, Object3D } from "three";
 import type { Grain, FlareLight } from "./flare";
 import type { DispenserMount } from "./types";
+import type { WakeSection } from "./wake";
 
 /**
  * One flare in the air
@@ -12,6 +13,10 @@ export type Burning = {
 
   /** Its velocity through the air, world axes, m/s */
   velocity: Vector3;
+
+  /** The wake it is flying through, and its wind there, world axes, m/s */
+  section: WakeSection | null;
+  wash: Vector3;
 
   /** How long since it left, seconds: it lights a moment later */
   ageSeconds: number;
@@ -31,8 +36,8 @@ export type Burning = {
 export type Smoke = {
   /**
    * The points the flare left it at, from the group's origin in world axes
-   * less the air's drift then, metres: the drift now puts them where they
-   * are
+   * less the air's drift then, metres, carried by the wake since: the drift
+   * now puts them where they are
    */
   points: Float64Array;
 
@@ -44,6 +49,9 @@ export type Smoke = {
 
   /** Its σ when laid, metres: the flame's width */
   sigma0Meters: Float64Array;
+
+  /** The wake each was laid in */
+  sections: (WakeSection | null)[];
 
   /** How many there are */
   count: number;
@@ -62,9 +70,12 @@ export type Smoke = {
 export type Cloud = {
   /**
    * Where it was let go, from the group's origin in world axes less the
-   * air's drift then, metres
+   * air's drift then, metres, and carried by the wake since
    */
   position: Vector3;
+
+  /** The wake it was let go in */
+  section: WakeSection | null;
 
   /** Which way the airstream laid it, along its throw through the air */
   direction: Vector3;
