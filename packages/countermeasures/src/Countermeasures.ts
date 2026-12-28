@@ -46,7 +46,7 @@ import {
   programReleases,
 } from "./program";
 import { buildLights } from "./sceneLights";
-import { TRAIL_COLOR_STEPS } from "./trail";
+import { createTrailUniforms } from "./trail";
 import type { WakeSection } from "./wake";
 import {
   type BurningFlare,
@@ -174,7 +174,10 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   /** @internal */
   _color: readonly [number, number, number] = [1, 1, 1];
   /** @internal */
-  _trailColors: Float32Array = new Float32Array((TRAIL_COLOR_STEPS + 1) * 3);
+  readonly _trailUniforms = createTrailUniforms();
+
+  /** Whether any flame was laid last. @internal */
+  _hasFlames = false;
 
   // The chaff's, in this air
   /** @internal */

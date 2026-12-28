@@ -184,6 +184,7 @@ export {
   writePuffs,
   type PuffLevel,
 } from "./puffs/puffGrids";
+export { erf } from "./puffs/puffNodes";
 export {
   createPuffMaterial,
   type PuffMaterialOptions,

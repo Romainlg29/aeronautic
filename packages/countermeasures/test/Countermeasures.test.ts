@@ -171,12 +171,29 @@ describe("Countermeasures' flares", () => {
       );
 
     draw();
-    expect(countermeasures.trail.geometry.drawRange.count).toBe(24);
 
-    const colors = countermeasures.trail.geometry.getAttribute("color");
+    const { geometry } = countermeasures.trail;
+    const tail = geometry.getAttribute("flameTail");
+    const length = Math.hypot(tail.getX(0), tail.getY(0), tail.getZ(0));
 
-    // Brightest at the grain, fading back along it
-    expect(colors.getX(0)).toBeGreaterThan(colors.getX(1));
+    // Some metres of it, back along the flare's path: it flies towards -Z
+    expect(length).toBeGreaterThan(2);
+    expect(length).toBeLessThan(12);
+    expect(tail.getZ(0)).toBeGreaterThan(0.9 * length);
+    expect(tail.getW(0)).toBeGreaterThan(0);
+
+    fly(countermeasures, 1.5);
+    draw();
+
+    // Shorter as the flare slows
+    expect(Math.hypot(tail.getX(0), tail.getY(0), tail.getZ(0))).toBeLessThan(
+      length / 2,
+    );
+
+    // And nothing once it is out
+    fly(countermeasures, countermeasures.burnTimeSeconds);
+    draw();
+    expect(tail.getW(0)).toBe(0);
   });
 
   it("lights the scene from its brightest", () => {

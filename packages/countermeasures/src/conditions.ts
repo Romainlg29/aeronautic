@@ -24,7 +24,7 @@ import {
   trailColors,
 } from "./flare";
 import { SMOKE_POINTS } from "./smoke";
-import { TRAIL_COLOR_STEPS, TRAIL_E_FOLDS } from "./trail";
+import { TRAIL_COLOR_E_FOLDS } from "./trail";
 
 // What the flare's make, the payload, the day and the observer come to,
 // worked out again only when one of them changes
@@ -42,12 +42,15 @@ export const writeFlare = (countermeasures: Countermeasures) => {
   countermeasures._make.radiance = flameRadiance(flare);
   countermeasures._color = color;
   countermeasures._smokeUniforms.anisotropy.value = flare.smokeAsymmetry;
-  countermeasures._trailColors = trailColors(
+  const cooling = trailColors(
     flare,
     (temperatureKelvin) => chromaticityRgb(planckian(temperatureKelvin)),
-    TRAIL_E_FOLDS,
-    TRAIL_COLOR_STEPS,
+    TRAIL_COLOR_E_FOLDS,
+    1,
   );
+
+  countermeasures._trailUniforms.hot.value.fromArray(cooling, 0);
+  countermeasures._trailUniforms.cool.value.fromArray(cooling, 3);
 
   for (const light of countermeasures._lights) light.color.setRGB(...color);
 

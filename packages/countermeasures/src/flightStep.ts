@@ -3,6 +3,7 @@ import { layPoint, thinChaff, thinSmoke } from "./airborne";
 import { readFlight } from "./conditions";
 import { carryAll } from "./carried";
 import type { Burning, Renderer } from "./countermeasuresState";
+import { flameStrength } from "./flame";
 import { flareLight, grainAt } from "./flare";
 import { fly, launch } from "./launch";
 import { placeLights } from "./sceneLights";
@@ -112,6 +113,11 @@ const burnFlare = (countermeasures: Countermeasures, flare: Burning) => {
   countermeasures._make.target = flare.light;
   flareLight(lit, flare.grain, airstream, countermeasures._make);
 
+  // The smoke is what the grain burns, whatever light it gives
+  flare.strength = flameStrength(lit, litSeconds, countermeasures._burnSeconds);
+  flare.light.intensityCandelas *= flare.strength;
+  flare.light.trailCandelas *= flare.strength;
+
   if (litSeconds < flare.smoke.nextSeconds) return;
 
   const every = countermeasures._smokeEverySeconds;
@@ -136,6 +142,9 @@ const showFlare = (countermeasures: Countermeasures, flare: Burning) => {
     .setFromMatrixPosition(countermeasures.group.matrixWorld)
     .add(flare.position);
   velocity.copy(flare.velocity);
+  flare.seen.ageSeconds = flare.ageSeconds;
+  flare.seen.radiusMeters =
+    flare.light.radiusMeters * Math.sqrt(flare.strength);
   flare.seen.lit = flare.light.radiusMeters > 0;
 };
 

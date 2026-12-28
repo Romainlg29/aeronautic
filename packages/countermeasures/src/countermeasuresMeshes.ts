@@ -154,7 +154,7 @@ export const createMeshes = (countermeasures: Countermeasures) => {
     trail: createMesh(countermeasures, {
       name: "CountermeasuresTrail",
       geometry: geometries.trail,
-      material: createTrailMaterial(backdrop),
+      material: createTrailMaterial(countermeasures._trailUniforms, backdrop),
       draw: drawTrail,
     }),
     glare: createMesh(countermeasures, {

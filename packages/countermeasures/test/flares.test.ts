@@ -33,9 +33,26 @@ describe("Countermeasures' list of flares", () => {
     expect(countermeasures.flares).toBe(flares);
     expect(countermeasures.flares[0]).toBe(flare);
     expect(flare.lit).toBe(true);
+    expect(flare.radiusMeters).toBeGreaterThan(0.1);
+    expect(flare.ageSeconds).toBeGreaterThan(1);
     expect(flare.position.x).toBeCloseTo(999, 0);
     expect(flare.position.y).toBeLessThan(495);
     expect(flare.position.z).toBeGreaterThan(50);
+  });
+
+  it("shrinks its flame before it goes out", () => {
+    const countermeasures = new Countermeasures();
+
+    render(countermeasures, 0);
+    countermeasures.release(0);
+    fly(countermeasures, countermeasures.burnTimeSeconds - 0.6);
+
+    const [flare] = countermeasures.flares;
+    const { radiusMeters } = flare;
+
+    fly(countermeasures, 0.6);
+    expect(flare.lit).toBe(true);
+    expect(flare.radiusMeters).toBeLessThan(radiusMeters / 2);
   });
 
   it("drops one burnt out, the oldest past the most, and all when cleared", () => {
