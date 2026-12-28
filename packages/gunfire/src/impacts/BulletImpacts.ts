@@ -95,6 +95,8 @@ export class BulletImpacts extends StatefulEffect<BulletImpactsState> {
   readonly _origin = new Vector3();
   /** @internal */
   readonly _timer = new EffectTimer();
+  /** From `filmRate`. @internal */
+  _filmRate = 1;
   /** @internal */
   _frameNumber = -1;
 

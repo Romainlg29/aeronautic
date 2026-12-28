@@ -1,3 +1,4 @@
+import { filmRate } from "../filmRate";
 import type { Renderer } from "../step";
 import type { Pool } from "../shots";
 import type { BulletImpacts } from "./BulletImpacts";
@@ -26,6 +27,7 @@ export const stepImpacts = (impacts: BulletImpacts, renderer: Renderer) => {
 
   impacts._frameNumber = renderer.info.frame;
   impacts._timer.step(impacts.timeScale);
+  impacts._filmRate = filmRate(impacts.timeScale, impacts._filmRate);
   impacts._origin.setFromMatrixPosition(impacts.group.matrixWorld);
 
   const { timeSeconds } = impacts._timer;

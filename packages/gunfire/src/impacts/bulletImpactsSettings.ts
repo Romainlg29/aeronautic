@@ -89,7 +89,10 @@ export type BulletImpactsSettings = Partial<
     ImpactSplash &
     ImpactAir &
     GunfireLook & {
-      /** How long the camera's shutter is open: a spark's streak, seconds */
+      /**
+       * How long the camera's shutter is open, seconds of real time: a
+       * spark's streak
+       */
       shutterSeconds: number;
 
       /** How fast its clock runs. 1 by default, real time */

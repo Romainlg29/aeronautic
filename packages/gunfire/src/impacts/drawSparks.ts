@@ -25,7 +25,7 @@ const view = new Vector3();
 const layFleck = (impacts: BulletImpacts, fleck: Fleck): number => {
   const values = impacts._values;
   const age = impacts._timer.timeSeconds - fleck.bornSeconds;
-  const open = Math.min(values.shutterSeconds, age);
+  const open = Math.min(values.shutterSeconds * impacts._filmRate, age);
   const left = 1 - age / fleck.lifeSeconds;
   const candelas = fleck.amount * left * left;
 

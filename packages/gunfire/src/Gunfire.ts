@@ -128,6 +128,8 @@ export class Gunfire extends StatefulEffect<GunfireState> {
 
   /** @internal */
   readonly _timer = new EffectTimer();
+  /** From `filmRate`. @internal */
+  _filmRate = 1;
   /** @internal */
   _frameNumber = -1;
   /** @internal */

@@ -48,6 +48,12 @@ fall is ½ g t², the drag on the fall left out. In closed form, a late or a
 long frame moves none of them, and the streak's far end is the same formula a
 shutter's time earlier.
 
+A tracer is a point: a σ of 12 mm, two pixels at the least, and a 250th of a
+second's streak. The first defaults, 4 cm, 3000 cd and a sixtieth, drew a long
+glowing tube up close, most of all in slow motion, where 16 m of streak hung in
+the air. So the shutter keeps real time whatever `timeScale` is, and a pause
+keeps the last streak.
+
 The streak is the path past the aircraft, not through the air: a camera that
 flies with the aircraft sees the first. One watching from the ground would see
 the second, which at a fighter's speed differs by a fifth.

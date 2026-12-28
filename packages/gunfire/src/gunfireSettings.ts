@@ -39,7 +39,10 @@ export type GunfireTracer = {
   /** How far off the aim the rounds scatter, a Gaussian's σ, radians */
   dispersionRadians: number;
 
-  /** How long the camera's shutter is open: a tracer's streak, seconds */
+  /**
+   * How long the camera's shutter is open, seconds of real time: a tracer's
+   * streak. In slow motion the streak is shorter, as on film
+   */
   shutterSeconds: number;
 };
 
@@ -172,11 +175,11 @@ export const defaultGunfireSettings = (): Required<GunfireSettings> => ({
   tracerSpeedMetersPerSecond: 1000,
   tracerHalfSpeedSeconds: 2,
   tracerSeconds: 2,
-  tracerCandelas: 3000,
+  tracerCandelas: 200,
   tracerColor: [1, 0.3, 0.08],
-  tracerRadiusMeters: 0.04,
+  tracerRadiusMeters: 0.012,
   dispersionRadians: 0.002,
-  shutterSeconds: 1 / 60,
+  shutterSeconds: 1 / 250,
   flashSeconds: 0.004,
   flashCandelas: 20_000,
   flashTemperatureKelvin: 2400,

@@ -27,7 +27,8 @@ const drawTracer = (
 ) => {
   const values = gunfire._values;
   const age = gunfire._timer.timeSeconds - tracer.bornSeconds;
-  const open = Math.min(values.shutterSeconds, age);
+  const shutter = values.shutterSeconds * gunfire._filmRate;
+  const open = Math.min(shutter, age);
   const half = values.tracerHalfSpeedSeconds;
 
   tracerPath(tracer.velocity, half, age, far)
@@ -40,7 +41,7 @@ const drawTracer = (
 
   // One that has just left has lit only some of the exposure
   const candelas =
-    values.tracerCandelas * (open / Math.max(values.shutterSeconds, 1e-6));
+    values.tracerCandelas * Math.min(open / Math.max(shutter, 1e-9), 1);
 
   layLine(gunfire, gunfire._tracerColor, candelas, values.tracerRadiusMeters);
   layVeil(gunfire, camera, gunfire._tracerColor, candelas);

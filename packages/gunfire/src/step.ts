@@ -1,4 +1,5 @@
 import type { Vector2 } from "three";
+import { filmRate } from "./filmRate";
 import type { Gunfire } from "./Gunfire";
 import { isNode, type FiringMuzzle } from "./shots";
 import { laySmoke, thinSmoke } from "./smoke";
@@ -51,6 +52,7 @@ const stepAir = (gunfire: Gunfire) => {
   const { angleOfAttackRadians: attack, sideslipRadians: slip } = values;
 
   gunfire._timer.step(gunfire.timeScale);
+  gunfire._filmRate = filmRate(gunfire.timeScale, gunfire._filmRate);
 
   // Against the oncoming air, in the canonical frame: x aft, y up, z right
   velocity

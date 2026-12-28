@@ -140,6 +140,47 @@ describe("the aim", () => {
   });
 });
 
+describe("a tracer's streak", () => {
+  const streakAt = (timeScale: number) => {
+    const gunfire = new Gunfire({
+      timeScale,
+      tracerEvery: 1,
+      dispersionRadians: 0,
+      shutterSeconds: 0.01,
+      flashCandelas: 0,
+    });
+
+    render(gunfire, 0);
+    gunfire.burst(1);
+    render(gunfire, 0.05 / timeScale);
+
+    return gunfire;
+  };
+  const lengthOf = ({ light: { geometry } }: Gunfire) =>
+    new Vector3()
+      .fromBufferAttribute(geometry.getAttribute("lineStart") as never, 0)
+      .distanceTo(
+        new Vector3().fromBufferAttribute(
+          geometry.getAttribute("lineEnd") as never,
+          0,
+        ),
+      );
+
+  it("is what the shutter saw: shorter in slow motion", () => {
+    expect(lengthOf(streakAt(1))).toBeCloseTo(10, 0);
+    expect(lengthOf(streakAt(0.1))).toBeCloseTo(1, 1);
+  });
+
+  it("stays as it was while the clock is held", () => {
+    const gunfire = streakAt(1);
+    const before = lengthOf(gunfire);
+
+    gunfire.timeScale = 0;
+    render(gunfire, 1);
+    expect(lengthOf(gunfire)).toBeCloseTo(before);
+  });
+});
+
 describe("the flash", () => {
   it("lights the scene in step with its flash", () => {
     const gunfire = new Gunfire({ roundsPerMinute: 60, flashSeconds: 0.01 });
