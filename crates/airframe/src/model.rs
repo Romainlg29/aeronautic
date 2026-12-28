@@ -41,6 +41,8 @@ pub struct Model {
     /// A parent always comes before its children
     pub nodes: Vec<Node>,
     pub materials: Vec<Material>,
+    /// Names of what the file has outside its scene, which is not read
+    pub(crate) outside: Vec<String>,
     pub(crate) clips: Vec<Clip>,
 }
 
@@ -73,10 +75,12 @@ impl Model {
 
     /// Hangs a part of another model from a node, as a missile from its hardpoint. The
     /// part's own place in its model is forgotten, and poses taken before are of no use.
+    ///
+    /// Where several nodes share a name, put one above it first: `HP_Left/HP_Pylon` is
+    /// the `HP_Pylon` somewhere below `HP_Left`.
     pub fn attach(&mut self, to: &str, other: &Model, part: &str) -> Result<(), Error> {
-        let missing = |name: &str| Error::new(format!("no node is called {name:?}"));
-        let parent = self.find_node(to).ok_or_else(|| missing(to))?;
-        let root = other.find_node(part).ok_or_else(|| missing(part))?;
+        let parent = self.only_node(to)?;
+        let root = other.only_node(part)?;
         let first_material = self.materials.len();
         let mut moved = vec![None; other.nodes.len()];
 
@@ -98,6 +102,43 @@ impl Model {
         self.materials.extend(other.materials.iter().cloned());
 
         Ok(())
+    }
+
+    /// The one node with this name, or at the end of this path of names.
+    fn only_node(&self, path: &str) -> Result<usize, Error> {
+        let named: Vec<usize> = (0..self.nodes.len()).filter(|node| self.nodes[*node].name == path).collect();
+        let found = if named.is_empty() { self.nodes_at(path) } else { named };
+
+        match found[..] {
+            [node] => Ok(node),
+            [] if self.outside.iter().any(|name| name == path) => Err(Error::new(format!(
+                "node {path:?} is in the file but not in its scene, so it is not read. Add it to the scene"
+            ))),
+            [] => Err(Error::new(format!("no node is called {path:?}"))),
+            [first, ..] => Err(Error::new(format!(
+                "{} nodes are called {path:?}. {}",
+                found.len(),
+                self.lineage(first)
+                    .skip(1)
+                    .map(|above| format!("{above}/{path}"))
+                    .find(|longer| self.nodes_at(longer).len() == 1)
+                    .map_or("Rename them in the model".into(), |longer| format!(
+                        "Put one above it first, as {longer:?}"
+                    ))
+            ))),
+        }
+    }
+
+    /// The nodes with a path's last name that are below its others, however far.
+    fn nodes_at(&self, path: &str) -> Vec<usize> {
+        let is_at = |node: &usize| {
+            let mut lineage = self.lineage(*node);
+            let mut names = path.rsplit('/');
+
+            lineage.next() == names.next() && names.all(|name| lineage.any(|above| above == name))
+        };
+
+        (0..self.nodes.len()).filter(is_at).collect()
     }
 
     /// Where each node is in the model, in this pose.

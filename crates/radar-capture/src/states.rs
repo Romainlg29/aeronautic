@@ -22,6 +22,7 @@ pub struct State {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Attachment {
+    /// Its name, or a path as `HP_Left/HP_Pylon` where several share it
     pub to: String,
     /// From the folder of the file that names it
     pub model: PathBuf,
@@ -77,6 +78,17 @@ pub struct Airframe {
 }
 
 impl Airframe {
+    /// What the radar sees in each state. A capture takes hours, so what is wrong with
+    /// the last state has to show before the first is measured.
+    pub fn surfaces_of_all(&self, states: &[State]) -> Result<Vec<Vec<Surface>>, Error> {
+        states
+            .iter()
+            .map(|state| {
+                self.surfaces(state).map_err(|error| Error::new(format!("state {:?}: {error}", state.name)))
+            })
+            .collect()
+    }
+
     /// What the radar sees of the aircraft in one state.
     pub fn surfaces(&self, state: &State) -> Result<Vec<Surface>, Error> {
         let both = [&self.common, state];
@@ -102,7 +114,7 @@ impl Airframe {
         let mesh = model.mesh(&pose, &selection, &self.frame);
 
         if mesh.triangles.is_empty() {
-            return Err(Error::new(format!("nothing is left of the model in state {:?}", state.name)));
+            return Err(Error::new("nothing is left of the model"));
         }
 
         Ok(mesh
@@ -171,6 +183,19 @@ mod tests {
         let error = fighter().surfaces(&state).map(|surfaces| surfaces.len()).unwrap_err();
 
         assert!(error.to_string().contains("Wheel*"), "{error}");
+    }
+
+    #[test]
+    fn checks_every_state_before_it_gives_one() {
+        let named = |name: &str, clip: &str| State {
+            name: name.into(),
+            play: [(clip.into(), 1.0)].into(),
+            ..State::default()
+        };
+        let states = [named("clean", "ANIM_Gear_Retract"), named("bay open", "ANIM_Bay_Opne")];
+        let error = fighter().surfaces_of_all(&states).map(|all| all.len()).unwrap_err().to_string();
+
+        assert!(error.contains("bay open") && error.contains("ANIM_Bay_Opne"), "{error}");
     }
 
     #[test]
