@@ -54,14 +54,21 @@ const minuteIn = (gustMetersPerSecond: number) => {
   return { gusts: spread(gusts), loads: spread(loads), simulation };
 };
 
-describe("rough air", () => {
-  it("moves the aircraft, the rougher the more", () => {
+/** A minute flown takes a busy CI machine some 3 s, and one test flies two */
+const MINUTES_FLOWN = { timeout: 30_000 };
+
+describe("a minute of rough air", MINUTES_FLOWN, () => {
+  it("leaves the aircraft alone when there is none", () => {
     const still = minuteIn(0);
-    const light = minuteIn(0.8);
-    const severe = minuteIn(2.3);
 
     expect(still.gusts).toBe(0);
     expect(still.loads).toBeLessThan(0.01);
+  });
+
+  it("moves the aircraft, the rougher the more", () => {
+    const light = minuteIn(0.8);
+    const severe = minuteIn(2.3);
+
     expect(light.gusts / 0.8).toBeGreaterThan(0.75);
     expect(light.gusts / 0.8).toBeLessThan(1.25);
     expect(light.loads).toBeGreaterThan(0.03);
@@ -72,7 +79,9 @@ describe("rough air", () => {
     expect(severe.simulation.read("loadFactor")).toBeGreaterThan(-0.5);
     expect(Math.abs(severe.simulation.read("sideslip"))).toBeLessThan(0.1);
   });
+});
 
+describe("rough air", () => {
   it("is the same air every time", () => {
     const [once, again] = [start(), start()].map((simulation) => {
       simulation.setSettings({ gustMetersPerSecond: 1.5 });
