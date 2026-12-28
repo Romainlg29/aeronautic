@@ -29,6 +29,7 @@ export const layPoint = (
   smoke.bornSeconds[at] = countermeasures._timer.timeSeconds;
   smoke.lineKilogramsPerMeter[at] = smokeLine(countermeasures, flare);
   smoke.sigma0Meters[at] = flare.light.radiusMeters;
+  smoke.sections[at] = flare.section;
 };
 
 /**
@@ -122,7 +123,7 @@ export const chaffSigmas = (
 /**
  * Where a cloud's middle is now, from the group's origin in world axes:
  * half its length on from where it was let go, as far as it has bloomed,
- * and sunk since.
+ * carried by the wake and sunk since.
  * @param countermeasures Whose it is
  * @param cloud The cloud
  * @param ageSeconds How long since it left

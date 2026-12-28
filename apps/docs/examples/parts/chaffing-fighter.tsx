@@ -75,6 +75,7 @@ export const ChaffingFighter: FC<ChaffingFighterProps> = ({
         ref={countermeasures}
         {...daylight.light}
         airspeedMetersPerSecond={AIRSPEEDS[settings.airspeed].metersPerSecond}
+        loadFactor={settings.loadFactor}
         altitudeMeters={3000}
         // Two flares a burst, two bursts
         burst={2}

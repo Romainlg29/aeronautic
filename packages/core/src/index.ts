@@ -144,6 +144,16 @@ export { isUnchanged } from "./isUnchanged";
 export { pickSettings, takeSettings } from "./settings";
 export { StatefulEffect } from "./StatefulEffect";
 export { STANDARD_GRAVITY } from "./gravity";
+export {
+  buoyancyFrequency,
+  CRUISE_EDDY_DISSIPATION_SQUARE_METERS_PER_CUBIC_SECOND,
+  linkTime,
+  wake,
+  wakeDescent,
+  type Wake,
+  type WakeAir,
+  type WakeAircraft,
+} from "./wake";
 export { EffectClock, effectClock, EffectTimer } from "./EffectClock";
 export { SteadyVelocity } from "./SteadyVelocity";
 export { DepthSort } from "./DepthSort";

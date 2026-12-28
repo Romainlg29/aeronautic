@@ -1,11 +1,13 @@
 import type { Countermeasures } from "./Countermeasures";
 import { layPoint, thinChaff, thinSmoke } from "./airborne";
 import { readFlight } from "./conditions";
+import { carryAll } from "./carried";
 import type { Burning, Renderer } from "./countermeasuresState";
 import { flareLight, grainAt } from "./flare";
 import { fly, launch } from "./launch";
 import { placeLights } from "./sceneLights";
 import { scratchMatrix } from "./scratch";
+import { leaveWake } from "./wake";
 
 /** How the air flows past the flare being lit */
 const airstream = {
@@ -132,11 +134,13 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
   countermeasures._frameNumber = renderer.info.frame;
   readFlight(countermeasures);
   stepClock(countermeasures);
+  carryAll(countermeasures);
   placeVelocity(countermeasures);
   countermeasures._drift.addScaledVector(
     countermeasures._velocity,
     -countermeasures._timer.deltaSeconds,
   );
+  leaveWake(countermeasures);
 
   for (const flare of countermeasures._burning) {
     fly(countermeasures, flare, countermeasures._timer.deltaSeconds);
@@ -158,6 +162,7 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
     countermeasures._clouds.length === 0
   ) {
     countermeasures._drift.set(0, 0, 0);
+    countermeasures._wake = null;
   }
 
   placeLights(countermeasures);

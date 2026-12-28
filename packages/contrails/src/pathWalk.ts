@@ -1,3 +1,4 @@
+import { wakeDescent } from "@aeronautic/core";
 import { Quaternion, Vector3 } from "three";
 import type { TrailFlight } from "./history";
 import type { LaidTrails } from "./laidTrails";
@@ -6,7 +7,6 @@ import {
   exhaustCore,
   exhaustOffset,
   unwrappedShare,
-  wakeDescent,
 } from "./wake";
 
 // Thousands of points a frame: what a stretch of the path shares is worked

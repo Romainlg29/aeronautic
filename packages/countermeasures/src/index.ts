@@ -14,6 +14,7 @@ export {
   COUNTERMEASURES_QUALITY,
   resolveCountermeasuresQuality,
   type CountermeasuresAir,
+  type CountermeasuresAirframe,
   type CountermeasuresFlight,
   type CountermeasuresLook,
   type CountermeasuresQuality,

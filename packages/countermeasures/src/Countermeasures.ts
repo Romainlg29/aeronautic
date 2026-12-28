@@ -36,7 +36,9 @@ import {
 } from "./program";
 import { buildLights } from "./sceneLights";
 import { TRAIL_COLOR_STEPS } from "./trail";
+import type { WakeSection } from "./wake";
 import {
+  type CountermeasuresAirframe,
   type CountermeasuresFlight,
   type CountermeasuresAir,
   type CountermeasuresLook,
@@ -46,6 +48,7 @@ import {
   type Dispenser,
   resolveFlare,
   resolveChaff,
+  defaultCountermeasuresAirframe,
   defaultCountermeasuresFlight,
   defaultCountermeasuresAir,
   defaultCountermeasuresLook,
@@ -110,6 +113,8 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   _chaff!: Chaff;
   protected _program!: Program;
   /** @internal */
+  _airframe!: CountermeasuresAirframe;
+  /** @internal */
   _flight!: CountermeasuresFlight;
   /** @internal */
   _air!: CountermeasuresAir;
@@ -169,6 +174,8 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   _extinction: Extinction = extinction(23_000);
   /** @internal */
   _scattered = 0;
+  /** @internal */
+  _buoyancyRadiansPerSecond = 0;
 
   /** @internal */
   _burning: Burning[] = [];
@@ -190,6 +197,9 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   readonly _velocity = new Vector3();
   /** @internal */
   readonly _drift = new Vector3();
+
+  /** The wake last left, while it has anything to carry. @internal */
+  _wake: WakeSection | null = null;
 
   /** @internal */
   _frameNumber = -1;
@@ -429,6 +439,7 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
     this._burning = [];
     this._smoke = [];
     this._clouds = [];
+    this._wake = null;
     this._drift.set(0, 0, 0);
     this._count();
   }
@@ -480,6 +491,7 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
     this._flare = resolveFlare(settings.flare, FLARE);
     this._chaff = resolveChaff(settings.chaff, CHAFF);
     this._program = takeSettings(defaultProgram(), settings);
+    this._airframe = takeSettings(defaultCountermeasuresAirframe(), settings);
     this._flight = takeSettings(defaultCountermeasuresFlight(), settings);
     this._air = takeSettings(defaultCountermeasuresAir(), settings);
     this._look = takeSettings(defaultCountermeasuresLook(), settings);

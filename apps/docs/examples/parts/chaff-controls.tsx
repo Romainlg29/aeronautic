@@ -28,6 +28,7 @@ export const AIRSPEEDS = {
 export type ChaffSettings = {
   view: keyof typeof VIEWS;
   airspeed: keyof typeof AIRSPEEDS;
+  loadFactor: number;
   elevationDegrees: number;
   bearingDegrees: number;
 };
@@ -36,6 +37,7 @@ export type ChaffSettings = {
 export const START_SETTINGS: ChaffSettings = {
   view: "alongside",
   airspeed: "fast",
+  loadFactor: 1,
   elevationDegrees: 20,
   bearingDegrees: 160,
 };
@@ -52,7 +54,7 @@ type ChaffControlsProps = {
   children?: ReactNode;
 };
 
-/** The chaff button, held down, the view, the airspeed and the sun. */
+/** The chaff button, held down, the view, the airspeed, the pull and the sun. */
 export const ChaffControls: FC<ChaffControlsProps> = ({
   settings,
   change,
@@ -81,6 +83,15 @@ export const ChaffControls: FC<ChaffControlsProps> = ({
       table={AIRSPEEDS}
       value={settings.airspeed}
       onChange={(airspeed) => change({ airspeed })}
+    />
+    <Range
+      label="pull"
+      reading={`${settings.loadFactor.toFixed(1)} g`}
+      min={-2}
+      max={9}
+      step={0.5}
+      value={settings.loadFactor}
+      onChange={(loadFactor) => change({ loadFactor })}
     />
     <Range
       label="sun height"
