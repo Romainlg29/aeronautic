@@ -93,6 +93,33 @@ export const Armed = () => {
 The hook and the ref both have `release(dispenser, payload)`, one now, `stop()`, which drops what a program has still to
 fire, and `clear()`, which puts all out. `useCountermeasures((flares) => flares.burning)` renders with how many burn.
 
+### Where the flares are
+
+For a seeker that chases them, `flares` on the ref lists those in the air: `position` in the world, `velocity` through the
+air, `lit` once burning. Its objects are rewritten every frame: read them in `useFrame`, and copy what you keep.
+
+```tsx
+import {
+  Countermeasures,
+  type CountermeasuresHandle,
+} from "@aeronautic/countermeasures/react";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Vector3 } from "three";
+
+export const Decoys = ({ seeker }: { seeker: Vector3 }) => {
+  const countermeasures = useRef<CountermeasuresHandle>(null);
+
+  useFrame(() => {
+    for (const { position, lit } of countermeasures.current?.flares ?? []) {
+      if (lit && position.distanceTo(seeker) < 500) seeker.copy(position);
+    }
+  });
+
+  return <Countermeasures ref={countermeasures} />;
+};
+```
+
 ### The program
 
 `burst`, `burstIntervalSeconds`, `salvo`, `salvoIntervalSeconds`, `alternate` and `payload` are props. By default eight flares
@@ -145,7 +172,9 @@ export const addDispensers = (jet: Object3D) => {
 - **Firing in a render.** It is an action: call `fire()` in an event or an effect.
 - **Your button inside takes the default dispensers off.** Any child does: put `<CountermeasuresDefaults />` beside it.
 - **Flares that keep up with the aircraft.** The airspeed is 0: give `airspeedMetersPerSecond`, or a `<FlightProvider>`.
-- **Old flares vanishing in a long program.** `quality` caps how many are drawn, the oldest dropped first: 64 at `"high"`.
+- **Reading `_burning` for the flares' places.** It is internal: use `flares`.
+- **Old flares vanishing in a long program.** `quality` caps how many are drawn, the oldest dropped first: 64 at `"high"`,
+  with 384 `puffs` of smoke each.
 
 ## Completion
 

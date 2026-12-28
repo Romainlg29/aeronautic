@@ -1,10 +1,7 @@
-import {
-  sceneFogFactor,
-  sceneViewZ,
-  type FloatNode,
-  type SceneBackdrop,
-  type Vector3Node,
-} from "@aeronautic/core";
+import { wallViewZ } from "../headset";
+import type { FloatNode, Vector3Node } from "../nodeTypes";
+import { sceneFogFactor } from "../scene";
+import type { SceneBackdrop } from "../volumePass";
 import {
   CustomBlending,
   DoubleSide,
@@ -32,11 +29,11 @@ import {
   vec4,
 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import type { ContrailUniforms } from "./contrailUniforms";
+import type { PuffUniforms } from "./puffUniforms";
 import { lightPuff } from "./puffLight";
-import { erf, readPuff, scatterPuff, sizePuff } from "./puffNodes";
+import { erf, readGlow, readPuff, scatterPuff, sizePuff } from "./puffNodes";
 
-// The trails, drawn as the eddies they are made of
+// Trails of ice or smoke, drawn as the eddies they are made of
 // See docs/design/contrails.md
 
 /**
@@ -46,14 +43,20 @@ import { erf, readPuff, scatterPuff, sizePuff } from "./puffNodes";
 const PUFF_SIGMAS = 3;
 
 /**
- * What is compiled into one contrail material.
+ * What is compiled into one puff material.
  * @internal
  */
-export type ContrailMaterialOptions = {
-  uniforms: ContrailUniforms;
+export type PuffMaterialOptions = {
+  uniforms: PuffUniforms;
 
   /** The puffs, from `createPuffTexture` */
   puffs: DataArrayTexture;
+
+  /**
+   * Whether lights near it light it too, from the texture's `GLOW_BLOCK`, and
+   * the day's haze dims it
+   */
+  isLitNearby?: boolean;
 
   /**
    * The opaque scene, drawn in a pass of its own, for trails drawn in
@@ -92,23 +95,39 @@ const placeCorner = (centre: Vector3Node, sigma: FloatNode): Vector3Node => {
  * @param options What the material is compiled for
  * @returns Where the corner is on the screen, and what its pixels are given
  */
-const buildVertexStage = ({ uniforms, puffs }: ContrailMaterialOptions) => {
+const buildVertexStage = ({
+  uniforms,
+  puffs,
+  isLitNearby = false,
+}: PuffMaterialOptions) => {
   const puff = readPuff(puffs);
   const size = sizePuff(puff);
   const centre = scatterPuff(puff, size, uniforms.air);
   const sigma = puff.sigma.mul(size);
 
-  // Its ice: the trail's, over the stretch of it the puff stands for
-  const ice = puff.extinction.mul(puff.flown).mul(puff.massSeconds);
-  const isDrawn = ice.greaterThan(1e-9);
   const viewCentre = highpModelViewMatrix.mul(vec4(centre, 1))
     .xyz as unknown as Vector3Node;
   const view = placeCorner(viewCentre, sigma);
 
+  // Its ice: the trail's, over the stretch of it the puff stands for, and
+  // what the haze leaves to see of it
+  const clear = isLitNearby
+    ? exp(
+        (uniforms.haze as unknown as Vector3Node)
+          .mul(viewCentre.length())
+          .negate(),
+      )
+    : vec3(1);
+  const shown = dot(clear, vec3(1 / 3));
+  const ice = puff.extinction.mul(puff.flown).mul(puff.massSeconds).mul(shown);
+  const isDrawn = ice.greaterThan(1e-9);
+
   // Fog between it and the camera takes its share of what it scatters, and
   // puts its own colour in for the share of the backdrop it hides
   const fog = sceneFogFactor(uniforms.fog, max(viewCentre.z.negate(), 0));
-  const color = lightPuff(puff, centre, uniforms)
+  const lit = lightPuff(puff, centre, uniforms);
+  const color = (isLitNearby ? lit.add(readGlow(puffs)) : lit)
+    .mul(clear.div(max(shown, 1e-6)))
     .mul(fog.oneMinus())
     .add(vec3(uniforms.fog.color as unknown as Vector3Node).mul(fog));
 
@@ -120,11 +139,11 @@ const buildVertexStage = ({ uniforms, puffs }: ContrailMaterialOptions) => {
       vec4(0, 0, 2, 1),
     ),
     varyings: {
-      view: varying(view, "v_contrail_view"),
-      centre: varying(viewCentre, "v_contrail_centre"),
-      sigma: varying(sigma, "v_contrail_sigma"),
-      ice: varying(select(isDrawn, ice, float(0)), "v_contrail_ice"),
-      color: varying(color, "v_contrail_color"),
+      view: varying(view, "v_puff_view"),
+      centre: varying(viewCentre, "v_puff_centre"),
+      sigma: varying(sigma, "v_puff_sigma"),
+      ice: varying(select(isDrawn, ice, float(0)), "v_puff_ice"),
+      color: varying(color, "v_puff_color"),
     } as unknown as PuffVaryings,
   };
 };
@@ -150,7 +169,7 @@ const crossPuff = (puff: PuffVaryings, backdrop?: SceneBackdrop) => {
   });
 
   // What of the ray is in front of the scene
-  const end = sceneViewZ(backdrop?.depth.sample(screenUV))
+  const end = wallViewZ(backdrop?.depth.sample(screenUV))
     .negate()
     .div(max(direction.z.negate(), 1e-6))
     .toVar();
@@ -171,13 +190,13 @@ const crossPuff = (puff: PuffVaryings, backdrop?: SceneBackdrop) => {
 };
 
 /**
- * Build the material the trails are drawn with.
+ * Build the material puffs are drawn with.
  * @param options Its uniforms and its textures
  * @returns The material
  * @internal
  */
-export const createContrailMaterial = (
-  options: ContrailMaterialOptions,
+export const createPuffMaterial = (
+  options: PuffMaterialOptions,
 ): MeshBasicNodeMaterial => {
   const { position, varyings } = buildVertexStage(options);
 
@@ -211,7 +230,7 @@ export const createContrailMaterial = (
     fog: false,
   });
 
-  material.name = "ContrailMaterial";
+  material.name = "PuffMaterial";
   material.vertexNode = position;
   material.colorNode = radiance();
 

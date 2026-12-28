@@ -50,6 +50,7 @@ const carrySmoke = (countermeasures: Countermeasures, smoke: Smoke) => {
       smoke.sigma0Meters[index],
       turbulence,
       fromSeconds - smoke.bornSeconds[index],
+      smoke.pushCubicMetersPerSecond[index],
     );
     carry(section, at.fromArray(smoke.points, index * 3), carriage);
     at.toArray(smoke.points, index * 3);

@@ -13,6 +13,7 @@ export {
 export {
   COUNTERMEASURES_QUALITY,
   resolveCountermeasuresQuality,
+  type BurningFlare,
   type CountermeasuresAir,
   type CountermeasuresAirframe,
   type CountermeasuresFlight,

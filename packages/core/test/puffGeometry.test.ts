@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { foldDirection } from "../src/foldDirection";
-import { puffTexel } from "../src/puffGeometry";
+import { foldDirection } from "../src/puffs/foldDirection";
+import { puffTexel } from "../src/puffs/puffGeometry";
 
 describe("foldDirection", () => {
   it("keeps every direction, the ones pointing back too", () => {

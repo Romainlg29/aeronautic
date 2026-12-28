@@ -40,11 +40,20 @@ const placeDispenser = (
   scratchOrigin.setFromMatrixPosition(countermeasures.group.matrixWorld);
 };
 
-const createSmoke = (): Smoke => ({
+/** How far apart two trails' puffs are named: a prime, far past a trail's */
+const NAMES_APART = 7_368_787;
+
+const createSmoke = (index: number): Smoke => ({
   points: new Float64Array(SMOKE_POINTS * 3),
   bornSeconds: new Float64Array(SMOKE_POINTS),
   lineKilogramsPerMeter: new Float64Array(SMOKE_POINTS),
   sigma0Meters: new Float64Array(SMOKE_POINTS),
+  speedMetersPerSecond: new Float64Array(SMOKE_POINTS),
+  pushCubicMetersPerSecond: new Float64Array(SMOKE_POINTS),
+  spanSeconds: new Float64Array(SMOKE_POINTS),
+  puffs: new Uint16Array(SMOKE_POINTS),
+  puffCount: 0,
+  nameOffset: (index * NAMES_APART) % 2 ** 24,
   sections: Array.from({ length: SMOKE_POINTS }, () => null),
   count: 0,
   flare: null,
@@ -72,7 +81,7 @@ const launchFlare = (countermeasures: Countermeasures, ageSeconds: number) => {
 
   if (smokes.length >= quality.flares) dropOldestSmoke(countermeasures);
 
-  const smoke = createSmoke();
+  const smoke = createSmoke(countermeasures._launched++);
   const flare: Burning = {
     position: scratchPosition.clone().sub(scratchOrigin),
     velocity: countermeasures._velocity
@@ -84,6 +93,7 @@ const launchFlare = (countermeasures: Countermeasures, ageSeconds: number) => {
     grain: grainAt(make, 0),
     light: { intensityCandelas: 0, trailCandelas: 0, radiusMeters: 0 },
     smoke,
+    seen: { position: new Vector3(), velocity: new Vector3(), lit: false },
   };
 
   smoke.flare = flare;

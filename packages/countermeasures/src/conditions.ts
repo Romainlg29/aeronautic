@@ -41,6 +41,7 @@ export const writeFlare = (countermeasures: Countermeasures) => {
   countermeasures._make.luminousPerBand = luminousPerBand(flare);
   countermeasures._make.radiance = flameRadiance(flare);
   countermeasures._color = color;
+  countermeasures._smokeUniforms.anisotropy.value = flare.smokeAsymmetry;
   countermeasures._trailColors = trailColors(
     flare,
     (temperatureKelvin) => chromaticityRgb(planckian(temperatureKelvin)),
@@ -127,12 +128,20 @@ export const writeAir = (countermeasures: Countermeasures) => {
     values?.densityRatio ?? densityRatio(altitudeMeters),
   );
 
+  const { rayleigh, aerosol } = countermeasures._extinction;
+
+  countermeasures._smokeUniforms.haze.value.set(
+    rayleigh[0] + aerosol[0],
+    rayleigh[1] + aerosol[1],
+    rayleigh[2] + aerosol[2],
+  );
+
   writeBurn(countermeasures);
   writeChaff(countermeasures);
 };
 
 /**
- * The eye's glare, for the observer.
+ * The eye's glare, for the observer, and the daylight on the smoke.
  * @param countermeasures Whose it is
  * @internal
  */
@@ -142,6 +151,12 @@ export const writeLook = (countermeasures: Countermeasures) => {
   countermeasures._scattered = glareScattered(observer);
   uniforms.age.value = 1 + (observer.ageYears / 62.5) ** 4;
   uniforms.pigmentation.value = observer.pigmentation;
+
+  const { sunDirection, sun, sky } = countermeasures._smokeUniforms;
+
+  sunDirection.value.fromArray(observer.sunDirection).normalize();
+  sun.value.fromArray(observer.sunColor).multiplyScalar(observer.sunIntensity);
+  sky.value.fromArray(observer.skyColor).multiplyScalar(observer.skyIntensity);
 };
 
 /**

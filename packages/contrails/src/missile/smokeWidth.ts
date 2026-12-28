@@ -1,3 +1,5 @@
+import { roundWakeSigma } from "@aeronautic/core";
+
 /**
  * What spreads a missile's smoke.
  */
@@ -11,9 +13,6 @@ export type SmokeSpread = {
   /** The air's turbulence, its dissipation rate ε, m²/s³ */
   turbulenceSquareMetersPerCubicSecond: number;
 };
-
-/** Tennekes and Lumley's R_T: how freely a round wake's own eddies mix it */
-const WAKE_REYNOLDS = 14.1;
 
 /**
  * How wide a missile's smoke has spread: first stirred by the push its motor
@@ -41,8 +40,7 @@ export const missileSmokeSigma = (
   spread: Readonly<SmokeSpread>,
 ): number => {
   const age = Math.max(ageSeconds, 0);
-  const push = Math.max(spread.pushCubicMetersPerSecond, 0);
-  const wake = Math.cbrt((3 * push * age) / (2 * Math.PI * WAKE_REYNOLDS));
+  const wake = roundWakeSigma(spread.pushCubicMetersPerSecond, age);
 
   return Math.sqrt(
     spread.nozzleSigmaMeters * spread.nozzleSigmaMeters +

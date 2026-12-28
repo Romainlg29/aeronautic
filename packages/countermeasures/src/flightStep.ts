@@ -116,8 +116,27 @@ const burnFlare = (countermeasures: Countermeasures, flare: Burning) => {
 
   const every = countermeasures._smokeEverySeconds;
 
-  layPoint(countermeasures, flare.smoke, flare);
+  layPoint(
+    countermeasures,
+    flare.smoke,
+    flare,
+    Math.min(
+      litSeconds - Math.floor(litSeconds / every) * every,
+      countermeasures._timer.deltaSeconds,
+    ),
+  );
   flare.smoke.nextSeconds = (Math.floor(litSeconds / every) + 1) * every;
+};
+
+/** What an app sees of a flare: where it is drawn, and how it flies. @hot */
+const showFlare = (countermeasures: Countermeasures, flare: Burning) => {
+  const { position, velocity } = flare.seen;
+
+  position
+    .setFromMatrixPosition(countermeasures.group.matrixWorld)
+    .add(flare.position);
+  velocity.copy(flare.velocity);
+  flare.seen.lit = flare.light.radiusMeters > 0;
 };
 
 /**
@@ -151,6 +170,7 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
 
   for (const flare of countermeasures._burning) {
     burnFlare(countermeasures, flare);
+    showFlare(countermeasures, flare);
   }
 
   thinSmoke(countermeasures);
@@ -166,5 +186,6 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
   }
 
   placeLights(countermeasures);
+  countermeasures._listFlares();
   countermeasures._count();
 };

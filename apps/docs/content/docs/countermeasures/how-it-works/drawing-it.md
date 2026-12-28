@@ -18,12 +18,17 @@ The brightest flares also light the scene: three's point lights, at their
 intensity in candela times the exposure, their colour the flame's. How many
 is the quality's.
 
-Each flare's smoke is a ribbon facing the camera through the points it
-left, about ten a second, four σ wide or two pixels. Each point carries the
-light it scatters and its depth through its middle, both worked out on the
-CPU; the GPU spreads the depth across the ribbon as a Gaussian and shows
-1 − e^-τ of the light. Points are kept in the air's frame, less how far the
-air has moved since: laying them costs nothing a frame after.
+Each flare's smoke is drawn as the eddies it is made of, in the same puffs as
+[a missile's smoke](../../../contrails/how-it-works/missile-smoke/): Gaussian
+balls scattered about the flare's path, up to 384 a flare at `high`. The flare
+leaves a point about ten times a second, with so many puffs to the next, and a
+puff stays where it was left in the air. The CPU lays them along the path with
+the flares' light on each; the GPU scatters them, lights them by the sun and
+the sky through the trail's own shadow, and shows 1 − e^-τ of it.
+
+In a WebXR headset the glare, the smoke, the trails and the chaff are drawn for
+both eyes. The headset's frame cannot be read while it is drawn, so there the
+smoke is cut where it meets a surface instead of fading into it.
 
 Each chaff cloud is one quad facing the camera, three σ each way of its
 two axes as they show from where the camera is: its length along its

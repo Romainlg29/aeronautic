@@ -173,15 +173,32 @@ fluoride, and the Teflon's carbon, a white smoke laid along the flare's
 path through the air, where it stays as the aircraft flies on. Along its
 path it holds the mass the grain burnt there, ṁ / v a metre; across it the
 air's turbulence spreads it, as Richardson's law spreads two points apart:
-σ² = σ₀² + ½ ε t³, from the flame's own width. Its optical depth through
-its middle is κ λ / (√(2π) σ), the cross-section a Gaussian's
+σ² = σ₀² + ½ ε t³, from the flame's own width. Before that the wake of the
+flare itself stirs it: its drag over its speed and the air's density is the
+push of a round wake, which widens as t^1/3, as a missile's smoke does. That
+is 0.3 m a second after a release at 250 m/s. Its optical depth through its
+middle is κ λ / (√(2π) σ), the cross-section a Gaussian's
 
-It scatters the light that falls on it: the sun's, the sky's, and the
-flares' own, each burning one the brightest source by far near it. Lit
-once, by Henyey and Greenstein's phase, it shows that light times
-1 − e^-τ over what is behind it, which it hides as much. Each trail is a
-ribbon facing the camera, laid on the CPU from points the flare left
-every tenth of a second or so, the depth worked out at each
+It is drawn with the puffs of a missile's smoke, from core's `src/puffs`:
+the same texture, material, shadow and light scattered again. It was a ribbon
+facing the camera until then, which looked like a grey rope by day. Three
+things differ:
+
+- **Where the puffs are.** The flare leaves a point every tenth of a second or
+  so, which the wake carries, and how many puffs follow it is settled then. A
+  puff keeps its name and its instant, so it stays where it is in the air as
+  the flare flies on. Between two points the flare is taken to slow evenly.
+- **How many.** A trail has a budget, 384 at `high`. A flare leaves fast and
+  soon falls at its terminal speed, so each stretch takes the share its length
+  is of what is still to come. Shared by need alone, the first half second
+  took them all and the rest was a string of beads.
+- **The flares' own light.** Each burning one is the brightest source by far
+  near it. The CPU sums them at each point, and writes the light a puff
+  scatters in a row more of the texture. The haze is a uniform, as the puffs
+  are laid from the camera.
+
+Laying 64 trails, the most at `high`, takes about 3 ms a frame, and the eight flares
+of one program well under half a ms
 
 ## The flame's trail
 
@@ -242,7 +259,7 @@ wake within a second.
 Left out: the winding and stretching of a cloud, its spreading by the wake's own
 turbulence, the sheet before it rolls up (it goes down at Γ / b all along the span,
 and the middle of the pair at 8 Γ / π² b, 0.81 of that: close enough), the
-bound vortex, and the jets. 2048 points of smoke, the most at `high`, cost 0.25 ms
+bound vortex, and the jets. Carrying 2048 points of smoke, the most at `high`, costs 0.25 ms
 a frame.
 
 ## The dials split the way the physics does

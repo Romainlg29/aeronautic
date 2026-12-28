@@ -164,4 +164,29 @@ export {
   sendQuads,
 } from "./instancedQuads";
 export { gaussianPuff, type GaussianPuff } from "./gaussianPuff";
+export { bisect } from "./bisect";
+export { isHeadset, testHeadsetDepth, wallViewZ } from "./headset";
+export { foldDirection } from "./puffs/foldDirection";
+export {
+  createPuffGeometry,
+  createPuffTexture,
+  GLOW_BLOCK,
+  PUFF_BLOCKS,
+  puffLayers,
+  puffTexel,
+} from "./puffs/puffGeometry";
+export {
+  fitPuffLevels,
+  fitPuffsPerWidth,
+  puffLevels,
+  writePuffs,
+  type PuffLevel,
+} from "./puffs/puffGrids";
+export {
+  createPuffMaterial,
+  type PuffMaterialOptions,
+} from "./puffs/puffMaterial";
+export { createPuffUniforms, type PuffUniforms } from "./puffs/puffUniforms";
+export { roundWakeSigma } from "./puffs/roundWake";
+export { sendPuffs } from "./puffs/sendPuffs";
 export { errorFunction, henyeyGreenstein } from "./scattering";
