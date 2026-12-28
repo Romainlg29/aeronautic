@@ -31,11 +31,12 @@ pub fn capture(
     settings: &Settings,
     mut progress: impl FnMut(usize, usize, usize),
 ) -> Result<Vec<u8>, Error> {
+    let surfaces = airframe.surfaces_of_all(states)?;
     let passes = Passes::new(gpu);
     let mut looks = Vec::new();
 
-    for (index, state) in states.iter().enumerate() {
-        looks.extend(measure_state(gpu, &passes, airframe.surfaces(state)?, settings, |done, all| {
+    for (index, surfaces) in surfaces.into_iter().enumerate() {
+        looks.extend(measure_state(gpu, &passes, surfaces, settings, |done, all| {
             progress(index, done, all);
         })?);
     }

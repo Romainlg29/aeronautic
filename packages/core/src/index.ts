@@ -24,9 +24,11 @@ export {
   collectTriangles,
   depthViewSteps,
   depthViews,
+  readCapture,
   run,
   runAsync,
   type AirframeViews,
+  type CapturedShape,
   type CaptureFrame,
   type CaptureOptions,
   type DepthView,
@@ -116,6 +118,17 @@ export {
   WAVELENGTHS_NANOMETERS,
   type Extinction,
 } from "./haze";
+export type {
+  RadarBand,
+  RadarCrossSection,
+  RadarCrossSectionContents,
+} from "./radar/RadarCrossSection";
+export {
+  radarDetectionRangeMeters,
+  radarFlickerSquareMeters,
+  type RadarLook,
+} from "./radar/radarLook";
+export { readRadarCrossSection } from "./radar/readRadarCrossSection";
 export type {
   FloatNode,
   Vector2Node,

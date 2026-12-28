@@ -67,6 +67,16 @@ left is addition, multiplication, division and comparison, which IEEE 754 define
 last bit, so a server and a page as WebAssembly agree. Some 20 ns, measured on a busy
 machine.
 
+## On a page
+
+`packages/core/src/radar` reads the file in TypeScript. WebAssembly would need a build, a
+loader and a call across for each lookup, for some twenty operations and a file read in
+place. It rounds with `Math.fround` after each step: JavaScript's 64-bit addition,
+subtraction, multiplication, division and square root, rounded once more, are those of 32
+bits. So it gives the bits that Rust does: on 300,000 random directions of the dogfight's
+jet and of a file of random bytes, 8.4 million numbers, none differed. Some 65 ns a lookup
+in Node, on the same kind of machine. One case is in both sets of tests.
+
 ## Checked against theory
 
 `crates/radar-capture/tests/known_shapes.rs`, at a wavelength of 3 cm:
@@ -85,6 +95,15 @@ band. On its version of 29,000 triangles, rays and facets of half the size moved
 than 0.4 dB. Nose on, where the intakes count, 6 bounces are too few: there 12 gave
 8 dB more. On its version of 400,000 triangles, going from 16 bounces to 40 moved the entries
 by 1 dB or less.
+
+A software Vulkan and the GPU of a Mac agree. The same jet, clean, with 10 dB on
+`Airframe_RAM*` only, X band, 33 entries a side: 0.077 m² on the first and 0.079 m² on the
+second, as the mean in square metres over a cone of 30° about the nose.
+
+What absorbs matters more than any setting above. With 10 dB on the intakes' walls
+(`Intake_Interior`) as well, that 0.077 m² is 0.031 m², as the rays that enter an intake
+strike its walls many times. Say which materials absorb whenever you compare two figures,
+and over which directions they are averaged.
 
 ## How far to trust it
 

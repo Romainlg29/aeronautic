@@ -9,8 +9,16 @@ depend on the readers by git.
 | `airframe`            | Shared: a `.glb` read, posed and turned into triangles, and a GPU to use    |
 | `radar-capture`       | The command `radar-capture`: a radar cross-section from a model, on the GPU |
 | `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
+| `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
+| `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
 | `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
 | `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
+
+A page needs no WebAssembly: `@aeronautic/core` reads `.rcs` files with `readRadarCrossSection`
+and `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
+with `readFlightData`, all in TypeScript. The readers here compile for
+`wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
+The commands do not run in a page.
 
 ## Radar cross-section
 
@@ -41,6 +49,12 @@ whose models are found from its own folder:
 ]
 ```
 
+What hangs from something else comes after it in the list. Where several nodes share a
+name, as the hook of each pylon does, put a node above it first:
+`"to": "HP_Wing_L_01/HP_Pylon_C"` is the hook somewhere below that hardpoint. A part has to
+be in its model's scene, as nothing else of a file is read. Every state is checked before
+the first is measured, so a misspelt name stops the capture at once.
+
 In an app, in Cargo.toml:
 
 ```toml
@@ -69,6 +83,27 @@ the checks and the limits are in
 
 Without a GPU, a software Vulkan does (on Debian, `mesa-vulkan-drivers`), slowly: pass
 `--side 33 --views 1`.
+
+## Shape
+
+```sh
+cargo run --release --bin shape-capture -- jet.glb --output jet.shape \
+  --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+cargo run --release --bin shape-capture -- jet.shape
+```
+
+The second prints what a file holds. A page reads it with `readCapture` of
+`@aeronautic/core`, for the wing vapor and the contrails: see the docs' guide,
+Captured shapes. In Rust:
+
+```rust
+let shape = aeronautic_shape::Shape::from_bytes(include_bytes!("jet.shape"))?;
+
+println!("{} m across", shape.dials.span_meters);
+```
+
+The format, the measurements and their limits are in
+[docs/design/shape-capture.md](../docs/design/shape-capture.md).
 
 ## Flight
 

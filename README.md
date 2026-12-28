@@ -41,7 +41,8 @@ React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
 There are also command line tools in Rust that measure a model ahead of time, for an app to read
-while it runs. The first captures its **radar cross-section**: see [crates](crates/README.md).
+while it runs: its **radar cross-section**, its **shape** for the effects, and **how it flies**. The packages read the
+files on the page, with no WebAssembly: see [crates](crates/README.md).
 
 ## Afterburner
 
@@ -430,22 +431,22 @@ npx @tanstack/intent@latest load @aeronautic/afterburner#add-engine-plumes
 Without it, point your agent at
 `node_modules/@aeronautic/<package>/skills/<name>/SKILL.md`.
 
-| Package                                                          | Skills                                                                  |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names` |
-| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                                     |
-| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                                        |
-| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`, `add-missile-smoke`                                    |
-| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                                     |
-| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                                                 |
-| [`@aeronautic/gunfire`](packages/gunfire/skills)                 | `fire-a-gun`                                                            |
-| [`@aeronautic/damage`](packages/damage/skills)                   | `add-explosions-and-damage`                                             |
-| [`@aeronautic/tires`](packages/tires/skills)                     | `add-tire-smoke-and-spray`                                              |
-| [`@aeronautic/rotor`](packages/rotor/skills)                     | `add-rotor-effects`                                                     |
-| [`@aeronautic/engine-sound`](packages/engine-sound/skills)       | `hear-the-engines`                                                      |
-| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                 |
-| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                                       |
-| [`@aeronautic/hud`](packages/hud/skills)                         | `add-a-cockpit-hud`                                                     |
+| Package                                                          | Skills                                                                                              |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `shake-the-camera`, `draw-volumes`, `read-radar-cross-section`, `upgrade-names` |
+| [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                                                                 |
+| [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                                                                    |
+| [`@aeronautic/contrails`](packages/contrails/skills)             | `add-contrails`, `add-missile-smoke`                                                                |
+| [`@aeronautic/lights`](packages/lights/skills)                   | `light-an-aircraft`                                                                                 |
+| [`@aeronautic/countermeasures`](packages/countermeasures/skills) | `fire-flares-and-chaff`                                                                             |
+| [`@aeronautic/gunfire`](packages/gunfire/skills)                 | `fire-a-gun`                                                                                        |
+| [`@aeronautic/damage`](packages/damage/skills)                   | `add-explosions-and-damage`                                                                         |
+| [`@aeronautic/tires`](packages/tires/skills)                     | `add-tire-smoke-and-spray`                                                                          |
+| [`@aeronautic/rotor`](packages/rotor/skills)                     | `add-rotor-effects`                                                                                 |
+| [`@aeronautic/engine-sound`](packages/engine-sound/skills)       | `hear-the-engines`                                                                                  |
+| [`@aeronautic/controls`](packages/controls/skills)               | `move-control-surfaces`                                                                             |
+| [`@aeronautic/flight-model`](packages/flight-model/skills)       | `fly-an-aircraft`                                                                                   |
+| [`@aeronautic/hud`](packages/hud/skills)                         | `add-a-cockpit-hud`                                                                                 |
 
 Coming from an earlier version? See
 [Upgrading](https://romainlg29.github.io/aeronautic/docs/core/guides/upgrading/).

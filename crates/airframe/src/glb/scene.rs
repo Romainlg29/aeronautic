@@ -42,8 +42,14 @@ pub fn read(bytes: &[u8]) -> Result<Model, Error> {
         .collect::<Result<Vec<_>, _>>()?;
     let (nodes, places) = read_nodes(json, &meshes)?;
     let clips = animations::read(&accessors, &places)?;
+    let outside = list(json, "nodes")
+        .iter()
+        .zip(&places)
+        .filter(|(_, place)| place.is_none())
+        .map(|(node, _)| text(node, "name"))
+        .collect();
 
-    Ok(Model { nodes, materials, clips })
+    Ok(Model { nodes, materials, outside, clips })
 }
 
 fn read_material(material: &Value) -> Material {

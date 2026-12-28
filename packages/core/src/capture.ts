@@ -16,6 +16,7 @@ export {
   collectTriangles,
 } from "./capture/collectTriangles";
 export { depthViewSteps, depthViews } from "./capture/depthViews";
+export { readCapture, type CapturedShape } from "./capture/readCapture";
 export { run, runAsync } from "./capture/steps";
 
 /**
