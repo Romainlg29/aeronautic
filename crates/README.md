@@ -55,6 +55,12 @@ name, as the hook of each pylon does, put a node above it first:
 be in its model's scene, as nothing else of a file is read. Every state is checked before
 the first is measured, so a misspelt name stops the capture at once.
 
+A state is kept in a folder next to the output, as `jet.rcs.finished`, once it is measured.
+If the capture stops, as when the GPU fails, run the same command again: it goes on from the
+last finished state, and the file comes out the same. States whose shape has changed since
+are measured again, and all are with other options or a tool that was built anew. The folder
+is removed once the file is written.
+
 In an app, in Cargo.toml:
 
 ```toml

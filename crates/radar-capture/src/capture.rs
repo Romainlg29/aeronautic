@@ -1,5 +1,6 @@
 //! From an aircraft's states to the bytes of a `.rcs` file.
 use crate::bands::CaptureBand;
+use crate::finished::Finished;
 use crate::looks::{Random, Sampling};
 use crate::passes::Passes;
 use crate::scatterer::Scatterer;
@@ -22,13 +23,24 @@ pub struct Settings {
     pub is_symmetric: bool,
 }
 
+impl Settings {
+    /// The entries of one band
+    fn entries(&self) -> usize {
+        self.sampling.side * self.sampling.side * if self.is_symmetric { 1 } else { 2 }
+    }
+}
+
 /// Measures every entry of every state. Calls `progress` with a state's number and the
 /// entries that are done and to do in it.
+///
+/// With `finished`, each state is kept there once measured, and one that is there already
+/// is not measured again: `progress` then only hears that all of it is done.
 pub fn capture(
     gpu: &Gpu,
     airframe: &Airframe,
     states: &[State],
     settings: &Settings,
+    finished: Option<&Finished>,
     mut progress: impl FnMut(usize, usize, usize),
 ) -> Result<Vec<u8>, Error> {
     let surfaces = airframe.surfaces_of_all(states)?;
@@ -36,9 +48,26 @@ pub fn capture(
     let mut looks = Vec::new();
 
     for (index, surfaces) in surfaces.into_iter().enumerate() {
-        looks.extend(measure_state(gpu, &passes, surfaces, settings, |done, all| {
+        let entries = settings.entries();
+        let path = finished.map(|finished| finished.path(&surfaces, settings));
+        let known = path.as_ref().and_then(|path| Finished::read(path, entries * settings.bands.len()));
+
+        if let Some(known) = known {
+            progress(index, entries, entries);
+            looks.extend(known);
+            continue;
+        }
+        let measured = measure_state(gpu, &passes, surfaces, settings, |done, all| {
             progress(index, done, all);
-        })?);
+        })?;
+
+        // A full disk is no reason to give up what is measured
+        if let Some((finished, path)) = finished.zip(path)
+            && let Err(error) = finished.write(&path, &measured)
+        {
+            eprintln!("this state is not kept should the capture stop: {error}");
+        }
+        looks.extend(measured);
     }
     let bands: Vec<Band> = settings
         .bands
@@ -74,9 +103,8 @@ fn measure_state(
     let quality = Quality { ray_meters: settings.ray_waves * shortest, bounces: settings.bounces };
     let per_band = sampling.looks_per_band();
     let solver = Solver::new(gpu, passes, &scatterer, quality, per_band * bands.len())?;
-    let squares = if settings.is_symmetric { 1 } else { 2 };
     let square = sampling.side * sampling.side;
-    let entries = square * squares;
+    let entries = settings.entries();
     let mut looks = vec![Look { square_meters: 0.0, fluctuation: 0.0 }; entries * bands.len()];
     let mut random = Random::new(1);
 
