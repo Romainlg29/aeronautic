@@ -112,7 +112,8 @@ cargo run --release --bin flight-capture -- jet.glb --play ANIM_Gear_Retract=1 -
 cargo run --release --bin flight-capture -- jet.flight
 ```
 
-It needs no GPU and takes about 3 seconds. The second line prints what the file holds, and `--help` has the rest. In an app:
+It needs no GPU and takes about 3 seconds. The gear is measured too, and `--states` takes the same list as
+`radar-capture`'s, for stores and open bays: `jet.carrying` adds up what is on. The second line prints what the file holds, and `--help` has the rest. In an app:
 
 ```toml
 aeronautic-flight-data = { git = "https://github.com/Romainlg29/aeronautic" }

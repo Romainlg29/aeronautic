@@ -1,5 +1,5 @@
 import type { Air } from "./stateLayout";
-import type { Placement } from "./Fleet";
+import type { Loading, Placement } from "./Fleet";
 import type { Aircraft } from "./types";
 
 // What the page and the worker say to each other
@@ -21,6 +21,7 @@ export type ToWorker =
       deltaSeconds: number;
       air: Air;
       placements: Placement[];
+      loadings: Loading[];
       controls: Float64Array;
       output: Float64Array;
     };

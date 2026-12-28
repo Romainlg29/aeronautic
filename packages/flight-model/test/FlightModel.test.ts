@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { Flight } from "@aeronautic/core";
 import { Object3D, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { fighter, fighterShape } from "./fixtures/fighterSetup";
+import { buildAircraft } from "../src/aircraft";
+import { readFlightData } from "../src/capture/readFlightData";
 import type { FromWorker, ToWorker } from "../src/protocol";
 import { FlightModel, type PilotInput, type Placed } from "../src/FlightModel";
 
@@ -312,6 +315,25 @@ describe("FlightModel in a worker", () => {
 
     away.dispose();
     expect(worker.terminate).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("tells the worker what an aircraft carries", async () => {
+    const { worker, answer } = await pair();
+    const file = new URL("fixtures/fighter.flight", import.meta.url);
+    const aircraft = buildAircraft(readFlightData(readFileSync(file)), {
+      massKilograms: 20_000,
+    });
+    const away = new FlightModel({ aircraft, worker });
+    const clean = new FlightModel({ aircraft });
+    const here = new FlightModel({ aircraft });
+
+    for (const simulation of [away, here]) simulation.carry({ "bay open": 1 });
+    for (const simulation of [away, here, clean]) simulation.update(1 / 60);
+    answer();
+
+    expect(away.read("drag")).toBe(here.read("drag"));
+    expect(away.read("drag")).toBeGreaterThan(clean.read("drag"));
     vi.unstubAllGlobals();
   });
 

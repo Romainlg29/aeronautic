@@ -1,5 +1,5 @@
 //! What is written is read back, what is no such file is refused, and pushes add up.
-use aeronautic_flight_data::{Air, Channel, Controls, FlightData, Push, ReadError, Reference};
+use aeronautic_flight_data::{Addition, Air, Channel, Controls, FlightData, Push, ReadError, Reference};
 
 /// An aircraft whose every number is its channel's place, times one more than the Mach
 /// number, but that lifts by its angle of attack.
@@ -49,6 +49,26 @@ fn reads_what_it_wrote() {
             assert!((one - two).abs() <= 0.003, "{one} {two}");
         }
     }
+}
+
+#[test]
+fn reads_what_may_be_added_to_it() {
+    let bay = Addition {
+        name: "bay open, à moitié".into(),
+        drag_square_meters: vec![0.1, 0.2, 0.3],
+        drag_at_meters: [1.0, 2.0, 3.0],
+        side_square_meters: 4.0,
+        side_at_meters: [5.0, 6.0, 7.0],
+        up_square_meters: 8.0,
+        up_at_meters: [9.0, 10.0, 11.0],
+    };
+    let gear = Addition { name: "gear".into(), ..bay.clone() };
+    let bytes = data().with_additions(vec![gear.clone(), bay.clone()]).to_bytes();
+    let read = FlightData::from_bytes(&bytes).unwrap();
+
+    assert_eq!((read.gear(), read.additions()), (Some(&gear), [bay].as_slice()));
+    assert_eq!(read.to_bytes(), bytes);
+    assert_eq!(FlightData::from_bytes(&bytes[..bytes.len() - 1]).err(), Some(ReadError::Damaged));
 }
 
 #[test]

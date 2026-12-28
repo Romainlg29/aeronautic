@@ -4,18 +4,24 @@ import { Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { buildAircraft } from "../src/aircraft";
 import type { AircraftOptions } from "../src/aircraftOptions";
+import { type Carried, sumLoads } from "../src/capture/additions";
 import { type FlightData, readFlightData } from "../src/capture/readFlightData";
 import { FlightModel } from "../src/FlightModel";
 import { forces } from "../src/forces";
 import { STATE, STATE_STRIDE } from "../src/stateLayout";
 import type { Flow } from "../src/step/flow";
-import { force, moment } from "../src/step/loads";
+import { carried, force, moment } from "../src/step/loads";
 
 // The docs' fighter, as `flight-capture` wrote it: the command that did is in
 // docs/design/flight-capture.md
 
 const file = readFileSync(new URL("fixtures/fighter.flight", import.meta.url));
 const data = readFlightData(file);
+
+// And as it was written before the leading-edge flaps and what it carries
+const olderFile = readFileSync(
+  new URL("fixtures/fighter-version-1.flight", import.meta.url),
+);
 const RADIANS_PER_DEGREE = Math.PI / 180;
 const settings = resolveAfterburnerParams({ nozzleRadiusMeters: 0.29 });
 
@@ -53,6 +59,7 @@ const pushOn = (
   change: Partial<Flow>,
   controls: Partial<Record<keyof typeof STATE, number>> = {},
   options: Partial<AircraftOptions> = {},
+  from = data,
 ) => {
   const state = new Float64Array(STATE_STRIDE);
 
@@ -60,7 +67,7 @@ const pushOn = (
     state[STATE[name as keyof typeof STATE]] = value;
   }
 
-  forces(fighter({ engines: [], ...options }), flowOf(change), state, 0);
+  forces(fighter({ engines: [], ...options }, from), flowOf(change), state, 0);
 
   return { force: [...force], moment: [...moment] };
 };
@@ -76,7 +83,18 @@ describe("readFlightData", () => {
     expect(again).toEqual(data);
     expect(data.spanMeters).toBeCloseTo(14, 0);
     expect(data.rows).toHaveLength(
-      data.machs.length * data.anglesOfAttackRadians.length * 27,
+      data.machs.length * data.anglesOfAttackRadians.length * 33,
+    );
+  });
+
+  it("names what may be added to it", () => {
+    expect(data.additions.map(({ name }) => name)).toEqual([
+      "bay open",
+      "gun out",
+    ]);
+    expect(data.gear?.dragSquareMeters[0]).toBeCloseTo(
+      data.gearDragSquareMeters,
+      6,
     );
   });
 
@@ -88,23 +106,43 @@ describe("readFlightData", () => {
     expect(() => readFlightData(new ArrayBuffer(4))).toThrow("flight-capture");
     expect(() => readFlightData(newer)).toThrow("version 9");
     expect(() => readFlightData(file.subarray(0, 900))).toThrow("damaged");
+    expect(() => readFlightData(file.subarray(0, -1))).toThrow("damaged");
   });
 });
 
 describe("a captured aircraft in the air", () => {
-  it("is pushed as crates/flight-data has it", () => {
-    // The same numbers are in crates/flight-data/tests/fighter.rs
-    const got = pushOn(
-      {
-        right: -8,
-        angleOfAttackRadians: 0.21,
-        turnX: 0.1,
-        turnY: -0.2,
-        turnZ: 0.6,
-      },
-      { pitch: 0.4, roll: -0.3, yaw: 0.7, flaps: 0.5, airbrake: 1, gear: 0.5 },
-    );
+  // The same numbers are in crates/flight-data/tests: fighter.rs, additions.rs
+  const slipping = {
+    right: -8,
+    angleOfAttackRadians: 0.21,
+    turnX: 0.1,
+    turnY: -0.2,
+    turnZ: 0.6,
+  };
+  const hands = { pitch: 0.4, roll: -0.3, yaw: 0.7, airbrake: 1, gear: 0.5 };
 
+  it("is pushed as crates/flight-data has it", () => {
+    const { additions } = data;
+
+    carried.loads = sumLoads([
+      [additions[0], 1],
+      [additions[1], 0.5],
+    ]);
+
+    const got = pushOn(slipping, { ...hands, flaps: 0.2 });
+
+    carried.loads = null;
+
+    expect(
+      [...got.force, ...got.moment].map((value) => Math.round(value)),
+    ).toEqual([-18771, 248881, 11628, -40007, -48478, 79522]);
+  });
+
+  it("still reads and flies a file of version 1", () => {
+    const older = readFlightData(olderFile);
+    const got = pushOn(slipping, { ...hands, flaps: 0.5 }, {}, older);
+
+    expect(older.leadingEdgeFlapRadians).toBe(0);
     expect(
       [...got.force, ...got.moment].map((value) => Math.round(value)),
     ).toEqual([-16177, 258361, 17955, -27027, -49930, 82315]);
@@ -198,6 +236,28 @@ describe("a captured aircraft, flown", () => {
     yawed.input({ yaw: 1 });
     fly(yawed, 3);
     expect(pointing(yawed, 0, -1).x).toBeGreaterThan(0.05);
+  });
+
+  it("drags with what it carries, until that is gone", () => {
+    const dragWith = (carrying: Carried) => {
+      const simulation = start(200);
+
+      simulation.input({ throttle: 0.5 });
+      simulation.carry({ "gun out": 1 });
+      simulation.carry(carrying);
+      fly(simulation, 0.1);
+
+      return simulation.read("drag");
+    };
+    const pressure = (0.909 * 200 ** 2) / 2;
+
+    expect(dragWith({ "bay open": 1 }) - dragWith({})).toBeCloseTo(
+      data.additions[0].dragSquareMeters[0] * pressure,
+      -3,
+    );
+    expect(() => dragWith({ bomb: 1 })).toThrow(
+      'Name one of ["bay open", "gun out"]',
+    );
   });
 
   it("flies on after a structured clone, as into a worker", () => {

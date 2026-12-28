@@ -161,6 +161,9 @@ export type CapturedAirframe = {
 
   /** What a radian lifts at each Mach number of the tables, m² */
   liftSlopes: Float64Array;
+
+  /** What its gear adds all the way down, if that was measured */
+  gearLoads: Float64Array | null;
 };
 
 /**
