@@ -18,7 +18,9 @@ cargo run --release --bin radar-capture -- jet.glb --output jet.rcs --band X
 One file can have several bands, and several states of the aircraft, such as its
 bay open. The
 [tools' README](https://github.com/Romainlg29/aeronautic/blob/main/crates/README.md)
-has every option.
+has every option, and the
+[design notes](https://github.com/Romainlg29/aeronautic/blob/main/docs/design/radar-cross-section.md)
+say how it is measured and how far to trust it.
 
 ## Look it up
 

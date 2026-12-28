@@ -1,15 +1,18 @@
 ---
 name: read-radar-cross-section
 description: >
-  Use when a page or game in JavaScript or TypeScript should know how visible an aircraft is to radar: reading a .rcs
-  file in the browser, a radar cross-section from any side, detection range, stealth, radar flicker, or matching what a
-  Rust server works out from the same file.
+  Use when an app or game should know how visible an aircraft is to radar: capturing a .rcs file from a 3D model with the
+  radar-capture command, reading it in the browser or in Rust, a radar cross-section from any side, detection range,
+  stealth, radar flicker, or matching a page with a Rust server.
 metadata:
-  purpose: "Documents readRadarCrossSection, RadarCrossSection.look, radarDetectionRangeMeters and radarFlickerSquareMeters from @aeronautic/core."
+  purpose: "Documents the radar-capture command, and readRadarCrossSection, RadarCrossSection.look, radarDetectionRangeMeters and radarFlickerSquareMeters from @aeronautic/core."
   type: core
   library: "@aeronautic/core"
   library_version: "1.0.0-beta.1"
 sources:
+  - "Romainlg29/aeronautic:crates/README.md"
+  - "Romainlg29/aeronautic:crates/radar-capture/src/main.rs"
+  - "Romainlg29/aeronautic:crates/radar-cross-section/src/lib.rs"
   - "Romainlg29/aeronautic:packages/core/src/radar/readRadarCrossSection.ts"
   - "Romainlg29/aeronautic:packages/core/src/radar/RadarCrossSection.ts"
   - "Romainlg29/aeronautic:packages/core/src/radar/radarLook.ts"
@@ -56,6 +59,43 @@ export const isFound = (aircraft: Object3D, radar: Vector3): boolean => {
 
 ## Core Patterns
 
+### Capture the file
+
+In a clone of the aeronautic repository, with Rust and a GPU:
+
+```sh
+cargo run --release --bin radar-capture -- jet.glb --output jet.rcs \
+  --band X --play ANIM_Gear_Retract=1 --absorb 'Airframe_RAM*=10'
+cargo run -p aeronautic-radar-cross-section --example show -- jet.rcs
+```
+
+The second prints the size level all round, to check it. For the first:
+
+- `--play CLIP=1` poses the model, such as its gear up. `--without NODE` and `--without-material NAME` leave parts out, such
+  as a radome, which a radar sees through. `*` stands for anything.
+- `--absorb 'MATERIAL=10'` is the decibels a material swallows. Without it, everything is bare metal.
+- `--band` is `L`, `S`, `C`, `X`, `Ku`, `K`, `Ka`, or a name and gigahertz as `search:2.9-3.1`. Repeat it for more.
+- `--forward` and `--up` say which way the model faces, by default `0,0,-1` and `0,1,0`. `--both-sides` is for an aircraft
+  that is not symmetric.
+- Without a real GPU, pass `--side 33 --views 1`: it is slow, and coarser.
+
+### Several states in one file
+
+`--states states.json` captures each state of a list, and `state(name)` finds it again:
+
+```json
+[
+  { "name": "clean" },
+  { "name": "bay open", "play": { "ANIM_Bay_Open": 1 } },
+  {
+    "name": "pylons",
+    "attach": [
+      { "to": "HP_Wing_L_01", "model": "stores.glb", "node": "STORE_Pylon" }
+    ]
+  }
+]
+```
+
 ### Ask what the file has
 
 ```ts
@@ -83,10 +123,23 @@ export const scan = (look: RadarLook) =>
   radarFlickerSquareMeters(look, standardNormal());
 ```
 
-### Agree with a Rust server
+### Read it in Rust
 
-The crate `aeronautic-radar-cross-section` gives the same bits for the same direction. Its `look` takes the file's own
-axes, so pass it `from_gltf([x, y, z])` of the vector given here.
+```toml
+aeronautic-radar-cross-section = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_radar_cross_section::{RadarCrossSection, from_gltf};
+
+let jet = RadarCrossSection::parse(include_bytes!("jet.rcs"))?;
+let (clean, x_band) = (jet.state("clean").unwrap(), jet.band("X").unwrap());
+let look = jet.look(clean, x_band, from_gltf([0.0, 0.0, -1.0]));
+let meters = look.detection_range_meters(20_000.0, 1.0);
+```
+
+It gives the same bits as the page for the same direction. Its `look` takes the file's own axes: `from_gltf` turns the vector
+that the page's `look` takes into them.
 
 ## Common Mistakes
 
@@ -94,6 +147,8 @@ axes, so pass it `from_gltf([x, y, z])` of the vector given here.
 - **No target in a frame.** `look` then makes a new object for each call. Pass one that you keep.
 - **Asking `band("X")` each frame.** It searches by name. Ask once.
 - **Averaging decibels.** `squareMeters` is a power: average it as it is.
+
+- **Trusting a tiny number.** Below about 0.01 m² read it as "very small": waves that creep along the surface are left out.
 
 ## Completion
 
