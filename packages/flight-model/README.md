@@ -54,6 +54,10 @@ const aircraft = createAircraft(scene, {
 The model must be in metres, with its origin at its centre of mass, or
 `centreOfMass` given.
 
+The `flight-capture` command in the repository does the measuring
+[ahead of time](https://romainlg29.github.io/aeronautic/docs/flight-model/guides/captured-aircraft/)
+instead, into a 39 kB file for `readFlightData` and `buildAircraft`.
+
 ## How far to trust it
 
 It is textbook aerodynamics, not CFD: a believable aircraft for a game or a

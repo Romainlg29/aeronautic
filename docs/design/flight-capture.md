@@ -1,0 +1,113 @@
+# How `flight-capture` works
+
+`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 39 kB.
+`crates/flight-data` reads the file and says what the air pushes the aircraft with and turns it by, in Rust and in
+WebAssembly. `readFlightData` of `@aeronautic/flight-model` reads it on a page.
+
+## Why ahead of time
+
+`measureShape` takes a third of a second on a page and needs the model there. A server that flies the same aircraft has no
+model and no three.js. With no time to spare, the page also gives each surface a formula: a slope for its aspect ratio, a
+downwash, a share for each control. Ahead of time there is time to solve for the flow round the shape itself.
+
+## On the CPU
+
+Nothing here needs a GPU. The slowest part is a dense system of equations for each Mach number, and the 16 of them take
+about 3 s on 4 cores. The views that the shape is read from are drawn on the CPU too, 1024 pixels long, in a small part of
+that. A server or CI without a GPU runs it.
+
+## From the model to the flow
+
+- **The shape.** The aircraft from above and from beside, as its nearest and furthest surfaces. The planform is cut into 28
+  strips out to the tip, each with where its chords start and end, and at what height. Fins are what stands over the aft
+  body, a fitted trapezoid. A piece of the model that stands where they do is kept out of the planform: a fin that leans out
+  would look like wing.
+- **The moving parts.** As `findSurfaces` finds them, by what the rig says and then by their names, each with its own
+  outline and throw. A model with none gets elevons, or ailerons and a tail that turns whole, and rudders.
+- **Slower than sound**, to Mach 0.9: a vortex lattice, stretched by Prandtl and Glauert's rule. One half is solved, with its
+  mirror image alike (angle, pitching, stick) or opposed (slip, rolling, yawing, pedals). The suction of the leading edges
+  that `--sharpness` takes away comes back as the lift of vortices (Polhamus).
+- **Faster**, from Mach 1.2: Carlson and Middleton's grid (NASA TN D-2570) on the planform as it is seen, for the wing, its
+  controls and its pitching. What stands up scales by a fin's slope. Between the two the tables go smoothly from one to
+  the other: neither theory holds there.
+- **Drag.** Raymer's equivalent friction over the wetted area, and the waves of the volume: von Kármán's integral over the
+  areas cut along the Mach cones, 12 ways round. `--inlet-area` is the air that goes through the aircraft.
+- **The body** turns broadside to the wind by itself (Munk) and pushes sideways ahead of where the flow leaves it (DATCOM).
+- **Past the stall**, as in [flight-model.md](flight-model.md): Kirchhoff's flow, the vortices burst, then a flat plate.
+
+A step in height between two strips lets air through that a real wing would not, and the lift then falls with every strip
+added. So the edges of neighbouring strips are made to meet. A jet then lifts 2.98, 2.93 and 2.94 a radian with 16, 28 and
+44 strips.
+
+## What it was held against
+
+The tests hold it to theory that is exact or widely used:
+
+| case                                       | got          | theory         |
+| ------------------------------------------ | ------------ | -------------- |
+| round wing, lift a radian                  | 1.82         | 1.79           |
+| Warren 12 wing                             | 2.80         | 2.74           |
+| delta, 70° at Mach 1.5                     | 1.97         | 1.98           |
+| delta, 60° at Mach 1.6                     | 2.62         | 2.67           |
+| delta, 45° at Mach 3                       | 1.41         | 1.41           |
+| deltas of aspect ratio 1 to 2, vortex lift | 3.23 to 3.27 | 3.2 (Polhamus) |
+| Sears and Haack's body, waves              | within 3 %   | 9π/2 (A / l)²  |
+
+And the docs' fighter beside `buildAircraft(measureShape(…))` of the same model:
+
+| number                          | measured on the page | captured |
+| ------------------------------- | -------------------- | -------- |
+| lift a radian, Mach 0.4         | 3.06                 | 3.21     |
+| lift a radian, Mach 0.9         | 3.42                 | 3.80     |
+| lift a radian, Mach 2           | 2.35                 | 2.61     |
+| drag with no lift, Mach 0.4     | 0.0099               | 0.0097   |
+| drag with no lift, Mach 1.2     | 0.0510               | 0.0453   |
+| drag with no lift, Mach 2       | 0.0451               | 0.0325   |
+| most lift, both close to 30°    | 1.20                 | 1.32     |
+| damping of a roll, Mach 0.4     | -0.37                | -0.23    |
+| damping of a pitching, Mach 0.4 | -0.69                | -1.66    |
+
+The damping differs the most. Strips each on their own do not feel each other's wake, which costs a roll much of its
+damping, and they leave out the part that the wing's own curved path adds to a pitching.
+
+No wind tunnel's numbers of a real aircraft were at hand, so these say that the theory is worked out right, not how far it is
+from the aircraft.
+
+## What it leaves out
+
+- **The waves' drag is calibrated.** The areas' slopes are taken as 12 harmonics. With more, the steps of a model count as
+  waves and the drag grows without end: 48 give two and a half times as much. 12 puts the fighter where the page's model has it.
+- **Between Mach 0.9 and 1.2** it is a curve from one theory to the other.
+- **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps are not in it.
+- **Slip is linear**, but for the body's crossflow, and so are the controls. A steep angle and a wide slip together are a guess.
+- **Nothing lifts at no angle**: camber and twist are left out, as on the page.
+- **Another centre of mass** than the captured one moves the moments, and leaves the damping as it was.
+
+## The file
+
+Little endian. Areas and volumes, not coefficients: each number times the dynamic pressure is a push in newtons, or a turn in
+newton metres. Those for a turn rate are for each radian a metre flown. The axes are the aircraft's own: x right, y up, z aft,
+and the turns right-handed about them, nose up, nose left and right wing up.
+
+| byte | what                                                                              |
+| ---- | --------------------------------------------------------------------------------- |
+| 0    | `AFLT`                                                                            |
+| 4    | version, 1, 32 bits                                                               |
+| 8    | how many Mach numbers and how many angles, 16 bits each: 16 and 45                |
+| 12   | 16 floats: `Reference`, in its order                                              |
+| 76   | the Mach numbers, then the angles in radians, floats that grow                    |
+| then | 27 floats: the greatest of each channel                                           |
+| then | a table for each `Channel`: a 16-bit share of its greatest, every angle of a Mach |
+
+A change of layout raises the version, and both readers refuse any other. The Rust reader has no dependency and only adds,
+multiplies and divides, so a server and a page in WebAssembly get the same bits. The page's reader works in doubles, and
+the same case is in both sets of tests to a newton.
+
+The docs' fighter, as the tests fly it:
+
+```sh
+cargo run --release --bin flight-capture -- apps/docs/public/fighter.glb \
+  --play ANIM_Gear_Retract=1 --without 'PYLON_*' --without 'CKPT_*' \
+  --inlet-area 0.53 --inlet-at -2 \
+  --output packages/flight-model/test/fixtures/fighter.flight
+```

@@ -9,6 +9,7 @@ export {
   type EngineInput,
   type MeasureOptions,
 } from "./aircraftOptions";
+export { type FlightData, readFlightData } from "./capture/readFlightData";
 export {
   defaultFlightModelSettings,
   FlightModel,
@@ -34,6 +35,7 @@ export {
 export type {
   Aircraft,
   AircraftEngine,
+  CapturedAirframe,
   EngineSettings,
   FlightLimits,
   LiftingSurface,

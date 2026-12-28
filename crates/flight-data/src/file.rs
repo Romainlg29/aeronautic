@@ -106,7 +106,7 @@ pub enum ReadError {
 impl fmt::Display for ReadError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFlightData => formatter.write_str("not a file of aeronautic-flight-capture"),
+            Self::NotFlightData => formatter.write_str("not a file of flight-capture"),
             Self::OtherVersion(version) => {
                 write!(formatter, "version {version}, and this reads {VERSION}: capture the model again")
             }

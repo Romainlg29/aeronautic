@@ -1,6 +1,8 @@
 // What an aircraft is, once everything about it is worked out
 // See docs/design/flight-model.md
 
+import type { FlightData } from "./capture/readFlightData";
+
 /** A point or a direction, in metres or without a unit */
 export type Vec3 = readonly [number, number, number];
 
@@ -149,6 +151,19 @@ export type FlightLimits = {
 };
 
 /**
+ * How an aircraft captured ahead of time flies, where the stepping reads it.
+ */
+export type CapturedAirframe = {
+  data: FlightData;
+
+  /** Its centre of mass from the one it was captured with, body's axes */
+  fromCaptured: Vec3;
+
+  /** What a radian lifts at each Mach number of the tables, m² */
+  liftSlopes: Float64Array;
+};
+
+/**
  * An aircraft, ready to fly.
  */
 export type Aircraft = {
@@ -166,13 +181,20 @@ export type Aircraft = {
   wingAreaSquareMeters: number;
   spanMeters: number;
 
+  /** None if it was captured: its tables have them all */
   surfaces: LiftingSurface[];
+
+  /** Its tables, if it was captured ahead of time */
+  captured: CapturedAirframe | null;
   engines: AircraftEngine[];
 
   /** Parasite drag area by Mach number: skin friction and wave drag, m² */
   dragAreaSquareMeters: Float64Array;
 
-  /** The body's own: volume, side area and where that is, aft of the mass */
+  /**
+   * The body's own, if it was not captured: volume, side area and where that is,
+   * aft of the mass
+   */
   bodyVolumeCubicMeters: number;
   sideAreaSquareMeters: number;
   sideAreaAtMeters: number;
