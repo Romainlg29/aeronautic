@@ -117,6 +117,17 @@ export {
   type Extinction,
 } from "./haze";
 export type {
+  RadarBand,
+  RadarCrossSection,
+  RadarCrossSectionContents,
+} from "./radar/RadarCrossSection";
+export {
+  radarDetectionRangeMeters,
+  radarFlickerSquareMeters,
+  type RadarLook,
+} from "./radar/radarLook";
+export { readRadarCrossSection } from "./radar/readRadarCrossSection";
+export type {
   FloatNode,
   Vector2Node,
   Vector3Node,

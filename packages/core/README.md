@@ -188,6 +188,14 @@ renderer is needed and the result is the same everywhere. Each function has a
 `runAsync` to spread a large model's capture over several frames.
 `@aeronautic/wing-vapor` shapes its pressure field from these views.
 
+## Radar cross-section
+
+`readRadarCrossSection(await response.arrayBuffer())` reads the `.rcs` file that
+the repository's `radar-capture` command writes: how large an aircraft looks to
+a radar, from any side, in each of its states and bands. A lookup allocates
+nothing, and gives the same bits as the Rust reader on a server. See
+[Radar cross-section](https://romainlg29.github.io/aeronautic/docs/core/guides/radar-cross-section/).
+
 ## Volumes at half resolution
 
 `createVolumePass(scene, camera)` draws the effects' raymarched volumes, the
@@ -212,7 +220,7 @@ pipeline's own.
 
 ## Agent skills
 
-The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names` for coding agents, in `skills/`.
+The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `read-radar-cross-section`, `upgrade-names` for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License

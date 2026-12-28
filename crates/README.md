@@ -10,6 +10,10 @@ depend on the readers by git.
 | `radar-capture`       | The command `radar-capture`: a radar cross-section from a model, on the GPU |
 | `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
 
+A page needs no WebAssembly: `readRadarCrossSection` of `@aeronautic/core` reads the same
+file in TypeScript. The readers compile for `wasm32-unknown-unknown`, for an app whose own
+code is Rust, but have no JavaScript bindings. The commands do not run in a page.
+
 ## Radar cross-section
 
 ```sh
