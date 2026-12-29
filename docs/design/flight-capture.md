@@ -186,7 +186,7 @@ wind less than the capture has it, and past 35° both turn away from it.
 - **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test. A strake
   is part of the planform, and holds up no more than that.
 - **Slip is linear**, but for the body's crossflow and the roll, and so are the controls. It is checked to 30° aside. A steep angle
-  and a wide slip together are off by up to half, and how slip noses it down, up to 0.08 of the chord at 30°, is left out.
+  and a wide slip together are off by half or more, and how slip noses it down, up to 0.08 of the chord at 30°, is left out.
 - **Nothing lifts at no angle**: camber and twist are left out, as on the page.
 - **Leading-edge flaps follow the angle and the flaps** as `leadingEdgeFlaps` of `@aeronautic/controls` moves them by default.
   Rust can set them by hand.
