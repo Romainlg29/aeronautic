@@ -1,7 +1,8 @@
 import { PerspectiveCamera } from "three";
 import { describe, expect, it } from "vitest";
-import { CameraShake, Flight } from "../src";
+import { CameraShake, type CameraShakeOptions, Flight } from "../src";
 import { buffetAcceleration, gustAcceleration } from "../src/shake/shaking";
+import { ShakenWing } from "../src/shake/ShakenWing";
 import { GustNoise, ModeNoise, NormalRandom } from "../src/shake/ShakeNoise";
 
 const GRAVITY = 9.80665;
@@ -54,17 +55,17 @@ describe("what shakes the airframe", () => {
     const flight = new Flight({ airspeedMetersPerSecond: 200 });
     const { densityKilogramsPerCubicMeter: density } = flight.values;
 
-    expect(gustAcceleration(flight.values, 1.5, 400)).toBeCloseTo(
+    expect(gustAcceleration(flight.values, 1.5, 4 / 400)).toBeCloseTo(
       (density * 200 * 4 * 1.5) / 2 / 400,
       9,
     );
-    expect(gustAcceleration(new Flight().values, 1.5, 400)).toBe(0);
+    expect(gustAcceleration(new Flight().values, 1.5, 4 / 400)).toBe(0);
   });
 
   it("buffets past the onset, by the lift it makes", () => {
     const { settings } = new CameraShake();
     const at = (alpha: number) =>
-      buffetAcceleration(pulling(alpha).values, settings);
+      buffetAcceleration(pulling(alpha).values, settings, 1.6 / 400);
 
     expect(at(0.17)).toBe(0);
     expect(at(0.2)).toBeGreaterThan(0);
@@ -75,9 +76,9 @@ describe("what shakes the airframe", () => {
   it("does not buffet an aircraft that stands still", () => {
     const parked = new Flight({ angleOfAttackRadians: 0.5 });
 
-    expect(buffetAcceleration(parked.values, new CameraShake().settings)).toBe(
-      0,
-    );
+    const { settings } = new CameraShake();
+
+    expect(buffetAcceleration(parked.values, settings, 1.6 / 400)).toBe(0);
   });
 
   it("is noise of variance one, whatever the step", () => {
@@ -133,6 +134,52 @@ describe("CameraShake", () => {
 
     expect(run(30, 1)).toBeCloseTo(run(120, 1), 9);
     expect(run(60, 2)).not.toBeCloseTo(run(60, 1), 6);
+  });
+});
+
+describe("a captured wing", () => {
+  // 80 m² at 4 a radian up to 0.4 radians, then it stalls: the default's
+  // 400 kg/m² and lift coefficient of 1.6, for 32 t
+  const lift = {
+    machs: [0, 2],
+    anglesOfAttackRadians: [-0.4, 0, 0.4, 0.8],
+    liftSquareMeters: [-128, 0, 128, 0, -128, 0, 128, 0],
+  };
+  const run = (settings: CameraShakeOptions, alpha = 0.05) =>
+    rootMeanSquare(
+      shaken(new CameraShake({ flight: pulling(alpha), ...settings }), 5),
+    );
+
+  it("shakes as the wing loading does when it is the same wing", () => {
+    for (const alpha of [0.05, 0.25]) {
+      expect(run({ lift, massKilograms: 32_000 }, alpha)).toBeCloseTo(
+        run({}, alpha),
+        12,
+      );
+    }
+  });
+
+  it("shakes a lighter aircraft more", () => {
+    const heavy = run({ lift, massKilograms: 32_000 });
+
+    expect(run({ lift, massKilograms: 16_000 })).toBeCloseTo(2 * heavy, 12);
+  });
+
+  it("takes less of a gust at the top of its lift", () => {
+    const wing = new ShakenWing(lift);
+
+    expect(wing.slopeAt(0.1, 0.5)).toBeCloseTo(320, 9);
+    expect(wing.slopeAt(0.4, 0.5)).toBeCloseTo(0, 9);
+    expect(wing.highestAt(5)).toBe(128);
+  });
+
+  it("goes back to the wing loading without it", () => {
+    const flight = pulling(0.05);
+    const shake = new CameraShake({ flight, lift, massKilograms: 1000 });
+
+    shake.setSettings({});
+
+    expect(rootMeanSquare(shaken(shake, 5))).toBe(run({}));
   });
 });
 

@@ -40,6 +40,7 @@ export {
   type FlightTrackOptions,
   type FlightValues,
 } from "./Flight";
+export { placeOn, readLift, type LiftTable } from "./liftTable";
 export { CameraShake } from "./CameraShake";
 export type {
   CameraShakeOptions,
