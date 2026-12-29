@@ -1,6 +1,6 @@
 # How `flight-capture` works
 
-`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 48 kB.
+`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 58 kB.
 `crates/flight-data` reads the file and says what the air pushes the aircraft with and turns it by, in Rust and in
 WebAssembly. `readFlightData` of `@aeronautic/flight-model` reads it on a page.
 
@@ -123,6 +123,17 @@ from the aircraft.
 attack puts them, for `@aeronautic/wing-vapor` to draw its vortices as strong as. See
 [wing-vapor's notes](wing-vapor.md#the-lift-estimated-or-captured).
 
+It also gives where that lift is. Both solvers work it out panel by panel, so each strip's share only has to be summed: for a
+radian of angle of attack, the leading-edge flaps, the stick aft, the flaps, the stick to the side, a roll rate, a slip, a slip at
+an angle, and the leading edges' suction turned to vortices. The stick to the side, the roll rate and both slips do the opposite on the other wing. What lifts
+on no strip of the wing, a canard, a tailplane or the body, is a number of its own beside them.
+
+- The strips add up to the channels they come from. `attached` in the page's reader is what is left for the first of them once the
+  vortices and the flaps are taken off, so that they add up to the lift with its stall and its burst.
+- The suction of neighbouring strips jumps where the leading edge has a kink, and is evened out between them, losing none.
+- Between the two theories they are mixed as the channels are.
+- The pushes and turns do not read them: a file flies the same with them or without.
+
 ## The file
 
 Little endian. Areas and volumes, not coefficients: each number times the dynamic pressure is a push in newtons, or a turn in
@@ -132,16 +143,30 @@ and the turns right-handed about them, nose up, nose left and right wing up.
 | byte | what                                                                                                                                        |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | `AFLT`                                                                                                                                      |
-| 4    | version, 2, 32 bits                                                                                                                         |
+| 4    | version, 3, 32 bits                                                                                                                         |
 | 8    | how many Mach numbers, angles and additions, 16 bits each: 16, 45 and any                                                                   |
 | 14   | 17 floats: `Reference`, in its order                                                                                                        |
 | 82   | the Mach numbers, then the angles in radians, floats that grow                                                                              |
 | then | 33 floats: the greatest of each channel                                                                                                     |
 | then | a table for each `Channel`: a 16-bit share of its greatest, every angle of a Mach                                                           |
 | then | each `Addition`: 16 bits of its name's length, the name in UTF-8, 11 floats of where it pulls and pushes, then its drag at each Mach number |
+| then | sections, to the end of the file: 4 letters, 32 bits of how many bytes follow, and those                                                    |
 
-A change of layout raises the version. Both readers still read version 1, which has no leading-edge flaps and no additions: its
-counts are two, its floats 16 and 27, and it flies as it did. They refuse any other. The Rust reader has no dependency and only adds,
+A reader skips a section it does not know, so a new one needs no new version. One that runs past the end is a damaged file. The
+section `LIFT` says where along the wing it lifts:
+
+| what                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------- |
+| how many strips and how many things that lift, 16 bits each: 28 and 9                                                      |
+| floats: where each strip starts and the last ends, then how much of a control's is left at each angle                      |
+| floats: the greatest of the vortices' lift, then of each thing that lifts, in the order of `Lifting`                       |
+| 16-bit shares of the first: the vortices' lift, every angle of a Mach number                                               |
+| 16-bit shares of each of the others: for each Mach number, one wing's strips from the root out, then the rest of that side |
+
+It takes 10 kB of the fighter's 58.
+
+A change of layout raises the version. Both readers still read version 2, which has no sections, and version 1, which has no
+leading-edge flaps and no additions either: its counts are two, its floats 16 and 27. Both fly as they did. They refuse any other. The Rust reader has no dependency and only adds,
 multiplies and divides, so a server and a page in WebAssembly get the same bits. The page's reader works in doubles, and
 the same case is in both sets of tests to a newton.
 

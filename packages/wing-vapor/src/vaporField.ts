@@ -9,6 +9,7 @@ import { cachedEdgePath, edgeDeficit } from "./field/edgeVortices";
 import { tipDeficit, trailLayout } from "./field/tipVortices";
 import { wingDeficit } from "./field/wingSheet";
 import { straightTrails } from "./trails";
+import { solvedLoading } from "./solved/SolvedLoading";
 import { BOUND_FLOOR } from "./vaporConstants";
 import type { VaporBox, VaporGeometry, VaporState } from "./vaporTypes";
 import { trapezoidShape } from "./wingShape";
@@ -84,20 +85,27 @@ const boxRound = (boxes: readonly VaporBox[]): VaporBox => {
  */
 export const vaporState = (moment: VaporMoment): VaporState => {
   const { airframe, air: day, history } = moment;
-  const shape = moment.shape ?? trapezoidShape(airframe);
+  const given = moment.shape ?? trapezoidShape(airframe);
+  const solved =
+    moment.solved === undefined
+      ? solvedLoading(moment.lift, given)
+      : moment.solved;
+  const shape = solved?.shape ?? given;
   const air = moistAir(
     day.altitudeMeters,
     day.relativeHumidity,
     day.temperatureOffsetKelvin,
   );
-  const { field, flight } = buildField(moment, air, shape);
+  const { field, flight } = buildField({ ...moment, solved }, air, shape);
 
   // Straight for now: the tips' bounds set how long they are, and they are
   // laid along the history once that is known
   const geometry: VaporGeometry = {
     field,
     shape,
-    path: cachedEdgePath(shape, field.edgeApexMeters, field.edgeLengthMeters),
+    path:
+      solved?.path ??
+      cachedEdgePath(shape, field.edgeApexMeters, field.edgeLengthMeters),
     trails: straightTrails(trailLayout(field)),
     secondTrails: straightTrails(trailLayout(field, "second")),
   };
@@ -124,6 +132,7 @@ export const vaporState = (moment: VaporMoment): VaporState => {
     ...geometry,
     air,
     flight,
+    carried: solved?.carried ?? null,
     bounds: boxRound(boxes),
     edgeLine: edges.line,
     wingBox: wing ?? NO_BOX,

@@ -1,3 +1,4 @@
+export { type AxisPlace, placeOnAxis } from "./axisPlace";
 export {
   AIR_CP,
   AIR_GAMMA,

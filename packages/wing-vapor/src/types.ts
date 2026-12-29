@@ -121,6 +121,15 @@ export type VaporFlight = {
    * what it follows, frame by frame
    */
   rollRateRadiansPerSecond?: number;
+
+  /**
+   * Where the elevons and the flaps are, as `Flight` has them: stick aft and
+   * stick right from -1 to 1, flaps from 0 to 1. They move the lift along the
+   * wing of an aircraft whose flow was solved, and no other's
+   */
+  pitch?: number;
+  roll?: number;
+  flaps?: number;
 };
 
 /**
@@ -284,6 +293,9 @@ export const defaultVaporAirframe = (): VaporAirframe => ({
 export const defaultVaporFlight = (): VaporFlight => ({
   airspeedMetersPerSecond: 300,
   angleOfAttackRadians: (8 * Math.PI) / 180,
+  pitch: 0,
+  roll: 0,
+  flaps: 0,
 });
 
 /**

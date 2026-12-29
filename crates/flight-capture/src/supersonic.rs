@@ -5,6 +5,8 @@
 use crate::controls::{Panels, Turned};
 use crate::fins::Fins;
 use crate::loads::{Load, Motion};
+use crate::planform::{Planform, STRIPS};
+use crate::spread::Strips;
 use crate::view::{Side, View};
 use glam::DVec3;
 use std::f64::consts::PI;
@@ -132,8 +134,15 @@ impl Influence {
     }
 }
 
-/// What a flat aircraft feels of each motion, and `None` of those it does not.
-pub fn solve(above: &View, parts: &Panels, mach: f64, centre: DVec3) -> Vec<(Motion, Load)> {
+/// What one motion does to a flat aircraft, and to each strip of its right side.
+pub struct Felt {
+    pub motion: Motion,
+    pub load: Load,
+    pub strips: Strips,
+}
+
+/// What a flat aircraft feels of each motion that it does feel.
+pub fn solve(above: &View, parts: &Panels, planform: &Planform, mach: f64, centre: DVec3) -> Vec<Felt> {
     let frame = &above.frame;
     let beta = (mach * mach - 1.0).sqrt();
     let semispan = frame.origin[1].abs().max(frame.rows as f64 * frame.cell_meters + frame.origin[1]);
@@ -162,7 +171,7 @@ pub fn solve(above: &View, parts: &Panels, mach: f64, centre: DVec3) -> Vec<(Mot
 
     let grid = Grid { boxes, columns, width_meters, length_meters, start, beta };
 
-    sum(&grid, centre)
+    sum(&grid, planform, centre)
 }
 
 fn upwash(place: DVec3, turned: Turned) -> Each {
@@ -175,31 +184,41 @@ fn upwash(place: DVec3, turned: Turned) -> Each {
     })
 }
 
-fn sum(grid: &Grid, centre: DVec3) -> Vec<(Motion, Load)> {
-    let area = grid.width_meters * grid.length_meters;
-    let mut totals = [Load::default(); FELT.len()];
+fn sum(grid: &Grid, planform: &Planform, centre: DVec3) -> Vec<Felt> {
+    let mut felt = FELT.map(|motion| Felt { motion, load: Load::default(), strips: Strips::default() });
 
     for (Box { column, row, .. }, answer) in grid.boxes.iter().zip(grid.march()) {
+        let inner = *row as f64 * grid.width_meters;
         let place = DVec3::new(
-            (*row as f64 + 0.5) * grid.width_meters,
+            inner + 0.5 * grid.width_meters,
             0.0,
             grid.start + (*column as f64 + 0.5) * grid.length_meters,
         );
 
-        for (total, push) in totals.iter_mut().zip(answer) {
+        for (each, push) in felt.iter_mut().zip(answer) {
             // The body's height does nothing to a push straight up
-            *total += Load::at(place - centre, DVec3::Y * push * area);
+            each.load += Load::at(place - centre, DVec3::Y * push * grid.width_meters * grid.length_meters);
+        }
+
+        // A box may lie over the edge of a strip
+        for (index, strip) in planform.strips.iter().enumerate() {
+            let over = strip.outer.min(inner + grid.width_meters) - strip.inner.max(inner);
+
+            if over > 0.0 {
+                let entry = if planform.is_apart(index, place.z) { STRIPS } else { index };
+
+                for (each, push) in felt.iter_mut().zip(answer) {
+                    each.strips[entry] += push * over * grid.length_meters;
+                }
+            }
         }
     }
 
-    FELT.into_iter()
-        .enumerate()
-        .map(|(index, motion)| {
-            let total = totals[index];
+    for (index, each) in felt.iter_mut().enumerate() {
+        each.load = if index < ALIKE { each.load.both_alike() } else { each.load.both_opposed() };
+    }
 
-            (motion, if index < ALIKE { total.both_alike() } else { total.both_opposed() })
-        })
-        .collect()
+    felt.into()
 }
 
 /// How much a fin lifts for each radian, over its area. What it stands on mirrors it.

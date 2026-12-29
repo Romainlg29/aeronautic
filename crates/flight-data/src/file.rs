@@ -1,6 +1,7 @@
 use crate::Channel;
 use crate::addition::{Addition, Carried, GEAR, Unknown};
-use crate::sections::sections;
+use crate::lift::{LIFT, LiftSpread, nearest};
+use crate::sections::{sections, write_section};
 use alloc::vec::Vec;
 use core::fmt;
 
@@ -125,6 +126,7 @@ pub struct FlightData {
     gear: Option<Addition>,
     pub(crate) gear_carried: Carried,
     additions: Vec<Addition>,
+    pub(crate) lift_spread: Option<LiftSpread>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -199,9 +201,13 @@ impl<'a> Bytes<'a> {
         if number.is_finite() { Ok(number) } else { Err(ReadError::Damaged) }
     }
 
+    pub(crate) fn list(&mut self, count: usize) -> Result<Vec<f32>, ReadError> {
+        (0..count).map(|_| self.number()).collect()
+    }
+
     /// Numbers that grow, as an axis of a table has them.
-    fn axis(&mut self, count: usize) -> Result<Vec<f32>, ReadError> {
-        let axis = (0..count).map(|_| self.number()).collect::<Result<Vec<_>, _>>()?;
+    pub(crate) fn axis(&mut self, count: usize) -> Result<Vec<f32>, ReadError> {
+        let axis = self.list(count)?;
 
         if axis.is_sorted_by(|one, two| one < two) { Ok(axis) } else { Err(ReadError::Damaged) }
     }
@@ -268,11 +274,7 @@ impl FlightData {
             return Err(ReadError::Damaged);
         }
 
-        for section in sections(bytes) {
-            let (_tag, _data) = section?;
-        }
-
-        let data = Self {
+        let mut data = Self {
             reference: Reference::from_numbers(reference),
             machs,
             alphas,
@@ -280,7 +282,16 @@ impl FlightData {
             gear: None,
             gear_carried: Carried::default(),
             additions: Vec::new(),
+            lift_spread: None,
         };
+
+        for section in sections(bytes) {
+            let (tag, held) = section?;
+
+            if tag == LIFT {
+                data.lift_spread = Some(LiftSpread::read(held, mach_count, alpha_count)?);
+            }
+        }
 
         Ok(data.with_additions(additions))
     }
@@ -307,6 +318,7 @@ impl FlightData {
             gear: None,
             gear_carried: Carried::default(),
             additions: Vec::new(),
+            lift_spread: None,
         }
     }
 
@@ -391,14 +403,15 @@ impl FlightData {
         for (channel, scale) in scales.iter().enumerate() {
             for value in of_channel(channel) {
                 let steps = if *scale > 0.0 { value / scale * STEPS } else { 0.0 };
-                // To the nearest, without `round`, which needs `std`
-                let nearest = if steps < 0.0 { steps - 0.5 } else { steps + 0.5 } as i16;
 
-                bytes.extend(nearest.to_le_bytes());
+                bytes.extend(nearest(steps).to_le_bytes());
             }
         }
         for addition in self.gear.iter().chain(&self.additions) {
             addition.write(&mut bytes);
+        }
+        if let Some(spread) = &self.lift_spread {
+            write_section(&mut bytes, LIFT, &spread.write());
         }
 
         bytes

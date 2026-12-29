@@ -166,13 +166,45 @@ By default the lift is that of the straight tapered wing fitted to the shape: DA
 reads it as a table of lift over dynamic pressure, by Mach number and angle of attack. `lift` on `<WingVaporCapture>` and
 `setLift` take it.
 
-- It is only the total. How much of it is the leading-edge vortices' is still the estimate's share, as the file does not say.
-- It is for controls at rest and the automatic leading-edge flaps where the angle of attack puts them. An elevon's own lift is
-  not in the vapor.
+- It is for controls at rest and the automatic leading-edge flaps where the angle of attack puts them.
 - Past the table's ends, the end's value.
-- How it is spread along the span is the shape's loading, from `.shape` or the page's own measurement.
+- A file older than version 3 has only the total. How much of it is the leading-edge vortices' is then the estimate's share, how
+  it is spread along the span is the shape's loading, from `.shape` or the page's own measurement, and the elevons are left out.
 
 wing-vapor does not depend on flight-model: `LiftTable` is three arrays, and flight-model's `CapturedLift` has them.
+
+## Where the lift is, solved
+
+A `.flight` file of version 3 also says where along the span the solved flow lifts: 28 strips from the root to the tip, and the
+rest of that side (a canard, a tailplane, the body). `capturedLift(…).spread` has them for each thing that lifts, and
+`src/solved/SolvedLoading.ts` adds them up for the moment of flight:
+
+- **Both wings alike**: the attached flow, the leading-edge flaps, the stick aft, the flaps, and the leading edges' vortices.
+- **Opposed**: the stick to the side, the turning as it rolls, and the sideslip with what it does more of at an angle.
+
+With the stick let go of they add up to the table's lift, at every Mach number and angle. Everything drawn follows from the sums:
+
+- **The sheet** is each station's own, on each wing. The shape's texture holds the mean of the two wings in `x` as before, and in
+  `y` what the left has over it, which the bias of the whole wing does not say.
+- **The leading-edge vortices** are as strong as the solved suction makes them, and grow along the edge as it is gathered, not
+  as a cone's would. Their core still grows as a cone's, so no stretch may be more than twice a cone's: more only dug a dark
+  well at the root.
+- **The tips' vortices** take what is bound where each wing carries the most, by `Γ = V (c c_l) / 2`. So a roll at no lift trails
+  from both tips, which the total alone could not know.
+- **A canard's or a tailplane's** take the rest of the lift. An aircraft with neither sheds nothing there: that rest is its body's.
+- **The spray** takes each station's circulation as it is.
+
+On the docs' fighter, hands off, this is close to the estimate: a tip's circulation of 620 m²/s against 590 at 12°. The controls
+are where they part. Full stick aft at 12° takes a third of the lift away, as the elevons push the tail of the wing down, and
+full stick to the side leaves the outboard of one wing with four times the other's.
+
+**What it costs.** Next to nothing on the GPU: the same texture, read as often, two more multiplies a sample. One row of it is written again when the flight changed. On
+the CPU `follow` and that row take 3 µs a frame and allocate nothing. A whole frame of the vapor takes 83 µs in Node with it and
+65 without, as more of the vapor is there to be bounded. It was 80 both ways before the bounds' loops went without iterators.
+
+**What it leaves out.** What a pitch rate adds. Leading-edge flaps moved by the flaps' lever. Past the stall the lift lost is taken
+off the attached flow, evenly along the span. The strip at the root has no lift from slip, so there it is a step. Where the
+vortices burst is still by the sweep.
 
 ## The spray a low pass lifts
 
@@ -180,7 +212,8 @@ What a low pass raises off the sea is the wake's doing, so it follows from the w
 `src/spray/SeaWash.ts` works it out once a frame:
 
 1. The wing's loading is cut in 12 lines a side. Each trails a vortex as strong as the lift lost over its stretch, by
-   Kutta and Joukowski, more on the side a roll or a slip loads.
+   Kutta and Joukowski, more on the side a roll or a slip loads. With a solved flow each station has its own lift, the
+   elevons' included.
 2. Each line leaves the trailing edge at its own height over the water, so in a bank the low wing does nearly all of it. No
    line is taken lower than 0.5 m: there it is in the waves.
 3. The water lets no air through, as if a mirror image turned the other way below it. The two make a wind along the surface

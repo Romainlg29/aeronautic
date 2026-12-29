@@ -41,6 +41,12 @@ export type WingShape = {
   loading: Float32Array;
 
   /**
+   * What the +z wing has more than that and the other has less, where the flow
+   * was solved: an elevon's, on top of what a roll or a sideslip biases
+   */
+  asymmetry?: Float32Array;
+
+  /**
    * A canard ahead of the wing or a tailplane behind it, if the capture
    * found one: its own tips shed their own vortices
    */
@@ -77,6 +83,9 @@ export type WingStation = {
   midMeters: number;
   thickness: number;
   loading: number;
+
+  /** What the +z wing has more, and the other less */
+  asymmetry: number;
 };
 
 /**
@@ -119,6 +128,7 @@ export const shapeStation = (shape: WingShape, span: number): WingStation => {
     midMeters: lerp(shape.midMeters),
     thickness: lerp(shape.thickness),
     loading: lerp(shape.loading),
+    asymmetry: shape.asymmetry ? lerp(shape.asymmetry) : 0,
   };
 };
 

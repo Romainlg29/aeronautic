@@ -2,7 +2,7 @@
 use aeronautic_flight_capture::{
     Captured, Change, Hand, Kind, MovingPart, Piece, Settings, Triangle, capture,
 };
-use aeronautic_flight_data::{Air, Controls, Push};
+use aeronautic_flight_data::{Air, Channel, Controls, Lifting, Push};
 use glam::DVec3;
 
 /// Flat between four corners, two centimetres thick across `thick`.
@@ -112,6 +112,37 @@ fn feels_the_same_on_either_side() {
 
     assert_eq!(right.force[0], -left.force[0]);
     assert_eq!(right.moment[1..], left.moment[1..].iter().map(|turn| -turn).collect::<Vec<_>>());
+}
+
+#[test]
+fn says_where_along_the_span_it_lifts() {
+    let captured = captured();
+    let data = &captured.data;
+    let spread = data.lift_spread().expect("a capture has one");
+    let sum = |lifting, mach| 2.0 * spread.strips(lifting, mach).iter().sum::<f32>();
+
+    for (mach, number) in data.machs().iter().enumerate() {
+        let row = data.row(*number, 0.0);
+        let close = |got: f32, wanted: f32| (got - wanted).abs() < 0.01 * wanted.abs().max(0.1);
+
+        // The strips add up to what the whole aircraft is pushed with
+        assert!(close(sum(Lifting::Pull, mach), row[Channel::PullUp as usize]), "at Mach {number}");
+        assert!((sum(Lifting::Vortex, mach) - 1.0).abs() < 1e-3, "at Mach {number}");
+
+        // And no vortex starts on the body
+        assert_eq!(spread.strips(Lifting::Vortex, mach)[0], 0.0);
+
+        // Turned about its middle, the wing lifts more the further out
+        let rolling = spread.strips(Lifting::RollRate, mach);
+
+        assert!(rolling[0] > rolling[10], "the right wing goes up at Mach {number}: {rolling:?}");
+    }
+
+    let alpha = data.alphas().iter().position(|alpha| (*alpha - 0.2618).abs() < 0.01).expect("15°");
+    let vortex = spread.vortex_square_meters[data.alphas().len() + alpha];
+    let up = data.row(data.machs()[1], data.alphas()[alpha])[Channel::Up as usize];
+
+    assert!((0.1..0.5).contains(&(vortex / up)), "the vortices lift {vortex} of {up}");
 }
 
 #[test]

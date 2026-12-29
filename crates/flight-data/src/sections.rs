@@ -32,7 +32,6 @@ fn read_section<'a>(bytes: &mut Bytes<'a>) -> Result<(Tag, &'a [u8]), ReadError>
 }
 
 /// Writes one at the end of a file.
-#[cfg_attr(not(test), expect(dead_code, reason = "no section is written yet"))]
 pub(crate) fn write_section(file: &mut Vec<u8>, tag: Tag, data: &[u8]) {
     file.extend(tag);
     file.extend((data.len() as u32).to_le_bytes());

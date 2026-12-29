@@ -1,5 +1,6 @@
 import { leadingEdgeDown } from "../step/captured";
 import { CHANNEL, CHANNEL_COUNT } from "./channels";
+import { type CapturedLiftSpread, spreadLift } from "./spreadLift";
 import type { FlightData } from "./readFlightData";
 
 /** What a captured aircraft lifts, at each angle of each Mach number. */
@@ -13,12 +14,18 @@ export type CapturedLift = {
    * Mach number, then the next's
    */
   liftSquareMeters: Float32Array;
+
+  /**
+   * Where along the wing it is, and what the controls add to it. null in a file
+   * from before that was saved
+   */
+  spread: CapturedLiftSpread | null;
 };
 
 /**
  * What a captured aircraft lifts, for `<WingVaporCapture lift={…}>`: its vapor
- * and its spray are then as strong as the lift it was captured with. The
- * controls are at rest, and the leading-edge flaps follow the angle.
+ * and its spray are then as strong as the lift it was captured with, and where
+ * that is. The leading-edge flaps follow the angle.
  * @param data From `readFlightData`
  * @returns The lift
  * @example
@@ -56,5 +63,10 @@ export const capturedLift = (data: FlightData): CapturedLift => {
     liftSquareMeters[entry] = up * Math.cos(angle) - aft * Math.sin(angle);
   }
 
-  return { machs, anglesOfAttackRadians, liftSquareMeters };
+  return {
+    machs,
+    anglesOfAttackRadians,
+    liftSquareMeters,
+    spread: data.liftSpread && spreadLift(data, liftSquareMeters),
+  };
 };

@@ -1,5 +1,6 @@
 import { STANDARD_GRAVITY, AIR_GAMMA, type MoistAir } from "@aeronautic/core";
 import { readLift, type LiftTable } from "./liftTable";
+import type { SolvedLoading } from "./solved/SolvedLoading";
 import type { VaporAirframe, VaporFlight } from "./types";
 
 // What the wing does to the air, in the handful of numbers the vapour needs
@@ -340,13 +341,8 @@ export const flightState = (
   air: MoistAir,
   table?: LiftTable | null,
 ): FlightState => {
-  const speed = Math.max(flight.airspeedMetersPerSecond, 0);
-  const mach = speed / air.soundMetersPerSecond;
-  const dynamicPressure =
-    0.5 * air.densityKilogramsPerCubicMeter * speed * speed;
-
+  const mach = machOf(flight, air);
   const { areaSquareMeters } = planform(airframe);
-
   const estimated = liftCoefficient(
     airframe,
     flight.angleOfAttackRadians,
@@ -359,6 +355,65 @@ export const flightState = (
           Math.max(areaSquareMeters, 1e-6),
       )
     : estimated;
+
+  return stateOf(airframe, flight, air, lift);
+};
+
+/**
+ * The same where the flow round the wing was solved: the lift with what the
+ * controls add, the vortices' own share of it, and the strengths that follow
+ * from where both are.
+ * @param airframe The airframe
+ * @param flight Its speed and angle of attack
+ * @param air The air it flies through
+ * @param solved Its lift along the span, worked out here for this moment
+ * @returns The state
+ * @internal
+ */
+export const solvedFlightState = (
+  airframe: VaporAirframe,
+  flight: VaporFlight,
+  air: MoistAir,
+  solved: SolvedLoading,
+): FlightState => {
+  solved.follow(flight, machOf(flight, air));
+
+  const area = Math.max(planform(airframe).areaSquareMeters, 1e-6);
+  const total = solved.liftSquareMeters / area;
+  const vortex = solved.vortexSquareMeters / area;
+  const half = Math.max(flight.airspeedMetersPerSecond, 0) / 2;
+  const { spanMeters } = solved.path;
+
+  return {
+    ...stateOf(airframe, flight, air, {
+      potential: total - vortex,
+      vortex,
+      total,
+    }),
+
+    // Kutta and Joukowski for one metre of the span: Γ = V (c c_l) / 2, and
+    // the pair has all that is bound where that is the most
+    tipCirculation: half * solved.peakMeters,
+    leadingEdgeCirculation:
+      (half * Math.max(solved.vortexSquareMeters, 0)) /
+      (2 * Math.max(spanMeters.at(-1)!, 1e-3)),
+  };
+};
+
+const machOf = (flight: VaporFlight, air: MoistAir): number =>
+  Math.max(flight.airspeedMetersPerSecond, 0) / air.soundMetersPerSecond;
+
+/** The state that a lift makes */
+const stateOf = (
+  airframe: VaporAirframe,
+  flight: VaporFlight,
+  air: MoistAir,
+  lift: { potential: number; vortex: number; total: number },
+): FlightState => {
+  const speed = Math.max(flight.airspeedMetersPerSecond, 0);
+  const dynamicPressure =
+    0.5 * air.densityKilogramsPerCubicMeter * speed * speed;
+  const { areaSquareMeters } = planform(airframe);
   const liftNewtons = dynamicPressure * areaSquareMeters * lift.total;
 
   const span = Math.max(airframe.spanMeters, 1e-3);
@@ -378,7 +433,7 @@ export const flightState = (
     (2 * LEADING_EDGE_VORTEX_SPAN * span);
 
   return {
-    mach,
+    mach: machOf(flight, air),
     dynamicPressurePascals: dynamicPressure,
     liftCoefficient: lift.total,
     potentialLiftCoefficient: lift.potential,

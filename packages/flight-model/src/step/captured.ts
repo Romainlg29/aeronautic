@@ -1,3 +1,4 @@
+import { type AxisPlace, placeOnAxis } from "@aeronautic/core";
 import { DRAG_STRIDE, LOAD } from "../capture/additions";
 import { CHANNEL, CHANNEL_COUNT } from "../capture/channels";
 import type { FlightData } from "../capture/readFlightData";
@@ -18,25 +19,8 @@ const LEADING_FOR_ALPHA = 1.4;
 /** The tables where the aircraft now flies */
 const row = new Float64Array(CHANNEL_COUNT);
 
-/** Where a value is on an axis: the step it is on, and how far along it */
-const place = { step: 0, share: 0 };
-
-/**
- * Find a value on an axis, into `place`. Past either end the end holds.
- * @param axis Numbers that grow
- * @param value The value
- * @hot
- */
-const findOn = (axis: Float32Array, value: number) => {
-  let step = 0;
-
-  while (step < axis.length - 2 && axis[step + 1] <= value) step++;
-
-  const share = (value - axis[step]) / (axis[step + 1] - axis[step]);
-
-  place.step = step;
-  place.share = share > 0 ? Math.min(share, 1) : 0;
-};
+/** Where a value is on an axis */
+const place: AxisPlace = { step: 0, share: 0 };
 
 /**
  * Read the tables at a Mach number and an angle, into `row`.
@@ -52,12 +36,12 @@ const readRow = (
 ) => {
   const { machs, anglesOfAttackRadians, rows } = data;
 
-  findOn(machs, mach);
+  placeOnAxis(machs, mach, place);
 
   const machStep = place.step;
   const machShare = place.share;
 
-  findOn(anglesOfAttackRadians, angleOfAttackRadians);
+  placeOnAxis(anglesOfAttackRadians, angleOfAttackRadians, place);
 
   const stride = anglesOfAttackRadians.length * CHANNEL_COUNT;
   const low = machStep * stride + place.step * CHANNEL_COUNT;
@@ -258,7 +242,7 @@ export const addCaptured = (
   addLeadingEdge(data, flow.angleOfAttackRadians);
   addSteady(data, slip, mass * speed, dirtySquareMeters);
   addTurning(flow, mass);
-  findOn(data.machs, flow.mach);
+  placeOnAxis(data.machs, flow.mach, place);
 
   if (gearLoads) addLoads(gearLoads, flow, slip, mass * speed * settings.gear);
   if (carried.loads) addLoads(carried.loads, flow, slip, mass * speed);

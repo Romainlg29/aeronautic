@@ -73,6 +73,7 @@ export const edgePart = (
     vortexDeficit(
       field,
       field.edgeGradient
+        .mul(path.w)
         .mul(sideLoading(field, vz.mul(side)))
         .mul(onWing)
         .mul(burst.mul(-0.3).add(1))

@@ -132,9 +132,10 @@ export const wingDeficit = (
   if (height < 0) return 0;
 
   // The vortex lift is the leading-edge vortex's, not the section's
+  const loading =
+    station.loading * sideLoading(field, z) + station.asymmetry * Math.sign(z);
   const section =
-    (field.sectionLiftMeters * station.loading * sideLoading(field, z)) /
-    chordMeters;
+    (field.sectionLiftMeters * Math.max(loading, 0)) / chordMeters;
   const mach = field.normalMach;
   const coefficient = surfacePressure(
     field,

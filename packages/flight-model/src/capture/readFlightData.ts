@@ -1,6 +1,8 @@
 import type { Vec3 } from "../types";
 import { type CapturedAddition, GEAR } from "./additions";
 import { CHANNEL_COUNT } from "./channels";
+import { type FlightLiftSpread, readLiftSpread } from "./readLiftSpread";
+import { readNumbers, STEPS } from "./readNumbers";
 import { refuse, refuseDamaged } from "./refuse";
 import { readSections } from "./readSections";
 
@@ -9,7 +11,6 @@ import { readSections } from "./readSections";
 
 /** "AFLT", as a little-endian word */
 const MAGIC = 0x54_4c_46_41;
-const STEPS = 32_767;
 
 /** What each version that this reads has; what it lacks is 0 */
 const LAYOUTS = new Map([
@@ -70,6 +71,9 @@ export type FlightData = {
 
   /** What `carry` takes the names of: stores, pylons, open bays */
   additions: readonly CapturedAddition[];
+
+  /** Where its lift is, or null in a file from before that was saved */
+  liftSpread: FlightLiftSpread | null;
 };
 
 const viewOf = (file: ArrayBuffer | ArrayBufferView): DataView =>
@@ -106,20 +110,6 @@ const checkFile = (view: DataView) => {
   const hasSections = version > 2;
 
   return { ...layout, machs, angles, additions, rowsAt, endsAt, hasSections };
-};
-
-const readNumbers = (view: DataView, at: number, count: number) => {
-  const numbers = new Float32Array(count);
-
-  for (let index = 0; index < count; index++) {
-    numbers[index] = view.getFloat32(at + index * 4, true);
-  }
-
-  if (!numbers.every((value) => Number.isFinite(value))) {
-    refuseDamaged();
-  }
-
-  return numbers;
 };
 
 const isGrowing = (axis: Float32Array): boolean =>
@@ -223,7 +213,7 @@ export const readFlightData = (
 
   if (!layout.hasSections && added.endsAt !== view.byteLength) refuseDamaged();
 
-  readSections(view, added.endsAt);
+  const lift = readSections(view, added.endsAt).get("LIFT");
 
   const data: FlightData = {
     wingAreaSquareMeters: reference[0],
@@ -244,6 +234,7 @@ export const readFlightData = (
     rows: readRows(view, rowsAt, machs * angles, scales),
     gear: additions.find(({ name }) => name === GEAR) ?? null,
     additions: additions.filter(({ name }) => name !== GEAR),
+    liftSpread: lift ? readLiftSpread(lift, machs, angles) : null,
   };
 
   if (!isGrowing(data.machs) || !isGrowing(data.anglesOfAttackRadians)) {

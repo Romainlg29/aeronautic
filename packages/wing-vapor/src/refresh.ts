@@ -4,8 +4,10 @@ import { linearRgb } from "./linearRgb";
 import { clamped } from "./math";
 import { vaporConstants } from "./shaderConstants";
 import { vaporTubes } from "./tubes";
+import { solvedLoading } from "./solved/SolvedLoading";
 import { NO_BOX, vaporState } from "./vaporField";
 import {
+  writeLoading,
   writeShapeTexture,
   writeTrailTexture,
   writeVaporTable,
@@ -69,6 +71,22 @@ const writeTable = (vapor: WingVapor, state: VaporState) => {
   );
 };
 
+/** The wing's tables, or only what this moment of flight changes of them */
+const writeShape = (
+  vapor: WingVapor,
+  { shape, path }: VaporState,
+  isRebuilt: boolean,
+) => {
+  const version = vapor._solved?.version ?? 0;
+
+  if (isRebuilt) writeShapeTexture(vapor._shapeTexture, shape, path);
+  else if (version !== vapor._writtenVersion) {
+    writeLoading(vapor._shapeTexture, shape, path);
+  }
+
+  vapor._writtenVersion = version;
+};
+
 /**
  * Work the physics out again, and hand it to the shader.
  * @param vapor Whose it is
@@ -84,6 +102,8 @@ export const refresh = (vapor: WingVapor): VaporState => {
 
   vapor._shape ??= vapor._capture?.shape ?? trapezoidShape(airframe);
 
+  if (isRebuilt) vapor._solved = solvedLoading(vapor._lift, vapor._shape);
+
   const state = vaporState({
     airframe,
 
@@ -96,15 +116,13 @@ export const refresh = (vapor: WingVapor): VaporState => {
     look: vapor._look,
     shape: vapor._shape,
     lift: vapor._lift,
+    solved: vapor._solved,
     history: vapor._history,
   });
 
   writeTrailTexture(vapor._trailTexture, state.trails, state.secondTrails);
 
-  if (isRebuilt) {
-    writeShapeTexture(vapor._shapeTexture, state.shape, state.path);
-  }
-
+  writeShape(vapor, state, isRebuilt);
   writeVaporField(uniforms, state.field, vaporConstants(state.field));
   writeBoxes(vapor, state);
   writeTable(vapor, state);

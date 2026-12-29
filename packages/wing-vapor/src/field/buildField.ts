@@ -3,11 +3,13 @@ import {
   VORTEX_SPACING,
   flightState,
   planform,
+  solvedFlightState,
   sweepAt,
   type FlightState,
 } from "../aerodynamics";
 import { moistest } from "../condensation";
-import type { LiftTable } from "../liftTable";
+import type { SolvedLift } from "../solved/liftSpread";
+import type { SolvedLoading } from "../solved/SolvedLoading";
 import type { TrailHistory } from "../trails";
 import type { VaporAir, VaporAirframe, VaporFlight, VaporLook } from "../types";
 import {
@@ -28,13 +30,9 @@ import {
 } from "../vaporConstants";
 import { type VaporField } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
-import {
-  SHAPE_STATIONS,
-  leastEdgeCos,
-  shapeStation,
-  type WingShape,
-} from "../wingShape";
+import { SHAPE_STATIONS, leastEdgeCos, type WingShape } from "../wingShape";
 import { condensingDeficit } from "./condensing";
+import { edgeExtent } from "./edgeVortices";
 
 const TIP = SHAPE_STATIONS - 1;
 
@@ -58,7 +56,10 @@ export type VaporMoment = {
   shape?: WingShape;
 
   /** What it lifts, if captured. The fitted wing's by default */
-  lift?: LiftTable | null;
+  lift?: SolvedLift | null;
+
+  /** `lift` worked out along this shape: made from the two when left out. @internal */
+  solved?: SolvedLoading | null;
 
   /**
    * The aircraft's path through the air, for the trails to follow. Without
@@ -86,7 +87,10 @@ type Surface = {
 
 /** How much harder one side is loaded than the other */
 const biases = ({ moment, shape, speed }: Setting) => {
-  const { flight, airframe } = moment;
+  const { flight, airframe, solved } = moment;
+
+  if (solved) return { rollBias: 0, slipBias: solved.sideBias };
+
   const alpha = Math.abs(flight.angleOfAttackRadians);
   const rollRate = flight.rollRateRadiansPerSecond ?? 0;
   const sideslip = flight.sideslipRadians ?? 0;
@@ -151,7 +155,8 @@ const rollupSpans = ({ state, shape, areaSquareMeters }: Setting): number =>
 
 const wingTips = (setting: Setting) => {
   const { state, shape } = setting;
-  const isCanard = shape.secondary?.kind === "canard";
+  // A solved wing's circulation is its own already
+  const isShared = shape.secondary?.kind === "canard" && !setting.moment.solved;
   const spanMeters = shape.semispanMeters * 2;
   const tipChordMeters = Math.max(shape.chordMeters[TIP], 1e-3);
 
@@ -160,7 +165,7 @@ const wingTips = (setting: Setting) => {
     spanMeters,
     tipChordMeters,
     circulation:
-      state.tipCirculation * (isCanard ? 1 - secondShare(setting) : 1),
+      state.tipCirculation * (isShared ? 1 - secondShare(setting) : 1),
   });
 
   return {
@@ -189,16 +194,23 @@ const NO_SURFACE = {
 const secondTips = (setting: Setting) => {
   const { state, shape } = setting;
   const { secondary } = shape;
+  const { solved } = setting.moment;
   const surface = secondary ?? NO_SURFACE;
   const spanMeters = secondary ? secondary.semispanMeters * 2 : 1;
   const vortex = tipVortex(setting, {
     spanMeters,
     tipChordMeters: secondary?.tipChordMeters ?? 0,
 
-    // Its lift over ρ V π/4 of its span
+    // Its lift over ρ V π/4 of its span. With none, the rest is the body's
     circulation:
-      (state.tipCirculation * secondShare(setting) * shape.semispanMeters * 2) /
-      spanMeters,
+      solved && secondary
+        ? (setting.speed * Math.abs(solved.restSquareMeters)) /
+          (2 * VORTEX_SPACING * spanMeters)
+        : (state.tipCirculation *
+            secondShare(setting) *
+            shape.semispanMeters *
+            2) /
+          spanMeters,
   });
 
   return {
@@ -219,7 +231,7 @@ const secondTips = (setting: Setting) => {
 };
 
 const wingSurface = ({ moment, state, shape, areaSquareMeters }: Setting) => {
-  const { airframe, flight } = moment;
+  const { airframe, flight, solved } = moment;
   const alpha = Math.abs(flight.angleOfAttackRadians);
   const meanChord = areaSquareMeters / (shape.semispanMeters * 2);
 
@@ -234,7 +246,9 @@ const wingSurface = ({ moment, state, shape, areaSquareMeters }: Setting) => {
     separation:
       clamped(airframe.leadingEdgeSharpness, 0, 1) *
       smoothstep(3 * DEGREE, 8 * DEGREE, alpha),
-    sectionLiftMeters: Math.max(state.potentialLiftCoefficient, 0) * meanChord,
+    sectionLiftMeters:
+      solved?.scaleMeters ??
+      Math.max(state.potentialLiftCoefficient, 0) * meanChord,
     reachChordMeters: Math.max(meanChord, 0.05),
     cos2Sweep: Math.max(effectiveCos, 0.05),
     edgeCos: leastEdgeCos(shape),
@@ -248,8 +262,7 @@ const leadingEdge = ({ moment, state, shape }: Setting) => {
   const alpha = flight.angleOfAttackRadians;
 
   // From where it leaves the body to the tip
-  const apex = shapeStation(shape, shape.rootSpanMeters).leadingMeters;
-  const length = Math.max(shape.leadingMeters[TIP] - apex, 0);
+  const { apexMeters: apex, lengthMeters: length } = edgeExtent(shape);
 
   return {
     edgeApexMeters: apex,
@@ -312,7 +325,10 @@ export const buildField = (
   shape: WingShape,
 ): { field: VaporField; flight: FlightState } => {
   const { airframe, flight } = moment;
-  const state = flightState(airframe, flight, air, moment.lift);
+  const { solved } = moment;
+  const state = solved
+    ? solvedFlightState(airframe, flight, air, solved)
+    : flightState(airframe, flight, air, moment.lift);
   const setting: Setting = {
     moment,
     air,

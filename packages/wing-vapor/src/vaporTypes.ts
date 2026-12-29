@@ -176,6 +176,22 @@ export type EdgePath = {
    * vortex scales with
    */
   reachMeters: Float32Array;
+
+  /**
+   * How strong the vortex is there, over one that grows evenly all along the
+   * edge: 1 but where the flow was solved
+   */
+  growth: Float32Array;
+};
+
+/**
+ * What a solved wing carries into its wake at each station of its table: its
+ * lift for each metre out over the dynamic pressure, on the +z wing and on the
+ * other.
+ */
+export type CarriedLift = {
+  positive: Float32Array;
+  negative: Float32Array;
 };
 
 /**
@@ -209,6 +225,9 @@ export type VaporBox = {
 export type VaporState = VaporGeometry & {
   air: MoistAir;
   flight: FlightState;
+
+  /** What each station carries, or null where the lift's spread is estimated */
+  carried: CarriedLift | null;
 
   /** The box the field fits in, in the canonical frame */
   bounds: VaporBox;

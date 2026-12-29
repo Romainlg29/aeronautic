@@ -19,6 +19,11 @@ export {
 } from "./aircraftOptions";
 export type { CapturedAddition, Carried } from "./capture/additions";
 export { type CapturedLift, capturedLift } from "./capture/capturedLift";
+export type {
+  FlightLiftSpread,
+  FlightLiftStrips,
+} from "./capture/readLiftSpread";
+export type { CapturedLiftSpread } from "./capture/spreadLift";
 export { type FlightData, readFlightData } from "./capture/readFlightData";
 export {
   defaultFlightModelSettings,

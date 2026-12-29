@@ -44,6 +44,7 @@ export { vaporDeficit, vaporState } from "./vaporField";
 export type { VaporMoment } from "./field/buildField";
 export { wingDeficit } from "./field/wingSheet";
 export {
+  type CarriedLift,
   type EdgePath,
   type VaporField,
   type VaporGeometry,

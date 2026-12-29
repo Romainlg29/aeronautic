@@ -1,6 +1,6 @@
 import { Vector3, type Matrix4, type Plane } from "three";
 import { sideLoading } from "../field/tipVortices";
-import type { VaporState } from "../vaporTypes";
+import type { CarriedLift, VaporState } from "../vaporTypes";
 import { SHAPE_STATIONS, stationSpan } from "../wingShape";
 import { liftedSpray, type SeaSurface } from "./lifted";
 
@@ -143,8 +143,15 @@ export class SeaWash {
    * off over it. The right wing's turn one way, the left's the other.
    * @hot
    */
-  protected shed({ air, field, flight, shape }: VaporState) {
+  protected shed(state: VaporState) {
+    const { air, carried, field, flight, shape } = state;
     const speed = Math.max(field.speedMetersPerSecond, 1);
+
+    if (carried) {
+      this.shedCarried(carried, speed);
+
+      return;
+    }
 
     // Kutta and Joukowski, over the span: L = ρ V Γ b
     const mean =
@@ -164,6 +171,30 @@ export class SeaWash {
       const span = -side * stationSpan(shape, outer);
 
       this._strengths[line] = side * mean * fallen * sideLoading(field, span);
+    }
+  }
+
+  /**
+   * The same where the flow was solved: each station's circulation is its own,
+   * Γ = V (c c_l) / 2, and a wing whose elevon is down leaves more.
+   * @hot
+   */
+  protected shedCarried(
+    { positive, negative }: CarriedLift,
+    speedMetersPerSecond: number,
+  ) {
+    for (let line = 0; line < LINES; line++) {
+      const isRight = line < LINES_PER_SIDE;
+
+      // The canonical +z is the left wing
+      const carried = isRight ? negative : positive;
+      const step = line % LINES_PER_SIDE;
+      const outer =
+        step === LINES_PER_SIDE - 1 ? 0 : carried[stationOf(step + 1)];
+      const fallen = carried[stationOf(step)] - outer;
+
+      this._strengths[line] =
+        ((isRight ? 1 : -1) * speedMetersPerSecond * fallen) / 2;
     }
   }
 

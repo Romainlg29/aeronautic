@@ -1,5 +1,7 @@
 //! What pushes on an aircraft and turns it, for each thing that it does. Everything is
 //! linear in what it does, so one number each is enough.
+use crate::spread::Spread;
+use aeronautic_flight_data::Lifting;
 use glam::DVec3;
 use std::ops::{Add, AddAssign, Mul};
 
@@ -90,6 +92,20 @@ impl Motion {
     /// Those that they feel opposed.
     pub const OPPOSED: [Self; 5] = [Self::Beta, Self::YawRate, Self::RollRate, Self::Roll, Self::Yaw];
 
+    /// What it lifts as, where a wing's lift is told along its span.
+    pub fn lifting(self) -> Option<Lifting> {
+        match self {
+            Self::Alpha => Some(Lifting::Alpha),
+            Self::Leading => Some(Lifting::Leading),
+            Self::Pull => Some(Lifting::Pull),
+            Self::Flaps => Some(Lifting::Flaps),
+            Self::Roll => Some(Lifting::Roll),
+            Self::RollRate => Some(Lifting::RollRate),
+            Self::Beta => Some(Lifting::Slip),
+            Self::PitchRate | Self::YawRate | Self::Yaw => None,
+        }
+    }
+
     /// The air that it sends past a place, seen from the centre of mass, over the
     /// airspeed.
     pub fn air(self, place: DVec3) -> DVec3 {
@@ -121,6 +137,8 @@ pub struct Linear {
     pub pull_drag: f64,
     pub flap_drag: f64,
     pub leading: Leading,
+    /// Where along the span all of these lift
+    pub spread: Spread,
 }
 
 /// What leading-edge flaps do to the flow round the edge, all the way down.
@@ -150,6 +168,7 @@ impl Linear {
             with_alpha: std::array::from_fn(|index| mix(self.with_alpha[index], other.with_alpha[index])),
             vortex: mix(self.vortex, other.vortex),
             suction: between(self.suction, other.suction),
+            spread: self.spread.blend(&other.spread, share),
             pull_drag: between(self.pull_drag, other.pull_drag),
             flap_drag: between(self.flap_drag, other.flap_drag),
             leading: Leading {

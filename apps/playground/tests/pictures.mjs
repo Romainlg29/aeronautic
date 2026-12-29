@@ -18,6 +18,7 @@ const ALL = [
   "rockets",
   "half-resolution",
   "wing-vapor",
+  "solved-vapor",
   "sea-spray",
   "contrails",
   "missile-smoke",
