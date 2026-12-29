@@ -7,7 +7,7 @@ mod error;
 pub mod measure;
 pub mod views;
 
-use aeronautic_airframe::{Frame, Gpu, Mesh, Model, Pose};
+use aeronautic_airframe::{Frame, Gpu, Mesh};
 use aeronautic_shape::Shape;
 pub use error::Error;
 use measure::measure_airframe;
@@ -16,17 +16,6 @@ use views::{Triangle, depth_views};
 /// Pixels along the longest side of the aircraft: 9 mm on a fighter. Four times as many
 /// moves its edges by a few millimetres more.
 pub const RESOLUTION: u32 = 2048;
-
-/// Where the exhausts of these nodes are, in the canonical frame.
-pub fn engine_places(model: &Model, pose: &Pose, frame: &Frame, nodes: &[usize]) -> Vec<[f32; 3]> {
-    let places = model.node_matrices(pose);
-    let to_canonical = frame.to_canonical();
-
-    nodes
-        .iter()
-        .map(|node| to_canonical.transform_point3(places[*node].w_axis.truncate()).to_array())
-        .collect()
-}
 
 /// Captures a posed model, whose mesh was taken in the same frame.
 pub fn capture(

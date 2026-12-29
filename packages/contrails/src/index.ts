@@ -10,6 +10,7 @@ export {
   type ContrailsSettings,
   type ContrailsState,
 } from "./contrailsOptions";
+export type { DragTable } from "./dragTable";
 export {
   CONTRAIL_FUEL,
   CONTRAIL_QUALITY,

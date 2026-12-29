@@ -13,6 +13,7 @@ metadata:
 sources:
   - "Romainlg29/aeronautic:packages/contrails/src/Contrails.ts"
   - "Romainlg29/aeronautic:packages/contrails/src/types.ts"
+  - "Romainlg29/aeronautic:packages/contrails/src/dragTable.ts"
   - "Romainlg29/aeronautic:packages/contrails/src/react/Contrails.tsx"
   - "Romainlg29/aeronautic:packages/contrails/src/react/ContrailEngine.tsx"
 requires:
@@ -90,6 +91,26 @@ export const ResetOnRespawn = ({ life }: { life: number }) => {
   return null;
 };
 ```
+
+### The aircraft's own drag, from a `.flight` file
+
+Dry, thrust is the drag. `liftToDrag` estimates it from one number for cruise; `drag` takes it from the file, for every speed
+and load, so turns and supersonic flight lay a thicker trail.
+
+```tsx
+import { Contrails } from "@aeronautic/contrails/react";
+import { capturedDrag, type FlightData } from "@aeronautic/flight-model";
+import { useMemo } from "react";
+
+export const Trails = ({ data }: { data: FlightData }) => {
+  // Once for a file, not each render
+  const drag = useMemo(() => capturedDrag(data), [data]);
+
+  return <Contrails drag={drag} massKilograms={20_000} />;
+};
+```
+
+`dryThrustNewtons` still caps it: set it to the engines' own.
 
 ### Its length
 

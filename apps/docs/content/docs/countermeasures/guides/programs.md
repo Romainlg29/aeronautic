@@ -98,5 +98,8 @@ const Decoys = () => {
 };
 ```
 
+How brightly each shines beside the aircraft is in
+[Infrared signature](/docs/core/guides/infrared-signature).
+
 The list and its flares are kept from frame to frame and written as they are
 drawn, so read them each frame and copy what you keep.

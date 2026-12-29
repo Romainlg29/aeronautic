@@ -130,6 +130,22 @@ the elevons' lift included:
 `flight-capture` still flies the same, and says nothing of where its lift is:
 capture the model again for that.
 
+## Its shake and its contrails
+
+The same file tells the [camera's shake](../../../core/guides/camera-shake/) how
+much a gust lifts the aircraft, and the
+[contrails](../../../contrails/guides/airframes/) how hard its engines push:
+
+```tsx
+// Once, outside of any component
+const drag = capturedDrag(data);
+
+<CameraShake lift={drag} massKilograms={20_000} />
+<Contrails drag={drag} massKilograms={20_000} />
+```
+
+`capturedDrag(data)` has the lift in it too, so it does for all three.
+
 ## In Rust
 
 The crate `aeronautic-flight-data` reads the same file. It has no dependencies,
