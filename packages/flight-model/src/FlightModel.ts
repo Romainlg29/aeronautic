@@ -6,6 +6,7 @@ import {
 } from "@aeronautic/core";
 import { type Object3D, Quaternion, Vector3 } from "three";
 import {
+  BLADES,
   CONTROL,
   CONTROL_STRIDE,
   GROUND,
@@ -18,6 +19,7 @@ import {
 import { type Carried, sumLoads } from "./capture/additions";
 import { Fleet, type Loading, OUTPUT_STRIDE, type Placement } from "./Fleet";
 import type { FromWorker, ToWorker } from "./protocol";
+import { type Placed, startOf } from "./placed";
 import type { Aircraft, Vec3 } from "./types";
 
 // The aircraft from the page: told what to do, flown on, and read
@@ -32,35 +34,6 @@ export type PilotInput = Pick<
 > & {
   /** The wheels' brakes, 0 to 1 */
   brake: number;
-};
-
-/**
- * Where an aircraft starts.
- */
-export type Placed = {
-  /** Its model's origin in the world, metres */
-  position?: Vec3;
-
-  /** Along where it points, metres a second */
-  airspeedMetersPerSecond?: number;
-
-  /** Which way it goes: nose right of the world's -z, degrees */
-  headingDegrees?: number;
-
-  /** Nose up and right wing down, degrees */
-  pitchDegrees?: number;
-  bankDegrees?: number;
-
-  throttle?: number;
-
-  /** How much fuel it has left, kilograms: full by default */
-  fuelKilograms?: number;
-
-  /**
-   * Stand it on its wheels, gear down, on the ground under `position`, whose
-   * height is then left alone. Its speed, 0 by default, is over the ground
-   */
-  isOnGround?: boolean;
 };
 
 /**
@@ -86,6 +59,17 @@ export type WheelContact = {
 
   /** How far up its leg is from where the model has it: down if negative */
   travelMeters?: number;
+};
+
+/**
+ * Where to write what a propeller or a rotor does, by the names `<Rotor>` of
+ * `@aeronautic/rotor` and the sounds of `@aeronautic/engine-sound` take.
+ */
+export type BladeState = {
+  rotorSpeedRadiansPerSecond?: number;
+  bladePitchRadians?: number;
+  thrustNewtons?: number;
+  shaftPowerWatts?: number;
 };
 
 /**
@@ -266,22 +250,25 @@ export class FlightModel {
    */
   place(placed: Placed, index = 0) {
     const {
-      position = [0, 0, 0],
-      isOnGround = false,
-      airspeedMetersPerSecond = isOnGround ? 0 : 200,
-      headingDegrees: heading = 0,
-      pitchDegrees: pitch = 0,
-      bankDegrees: bank = 0,
-      throttle = isOnGround ? 0 : 0.6,
-    } = placed;
-
+      position,
+      isOnGround,
+      airspeedMetersPerSecond,
+      throttle,
+      ...start
+    } = startOf(this.aircraft[index], placed);
     const attitude = scratchAttitude
-      .setFromAxisAngle(AXIS_Y, -heading * RADIANS_PER_DEGREE)
+      .setFromAxisAngle(AXIS_Y, -start.headingDegrees * RADIANS_PER_DEGREE)
       .multiply(
-        scratchTurn.setFromAxisAngle(AXIS_X, pitch * RADIANS_PER_DEGREE),
+        scratchTurn.setFromAxisAngle(
+          AXIS_X,
+          start.pitchDegrees * RADIANS_PER_DEGREE,
+        ),
       )
       .multiply(
-        scratchTurn.setFromAxisAngle(AXIS_Z, -bank * RADIANS_PER_DEGREE),
+        scratchTurn.setFromAxisAngle(
+          AXIS_Z,
+          -start.bankDegrees * RADIANS_PER_DEGREE,
+        ),
       );
 
     const state = Array.from({ length: STATE_STRIDE }, () => 0);
@@ -308,6 +295,7 @@ export class FlightModel {
     }
 
     state[STATE.throttle] = throttle;
+    state[STATE.rotorShare] = start.rotorShare;
     state[STATE.burned] = this.burnedBy(index, placed.fuelKilograms);
 
     this._inputs.fill(0, index * CONTROL_STRIDE, (index + 1) * CONTROL_STRIDE);
@@ -510,6 +498,27 @@ export class FlightModel {
     target.isOnGround = load > 0;
     target.travelMeters = this._output[at + WHEEL.travel];
     if (load > 0) target.loadNewtons = load;
+  }
+
+  /**
+   * Write what a propeller does: how fast it turns, its blades' pitch, what it
+   * pulls with and the power that takes.
+   * @param target Written
+   * @param propeller Which, in the order of the aircraft's `propellers`. A
+   *   helicopter's main rotor is 0, and its tail rotor 1
+   * @param index Which aircraft
+   */
+  writeBlades(target: BladeState, propeller: number, index = 0) {
+    const at =
+      index * OUTPUT_STRIDE +
+      STATE_STRIDE +
+      BLADES.first +
+      propeller * BLADES.stride;
+
+    target.rotorSpeedRadiansPerSecond = this._output[at + BLADES.rotorSpeed];
+    target.bladePitchRadians = this._output[at + BLADES.pitch];
+    target.thrustNewtons = this._output[at + BLADES.thrust];
+    target.shaftPowerWatts = this._output[at + BLADES.power];
   }
 
   /**

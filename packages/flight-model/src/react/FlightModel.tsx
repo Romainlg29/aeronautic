@@ -21,8 +21,8 @@ import {
   FlightModel as Core,
   type FlightModelSettings,
   type PilotInput,
-  type Placed,
 } from "../FlightModel";
+import type { Placed } from "../placed";
 import type { Carried } from "../capture/additions";
 import type { Aircraft } from "../types";
 import { FlightModelStoreProvider } from "./flightModelStore";

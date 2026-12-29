@@ -143,13 +143,13 @@ export const moveControls = (
     Math.min(deltaSeconds / TRIM_SECONDS, 1);
 
   const throttle = at + STATE.throttle;
+  // A helicopter's is the lever, which a dead engine leaves where it is
+  const isHeld = mass.fuelKilograms > 0 || aircraft.rotors !== null;
   const spooled =
     1 - Math.exp(-deltaSeconds / Math.max(aircraft.spoolSeconds, 1e-3));
 
   state[throttle] +=
-    ((mass.fuelKilograms > 0
-      ? clamp(controls[from + CONTROL.throttle], 0, 1.1)
-      : 0) -
+    ((isHeld ? clamp(controls[from + CONTROL.throttle], 0, 1.1) : 0) -
       state[throttle]) *
     spooled;
 

@@ -3,11 +3,18 @@
 // `@aeronautic/flight-model/worker`
 
 export { buildAircraft, createAircraft, measureShape } from "./aircraft";
+export { createHelicopter } from "./helicopter";
+export type {
+  HelicopterOptions,
+  MainRotorInput,
+  RotorInput,
+} from "./helicopterOptions";
 export {
   type AircraftOptions,
   type AircraftShape,
   type EngineInput,
   type MeasureOptions,
+  type PropellerInput,
   type WheelInput,
 } from "./aircraftOptions";
 export type { CapturedAddition, Carried } from "./capture/additions";
@@ -17,7 +24,7 @@ export {
   FlightModel,
   type GroundY,
   type PilotInput,
-  type Placed,
+  type BladeState,
   type FlightModelOptions,
   type FlightModelSettings,
   type WheelContact,
@@ -39,10 +46,16 @@ export {
 export type {
   Aircraft,
   AircraftEngine,
+  AircraftPropeller,
   AircraftWheel,
   CapturedAirframe,
   EngineSettings,
   FlightLimits,
+  HelicopterLimits,
+  HelicopterRotor,
+  HelicopterRotors,
   LiftingSurface,
+  PropellerTable,
   Vec3,
 } from "./types";
+export type { Placed } from "./placed";

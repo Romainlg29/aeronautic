@@ -5,8 +5,8 @@ import {
   FlightModel,
   type FlightModelSettings,
   type PilotInput,
-  type Placed,
 } from "../src/FlightModel";
+import type { Placed } from "../src/placed";
 import { fighter } from "./fixtures/fighterSetup";
 
 const WHEELS: AircraftOptions["wheels"] = [

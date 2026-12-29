@@ -4,7 +4,8 @@ import {
   type EffectStoreState,
 } from "@aeronautic/core/react";
 import type { Carried } from "../capture/additions";
-import type { FlightModel, PilotInput, Placed } from "../FlightModel";
+import type { FlightModel, PilotInput } from "../FlightModel";
+import type { Placed } from "../placed";
 
 const createActions = (model: FlightModel) => ({
   /** Put it somewhere, at a speed and an attitude */

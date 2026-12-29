@@ -6,7 +6,8 @@ import { fighter, fighterShape } from "./fixtures/fighterSetup";
 import { buildAircraft } from "../src/aircraft";
 import { readFlightData } from "../src/capture/readFlightData";
 import type { FromWorker, ToWorker } from "../src/protocol";
-import { FlightModel, type PilotInput, type Placed } from "../src/FlightModel";
+import { FlightModel, type PilotInput } from "../src/FlightModel";
+import type { Placed } from "../src/placed";
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
 const HIGH = [0, 3000, 0] as const;

@@ -11,8 +11,10 @@ import type {
   MeasureOptions,
   AircraftShape,
   AircraftOptions,
+  PropellerInput,
 } from "./aircraftOptions";
 import { resolveEngine } from "./build/engines";
+import { resolvePropeller } from "./build/propellers";
 import { resolveWheels } from "./build/wheels";
 import { buildSurfaces, trapezoidArea } from "./build/liftingSurfaces";
 import {
@@ -23,6 +25,7 @@ import {
 } from "./measure";
 import { buildCaptured } from "./capture/buildCaptured";
 import type { FlightData } from "./capture/readFlightData";
+import { MOST_BLADED } from "./stateLayout";
 import {
   MACH_STEPS,
   type Aircraft,
@@ -140,6 +143,8 @@ type Airframe = Omit<
   | "fuelKilograms"
   | "limits"
   | "massKilograms"
+  | "propellers"
+  | "rotors"
   | "spoolSeconds"
   | "wheels"
 >;
@@ -209,6 +214,20 @@ const capturedAirframe = (
   };
 };
 
+const resolvePropellers = (
+  inputs: readonly PropellerInput[],
+  object: Object3D | null,
+  toBody: (point: Vector3) => Vector3,
+) => {
+  if (inputs.length > MOST_BLADED) {
+    throw new Error(
+      `@aeronautic/flight-model: ${inputs.length} propellers, and an aircraft has at most ${MOST_BLADED}. Give one for each side, with the power of them all.`,
+    );
+  }
+
+  return inputs.map((input) => resolvePropeller(input, object, toBody));
+};
+
 /**
  * An aircraft, from its shape and what the shape does not say.
  * @param shape What was measured, or what `readFlightData` read of an
@@ -266,6 +285,8 @@ export const buildAircraft = (
       options.centreOfMass ?? middle.clone().applyQuaternion(frame).toArray(),
     frame: [frame.x, frame.y, frame.z, frame.w],
     engines,
+    propellers: resolvePropellers(options.propellers ?? [], object, intoBody),
+    rotors: null,
     wheels: resolveWheels(
       options.wheels ?? [],
       massKilograms,

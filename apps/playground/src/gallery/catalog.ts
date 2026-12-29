@@ -270,6 +270,20 @@ export const CATALOG: readonly CatalogGroup[] = [
           "On its own wheels: roll, brake, lift off, and leave smoke where it touches down.",
       },
       {
+        name: "fly-a-propeller-aircraft",
+        title: "Fly a propeller aircraft",
+        hint: "W A S D",
+        description:
+          "A four-seater pulled by its propeller: open the throttle and take off.",
+      },
+      {
+        name: "fly-a-helicopter",
+        title: "Fly a helicopter",
+        hint: "W A S D",
+        description:
+          "Raise the lever to lift off, turn on the pedals, and tilt it to fly away.",
+      },
+      {
         name: "cockpit-hud",
         title: "Cockpit HUD",
         hint: "W A S D",
