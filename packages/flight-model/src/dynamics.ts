@@ -25,6 +25,10 @@ import { groundTurn } from "./step/groundEffect";
 import type { Gusts } from "./step/gusts";
 import { moveAircraft, moveControls } from "./step/move";
 import { runEngines } from "./step/nozzles";
+import { writeBlades } from "./step/blades";
+import { holdAttitude } from "./step/holdAttitude";
+import { runPropellers } from "./step/propellers";
+import { runRotors } from "./step/rotors";
 import type { Aircraft } from "./types";
 
 /**
@@ -114,6 +118,7 @@ const writeResults = ({ results, to, gusts }: AircraftSlot) => {
   results[to + RESULT.fuel] = mass.fuelKilograms;
   results[to + RESULT.gustRight] = gusts.velocity[0];
   results[to + RESULT.gustUp] = gusts.velocity[1];
+  writeBlades(results, to);
   results.set(moment, to + RESULT.moment);
   results.set(nozzleMoment, to + RESULT.nozzleMoment);
 };
@@ -151,6 +156,8 @@ export const stepAircraft = (
     slot.results[slot.to + RESULT.lift],
   );
   runEngines(aircraft, flow, state[at + STATE.throttle]);
+  runPropellers(aircraft, flow, slot, deltaSeconds);
+  runRotors(aircraft, flow, slot, deltaSeconds);
   carried.loads = slot.carried;
   forces(aircraft, flow, state, at);
   airMoment.set(moment);
@@ -164,7 +171,10 @@ export const stepAircraft = (
 
   state[at + STATE.burned] += found.fuel * deltaSeconds;
 
-  if (aircraft.control === "fly-by-wire") flyByWire(aircraft, state, at);
+  if (aircraft.control === "fly-by-wire") {
+    if (aircraft.rotors) holdAttitude(aircraft.rotors, state, at, deltaSeconds);
+    else flyByWire(aircraft, state, at);
+  }
 
   moveAircraft(state, at, deltaSeconds);
   moveControls(aircraft, slot, deltaSeconds);

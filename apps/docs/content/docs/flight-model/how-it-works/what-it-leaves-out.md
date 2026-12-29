@@ -24,4 +24,9 @@ data.
 - **Flaps** act where controls finds a surface of that kind. Leading-edge flaps
   move, but change the lift only of a captured aircraft. Split drag rudders
   never do.
-- **Rotors and propellers**: only engines that push with their exhaust.
+- **A propeller's wash** over the wing and the tail, and its pull to one side
+  as it meets the air at an angle.
+- **A helicopter's body** is a flat plate that drags: no lift from its tail
+  plane, and no push of the downwash on it. Its rotor flies as if stalled blades
+  still turned freely, so it recovers from a lever held up too long better than a
+  real one, and past 0.3 of the tips' speed it takes too little power.

@@ -21,10 +21,13 @@ const DRAG = 0.0087;
 const DRAG_PER_RADIAN = -0.0216;
 const DRAG_PER_SQUARE_RADIAN = 0.4;
 
-const HALVINGS = 30;
+const HALVINGS = 20;
+const NEWTON_STEPS = 6;
 
-/** The inflow looked for, over the tip's speed */
-const MOST_INFLOW = 0.4;
+/** Johnson's fit in the rotor's own wake */
+const WAKE_CLIMB = 0.373;
+const WAKE_ALONG = 0.598;
+const WAKE = 0.991;
 
 /** Faster than this over its tips' speed, the averages stop holding */
 const FASTEST_ADVANCE = 0.5;
@@ -81,28 +84,61 @@ const held = (coefficient: number): number => {
   return Math.min(Math.max(coefficient, -most), most);
 };
 
-/** How fast it draws air, by halving between lift and momentum. @hot */
-const solveInflow = (): number => {
-  let slowest = -MOST_INFLOW;
-  let fastest = MOST_INFLOW;
+/**
+ * The air through a disc that lifts this much, by momentum. From a gentle
+ * descent to one as fast as twice what it draws hovering it is in its own
+ * wake, and Johnson's fit to measurements stands in.
+ * @hot
+ */
+const throughDisc = (coefficient: number): number => {
+  const way = coefficient < 0 ? -1 : 1;
+  const climb = way * disc.through;
+  const square = (INDUCED_LOSS * Math.abs(coefficient)) / 2;
+  const hover = Math.sqrt(square);
+  const along = disc.along * disc.along;
+  const sinking = 2 * climb + 3 * hover;
 
-  for (let step = 0; step < HALVINGS; step++) {
-    const drawn = (slowest + fastest) / 2;
-    const through = disc.through + drawn;
-    const speed = Math.sqrt(disc.along * disc.along + through * through);
-    const needed = (2 * drawn * speed) / INDUCED_LOSS;
+  // Where it would be straight up or down, which is exact, and near elsewhere
+  let through =
+    sinking > 0
+      ? climb / 2 + Math.sqrt((climb * climb) / 4 + square)
+      : climb / 2 - Math.sqrt(Math.max((climb * climb) / 4 - square, 0));
 
-    if (held(lifted(through)) > needed) slowest = drawn;
-    else fastest = drawn;
+  if (along + sinking * sinking < square) {
+    through =
+      climb *
+      ((WAKE_CLIMB * climb * climb + WAKE_ALONG * along) / square - WAKE);
+  } else {
+    for (let step = 0; step < NEWTON_STEPS; step++) {
+      const speed = Math.max(Math.sqrt(along + through * through), 1e-6);
+      const drawn = square / speed;
+
+      through -=
+        (through - climb - drawn) /
+        Math.max(1 + (drawn * through) / (speed * speed), 0.2);
+    }
   }
 
-  return (slowest + fastest) / 2;
+  return way * through;
+};
+
+/** What it lifts, by halving between its blades and momentum. @hot */
+const solveThrust = (): number => {
+  let least = -MOST_BLADE_LOADING * disc.solidity;
+  let most = -least;
+
+  for (let step = 0; step < HALVINGS; step++) {
+    const middle = (least + most) / 2;
+
+    if (held(lifted(throughDisc(middle))) > middle) least = middle;
+    else most = middle;
+  }
+
+  return (least + most) / 2;
 };
 
 /**
  * Work out what a rotor lifts with, the torque it takes and how it tilts.
- * It holds from a climb to a gentle descent: not in its own wake, nor in
- * autorotation, where momentum does not say what it draws.
  * @param shape Its blades
  * @param state How it is pitched, turns and flies
  * @param target Where to write it
@@ -133,11 +169,12 @@ export const rotorLoads = (
   disc.along = Math.min(state.alongMetersPerSecond / tipSpeed, FASTEST_ADVANCE);
   disc.through = state.throughMetersPerSecond / tipSpeed;
 
-  const drawn = solveInflow();
-  const inflow = disc.through + drawn;
-  const thrust = held(lifted(inflow));
+  const thrust = solveThrust();
+  const inflow = throughDisc(thrust);
+  const drawn = inflow - disc.through;
   const square = disc.along * disc.along;
-  const angle = (6 * thrust) / (disc.solidity * LIFT_SLOPE);
+  // The angle the blades meet the air at, which goes on past their stall
+  const angle = (6 * lifted(inflow)) / (disc.solidity * LIFT_SLOPE);
   const drag =
     DRAG +
     DRAG_PER_RADIAN * Math.abs(angle) +

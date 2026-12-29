@@ -33,10 +33,20 @@ export const STATE = {
   pitchLift: 26,
   /** The fuel it has burned, kilograms */
   burned: 27,
+  /** How fast the blades turn, over their rated speed */
+  rotorShare: 28,
+  /** Their pitch, radians: 0 until the first step settles it */
+  bladePitch: 29,
+  /** How far a helicopter's disc leans from its shaft, radians */
+  discAft: 30,
+  discRight: 31,
+  /** And how far over its pushes have it lean for a while, body level */
+  leanAft: 32,
+  leanRight: 33,
 } as const;
 
 /** @internal */
-export const STATE_STRIDE = 28;
+export const STATE_STRIDE = 34;
 
 /**
  * What an aircraft is told, by offset: as `FlightInput`'s own
@@ -105,8 +115,28 @@ export const RESULT = {
  */
 export const WHEEL = { first: 21, stride: 2, load: 0, travel: 1 } as const;
 
+/**
+ * The most propellers and rotors an aircraft has
+ * @internal
+ */
+export const MOST_BLADED = 4;
+
+/**
+ * Then what each propeller or rotor does: how fast it turns, its blades'
+ * pitch, what it pushes with and the power that takes
+ * @internal
+ */
+export const BLADES = {
+  first: WHEEL.first + MOST_WHEELS * WHEEL.stride,
+  stride: 4,
+  rotorSpeed: 0,
+  pitch: 1,
+  thrust: 2,
+  power: 3,
+} as const;
+
 /** @internal */
-export const RESULT_STRIDE = WHEEL.first + MOST_WHEELS * WHEEL.stride;
+export const RESULT_STRIDE = BLADES.first + MOST_BLADED * BLADES.stride;
 
 /**
  * The day an aircraft flies in.

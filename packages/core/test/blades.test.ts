@@ -207,3 +207,34 @@ describe("a helicopter's rotor", () => {
     );
   });
 });
+
+describe("a helicopter's rotor coming down", () => {
+  it("turns by itself in a descent, as fast as helicopters autorotate", () => {
+    // Straight down with the engine out: what the air gives pays for the drag
+    let sinking = 0;
+    let loads = turnRotor(0.1);
+
+    while (loads.torqueNewtonMeters > 0 && sinking < 100) {
+      sinking += 0.1;
+      loads = turnRotor(0.1, 0, -sinking / TIP_SPEED);
+    }
+
+    // What it would draw hovering with as much lift
+    const hover = Math.sqrt(loads.thrustNewtons / DISC_FORCE / 2) * TIP_SPEED;
+
+    // Leishman, Principles of Helicopter Aerodynamics: 1.7 to 1.9 times it
+    expect(sinking / hover).toBeGreaterThan(1.5);
+    expect(sinking / hover).toBeLessThan(2.1);
+  });
+
+  it("goes from a climb to a fast descent without a jump", () => {
+    let last = turnRotor(0.17, 0, 0.05).thrustNewtons;
+
+    for (let through = 0.05; through > -0.2; through -= 0.001) {
+      const { thrustNewtons } = turnRotor(0.17, 0, through);
+
+      expect(Math.abs(thrustNewtons - last) / DISC_FORCE).toBeLessThan(5e-4);
+      last = thrustNewtons;
+    }
+  });
+});

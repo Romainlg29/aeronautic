@@ -4,6 +4,8 @@ import { addCaptured } from "./step/captured";
 import { turnFlow } from "./step/groundEffect";
 import { force, found, moment, settings } from "./step/loads";
 import { addNozzles } from "./step/nozzles";
+import { addPropellers } from "./step/propellers";
+import { addRotors } from "./step/rotors";
 import { addSurfaces, atMach } from "./step/strips";
 import type { Aircraft } from "./types";
 
@@ -112,4 +114,6 @@ export const forces = (
 
   findLift(flow);
   addNozzles(aircraft, flow);
+  addPropellers(aircraft, flow);
+  addRotors(aircraft);
 };

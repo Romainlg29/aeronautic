@@ -14,6 +14,8 @@ the trails and the control surfaces already read.
 - **Thrust** comes from the exhaust. The engine is described by the same settings
   the afterburner draws, so the plume you see is the thrust that pushes, its
   mixture included.
+- **Propellers and helicopters**: blades driven by an engine's power, with their
+  torque, a governor, and a helicopter's lever, stick and pedals.
 - **Thrust vectoring** turns the aircraft. The push acts at each nozzle, along
   where it points.
 - **Slower and faster than sound**, with the drag rise between, the lift moving

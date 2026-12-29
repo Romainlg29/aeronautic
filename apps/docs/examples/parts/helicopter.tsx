@@ -85,7 +85,8 @@ const Body: FC = () => {
 export const Helicopter: FC<{
   settings: RotorChoices;
   rotor: Ref<RotorHandle>;
-}> = ({ settings, rotor }) => (
+  tailRotor?: Ref<RotorHandle>;
+}> = ({ settings, rotor, tailRotor }) => (
   <group position={[0, settings.heightMeters, 0]}>
     <Body />
     <Rotor
@@ -106,6 +107,7 @@ export const Helicopter: FC<{
     </Rotor>
     {/* It thrusts to the side, and turns with the main one */}
     <Rotor
+      ref={tailRotor}
       position={[0.35, 3.9, 9.8]}
       up={[1, 0, 0]}
       radiusMeters={1.68}

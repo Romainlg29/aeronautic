@@ -1,6 +1,7 @@
 // What an aircraft is, once everything about it is worked out
 // See docs/design/flight-model.md
 
+import type { BladeShape } from "@aeronautic/core";
 import type { FlightData } from "./capture/readFlightData";
 
 /** A point or a direction, in metres or without a unit */
@@ -57,6 +58,94 @@ export type AircraftEngine = {
   /** What the settings' thrust is multiplied by to meet its rating */
   dryScale: number;
   reheatScale: number;
+};
+
+/**
+ * What a propeller's blades do, worked out ahead: thrust then torque, by
+ * their pitch, the inflow's angle and the tips' Mach number.
+ */
+export type PropellerTable = {
+  finestRadians: number;
+  pitchStep: number;
+  pitches: number;
+  inflowStep: number;
+  inflows: number;
+  machs: Float64Array;
+  loads: Float64Array;
+};
+
+/**
+ * A propeller and the engine that turns it, resolved.
+ */
+export type AircraftPropeller = {
+  /** Its hub, from the centre of mass, in the body's axes */
+  at: Vec3;
+  radiusMeters: number;
+  blades: number;
+
+  /** 1 if its top goes to the right, seen from behind, and -1 to the left */
+  turns: 1 | -1;
+
+  /** Its rated speed, and its engine's torque there at sea level */
+  rotorSpeedRadiansPerSecond: number;
+  torqueNewtonMeters: number;
+
+  /** The engine is blown up to its sea level power as high as here */
+  ratedAltitudeMeters: number;
+  fuelKilogramsPerJoule: number;
+  inertiaKilogramSquareMeters: number;
+
+  /** What its governor pitches the blades between: alike if they are fixed */
+  finestRadians: number;
+  coarsestRadians: number;
+  table: PropellerTable;
+};
+
+/**
+ * One of a helicopter's rotors, resolved.
+ */
+export type HelicopterRotor = {
+  /** Its hub, from the centre of mass, in the body's axes */
+  at: Vec3;
+  shape: BladeShape;
+  rotorSpeedRadiansPerSecond: number;
+  leastCollectiveRadians: number;
+  mostCollectiveRadians: number;
+};
+
+/**
+ * What a helicopter's control holds it within.
+ */
+export type HelicopterLimits = {
+  /** How far the full stick has it pitch and bank, radians */
+  pitchRadians: number;
+  bankRadians: number;
+
+  /** How fast the full pedals turn it, radians a second */
+  yawRateRadiansPerSecond: number;
+};
+
+/**
+ * A helicopter's rotors and the engines that turn them, resolved.
+ */
+export type HelicopterRotors = {
+  main: HelicopterRotor;
+  tail: HelicopterRotor;
+
+  /** 1 if the main one turns counterclockwise from above, or else -1 */
+  turns: 1 | -1;
+  cyclicRadians: number;
+
+  /** How long the disc takes to follow the stick */
+  lagSeconds: number;
+
+  /** What the hub turns the body with for the disc's lean */
+  hubNewtonMetersPerRadian: number;
+  inertiaKilogramSquareMeters: number;
+  maxPowerWatts: number;
+  ratedAltitudeMeters: number;
+  fuelKilogramsPerJoule: number;
+  limits: HelicopterLimits;
 };
 
 /**
@@ -216,6 +305,10 @@ export type Aircraft = {
   /** Its tables, if it was captured ahead of time */
   captured: CapturedAirframe | null;
   engines: AircraftEngine[];
+  propellers: AircraftPropeller[];
+
+  /** A helicopter's, or null */
+  rotors: HelicopterRotors | null;
 
   /** What it stands on with its gear down */
   wheels: AircraftWheel[];

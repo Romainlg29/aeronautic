@@ -14,13 +14,17 @@ const FULL = 1.1;
 const STEP = 0.05;
 
 /** The throttle: a slider, or R to open it and F to close it. */
-export const ThrottleRange: FC<{ pilot: RefObject<Partial<PilotInput>> }> = ({
-  pilot,
-}) => {
+export const ThrottleRange: FC<{
+  pilot: RefObject<Partial<PilotInput>>;
+
+  /** A helicopter's is its lever */
+  label?: string;
+  most?: number;
+}> = ({ pilot, label = "throttle", most = FULL }) => {
   const [throttle, setThrottle] = useState(pilot.current.throttle ?? 0);
 
   const throttleTo = (value: number) => {
-    const next = Math.max(0, Math.min(FULL, value));
+    const next = Math.max(0, Math.min(most, value));
 
     pilot.current.throttle = next;
     setThrottle(next);
@@ -50,9 +54,9 @@ export const ThrottleRange: FC<{ pilot: RefObject<Partial<PilotInput>> }> = ({
 
   return (
     <Range
-      label="throttle"
+      label={label}
       min={0}
-      max={FULL}
+      max={most}
       value={throttle}
       onChange={throttleTo}
     />

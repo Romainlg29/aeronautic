@@ -48,6 +48,48 @@ export type EngineInput = {
 };
 
 /**
+ * One propeller, and the engine that turns it, as given.
+ */
+export type PropellerInput = {
+  /** Its hub: a node of the model, or a point in the model's frame, metres */
+  at: Object3D | Vec3;
+
+  /** From the hub to a blade's tip, metres */
+  radiusMeters: number;
+
+  /** How many blades */
+  blades: number;
+
+  /** What the engine gives at most at sea level, watts */
+  maxPowerWatts: number;
+
+  /** How fast it turns then. 100 turns a minute are 10.5 */
+  rotorSpeedRadiansPerSecond: number;
+
+  /** How wide a blade is, metres. 0.15 of the radius by default */
+  chordMeters?: number;
+
+  /** How much less a blade's tip is pitched than its root. 0.45 by default */
+  twistRadians?: number;
+
+  /**
+   * The blades' pitch at three quarters of the radius: a number is fixed, and
+   * two are what a constant speed propeller's governor moves it between.
+   * `[0.24, 0.85]` by default
+   */
+  bladePitchRadians?: number | readonly [finest: number, coarsest: number];
+
+  /** Which way its top goes, seen from behind. `right` by default */
+  turns?: "right" | "left";
+
+  /** How high the engine keeps its sea level power, blown. 0 by default */
+  ratedAltitudeMeters?: number;
+
+  /** What it burns for its power: 7.6e-8 by default, a piston engine's */
+  fuelKilogramsPerJoule?: number;
+};
+
+/**
  * One wheel, or a bogie of them, as given.
  */
 export type WheelInput = {
@@ -88,6 +130,9 @@ export type AircraftOptions = {
 
   /** Its engines. None for a glider */
   engines?: readonly EngineInput[];
+
+  /** Its propellers, at most 4, all driven by the one throttle */
+  propellers?: readonly PropellerInput[];
 
   /** What it rolls on, at most 8. Without any it can't stand on the ground */
   wheels?: readonly WheelInput[];

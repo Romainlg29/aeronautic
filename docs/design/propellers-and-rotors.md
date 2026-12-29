@@ -5,14 +5,14 @@ a page of its own.
 
 ## The parts, and their order
 
-| part                                          | where                           | state                                      |
-| --------------------------------------------- | ------------------------------- | ------------------------------------------ |
-| a propeller's and a rotor's thrust and torque | core, `src/blades`, `@internal` | built                                      |
-| a propeller's pitched blades, drawn           | rotor, `<RotorBlades>`          | built                                      |
-| a propeller's and a rotor's sound             | engine-sound, in `EngineSound`  | built                                      |
-| an engine that turns a propeller, flown       | flight-model                    | after its ground and turbulence            |
-| a helicopter, flown                           | flight-model                    | after the propeller                        |
-| an example of each                            | `apps/docs`                     | with the part of the flight model it flies |
+| part                                          | where                            | state |
+| --------------------------------------------- | -------------------------------- | ----- |
+| a propeller's and a rotor's thrust and torque | core, `src/blades`, `@internal`  | built |
+| a propeller's pitched blades, drawn           | rotor, `<RotorBlades>`           | built |
+| a propeller's and a rotor's sound             | engine-sound, in `EngineSound`   | built |
+| an engine that turns a propeller, flown       | flight-model, `propellers`       | built |
+| a helicopter, flown                           | flight-model, `createHelicopter` | built |
+| an example of each                            | `apps/docs`                      | built |
 
 The loads are in core because the flight model, the sound and the rotor's downwash all start from them, and no package may
 depend on another but core.
@@ -57,7 +57,7 @@ Where the blades pull hard it is within a fifth, and the unit test holds it ther
 - 25° standing still, where the blades are half stalled: the power is a quarter too low.
 
 A step of the flight model cannot afford sixteen rings by thirty halvings for each engine. The coefficients depend on the
-blades' pitch, V/nD and, past the drag's rise, the tips' Mach number, so they go in a table when the aircraft is built, as
+blades' pitch, the inflow's angle and, past the drag's rise, the tips' Mach number, so they go in a table when the aircraft is built, as
 the wings' do.
 
 ## A helicopter's rotor
@@ -74,20 +74,15 @@ which has the tail rotor and the gearbox in it. Read off a figure, the points ar
 It is too low outside that: under μ = 0.1, where the wake's unevenness costs more than 15 %, and past 0.31, where the
 advancing tips pass their drag rise.
 
-**What it does not hold for yet.** In a descent faster than about half the hover's induced speed, a rotor is in its own
-wake, and momentum has no answer. A flown helicopter needs that, and autorotation: a measured curve of the induced
-speed goes in with the flight model.
+**Coming down.** In a descent faster than about half the hover's induced speed, a rotor is in its own wake, and momentum has no
+answer. There the inflow is Johnson's fit to measurements, `V (0.373 V² + 0.598 μ² - 0.991)` over the hover's induced speed, as far
+as it meets momentum again on the other side. The first solver took the thrust's inflow by Newton's rule from the hover, and
+jumped at 16 m/s down; the thrust is now found by halving, and the inflow starts from the exact answer straight up or down. With
+0.1 rad of pitch the rotor turns by itself at 1.5 to 2.1 times the hover's induced speed; helicopters are flown at about 1.8.
 
-## A helicopter, flown
+## The two, flown
 
-The plan, not yet built:
-
-- The rotor is an engine whose thrust is along its disc's axis. The stick tilts the disc from the shaft, through a
-  first-order lag of 16/(γΩ), a tenth of a second or so, and `flapBackRadians` tilts it back in the wind.
-- The lever sets the collective. A governor holds the rotor's speed with the engine's torque, up to its power.
-- The tail rotor is the same `rotorLoads`, turned to the side, and the pedals its collective.
-- `flyByWire` holds attitude rather than load factor: a helicopter's stick commands an angle.
-- The pilot's input grows no new fields: the throttle is the lever.
+Built, in flight-model. The [design notes](flight-model.md#a-propeller) say how, and what is left out.
 
 ## The blades, drawn
 

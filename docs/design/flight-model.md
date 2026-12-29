@@ -65,6 +65,61 @@ less. Reheat is the same flow, made hotter: the nozzle opens to pass it,
 which is why it is not the exit as drawn that sets the dry thrust. And the
 air came in at the aircraft's speed, whose momentum comes off: ram drag
 
+## A propeller
+
+The blades are core's `propellerLoads`, whose sources and checks are in
+[propellers-and-rotors.md](propellers-and-rotors.md). A step cannot afford them, so they are a table made with the aircraft: the
+pull and the torque by the blades' pitch, the angle the air comes in at three quarters of the radius, and the tips' Mach number,
+each over ρ V² R². That angle, not V/nD, so that a stopped propeller in the wind is in the table too. It takes about 100 ms a
+propeller to make.
+
+The engine is a piston one: a torque that the throttle scales, less what the thinner air takes by Gagg and Ferrar's
+(σ - 0.117)/0.883. Idling it still gives 0.08 of it, and dead it drags with 0.06: both are estimates. The governor moves the pitch
+in proportion to how fast the propeller turns over its rated speed, a radian a second for each whole one, at most 0.25. The
+blades' inertia is that of aluminium ones a tenth as thick as they are wide.
+
+All of an aircraft's propellers turn at one share of their speeds, with one pitch: there are two numbers in its state, however
+many it has.
+
+What pushes the body: the pull at the hub, the engine's torque the other way about it, and the gyroscope's push as the
+aircraft turns. The wash over the wing and the tail, the pull to one side at an angle of attack, and the blades' own side force
+are left out. The first would need to know which stations of the wing it goes over.
+
+## A helicopter
+
+`createHelicopter` measures nothing: a helicopter's body lifts little, and the model's own blades would be taken for wings. The
+moments of inertia are from a UH-60's radii of gyration.
+
+**The disc.** Core's `rotorLoads` run in the step, twice. The disc's tilt from the shaft is two numbers in the state. It goes to
+where the stick and the wind have it with a lag of 16/(γΩ), and stays behind as the body turns, which is what damps a
+helicopter. The lift goes along the disc's axis, and the hinges' pull on the hub is a spring. How pitch and roll cross in the
+blades' own flapping is left out.
+
+**The engines** give what the rotors take, and more for a speed that is short, up to their power in this air. The tail rotor is
+geared to the main one, so there is one speed. Without the power the rotor's own energy is spent, in about a second and a half for a
+UH-60 with its lever up, and in a descent the air pays instead: the inflow is negative, and so is the torque.
+
+**The ground** adds Cheeseman and Bennett's 1/(1 - (R/4z)²) to the lift, less the faster the wake is left behind, with the height
+held over half a radius.
+
+**The attitude hold.** The stick asks for a pitch and a bank, not a load factor, and the pedals for a turn. The angle's error asks
+for a turn, the turn's for a moment, and the moment, over what a radian of the disc makes, for the stick. The disc's lag and the
+wind's tilt are taken out ahead. Three things came from flying it:
+
+- Held level it slid off to the right, at 0.45 m/s², by the tail rotor's push, and forward or aft by where the disc rests. It now
+  leans against both, watched over a second, as a pilot does.
+- Let go below 8 m/s it leans up to 0.15 rad against its speed over the ground, and stops. That fades out by 20 m/s, where the
+  coordinated turn fades in: with the turn alone, a slow drift to the side swung the nose round.
+- With under 0.7 of its weight on the rotor, on its wheels, the hold lets go of the stick, or it winds up against the ground and
+  tips over.
+
+**Checked**, in `test/helicopter.test.ts`: the hover's power over the least momentum allows (1.2 to 1.65), a hands-off hover that
+stays within 5 m for 20 s, the pedals' rate, a banked turn, an autorotation, and the ground's help.
+
+**Left out**: the downwash on the body and the tail plane, the tail plane itself, the rotor's own drag along the disc, blades that
+stall on one side in fast flight. Blades past their stall drag by the same curve as before it, so a rotor slowed to half its speed
+spins up again in a descent where a real one would stop.
+
 ## What an aircraft is, once everything about it is worked out
 
 `Aircraft` is plain numbers and typed arrays, nothing from three: it is

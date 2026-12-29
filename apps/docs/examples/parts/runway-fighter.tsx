@@ -1,22 +1,16 @@
 import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
-import { useFrameOrder, useInstance } from "@aeronautic/core/react";
-import type { PilotInput, WheelInput } from "@aeronautic/flight-model";
-import {
-  FlightModel,
-  type FlightModelHandle,
-} from "@aeronautic/flight-model/react";
+import { useFrameOrder } from "@aeronautic/core/react";
+import type { WheelInput } from "@aeronautic/flight-model";
+import type { FlightModelHandle } from "@aeronautic/flight-model/react";
 import type { Tire as TireSettings } from "@aeronautic/tires";
 import { wheelInertia } from "@aeronautic/tires/physics";
 import { Tire, Tires } from "@aeronautic/tires/react";
 import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef } from "react";
-import { Object3D } from "three";
 import { Exhaust } from "../shared/exhaust";
 import { useFighter } from "../shared/fighter";
 import { useAircraft } from "../shared/flown-aircraft";
-import { useOrbit } from "../shared/orbit";
-import { Chase } from "./chase";
-import { Runway } from "./runway";
+import { type FlownProps, FlownOnRunway } from "./flown-on-runway";
 import { RUNWAY_STARTS, type RunwayStartName } from "./runway-starts";
 
 const makeWorker = () =>
@@ -77,62 +71,31 @@ const PressedTires: FC<{
   );
 };
 
-type RunwayFighterProps = {
-  /** What the pilot does, read each step */
-  pilot: RefObject<Partial<PilotInput>>;
-  model: RefObject<FlightModelHandle | null>;
-  start: RunwayStartName;
-  isWet: boolean;
-};
-
 /** The fighter on a runway, standing on the wheels that its smoke comes from. */
-export const RunwayFighter: FC<RunwayFighterProps> = ({
-  pilot,
-  model,
-  start,
-  isWet,
-}) => {
+export const RunwayFighter: FC<
+  FlownProps & { start: RunwayStartName; isWet: boolean }
+> = ({ pilot, model, start, isWet }) => {
   const { scene, animations } = useFighter();
   const { aircraft } = useAircraft(scene, true, WHEELS);
-  const body = useInstance(() => new Object3D(), []);
-  const chase = useInstance(() => new Chase(), []);
-  const orbit = useOrbit();
-
-  // After the aircraft has flown, before what is drawn round it
-  const order = useFrameOrder(-1);
-
-  useFrame(({ camera }) => {
-    if (!model.current) return;
-
-    model.current.pose(body);
-    if (body.position.y < CRASHED_METERS) {
-      model.current.place(RUNWAY_STARTS[start].place);
-    }
-
-    chase.follow(body.position, camera, orbit);
-  }, order);
 
   return (
-    <>
-      <Runway isWet={isWet} />
-      <FlightModel
-        key={start}
-        ref={model}
-        aircraft={aircraft}
-        groundY={0}
-        groundFriction={isWet ? 0.35 : 0.7}
-        initialPlacement={RUNWAY_STARTS[start].place}
-        input={() => pilot.current}
-        createWorker={makeWorker}
-      >
-        <primitive object={scene} />
-        <Airframe object={scene} animations={animations}>
-          <AirframeDefaults>
-            <Exhaust />
-          </AirframeDefaults>
-        </Airframe>
-        <PressedTires model={model} isWet={isWet} />
-      </FlightModel>
-    </>
+    <FlownOnRunway
+      key={start}
+      pilot={pilot}
+      model={model}
+      aircraft={aircraft}
+      start={RUNWAY_STARTS[start].place}
+      crashedMeters={CRASHED_METERS}
+      isWet={isWet}
+      createWorker={makeWorker}
+    >
+      <primitive object={scene} />
+      <Airframe object={scene} animations={animations}>
+        <AirframeDefaults>
+          <Exhaust />
+        </AirframeDefaults>
+      </Airframe>
+      <PressedTires model={model} isWet={isWet} />
+    </FlownOnRunway>
   );
 };

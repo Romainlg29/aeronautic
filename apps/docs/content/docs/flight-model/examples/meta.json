@@ -1,5 +1,10 @@
 {
   "title": "Examples",
   "icon": "Play",
-  "pages": ["fly-the-fighter", "take-off-and-land"]
+  "pages": [
+    "fly-the-fighter",
+    "take-off-and-land",
+    "fly-a-propeller-aircraft",
+    "fly-a-helicopter"
+  ]
 }
