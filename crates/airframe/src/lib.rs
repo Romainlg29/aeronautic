@@ -17,6 +17,7 @@
 //! # Ok::<(), aeronautic_airframe::Error>(())
 //! ```
 mod bvh;
+mod engines;
 mod error;
 mod frame;
 mod glb;

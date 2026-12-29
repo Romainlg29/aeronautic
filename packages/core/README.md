@@ -201,6 +201,15 @@ a radar, from any side, in each of its states and bands. A lookup allocates
 nothing, and gives the same bits as the Rust reader on a server. See
 [Radar cross-section](https://romainlg29.github.io/aeronautic/docs/core/guides/radar-cross-section/).
 
+## Infrared signature
+
+`readInfraredSignature(await response.arrayBuffer())` reads the `.infrared` file
+that the repository's `infrared-capture` command writes: how brightly an
+aircraft shines in the infrared, from any side, at the throttle, speed and
+altitude it has now. It is in the same units as a decoy flare, for an app that
+has a seeker choose between them. See
+[Infrared signature](https://romainlg29.github.io/aeronautic/docs/core/guides/infrared-signature/).
+
 ## Volumes at half resolution
 
 `createVolumePass(scene, camera)` draws the effects' raymarched volumes, the
@@ -225,7 +234,7 @@ pipeline's own.
 
 ## Agent skills
 
-The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `read-radar-cross-section`, `upgrade-names` for coding agents, in `skills/`.
+The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `read-radar-cross-section`, `read-infrared-signature`, `upgrade-names` for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License
