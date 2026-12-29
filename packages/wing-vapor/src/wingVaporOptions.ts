@@ -1,5 +1,6 @@
 import type { Flight, SceneBackdrop } from "@aeronautic/core";
 import type { Object3D } from "three";
+import type { LiftTable } from "./liftTable";
 import type { MeasuredAirframe } from "./measure";
 import {
   defaultVaporAir,
@@ -59,6 +60,9 @@ export type WingVaporOptions = WingVaporSettings &
 
     /** The aircraft as measured, by `captureAirframe` or read from JSON */
     capture?: MeasuredAirframe | null;
+
+    /** What it lifts, captured ahead of time, in place of the fitted wing's */
+    lift?: LiftTable | null;
 
     /** What a frame may spend: a preset's name, or the fields. `high` by default */
     quality?: VaporQualityName | Partial<VaporQuality>;

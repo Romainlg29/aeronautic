@@ -24,6 +24,7 @@ import {
   measureAirframe,
   captureAirframeAsync,
 } from "./measure";
+import type { LiftTable } from "./liftTable";
 import { TrailHistory } from "./trails";
 import { type VaporTubes } from "./tubes";
 import {
@@ -146,6 +147,9 @@ export class WingVapor extends StatefulEffect<VaporState> {
   /** @internal */
   _capture: MeasuredAirframe | null;
 
+  /** @internal */
+  _lift: LiftTable | null;
+
   // The wing being drawn, as a table
 
   /** @internal */
@@ -176,6 +180,7 @@ export class WingVapor extends StatefulEffect<VaporState> {
   constructor(options: WingVaporOptions = {}) {
     super();
     this._capture = options.capture ?? null;
+    this._lift = options.lift ?? null;
     this.readSettings(options);
     this._effects = takeSettings(defaultVaporEffects(), options);
 
@@ -322,6 +327,17 @@ export class WingVapor extends StatefulEffect<VaporState> {
     this._shape = null;
     this.readSettings(this._settings);
     this._readVersion = -1;
+    this.refresh();
+  }
+
+  /**
+   * Lift what was captured ahead of time, rather than what the fitted wing
+   * would: how strong every vortex is, and the sheet over the wing.
+   * @param lift From `capturedLift` in `@aeronautic/flight-model`, or null for
+   *   the fitted wing's
+   */
+  setLift(lift: LiftTable | null) {
+    this._lift = lift;
     this.refresh();
   }
 

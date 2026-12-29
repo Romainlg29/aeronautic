@@ -11,7 +11,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/afterburner`: jet and rocket plumes. `src/jet` works the jet out on the CPU, `src/nodes` is the same in TSL,
   `src/material` the march.
 - `packages/wing-vapor`: the vapor a wing pulls. `src/measure` reads a model's shape, `src/field` is the pressure field on
-  the CPU, `src/nodes` the same field in TSL, node for node.
+  the CPU, `src/nodes` the same field in TSL, node for node, `src/spray` what the wake lifts off the sea.
 - `packages/contrails`: the engines' trails, laid as puffs along the path flown, and in `src/missile` the smoke of
   missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.

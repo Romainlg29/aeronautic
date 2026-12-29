@@ -23,6 +23,8 @@ Four phenomena, from one pressure field:
 - **The vapor cone** (the "Prandtl–Glauert cloud") near Mach one: the
   transonic pocket round the fuselage, ended by the shock behind it.
 
+And low over the sea, the **spray** the wing's wake tears off the water.
+
 None of it is drawn to a shape. The package works out the pressure round the
 aircraft from its planform, its airspeed and its angle of attack, expands the
 day's moist air through that pressure field, and draws cloud wherever the air
@@ -171,6 +173,18 @@ Or measure ahead of time on a GPU, sixteen times as finely, with the repository'
 `readCapture` reads from its file: see
 [Captured shapes](https://romainlg29.github.io/aeronautic/docs/core/guides/captured-shapes/).
 
+The `flight-capture` command goes further and works out how the whole model
+flies. Give its lift too, and every vortex is as strong as that aircraft's,
+rather than as a straight wing's that fits the shape:
+
+```tsx
+import { capturedLift } from "@aeronautic/flight-model";
+
+const lift = capturedLift(readFlightData(flightFile));
+
+<WingVaporCapture measured={readCapture(shapeFile)} lift={lift} />;
+```
+
 With no Rust at hand, measure in a Node script, as the page would:
 
 ```ts
@@ -200,6 +214,23 @@ root and 0.8 m at the tip, 7° of sweep, the body 2.25 m out, and a tailplane
 Both fly as you would expect: a sheet over the wing in a hard pull in humid
 air, and no tip trails. A 900 kg aerobatic plane at 7 g sheds a vortex a tenth
 as strong as the fighter's, too weak to fog in 95 % air.
+
+## Spray off the sea
+
+```tsx
+<WingVapor>
+  <WingVaporCapture measured={shape} lift={lift} />
+  <WingVaporDefaults />
+  <WingVaporSeaSpray seaY={0} isOverWater={isOverWater} />
+</WingVapor>
+```
+
+The wake of a wing blows along the water under it, harder the more it lifts and
+the lower it is, and past about 7 m/s it tears drops off. So a level pass at
+9 m lifts nothing, and a hard bank with one tip a metre or two off the water draws a
+wall of spray behind that tip. The wind at the water is worked out; how much
+water it lifts is an estimate. See
+[Spray off the sea](https://romainlg29.github.io/aeronautic/docs/wing-vapor/guides/sea-spray/).
 
 ## The dials
 

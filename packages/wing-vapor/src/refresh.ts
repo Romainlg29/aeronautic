@@ -95,6 +95,7 @@ export const refresh = (vapor: WingVapor): VaporState => {
     air: vapor._air,
     look: vapor._look,
     shape: vapor._shape,
+    lift: vapor._lift,
     history: vapor._history,
   });
 

@@ -115,6 +115,18 @@ An aircraft without fins has only its drag rudders to turn its nose. Give it a
 smaller slip, such as `limits: { sideslipRadians: 0.05 }`, or full pedal can
 turn it round.
 
+## Its vapor
+
+`capturedLift(data)` gives the same file's lift to the vapor, so its trails are as
+strong as the aircraft that flies:
+
+```tsx
+<WingVaporCapture measured={shape} lift={capturedLift(data)} />
+```
+
+`shape` is what `readCapture` reads from the
+[captured shape](../../../core/guides/captured-shapes/).
+
 ## In Rust
 
 The crate `aeronautic-flight-data` reads the same file. It has no dependencies,

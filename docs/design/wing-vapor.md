@@ -158,3 +158,49 @@ cranked delta or a wing with a strake, flies the same physics
 The stations run from the centreline to the tip. Inboard of where the wing
 meets the body they hold the wing carried on through it, the theoretical
 root, as lift is conventionally referred
+
+## The lift, estimated or captured
+
+By default the lift is that of the straight tapered wing fitted to the shape: DATCOM's slope and Polhamus's vortex lift. A
+`.flight` file, which `flight-capture` works out from the whole model, has a better one, and `capturedLift` in flight-model
+reads it as a table of lift over dynamic pressure, by Mach number and angle of attack. `lift` on `<WingVaporCapture>` and
+`setLift` take it.
+
+- It is only the total. How much of it is the leading-edge vortices' is still the estimate's share, as the file does not say.
+- It is for controls at rest and the automatic leading-edge flaps where the angle of attack puts them. An elevon's own lift is
+  not in the vapor.
+- Past the table's ends, the end's value.
+- How it is spread along the span is the shape's loading, from `.shape` or the page's own measurement.
+
+wing-vapor does not depend on flight-model: `LiftTable` is three arrays, and flight-model's `CapturedLift` has them.
+
+## The spray a low pass lifts
+
+What a low pass raises off the sea is the wake's doing, so it follows from the wing, not from the engines, which are left out.
+`src/spray/SeaWash.ts` works it out once a frame:
+
+1. The wing's loading is cut in 12 lines a side. Each trails a vortex as strong as the lift lost over its stretch, by
+   Kutta and Joukowski, more on the side a roll or a slip loads.
+2. Each line leaves the trailing edge at its own height over the water, so in a bank the low wing does nearly all of it. No
+   line is taken lower than 0.5 m: there it is in the waves.
+3. The water lets no air through, as if a mirror image turned the other way below it. The two make a wind along the surface
+   of `Γ h / (π (h² + y²))`, `h` high and `y` to the side. 48 strips of sea add up all 24.
+4. Its friction velocity is 0.05 of that wind, a turbulent wall jet's. Over 0.35 m/s, where spume starts to tear off the open
+   sea, White's saltation law gives the water driven along, and `liftPerMeter` what of it goes up.
+
+So a fighter level at 1 g and 9 m lifts nothing, about 7 m/s of wind being needed, and the same one banked over with a tip 1.5 m off
+the water draws a wall of it. A sea's surface is nothing like a bed of sand, and there is no measurement of an aircraft doing
+this to hold it against.
+
+**Estimates, chosen by eye**: `liftPerMeter`, `washSeconds` (how long the wake blows on one stretch), the drops' 150 µm, the
+shares of the wind a puff leaves with, sideways and up (0.35 and 0.2), and how fast it slows. **Not estimates**: the wake's
+strength, its height, the wind at the surface, how fast a drop falls (Schiller and Naumann) and the light a kilogram of drops stops
+(`3 / (ρ d)`).
+
+The puffs stay on the CPU, in doubles and in the world, and go to the GPU in the camera's view, as on a globe the world's
+floats are half a metre apart. 3000 of them take about 1 ms a frame in Node, sorting included. They
+are drawn with the vapor's light. There is no wash on the waves themselves, no lift from the ground effect, and no spray from the
+engines' jets.
+
+On a globe the sea is not level in y: `sea` is a plane in the world, read each frame. The docs' example lays it on the curve
+under the aircraft: 11 km from its frame's middle the sea is 9 m lower, more than the pass is high.

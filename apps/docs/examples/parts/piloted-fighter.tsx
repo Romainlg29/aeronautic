@@ -1,28 +1,22 @@
 import { AfterburnerBatch } from "@aeronautic/afterburner/react";
 import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
-import { useFrameOrder, useInstance } from "@aeronautic/core/react";
-import type { PilotInput, Placed } from "@aeronautic/flight-model";
-import {
-  FlightModel,
-  type FlightModelHandle,
-} from "@aeronautic/flight-model/react";
+import { useFrameOrder } from "@aeronautic/core/react";
+import type { PilotInput } from "@aeronautic/flight-model";
+import { FlightModel } from "@aeronautic/flight-model/react";
 import { Lights } from "@aeronautic/lights/react";
 import {
   WingVapor,
   WingVaporCapture,
   WingVaporDefaults,
+  WingVaporSeaSpray,
 } from "@aeronautic/wing-vapor/react";
-import { Anchor, useEarth } from "@earthkit/globe/react";
+import { Anchor } from "@earthkit/globe/react";
 import { useFrame } from "@react-three/fiber";
-import { type FC, type RefObject, Suspense } from "react";
-import {
-  type Group,
-  Object3D,
-  type PerspectiveCamera,
-  type Vector3Tuple,
-} from "three";
+import { type FC, type RefObject, Suspense, useState } from "react";
+import { type Group, type PerspectiveCamera, type Vector3Tuple } from "three";
 import type { AtmosphereLighting } from "../shared/atmosphere-meter";
 import { LUMINANCE_SCALE, PLUME_EXPOSURE } from "../shared/atmosphere-units";
+import { useCapturedFighter } from "../shared/captured-fighter";
 import { useChaseCamera } from "../shared/chase-camera";
 import { Exhaust } from "../shared/exhaust";
 import {
@@ -31,19 +25,11 @@ import {
   useLensesUnlit,
 } from "../shared/fighter";
 import { ALL_LIGHTS_ON, FighterLights } from "../shared/fighter-lights";
-import { useAircraft } from "../shared/flown-aircraft";
-import { TrailingFrame } from "../shared/trailing-frame";
 import { useWorldReady } from "../shared/world-ready";
-import { GroundWatch } from "./ground-watch";
+import { type HarborFlight, useHarborFlight } from "./harbor-flight";
+import type { SeaUnder } from "./sea-under";
 import { CENTER } from "./yokohama";
-
-/** Over the hills, the low sun behind, Minato Mirai's towers and the bay ahead. */
-export const START: Placed & { throttle: number } = {
-  position: [-5000, 700, 1500],
-  headingDegrees: 63,
-  airspeedMetersPerSecond: 200,
-  throttle: 0.9,
-};
+import { YOKOHAMA_STARTS } from "./yokohama-starts";
 
 /** Behind and over it, near enough for the vapour. */
 const CAMERA = {
@@ -66,24 +52,34 @@ const FORWARD: Vector3Tuple = [0, 0, -1];
 /** What `Lights` draws in the air: the landing and taxi lights are stowed. */
 const IN_THE_AIR = { ...ALL_LIGHTS_ON, landing: false, taxi: false };
 
-type FlownProps = {
-  /** What the pilot does, read each step */
-  pilot: RefObject<Partial<PilotInput>>;
-  model: RefObject<FlightModelHandle | null>;
+type FlownProps = HarborFlight & {
   light: AtmosphereLighting | null;
   temperatureOffsetKelvin: number;
 };
 
+/** What the sea's spray needs, worked out by what follows the fighter. */
+type SeaProps = {
+  sea: SeaUnder;
+  isOverSea: boolean;
+
+  /** What the controls are to be: the pilot's, or the low pass's */
+  input: () => Partial<PilotInput>;
+};
+
 /** The fighter, flying itself, with all that is drawn on it. */
-const FlownFighter: FC<FlownProps> = ({
-  pilot,
+const FlownFighter: FC<Omit<FlownProps, "pilot"> & SeaProps> = ({
+  input,
+  start,
+  sea,
+  isOverSea,
   model,
   light,
   temperatureOffsetKelvin,
 }) => {
   const { scene, nodes, animations } = useFlyingFighter();
-  const { shape, aircraft } = useAircraft(scene, true);
+  const { shape, lift, aircraft } = useCapturedFighter();
   const isReady = useWorldReady(LONGEST_HOLD_SECONDS);
+  const [initialPlace] = useState(YOKOHAMA_STARTS[start].place);
 
   useLensesUnlit(scene);
   useGlassInDepth(scene);
@@ -92,8 +88,8 @@ const FlownFighter: FC<FlownProps> = ({
     <FlightModel
       ref={model}
       aircraft={aircraft}
-      initialPlacement={START}
-      input={() => pilot.current}
+      initialPlacement={initialPlace}
+      input={input}
       paused={!isReady}
       temperatureOffsetKelvin={temperatureOffsetKelvin}
     >
@@ -117,8 +113,9 @@ const FlownFighter: FC<FlownProps> = ({
           skyIntensity={1}
           forward={FORWARD}
         >
-          <WingVaporCapture measured={shape.wing} />
+          <WingVaporCapture measured={shape} lift={lift} />
           <WingVaporDefaults />
+          <WingVaporSeaSpray sea={sea.plane} isOverWater={isOverSea} />
         </WingVapor>
       )}
     </FlightModel>
@@ -135,28 +132,14 @@ export const PilotedFighter: FC<
     place: RefObject<Group | null>;
   }
 > = ({ place, ...flown }) => {
-  const { model } = flown;
-  const earth = useEarth();
   const chase = useChaseCamera(CAMERA);
-  const body = useInstance(() => new Object3D(), []);
-  const trailing = useInstance(() => new TrailingFrame(), []);
-  const ground = useInstance(() => new GroundWatch(earth, CENTER), [earth]);
+  const { sea, isOverSea, input, follow } = useHarborFlight(flown, place);
 
   // After the aircraft has flown, before earthkit picks the camera's tiles
   const order = useFrameOrder(-1);
 
   useFrame(({ camera }, deltaSeconds) => {
-    if (!place.current || !model.current) return;
-
-    model.current.pose(body);
-
-    if (ground.isLost(deltaSeconds, body.position)) {
-      model.current.place(START);
-      model.current.pose(body);
-      trailing.restart();
-    }
-
-    trailing.follow(deltaSeconds, body, place.current);
+    if (!place.current || !follow(deltaSeconds)) return;
 
     const eye = camera as PerspectiveCamera;
 
@@ -174,7 +157,12 @@ export const PilotedFighter: FC<
       <group rotation-x={NORTH_AHEAD}>
         <group ref={place} />
         <Suspense fallback={null}>
-          <FlownFighter {...flown} />
+          <FlownFighter
+            {...flown}
+            sea={sea}
+            isOverSea={isOverSea}
+            input={input}
+          />
         </Suspense>
       </group>
     </Anchor>

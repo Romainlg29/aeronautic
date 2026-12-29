@@ -49,3 +49,5 @@ export {
   type VaporGeometry,
   type VaporState,
 } from "./vaporTypes";
+export { liftedSpray, sprayExtinction, sprayFallSpeed } from "./spray/lifted";
+export { surfaceWind } from "./spray/SeaWash";

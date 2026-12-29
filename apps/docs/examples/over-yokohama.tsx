@@ -9,7 +9,6 @@ import {
   EarthProvider,
   RenderPipeline,
 } from "@earthkit/globe/react";
-import type { WeatherPreset } from "@earthkit/weather";
 import { WeatherProvider } from "@earthkit/weather/react";
 import {
   type FC,
@@ -28,39 +27,23 @@ import {
 } from "./parts/yokohama";
 import { FAIR_AIR, FAIR_SKY_TABLES } from "./parts/fair-sky";
 import { FlightReadout } from "./parts/flight-readout";
-import { PilotedFighter, START } from "./parts/piloted-fighter";
-import { Stick } from "./parts/stick";
+import { useHeightOverSea } from "./parts/harbor-flight";
+import { PilotedFighter } from "./parts/piloted-fighter";
 import { exposureAt, START_EV100 } from "./shared/atmosphere-units";
-import { ThrottleRange } from "./parts/throttle-range";
-import { Choice, Controls, FlightRange, Range } from "./shared/controls";
+import {
+  DAY,
+  WEATHERS,
+  type WeatherName,
+  YokohamaPanel,
+} from "./parts/yokohama-panel";
+import { YOKOHAMA_STARTS, type YokohamaStart } from "./parts/yokohama-starts";
 import { useEarthLight } from "./shared/earth-light";
 import { EarthVolumes } from "./shared/earth-volumes";
 import { useNewFlight } from "./shared/flights";
 import { ExampleCanvas } from "./shared/stage";
 
-/** A humid summer day: what a hard pull needs to show. */
-const DAY = { temperatureOffsetKelvin: 10, relativeHumidity: 0.85 };
-
 /** Late in the afternoon: a high sun leaves the plumes pale and the city flat. */
 const START_HOUR = 17.75;
-
-/**
- * Each, and how far to open the camera over what its meter says, in stops: the
- * sea is dark on a clear day, and a storm metered as grey is not one.
- */
-const WEATHERS = {
-  clear: { label: "Clear", openedByEv: 0.75 },
-  fair: { label: "Fair", openedByEv: 0.75 },
-  hazy: { label: "Hazy", openedByEv: 0.5 },
-  overcast: { label: "Overcast", openedByEv: 0 },
-  rain: { label: "Rain", openedByEv: -0.5 },
-  storm: { label: "Storm", openedByEv: -1.25 },
-  snow: { label: "Snow", openedByEv: 0 },
-} satisfies Partial<
-  Record<WeatherPreset, { label: string; openedByEv: number }>
->;
-
-type WeatherName = keyof typeof WEATHERS;
 
 /** From this light down to that, in EV, a grey weather is closed down for less. */
 const DAY_EV100 = 12;
@@ -79,16 +62,13 @@ const openedAt = (ev100: number, openedByEv: number) =>
 const dateAt = (hour: number) =>
   new Date(Date.UTC(2026, 5, 21) + (hour - 9) * 3_600_000);
 
-const clockAt = (hour: number) =>
-  `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, "0")}`;
-
 type Flown = {
   pilot: RefObject<Partial<PilotInput>>;
   model: RefObject<FlightModelHandle | null>;
 };
 
 /** The world, the fighter in it, and the camera exposed for the light there. */
-const Scene: FC<Flown & { openedByEv: number }> = ({
+const Scene: FC<Flown & { openedByEv: number; start: YokohamaStart }> = ({
   openedByEv,
   ...flown
 }) => {
@@ -126,43 +106,6 @@ const Scene: FC<Flown & { openedByEv: number }> = ({
   );
 };
 
-type PanelProps = {
-  pilot: Flown["pilot"];
-  hour: number;
-  onHour: (hour: number) => void;
-  weather: WeatherName;
-  onWeather: (weather: WeatherName) => void;
-};
-
-const Panel: FC<PanelProps> = ({ pilot, hour, onHour, weather, onWeather }) => (
-  <Controls>
-    <Stick pilot={pilot} />
-    <ThrottleRange pilot={pilot} />
-    <Choice
-      label="weather"
-      table={WEATHERS}
-      value={weather}
-      onChange={onWeather}
-    />
-    <Range
-      label="time in Yokohama"
-      reading={clockAt(hour)}
-      min={4}
-      max={20}
-      step={0.25}
-      value={hour}
-      onChange={onHour}
-    />
-    <FlightRange
-      label="humidity"
-      min={0.4}
-      max={1}
-      start={DAY.relativeHumidity}
-      write={(flight, relativeHumidity) => flight.set({ relativeHumidity })}
-    />
-  </Controls>
-);
-
 const World: FC<{ hour: number; children: ReactNode }> = ({
   hour,
   children,
@@ -189,10 +132,19 @@ const World: FC<{ hour: number; children: ReactNode }> = ({
  */
 const OverYokohama: FC = () => {
   const flight = useNewFlight(DAY);
-  const pilot = useRef<Partial<PilotInput>>({ throttle: START.throttle });
+  const pilot = useRef<Partial<PilotInput>>({
+    throttle: YOKOHAMA_STARTS.city.throttle,
+  });
   const model = useRef<FlightModelHandle>(null);
+  const heightOverSea = useHeightOverSea(model);
+  const [start, setStart] = useState<YokohamaStart>("city");
   const [hour, setHour] = useState(START_HOUR);
   const [weather, setWeather] = useState<WeatherName>("fair");
+
+  const startFrom = (next: YokohamaStart) => {
+    pilot.current.throttle = YOKOHAMA_STARTS[next].throttle;
+    setStart(next);
+  };
 
   return (
     <FlightProvider flight={flight}>
@@ -202,14 +154,20 @@ const OverYokohama: FC = () => {
           reversedDepthBuffer
           overlay={
             <>
-              <Panel
+              <YokohamaPanel
                 pilot={pilot}
+                start={start}
+                onStart={startFrom}
                 hour={hour}
                 onHour={setHour}
                 weather={weather}
                 onWeather={setWeather}
               />
-              <FlightReadout model={model} className="example-over-credits" />
+              <FlightReadout
+                model={model}
+                altitudeMeters={heightOverSea}
+                className="example-over-credits"
+              />
             </>
           }
         >
@@ -218,6 +176,7 @@ const OverYokohama: FC = () => {
               <Scene
                 pilot={pilot}
                 model={model}
+                start={start}
                 openedByEv={WEATHERS[weather].openedByEv}
               />
             </WeatherProvider>

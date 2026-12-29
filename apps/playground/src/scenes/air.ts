@@ -1,6 +1,12 @@
 import { Contrails, MissileSmoke } from "@aeronautic/contrails";
-import { WingVapor } from "@aeronautic/wing-vapor";
-import { Color, Object3D } from "three";
+import { SeaSpray, WingVapor } from "@aeronautic/wing-vapor";
+import {
+  Color,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PlaneGeometry,
+} from "three";
 import { buildJet } from "./aircraft";
 import type { BuildScene } from "./types";
 
@@ -100,6 +106,51 @@ export const missileSmoke: BuildScene = ({ scene, camera }) => {
         missile.rotation.y -= 0.05 * deltaSeconds;
         missile.translateZ(-speed * deltaSeconds);
       }
+    },
+  };
+};
+
+/**
+ * A low pass in a turn: the low wingtip a few metres over the sea, and the
+ * water its wake has torn off behind it.
+ */
+export const seaSpray: BuildScene = async ({ scene, camera }) => {
+  const jet = buildJet();
+  const vapor = new WingVapor({
+    object: jet,
+    airspeedMetersPerSecond: 210,
+    angleOfAttackRadians: 0.11,
+    altitudeMeters: 10,
+    relativeHumidity: 0.6,
+    sunDirection: [-6, 3, 4],
+  });
+  const spray = new SeaSpray({ vapor });
+  const sea = new Mesh(
+    new PlaneGeometry(20_000, 20_000),
+    new MeshStandardMaterial({ color: 0x0c2a44, roughness: 0.6 }),
+  );
+  let heading = 0;
+
+  await vapor.captureAsync(jet);
+  sea.rotation.x = -Math.PI / 2;
+  jet.rotation.order = "YXZ";
+  jet.position.y = 7;
+  scene.background = SKY;
+  scene.add(sea, jet, vapor.mesh, spray.mesh);
+
+  return {
+    seconds: 4,
+    update: (deltaSeconds) => {
+      heading += 0.13 * deltaSeconds;
+      jet.rotation.set(0, heading, 0.9);
+      jet.position.x -= Math.sin(heading) * 210 * deltaSeconds;
+      jet.position.z -= Math.cos(heading) * 210 * deltaSeconds;
+      camera.position.set(
+        jet.position.x - Math.sin(heading - 0.35) * 26,
+        9,
+        jet.position.z - Math.cos(heading - 0.35) * 26,
+      );
+      camera.lookAt(jet.position.x, 5, jet.position.z);
     },
   };
 };
