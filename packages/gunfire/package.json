@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/gunfire",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Aircraft gun fire for three.js and React Three Fiber: muzzle flash, tracers streaked by the shutter and falling behind the aim, gun smoke left along the flight path, and bullet impacts on metal, soil and water, with every look a setting, for WebGPU",
   "keywords": [
     "aircraft",

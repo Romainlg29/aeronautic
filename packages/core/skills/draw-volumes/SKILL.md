@@ -10,7 +10,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.2"
+  library_version: "1.0.0-beta.3"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/volumePass.ts"
   - "Romainlg29/aeronautic:packages/core/src/volumeLayer.ts"

@@ -1,5 +1,29 @@
 # @aeronautic/core
 
+## 1.0.0-beta.3
+
+### Minor Changes
+
+- Flares, their smoke and chaff are carried by the wake of the aircraft that drops them. Give `<Countermeasures>` its `massKilograms` and `spanMeters`, which a captured shape has, and its `loadFactor` or a shared flight: a heavier aircraft or a harder pull throws them down faster. By default the wake is a 20 t fighter's, 14 m across, so chaff no longer hangs where it was let go. `massKilograms: 0` brings that back. ([980ee7e](https://github.com/Romainlg29/aeronautic/commit/980ee7e07c7b8f5cb91f2a7ca71dd8d9e2db392e))
+
+  The wake's formulas, `wake`, `wakeDescent`, `linkTime` and `buoyancyFrequency`, are now in `@aeronautic/core`. `@aeronautic/contrails/physics` still exports them.
+- Turbulence now moves the aircraft, and burning fuel makes it lighter. `gustMetersPerSecond` on the flight model is the same dial as on `<CameraShake>`: the gusts are written to the flight as `gustUpMetersPerSecond` and `gustRightMetersPerSecond`, and a `<CameraShake>` on that flight shakes by them. With `fuelKilograms` in the aircraft's options the engines burn it off and stop when it is gone, and `read("fuel")` and `read("mass")` say what is left. ([#100](https://github.com/Romainlg29/aeronautic/pull/100))
+- Contrails, missiles' smoke, flares and the lights' glare are drawn for both eyes in a WebXR headset, hidden by what is in front of them. They read the frame's depth, which cannot be read there while it is drawn: the smoke showed through everything, or the frame went black. On a page nothing changes. ([#97](https://github.com/Romainlg29/aeronautic/pull/97))
+
+  Flares' smoke is drawn in the same puffs as missiles' smoke, with its own shadow, in place of a flat ribbon. `quality` has `puffs`, the most along each flare's smoke: 384 at `high`.
+
+  `countermeasures.flares` lists the flares in the air: each one's `position` in the world, its `velocity` and whether it is `lit`.
+
+### Patch Changes
+
+- Fly propeller aircraft and helicopters. `propellers` on `createAircraft` are blades turned by an engine's power, with a governor, their torque and their drag once the engine is dead. `createHelicopter` makes a helicopter from its rotors, its mass and its power: the throttle is its lever, the stick asks for angles and the pedals for a turn. It hovers, flies off, stands on its wheels and comes down without its engines. `writeBlades` writes what the blades do for `<Rotor>` and the engine sound. An aircraft with propellers is now placed at 60 m/s when no speed is given. ([#104](https://github.com/Romainlg29/aeronautic/pull/104))
+- Draw a propeller: `bladePitchRadians` turns a rotor's blades to its disc, so from a side the coming ones look wide and the
+  going ones thin. `seenChord` in `@aeronautic/rotor/physics` is the same formula on the CPU. ([#93](https://github.com/Romainlg29/aeronautic/pull/93))
+- React Three Fiber 10 no longer logs its notice about `state.gl` when an effect or `<Volumes>` mounts. ([#83](https://github.com/Romainlg29/aeronautic/pull/83))
+- A flare's flame is a white-hot head with a short, soft flame that flickers and fades into its smoke, in place of a flat strip some 40 m long. It gets shorter as the flare slows, and it catches and dies down with its glare instead of switching on and off. It looks right from every side, and to both eyes of a headset. ([#103](https://github.com/Romainlg29/aeronautic/pull/103))
+
+  `flare.glowTimeSeconds` is 0.0175 by default, from 0.05: the flame is a quarter as long. `flare` has `riseSeconds` and `fadeSeconds`, and `flameStrength` is in `@aeronautic/countermeasures/physics`. Each of `countermeasures.flares` has its `ageSeconds` and its flame's `radiusMeters`.
+
 ## 1.0.0-beta.2
 
 ### Minor Changes

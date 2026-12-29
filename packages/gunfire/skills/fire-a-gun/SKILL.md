@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/gunfire"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.1"
 sources:
   - "Romainlg29/aeronautic:packages/gunfire/src/Gunfire.ts"
   - "Romainlg29/aeronautic:packages/gunfire/src/gunfireSettings.ts"
