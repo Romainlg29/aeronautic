@@ -162,7 +162,7 @@ describe("a captured aircraft in the air", () => {
 
     expect(
       [...got.force, ...got.moment].map((value) => Math.round(value)),
-    ).toEqual([-18771, 226167, -478, -36099, -48478, 79522]);
+    ).toEqual([-20682, 214056, -142, -6180, -57826, 67387]);
   });
 
   it("still reads and flies a file of version 1", () => {
@@ -172,7 +172,7 @@ describe("a captured aircraft in the air", () => {
     expect(older.leadingEdgeFlapRadians).toBe(0);
     expect(
       [...got.force, ...got.moment].map((value) => Math.round(value)),
-    ).toEqual([-16177, 258361, 17955, -27027, -49930, 82315]);
+    ).toEqual([-16177, 258361, 17955, -27027, -49930, 80952]);
   });
 
   it("turns about the mass that it is given", () => {

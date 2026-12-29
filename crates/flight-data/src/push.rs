@@ -5,6 +5,9 @@ use crate::{Carried, Channel, FlightData};
 const LEADING_FROM_RADIANS: f32 = 2.0 * core::f32::consts::PI / 180.0;
 const LEADING_FOR_ALPHA: f32 = 1.4;
 
+/// How soon the roll that a sideslip makes levels off, as measured on the F-16.
+const SLIP_ROLL_LEVELS: f32 = 3.3;
+
 /// The air that comes past an aircraft, and how it turns in it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Air {
@@ -154,7 +157,9 @@ impl FlightData {
                 + across * reference.crossflow_at_meters
                 + roll * of(Channel::RollNoseLeft)
                 + yaw * of(Channel::YawNoseLeft),
-            slip * of(Channel::SlipWingUp) + roll * of(Channel::RollWingUp) + yaw * of(Channel::YawWingUp),
+            slip / (1.0 + SLIP_ROLL_LEVELS * slip * slip) * of(Channel::SlipWingUp)
+                + roll * of(Channel::RollWingUp)
+                + yaw * of(Channel::YawWingUp),
         ];
 
         Push {

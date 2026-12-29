@@ -132,6 +132,7 @@ pub fn capture(
         plate_square_meters,
         plate_at: DVec3::Z * (plate_at - centre.z),
         plate_length_meters,
+        has_tailplane: parts.iter().any(|part| part.kind == Kind::Stabilator),
         drag_rudders: drag_rudders(&parts),
     };
     let mut rows: Vec<[f32; Channel::COUNT]> = Vec::with_capacity(MACHS.len() * ALPHAS.len());

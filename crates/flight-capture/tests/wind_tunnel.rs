@@ -1,7 +1,7 @@
 //! Two aircraft that wind tunnels have measured, held to what they measured. Sources and
 //! how close it all is: docs/design/flight-capture.md.
 use aeronautic_flight_capture::{Captured, Settings, Triangle, capture};
-use aeronautic_flight_data::Channel;
+use aeronautic_flight_data::{Air, Channel, Controls};
 use glam::{DVec2, DVec3};
 use std::f64::consts::TAU;
 
@@ -251,5 +251,74 @@ fn flies_as_an_f_16_does_past_its_stall() {
         let got = coefficients(&captured, &over, 0.2, degrees)[2];
 
         assert_near(&format!("the turn at {degrees}°"), got, nose_up, off);
+    }
+}
+
+/// The span that the F-16's turns are told by, metres.
+const SPAN: f64 = 9.144;
+
+#[test]
+fn slips_as_an_f_16_does() {
+    let (captured, over) = f_16();
+    // Degrees up and to the side, then the push left, nose into the wind and wing away
+    let measured = [
+        (0.0, 4.0, 0.078, 0.0143, 0.0058),
+        (0.0, 10.0, 0.216, 0.043, 0.0164),
+        (0.0, 20.0, 0.431, 0.076, 0.022),
+        (0.0, 30.0, 0.643, 0.107, 0.0234),
+        (10.0, 4.0, 0.077, 0.015, 0.0115),
+        (10.0, 10.0, 0.215, 0.0425, 0.0278),
+        (10.0, 20.0, 0.435, 0.073, 0.0443),
+        (10.0, 30.0, 0.618, 0.0925, 0.0498),
+    ];
+
+    for (up, aside, left, into_wind, wing_up) in measured {
+        let air = Air {
+            density_kilograms_per_cubic_meter: 2.0,
+            speed_meters_per_second: 1.0,
+            mach: 0.2,
+            angle_of_attack_radians: f64::to_radians(up) as f32,
+            sideslip_sine: f64::to_radians(aside).sin() as f32,
+            turn: [0.0; 3],
+        };
+        let push = captured.data.push(&air, &Controls::default());
+        let over_span = |turn: f32| f64::from(turn) / over.area / SPAN;
+        let at = format!("at {up}° and {aside}° aside");
+
+        assert_near(&format!("the push {at}"), -f64::from(push.force[0]) / over.area, left, 0.25 * left);
+        assert_near(&format!("the turn {at}"), -over_span(push.moment[1]), into_wind, 0.35 * into_wind);
+        assert_near(&format!("the roll {at}"), over_span(push.moment[2]), wing_up, 0.2 * wing_up + 0.003);
+    }
+}
+
+#[test]
+fn damps_and_answers_as_an_f_16_does() {
+    let (captured, over) = f_16();
+    let rates = [
+        (Channel::PitchRateNoseUp, over.chord * over.chord / 2.0, 0.35),
+        (Channel::RollRateWingUp, SPAN * SPAN / 2.0, 0.35),
+        (Channel::YawRateNoseLeft, SPAN * SPAN / 2.0, 0.4),
+        (Channel::PullNoseUp, over.chord, 0.25),
+    ];
+    // Degrees, damping of a pitching, a roll and a yaw, and what the stick aft turns it by
+    let measured = [
+        (0.0, [-5.48, -0.345, -0.414, 0.201]),
+        (10.0, [-6.02, -0.408, -0.373, 0.228]),
+        (20.0, [-5.69, -0.329, -0.55, 0.25]),
+        (30.0, [-6.2, -0.23, -0.595, 0.248]),
+        (40.0, [-6.6, -0.12, f64::NAN, 0.231]),
+        (50.0, [f64::NAN, f64::NAN, f64::NAN, 0.157]),
+    ];
+
+    for (degrees, wanted) in measured {
+        let row = captured.data.row(0.2, f64::to_radians(degrees) as f32);
+
+        for ((channel, length, off), wanted) in rates.into_iter().zip(wanted) {
+            if !wanted.is_nan() {
+                let got = f64::from(row[channel as usize]) / over.area / length;
+
+                assert_near(&format!("{channel:?} at {degrees}°"), got, wanted, off * wanted.abs());
+            }
+        }
     }
 }

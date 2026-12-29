@@ -32,8 +32,12 @@ const BURSTS: [[f64; 3]; 9] = [
 /// The sine of the angle past which a sharp edge is sucked forward no harder: 12 degrees,
 /// on AGARD-B and on the F-16.
 const MOST_SUCTION: f64 = 0.208;
-/// What fins and controls still do in the wake of a stalled wing.
-const WAKE_SHARE: f64 = 0.3;
+/// What the controls on a wing, a tailplane and the fins still do deep in its stall, and
+/// what fins still turn the nose into the wind with: all of it measured on the F-16.
+const WING_SHARE: f64 = 0.15;
+const TAIL_SHARE: f64 = 0.5;
+const FIN_SHARE: f64 = 0.05;
+const VANE_SHARE: f64 = 0.1;
 
 /// Where the wing stalls and its vortices burst, radians.
 #[derive(Clone, Copy, Debug)]
@@ -79,6 +83,8 @@ pub struct Airframe {
     pub plate_square_meters: f64,
     pub plate_at: DVec3,
     pub plate_length_meters: f64,
+    /// Whether its stick turns a tailplane, which stalls after the wing
+    pub has_tailplane: bool,
     /// Rudders that open like jaws, both on one side
     pub drag_rudders: Load,
 }
@@ -93,8 +99,13 @@ struct Holding {
     whole: f64,
     /// Of the leading edges' suction, which grows no more once the flow parts all along them
     sucked: f64,
-    /// Of what fins and controls do
-    wake: f64,
+    /// Of what the controls on the wing do, and rolling
+    wing: f64,
+    /// Of what a tailplane does
+    tail: f64,
+    /// Of what the fins do for the pedals and in a turn, and for the wind from a side
+    fins: f64,
+    vane: f64,
 }
 
 impl Holding {
@@ -111,7 +122,10 @@ impl Holding {
             lift: ((1.0 + attached.sqrt()) / 2.0).powi(2),
             whole: 1.0 - (1.0 - BURST_SHARE) * burst,
             sucked: 1.0 - stall.sharp * (1.0 - (MOST_SUCTION / steep.sin().max(MOST_SUCTION)).powi(2)),
-            wake: WAKE_SHARE + (1.0 - WAKE_SHARE) * attached,
+            wing: 1.0 - (1.0 - WING_SHARE) * smooth_step(stall.start, stall.start + 0.6, steep),
+            tail: 1.0 - (1.0 - TAIL_SHARE) * smooth_step(0.7, 1.05, steep),
+            fins: 1.0 - (1.0 - FIN_SHARE) * smooth_step(0.58, 0.87, steep),
+            vane: 1.0 - (1.0 - VANE_SHARE) * smooth_step(stall.start, stall.start + 0.35, steep),
         }
     }
 
@@ -147,7 +161,7 @@ impl Airframe {
         let ahead = self.plate_length_meters * 0.75 * cosine / (4.0 + PI * sine.abs());
         let felt = felt(alpha, eased);
         let load = linear.of(Motion::Alpha) * (sine * along * holding.lift)
-            + linear.of(Motion::Leading) * (leading * along * holding.wake)
+            + linear.of(Motion::Leading) * (leading * along * holding.wing)
             + linear.vortex * (felt * felt.abs() * holding.vortex())
             + Load::at(self.plate_at - DVec3::Z * ahead, plate);
         let thrust = linear.suction * felt * felt * holding.sucked
@@ -167,11 +181,7 @@ impl Airframe {
 
             (linear.vortex.force.y * felt * felt.abs() * holding.vortex()) as f32
         };
-        let controls = |alpha: &f32| {
-            let alpha = f64::from(*alpha);
-
-            (Holding::at(&self.stall, alpha, 0.0).wake * alpha.cos().abs()) as f32
-        };
+        let controls = |alpha: &f32| Holding::at(&self.stall, f64::from(*alpha), 0.0).wing as f32;
         let strips = |lifting: Lifting| {
             linears.iter().flat_map(move |linear| {
                 let strips = linear.spread[lifting];
@@ -204,16 +214,18 @@ impl Airframe {
         // The curve through none, half and all of the leading-edge flaps
         let square = |index: usize| 2.0 * (full[index] - 2.0 * half[index] + still[index]);
         let line = |index: usize| full[index] - still[index] - square(index);
-        let opposed = |motion: Motion| {
-            linear.of(motion) * (holding.wake * along) + linear.with_alpha[motion as usize] * potential
+        let opposed = |motion: Motion, share: f64| {
+            linear.of(motion) * share + linear.with_alpha[motion as usize] * potential
         };
-        let slip = opposed(Motion::Beta) + self.body.sideslip * cosine;
-        let (yaw_rate, roll_rate) = (opposed(Motion::YawRate), opposed(Motion::RollRate));
-        let (roll, yaw) = (opposed(Motion::Roll), opposed(Motion::Yaw) + self.drag_rudders * along);
-        let alike = |motion: Motion| linear.of(motion) * (holding.wake * along);
-        let (pitch_rate, pull, flaps) = (alike(Motion::PitchRate), alike(Motion::Pull), alike(Motion::Flaps));
-        // A control in a wake leans back less, as it lifts less
-        let share = holding.wake * along;
+        let slip = opposed(Motion::Beta, holding.vane) + self.body.sideslip * cosine;
+        let yaw_rate = opposed(Motion::YawRate, holding.fins);
+        let roll_rate = opposed(Motion::RollRate, holding.wing);
+        let roll = opposed(Motion::Roll, holding.wing);
+        let yaw = opposed(Motion::Yaw, holding.fins) + self.drag_rudders * along;
+        let stick = if self.has_tailplane { holding.tail } else { holding.wing };
+        let pitch_rate = linear.of(Motion::PitchRate) * holding.tail;
+        let pull = linear.of(Motion::Pull) * stick;
+        let flaps = linear.of(Motion::Flaps) * holding.wing;
         let mut row = [0.0; Channel::COUNT];
         let mut put = |channel: Channel, value: f64| row[channel as usize] = value as f32;
 
@@ -239,7 +251,7 @@ impl Airframe {
         put(Channel::RollRateWingUp, roll_rate.moment.z);
         put(Channel::PullUp, pull.force.y);
         put(Channel::PullNoseUp, pull.moment.x);
-        put(Channel::PullAft, linear.pull_drag * share);
+        put(Channel::PullAft, linear.pull_drag * stick);
         put(Channel::RollRight, roll.force.x);
         put(Channel::RollNoseLeft, roll.moment.y);
         put(Channel::RollWingUp, roll.moment.z);
@@ -248,7 +260,7 @@ impl Airframe {
         put(Channel::YawWingUp, yaw.moment.z);
         put(Channel::YawAft, yaw.force.z);
         put(Channel::FlapsUp, flaps.force.y);
-        put(Channel::FlapsAft, linear.flap_drag * share);
+        put(Channel::FlapsAft, linear.flap_drag * holding.wing);
         put(Channel::FlapsNoseUp, flaps.moment.x);
 
         row

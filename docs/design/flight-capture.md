@@ -41,6 +41,13 @@ that. A server or CI without a GPU runs it.
   come later, and the lift on the drooped nose pulls ahead. What they do is worked out half and all the way down and held as a
   line and a square through both, as the drag they save is not linear.
 - **The body** turns broadside to the wind by itself (Munk) and pushes sideways ahead of where the flow leaves it (DATCOM).
+- **A fin stands on that body**, which does two things for it. Its lift carries on over the body, so its panels go on down to the
+  body's middle. And the wind across a round body is squeezed over its top, `1 + (r / z)²` as fast, so a fin on the centre line
+  meets more slip, and more of a yaw rate. Without both an F-16 got a third of its side force and turned its nose out of
+  the wind. Twin fins have the first only.
+- **What is left deep in the stall** of the controls and the damping: a tailplane keeps half, starting to lose it at 40°, the
+  ailerons 0.15, the rudder 0.05 and the fin's hold on the wind 0.1. These are fitted to the F-16. They were 0.3 for all, from where the wing stalls, which took
+  most of the stick away at 30°, where the real one still has all of it.
 - **Past the stall**, as in [flight-model.md](flight-model.md): Kirchhoff's flow, the vortices burst, then a flat plate. The
   vortices burst where Wentz and Kohlman's deltas did (NASA CR-98737, figure 7). The plate is pushed by `1.17 sin α / (0.44 +
   0.56 sin α)`, Kirchhoff's wake with the suction that is measured behind it (Hoerner), ahead of its middle by Rayleigh's
@@ -94,14 +101,14 @@ And the docs' fighter beside `buildAircraft(measureShape(…))` of the same mode
 
 | number                          | measured on the page | captured |
 | ------------------------------- | -------------------- | -------- |
-| lift a radian, Mach 0.4         | 3.06                 | 3.13     |
-| lift a radian, Mach 0.9         | 3.42                 | 3.71     |
+| lift a radian, Mach 0.4         | 3.06                 | 3.04     |
+| lift a radian, Mach 0.9         | 3.42                 | 3.59     |
 | lift a radian, Mach 2           | 2.35                 | 2.61     |
 | drag with no lift, Mach 0.4     | 0.0099               | 0.0097   |
 | drag with no lift, Mach 1.2     | 0.0510               | 0.0373   |
 | drag with no lift, Mach 2       | 0.0451               | 0.0293   |
 | damping of a roll, Mach 0.4     | -0.37                | -0.23    |
-| damping of a pitching, Mach 0.4 | -0.69                | -1.66    |
+| damping of a pitching, Mach 0.4 | -0.69                | -1.58    |
 
 The damping differs the most. Strips each on their own do not feel each other's wake, which costs a roll much of its
 damping, and they leave out the part that the wing's own curved path adds to a pitching.
@@ -146,6 +153,31 @@ Of the lift missing up to 20°, 0.1 is its camber's, which is left out. Before t
 0.98 at 40°, a third less than the aircraft. It balances within 5 % of the chord up to 30°, and between 40° and 70° it noses down
 more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 
+**The same F-16 to the side**, a turn over its span. Its fin is the drawings', and its ventral fins are left out:
+
+| Angle, slip | side force, measured | captured | into the wind, measured | captured | roll, measured | captured |
+| ----------- | -------------------- | -------- | ----------------------- | -------- | -------------- | -------- |
+| 0°, 10°     | 0.216                | 0.183    | 0.043                   | 0.034    | 0.016          | 0.011    |
+| 0°, 30°     | 0.643                | 0.618    | 0.107                   | 0.093    | 0.023          | 0.019    |
+| 10°, 10°    | 0.215                | 0.195    | 0.043                   | 0.042    | 0.028          | 0.028    |
+| 10°, 30°    | 0.618                | 0.655    | 0.093                   | 0.113    | 0.050          | 0.049    |
+
+**And how it damps and answers**, rates over the span or the chord in twice the speed. The stick is 25° of tail:
+
+| Angle | pitching, measured | captured | roll, measured | captured | yaw, measured | captured | stick aft, measured | captured |
+| ----- | ------------------ | -------- | -------------- | -------- | ------------- | -------- | ------------------- | -------- |
+| 0°    | -5.5               | -4.91    | -0.35          | -0.28    | -0.41         | -0.41    | 0.2                 | 0.23     |
+| 10°   | -6.0               | -4.91    | -0.41          | -0.28    | -0.37         | -0.46    | 0.23                | 0.23     |
+| 20°   | -5.7               | -4.91    | -0.33          | -0.28    | -0.55         | -0.49    | 0.25                | 0.23     |
+| 30°   | -6.2               | -4.91    | -0.23          | -0.21    | -0.6          | -0.46    | 0.25                | 0.23     |
+| 40°   | -6.6               | -4.91    | -0.12          | -0.11    | -1.02         | -0.30    | 0.23                | 0.23     |
+| 50°   | -5.5               | -3.70    | -0.1           | -0.05    | -0.54         | -0.05    | 0.16                | 0.17     |
+
+The tables say that slip is as good as linear in its sine to 30°, and that the lift falls with the square of its cosine, both
+as the readers have it. So a table by slip would cost memory and time in every step for little. Only the roll levels off, to a half
+at 30°: the readers divide it by `1 + 3.3 sin² β`, fitted to 0° to 15° of angle of attack. From 20° up the aircraft turns into the
+wind less than the capture has it, and past 35° both turn away from it.
+
 ## What it leaves out
 
 - **The waves' drag is calibrated.** The areas' slopes are taken as 12 harmonics. With more, the steps of a model count as
@@ -153,7 +185,8 @@ more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 - **Between Mach 0.9 and 1.2** it is a curve from one theory to the other.
 - **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test. A strake
   is part of the planform, and holds up no more than that.
-- **Slip is linear**, but for the body's crossflow, and so are the controls. A steep angle and a wide slip together are a guess.
+- **Slip is linear**, but for the body's crossflow and the roll, and so are the controls. It is checked to 30° aside. A steep angle
+  and a wide slip together are off by up to half, and how slip noses it down, up to 0.08 of the chord at 30°, is left out.
 - **Nothing lifts at no angle**: camber and twist are left out, as on the page.
 - **Leading-edge flaps follow the angle and the flaps** as `leadingEdgeFlaps` of `@aeronautic/controls` moves them by default.
   Rust can set them by hand.

@@ -28,5 +28,5 @@ fn is_pushed_as_in_the_browser() {
     let got = [push.force, push.moment].concat().into_iter().map(|value| value.round() as i32);
 
     // The same numbers are in packages/flight-model/test/captured.test.ts
-    assert_eq!(got.collect::<Vec<_>>(), [-16177, 258361, 17955, -27027, -49930, 82315]);
+    assert_eq!(got.collect::<Vec<_>>(), [-16177, 258361, 17955, -27027, -49930, 80952]);
 }

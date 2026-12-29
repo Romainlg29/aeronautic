@@ -185,6 +185,15 @@ impl Planform {
             .is_some_and(|section| !self.is_longest(section))
     }
 
+    /// How high the longest stretch is so far out.
+    pub fn height_at(&self, out: f64) -> f64 {
+        self.strips
+            .iter()
+            .position(|strip| strip.outer > out)
+            .and_then(|strip| longest(&self.sections, strip))
+            .map_or(0.0, |section| section.middle_height())
+    }
+
     /// The area seen from above, how far aft its middle is, and how long it is on average.
     pub fn plate(&self) -> (f64, f64, f64) {
         let (mut area, mut moment, mut lengths) = (0.0, 0.0, 0.0);
