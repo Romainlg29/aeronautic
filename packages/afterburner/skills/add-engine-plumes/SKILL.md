@@ -15,6 +15,7 @@ sources:
   - "Romainlg29/aeronautic:packages/afterburner/src/presets.ts"
   - "Romainlg29/aeronautic:packages/afterburner/src/types.ts"
   - "Romainlg29/aeronautic:packages/afterburner/src/afterburnerHooks.ts"
+  - "Romainlg29/aeronautic:packages/afterburner/src/light/PlumeLights.ts"
   - "Romainlg29/aeronautic:packages/afterburner/src/react/Afterburner.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -101,6 +102,14 @@ export const Pulsing = () => {
 
 Nozzles with no batch above them share one made for their scene and preset. Use `<AfterburnerBatch>` to set the
 air (`altitudeMeters`, `airspeedMetersPerSecond`), the `exposure`, the `quality` or the shader for all of its children.
+
+### The light it throws
+
+A lit burner lights the aircraft, the ground and the sea round it, by itself: one of three's lights a batch, shared by
+engines side by side, its colour and strength worked out from the plume. It reaches materials three's lights reach
+(`MeshStandardMaterial`, not `MeshBasicMaterial`). Do not add a `<pointLight>` at the nozzle. `quality={{ lights: 0 }}`
+on `<AfterburnerBatch>` turns it off, and more lights reach more aircraft; changing the number recompiles every lit
+material, so set it once.
 
 ### Without React
 

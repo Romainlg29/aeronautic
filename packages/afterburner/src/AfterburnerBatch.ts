@@ -38,6 +38,8 @@ import {
 import { scratchPosition, scratchMatrix } from "./scratch";
 import { HULL_SIDES, grow, writeStatic } from "./batchGeometry";
 import { copySlot, STATIC_STRIDE, DYNAMIC_STRIDE, PLACE } from "./batchLayout";
+import type { PlumeLight } from "./light/PlumeLight";
+import { PlumeLights } from "./light/PlumeLights";
 import { buildPlumeHull } from "./plumeHull";
 import { PLUME_LOD_NEAR, PLUME_LOD_MID, PLUME_LOD_FAR } from "./plumeLevels";
 import {
@@ -185,6 +187,9 @@ export class AfterburnerBatch {
 
   protected _camera: Camera | null = null;
 
+  /** What the plumes light the scene with. @internal */
+  readonly _lights = new PlumeLights(this);
+
   protected _stats: AfterburnerStats = {
     nozzles: 0,
     near: 0,
@@ -236,6 +241,14 @@ export class AfterburnerBatch {
     grow(this, options.capacity ?? DEFAULT_CAPACITY);
   }
 
+  /**
+   * Three's lights the plumes throw on the scene, as many as the quality's
+   * `lights` once there is a nozzle: to leave one out of a pass, or to read
+   */
+  get lights(): readonly PlumeLight[] {
+    return this._lights.lights;
+  }
+
   /** Every nozzle in the batch, in slot order */
   get nozzles(): readonly AfterburnerNozzle[] {
     return this._nozzles;
@@ -278,7 +291,8 @@ export class AfterburnerBatch {
   }
 
   /**
-   * Change what a frame may spend. Only a new octave count rebuilds.
+   * Change what a frame may spend. A new octave count rebuilds the material, a
+   * new number of lights the scene's lit ones.
    * @param quality A name, or step counts and octaves
    */
   setQuality(quality?: AfterburnerQualityInput) {
@@ -287,6 +301,7 @@ export class AfterburnerBatch {
 
     this._quality = next;
     this.writeQuality();
+    this._lights.resize();
 
     if (rebuild) {
       this.rebuild();
@@ -319,6 +334,7 @@ export class AfterburnerBatch {
 
     // Placed on the next frame, when its object's matrix is current
     this.chooseMaterial();
+    this._lights.resize();
 
     return nozzle;
   }
@@ -410,6 +426,7 @@ export class AfterburnerBatch {
   dispose() {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
+    this._lights.dispose();
 
     for (const material of this._materials.values()) {
       material.dispose();
@@ -484,6 +501,7 @@ export class AfterburnerBatch {
     }
 
     place(this);
+    this._lights.hang();
     sort(this, camera);
     upload(this);
   }

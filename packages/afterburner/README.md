@@ -307,7 +307,7 @@ For taking control of the batch its children draw with.
 | ---------------------- | ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------- |
 | `preset`               | `AfterburnerPresetName \| AfterburnerPreset`                            | —        | What it shares to start from, and the look of nozzles that name none.     |
 | `altitudeMeters`…      | `AfterburnerBatchSettings`                                              | preset's | What every nozzle shares: the air, `exposure`, `coreScale`… Applies live. |
-| `quality`              | `"low" \| "medium" \| "high" \| "ultra" \| Partial<AfterburnerQuality>` | `"high"` | Step counts are uniforms; only an octave change recompiles.               |
+| `quality`              | `"low" \| "medium" \| "high" \| "ultra" \| Partial<AfterburnerQuality>` | `"high"` | Step counts are uniforms; an octave or `lights` change recompiles.        |
 | `haze`                 | `boolean`                                                               | `true`   | Heat haze. Compiled in only when some nozzle has `refractionMeters > 0`.  |
 | `hooks`                | `AfterburnerHooks`                                                      | —        | TSL to change the field or the pixel, see below. A change recompiles.     |
 | `timeScale`            | `number`                                                                | `1`      | Seconds of flame per second.                                              |
@@ -428,6 +428,8 @@ out on the CPU.
   fewer, down to the mid tier's count, so a frame costs about the same however
   near the camera comes.
 - `quality` presets trade steps for speed; `low` suits phones.
+- A lit burner lights the scene with one of three's lights, shared by the
+  engines side by side. `quality={{ lights: 0 }}` turns it off.
 
 ### Half resolution
 
