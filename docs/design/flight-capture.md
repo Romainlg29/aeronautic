@@ -137,6 +137,13 @@ The air that goes through the engines is taken off over a length, `2 (1 + Î²) âˆ
 dent in the areas that was heard as a shock, as an oblique cut meets an inlet's near lip before its far one. The waves' drag
 still takes it off at once, to stay as it was calibrated.
 
+## The drag, for the contrails, and the lift, for the shake
+
+`capturedDrag` adds the drag along the wind to it, from the same entries (`restingAir`). `@aeronautic/contrails` looks up the drag
+of the angle that carries the weight, and the camera's shake takes the slope of the lift. The controls are at rest: holding
+the docs' fighter in trim about the model's origin takes elevons that add 15 to 25 % to its drag at Mach 0.85 and up to 3 g. That share
+depends on where the mass is, which an app can move and these tables cannot, so it is left out. So are the gear and the stores.
+
 ## The file
 
 Little endian. Areas and volumes, not coefficients: each number times the dynamic pressure is a push in newtons, or a turn in

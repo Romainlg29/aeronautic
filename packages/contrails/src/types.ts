@@ -1,4 +1,5 @@
 import type { ColorRepresentation, Object3D } from "three";
+import type { DragTable } from "./dragTable";
 
 // The dials split the way the physics does
 // See docs/design/contrails.md
@@ -25,6 +26,13 @@ export type ContrailAirframe = {
    * fighter. Loaded, the drag polar sets the rest
    */
   liftToDrag: number;
+
+  /**
+   * Its drag, captured ahead of time by the `flight-capture` command: from
+   * `capturedDrag` in `@aeronautic/flight-model`. It takes the place of
+   * `liftToDrag`, at every speed and load. Null by default
+   */
+  drag: DragTable | null;
 
   /**
    * Thrust-specific fuel consumption, in kilograms of fuel per newton of
@@ -189,6 +197,7 @@ export const defaultContrailAirframe = (): ContrailAirframe => ({
   massKilograms: 20_000,
   spanMeters: 14,
   liftToDrag: 9,
+  drag: null,
 
   // A low-bypass turbofan, dry, at Mach 0.85: 0.8 lb/(lbf h)
   fuelPerThrust: 22.7e-6,

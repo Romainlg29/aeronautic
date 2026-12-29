@@ -4,6 +4,7 @@ import {
   reheatShare,
   type MoistAir,
 } from "@aeronautic/core";
+import { readDrag } from "./dragTable";
 import { reheatConsumption, thrustLapse } from "./thrust";
 import type { ContrailAirframe, ContrailFlight } from "./types";
 
@@ -22,20 +23,37 @@ export type EngineRunning = {
   reheat: number;
 };
 
+/** Under this it hardly flies, and would lift its weight at no angle. */
+const LEAST_PRESSURE_PASCALS = 1;
+
 /**
- * The thrust the aircraft needs dry: its drag. A jet cruises where its drag
- * polar's parasite drag is three times that due to lift, C_D0 = 3 k C_L², so
- * at that speed and n g the drag is D₁ (3 + n²) / 4.
+ * The thrust the aircraft needs dry: its drag, captured or estimated. A jet
+ * cruises where its drag polar's parasite drag is three times that due to
+ * lift, C_D0 = 3 k C_L², so at that speed and n g the drag is D₁ (3 + n²) / 4.
  * @param airframe The aircraft
  * @param loadFactor Lift over weight
+ * @param pressurePascals The dynamic pressure
+ * @param mach The Mach number
  * @returns Newtons
  */
-const dragAt = (airframe: ContrailAirframe, loadFactor: number): number => {
-  const level =
-    (airframe.massKilograms * STANDARD_GRAVITY) /
-    Math.max(airframe.liftToDrag, 1);
+const dragAt = (
+  airframe: ContrailAirframe,
+  loadFactor: number,
+  pressurePascals: number,
+  mach: number,
+): number => {
+  const weight = airframe.massKilograms * STANDARD_GRAVITY;
 
-  return (level * (3 + loadFactor ** 2)) / 4;
+  if (airframe.drag) {
+    const pressure = Math.max(pressurePascals, LEAST_PRESSURE_PASCALS);
+    const liftArea = (weight * loadFactor) / pressure;
+
+    return pressure * readDrag(airframe.drag, liftArea, mach);
+  }
+
+  return (
+    ((weight / Math.max(airframe.liftToDrag, 1)) * (3 + loadFactor ** 2)) / 4
+  );
 };
 
 /**
@@ -56,8 +74,9 @@ export const runEngines = (
   air: MoistAir,
 ): EngineRunning => {
   const engines = Math.max(airframe.engines.length, 1);
-  const mach =
-    Math.max(flight.airspeedMetersPerSecond, 0) / air.soundMetersPerSecond;
+  const speed = Math.max(flight.airspeedMetersPerSecond, 0);
+  const mach = speed / air.soundMetersPerSecond;
+  const pressure = (air.densityKilogramsPerCubicMeter * speed ** 2) / 2;
   const lapse = (power?: "military") =>
     engines *
     thrustLapse(air.pressurePascals, air.temperatureKelvin, mach, power);
@@ -69,7 +88,10 @@ export const runEngines = (
     Math.max(airframe.dryThrustNewtons, 0) * lapse("military"),
     most,
   );
-  const held = Math.min(dragAt(airframe, flight.loadFactor), dryMost);
+  const held = Math.min(
+    dragAt(airframe, flight.loadFactor, pressure, mach),
+    dryMost,
+  );
   const reheat = most > dryMost ? reheatShare(flight.throttle) : 0;
   const consumption = Math.max(airframe.fuelPerThrust, 0);
 
