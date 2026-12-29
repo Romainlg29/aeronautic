@@ -1,6 +1,7 @@
 import { AfterburnerBatch } from "@aeronautic/afterburner";
 import { createVolumePass } from "@aeronautic/core";
-import { buildJet } from "./aircraft";
+import { Light, Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
+import { buildJet, loadFighter } from "./aircraft";
 import type { BuildScene } from "./types";
 
 /** Jets side by side, from idle to full reheat, astern to the right. */
@@ -59,4 +60,37 @@ export const halfResolution: BuildScene = ({ scene, camera }) => {
   camera.lookAt(0, 0, 7);
 
   return { seconds: 0.5, outputNode: pass.output };
+};
+
+/** A low pass at dusk, both burners lit: their light on the tail and the sea. */
+export const plumeLight: BuildScene = async ({ scene, camera }) => {
+  const fighter = await loadFighter();
+  const batch = new AfterburnerBatch({ preset: "afterburner" });
+  const sea = new Mesh(
+    new PlaneGeometry(2_000, 2_000),
+    new MeshStandardMaterial({ color: 0x0c2a44, roughness: 0.4 }),
+  );
+
+  // The sun has set: the context's lights, all but out
+  for (const light of scene.children) {
+    if (light instanceof Light) light.intensity *= 0.12;
+  }
+
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.y = -4;
+  scene.add(sea, fighter.scene, batch.mesh);
+
+  for (const name of ["FX_Exhaust_L", "FX_Exhaust_R"]) {
+    batch.add({
+      object: fighter.node(name),
+      offset: { position: [0, 0, 0.08], direction: [0, 0, -1] },
+      nozzleRadiusMeters: 0.29,
+      nozzleAspect: 1.67,
+    });
+  }
+
+  camera.position.set(-11, 9, 21);
+  camera.lookAt(0, -2.5, 8);
+
+  return { seconds: 0.5 };
 };

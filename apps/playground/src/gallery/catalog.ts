@@ -90,6 +90,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         description: "Two plumes on nodes of a model, placed with a target.",
       },
       {
+        name: "burner-light",
+        title: "The burners' light",
+        description:
+          "Low over the sea at night, the burners light the tail and the water under them.",
+      },
+      {
         name: "nozzle-shapes",
         title: "Nozzle shapes",
         description:

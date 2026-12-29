@@ -358,6 +358,13 @@ export type AfterburnerQuality = {
    * The one setting compiled into the shader, so changing it recompiles
    */
   turbulenceOctaves: number;
+
+  /**
+   * How many of three's lights the plumes throw on the scene, the brightest
+   * from the camera first; plumes side by side share one. Each costs every lit
+   * material a little, and changing it recompiles them. Zero lights nothing
+   */
+  lights: number;
 };
 
 // Fresh objects every call, the colour being mutable
@@ -497,4 +504,5 @@ export const defaultAfterburnerQuality = (): AfterburnerQuality => ({
   nearSteps: 64,
   midSteps: 24,
   turbulenceOctaves: 2,
+  lights: 1,
 });

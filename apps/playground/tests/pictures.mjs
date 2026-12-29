@@ -17,6 +17,7 @@ const ALL = [
   "jets",
   "rockets",
   "half-resolution",
+  "plume-light",
   "wing-vapor",
   "sea-spray",
   "contrails",

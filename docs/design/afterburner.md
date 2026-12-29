@@ -337,3 +337,51 @@ frame, and a camera records that as streaks, not as eddies. So the noise is
 stretched along the flow by exactly what the gas travels while the shutter
 is open, and slow gas downstream resolves into eddies while fast gas at the
 nozzle is the smooth streaked barrel a photograph shows
+
+## The light a plume throws
+
+`src/light`. The plume adds up its own light on the CPU: the steady part of the shader's gas (`gasAt.ts` is `nodes/gas`,
+without the eddies), over 32 stations and 8 rings, each ring dimmed by the soot outside it on its near side and its far
+one. That gives the intensity seen abeam, and from its first and second moments along the axis the even line that is
+spread out as much. The line is never let start ahead of the nozzle, where it would light the airframe from inside.
+
+Checked against the shader, by drawing each preset from the side into a float target and adding its pixels up. Red, green
+and blue are in m² of a 2000 K blackbody:
+
+| engine at full power | drawn              | added up           |
+| -------------------- | ------------------ | ------------------ |
+| `afterburner`        | 0.31, 0.065, 0.031 | 0.28, 0.056, 0.029 |
+| `rocket-kerolox`     | 50, 14, 1.1        | 48, 13, 1.0        |
+| `rocket-hydrolox`    | 13, 9.3, 28        | 12, 8.3, 25        |
+| `rocket-methalox`    | 9.7, 4.2, 31       | 9.2, 4.0, 29       |
+| `solid-booster`      | 39, 14, 2.3        | 46, 16, 2.8        |
+| `plasma`             | 6.5, 65, 86        | 6.5, 65, 86        |
+
+A burner that is only just lit is added up at about half what is drawn. It is a twentieth of full power by then.
+
+**A line, not a point.** A point in the middle of a fighter's flame is 4 m from a tail that the flame touches. The light
+from an even line on a matt surface has an exact form with no trigonometry: with A and B the ways from the point to its
+two ends, `I (A/|A| + B/|B|) / (|A||B| + A·B)`. Two square roots more than a point light. The flame's thickness is added
+in the square of both lengths, as if the point stood that far off the line, or metal at the lip would be lit without
+end. The sea's glint is that of one direction, the same one, so it is a spot where a real flame's is a streak.
+
+**One light for both engines.** A light is paid for by every lit pixel of the scene, so plumes within a plume's length of
+each other are merged: the sum of their light, at its middle. A light midway between two engines would graze a fin on
+the centreline and leave it dark, when each engine lights its own side of it. So the light also carries how far to each
+side its engines are, `s`. With `a = N·L` to the middle and `b = |N·s|`, the mean of the two engines is `a` where the
+surface faces both, `(a + b) / 2` where it faces one, and nothing past that. Moving the light by `t = 1 - a/b` of the way
+to the engine the surface faces, at `1 - t/2` of its strength, gives exactly that: one more dot product, not a light.
+
+Rendered against two separate lights, a fighter's fin gets the same light to three digits, the sea 5 m below 3 % more and
+a wing's trailing edge 9 % less. A frame full of a lit material takes as long with it as with one of three's point
+lights (52 and 51 ms on a software renderer, 26 with neither).
+
+**Placed as the frame is drawn.** The other effects set their lights before the next frame, and predict where they will
+be. Here three asks the light's node for its uniforms once every matrix of the frame is final, so the light is where its
+nozzle is, at any speed. They are view space uniforms, worked out in double precision, so a planet sized scene is
+steady; a headset's cameras get world ones, and turn them in the shader.
+
+**What it costs the CPU.** Adding a plume up takes about 60 µs. It is done again only when the throttle has moved by a
+thousandth, or the aircraft by 50 m of altitude or 5 m/s, and for two plumes a frame at most: a steady engine costs a few
+additions, and a formation lighting its burners together spreads the work over a few frames. Nothing is allocated
+otherwise.

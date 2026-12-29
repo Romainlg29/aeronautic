@@ -5,7 +5,7 @@ import { aircraftExplosion, damageOnSkin } from "./hitFighter";
 import { bulletImpacts, countermeasures, gunfire, lights } from "./lamps";
 import { landing, wetLanding } from "./runway";
 import { hud } from "./cockpit";
-import { halfResolution, jets, rockets } from "./plumes";
+import { halfResolution, jets, plumeLight, rockets } from "./plumes";
 import { propellers, rotorDust, rotorSpray } from "./rotor";
 import { together } from "./together";
 import type { BuildScene } from "./types";
@@ -15,6 +15,7 @@ export const SCENES: ReadonlyMap<string, BuildScene> = new Map([
   ["jets", jets],
   ["rockets", rockets],
   ["half-resolution", halfResolution],
+  ["plume-light", plumeLight],
   ["wing-vapor", wingVapor],
   ["sea-spray", seaSpray],
   ["contrails", contrails],

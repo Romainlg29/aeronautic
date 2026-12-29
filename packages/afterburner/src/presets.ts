@@ -397,12 +397,12 @@ export const resolveAfterburnerProfile = (
  */
 export const AFTERBURNER_QUALITY = {
   // A phone, or a sky full of distant plumes
-  low: { nearSteps: 32, midSteps: 12, turbulenceOctaves: 1 },
-  medium: { nearSteps: 48, midSteps: 16, turbulenceOctaves: 2 },
+  low: { nearSteps: 32, midSteps: 12, turbulenceOctaves: 1, lights: 0 },
+  medium: { nearSteps: 48, midSteps: 16, turbulenceOctaves: 2, lights: 1 },
   high: defaultAfterburnerQuality(),
 
   // For a still frame
-  ultra: { nearSteps: 112, midSteps: 40, turbulenceOctaves: 3 },
+  ultra: { nearSteps: 112, midSteps: 40, turbulenceOctaves: 3, lights: 2 },
 } satisfies Record<string, AfterburnerQuality>;
 
 /**
@@ -442,5 +442,6 @@ export const resolveAfterburnerQuality = (
       1,
       Math.min(3, Math.round(quality.turbulenceOctaves)),
     ),
+    lights: Math.max(0, Math.round(quality.lights)),
   };
 };
