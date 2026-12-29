@@ -11,7 +11,10 @@ import {
   gustAcceleration,
   gustSeconds,
   hasOwnGusts,
+  HIGHEST_LIFT,
+  LIFT_SLOPE,
 } from "./shake/shaking";
+import { ShakenWing } from "./shake/ShakenWing";
 import { type JoltVelocity, ShakeMount } from "./shake/ShakeMount";
 import { GustNoise, ModeNoise, NormalRandom } from "./shake/ShakeNoise";
 
@@ -73,6 +76,14 @@ export class CameraShake {
   protected readonly _mount = new ShakeMount();
   protected _owedSeconds = 0;
 
+  /** The captured wing, if there is one */
+  protected _wing: ShakenWing | null = null;
+
+  // How hard the air shakes it this frame, in m/s²: by each metre a second of
+  // its gusts, and by its buffet
+  protected _gustAcceleration = 0;
+  protected _buffetAcceleration = 0;
+
   protected _camera: Camera | null = null;
   protected readonly _placed = new Vector3();
   protected readonly _turned = new Quaternion();
@@ -92,6 +103,7 @@ export class CameraShake {
     this._random = new NormalRandom(seed);
     this._settings = takeSettings(defaultCameraShakeSettings(), settings);
     this.setSpring();
+    this.setWing();
   }
 
   /** Every setting, as it is used */
@@ -106,6 +118,7 @@ export class CameraShake {
   setSettings(settings: CameraShakeSettings) {
     this._settings = takeSettings(defaultCameraShakeSettings(), settings);
     this.setSpring();
+    this.setWing();
   }
 
   /**
@@ -127,6 +140,8 @@ export class CameraShake {
     this._owedSeconds +=
       Math.min(Math.max(deltaSeconds, 0), LONGEST_FRAME_SECONDS) *
       Math.max(this._settings.timeScale, 0);
+
+    this.readFlight();
 
     while (this._owedSeconds >= STEP_SECONDS) {
       this._owedSeconds -= STEP_SECONDS;
@@ -203,6 +218,44 @@ export class CameraShake {
     this._spring.dampingRatio = mountDampingRatio;
   }
 
+  protected setWing() {
+    const { lift } = this._settings;
+
+    if (lift === (this._wing?.table ?? null)) return;
+
+    this._wing = lift && new ShakenWing(lift);
+  }
+
+  /**
+   * How hard the air shakes it, once a frame: the flight does not change
+   * between the steps.
+   * @hot
+   */
+  protected readFlight() {
+    const { flight, _settings: settings, _wing: wing } = this;
+
+    if (flight === null) return;
+
+    const { values } = flight;
+    let slope = LIFT_SLOPE / settings.wingLoadingKilogramsPerSquareMeter;
+    let highest = HIGHEST_LIFT / settings.wingLoadingKilogramsPerSquareMeter;
+
+    if (wing !== null) {
+      const { massKilograms } = settings;
+
+      slope =
+        wing.slopeAt(values.angleOfAttackRadians, values.mach) / massKilograms;
+      highest = wing.highestAt(values.mach) / massKilograms;
+    }
+
+    this._gustAcceleration = gustAcceleration(
+      values,
+      hasOwnGusts(values) ? 1 : settings.gustMetersPerSecond,
+      slope,
+    );
+    this._buffetAcceleration = buffetAcceleration(values, settings, highest);
+  }
+
   /**
    * Where the camera is along an axis, between the last two steps.
    * @hot
@@ -225,16 +278,12 @@ export class CameraShake {
 
       const { values } = flight;
       const isOwn = hasOwnGusts(values);
-      const gust = gustAcceleration(
-        values,
-        isOwn ? 1 : this._settings.gustMetersPerSecond,
-        this._settings.wingLoadingKilogramsPerSquareMeter,
-      );
+      const gust = this._gustAcceleration;
       const upward = isOwn ? values.gustUpMetersPerSecond : this._upGust.value;
       const sideways = isOwn
         ? values.gustRightMetersPerSecond
         : this._sideGust.value;
-      const buffet = buffetAcceleration(values, this._settings);
+      const buffet = this._buffetAcceleration;
 
       up = gust * upward + buffet * this._upBuffet.value;
       side =
