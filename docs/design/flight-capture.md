@@ -117,6 +117,12 @@ from the aircraft.
   its name.
 - **Another centre of mass** than the captured one moves the moments, and leaves the damping as it was.
 
+## The lift, for the vapor
+
+`capturedLift` turns the up and aft channels at rest into lift across the wind, with the leading-edge flaps where the angle of
+attack puts them, for `@aeronautic/wing-vapor` to draw its vortices as strong as. See
+[wing-vapor's notes](wing-vapor.md#the-lift-estimated-or-captured).
+
 ## The file
 
 Little endian. Areas and volumes, not coefficients: each number times the dynamic pressure is a push in newtons, or a turn in

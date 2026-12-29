@@ -15,6 +15,7 @@ sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/types.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/readFlightData.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/additions.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedLift.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"

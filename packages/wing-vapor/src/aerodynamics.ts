@@ -1,4 +1,5 @@
 import { STANDARD_GRAVITY, AIR_GAMMA, type MoistAir } from "@aeronautic/core";
+import { readLift, type LiftTable } from "./liftTable";
 import type { VaporAirframe, VaporFlight } from "./types";
 
 // What the wing does to the air, in the handful of numbers the vapour needs
@@ -271,6 +272,20 @@ const liftFrom = (
 };
 
 /**
+ * A captured lift, split between the wing and its vortices as the fitted wing
+ * splits its own: a table only has the sum.
+ */
+const liftAs = (
+  estimated: { potential: number; vortex: number; total: number },
+  total: number,
+) => {
+  const isAlike = estimated.total * total > 0;
+  const vortex = isAlike ? (total * estimated.vortex) / estimated.total : 0;
+
+  return { potential: total - vortex, vortex, total };
+};
+
+/**
  * Everything about one moment of flight the vapour is drawn from.
  */
 export type FlightState = {
@@ -304,6 +319,7 @@ export type FlightState = {
  * @param airframe The airframe
  * @param flight Its speed and angle of attack
  * @param air The air it flies through
+ * @param table What it lifts, captured ahead of time, over the fitted wing's
  * @returns The state
  * @example
  * ```tsx
@@ -322,6 +338,7 @@ export const flightState = (
   airframe: VaporAirframe,
   flight: VaporFlight,
   air: MoistAir,
+  table?: LiftTable | null,
 ): FlightState => {
   const speed = Math.max(flight.airspeedMetersPerSecond, 0);
   const mach = speed / air.soundMetersPerSecond;
@@ -330,7 +347,18 @@ export const flightState = (
 
   const { areaSquareMeters } = planform(airframe);
 
-  const lift = liftCoefficient(airframe, flight.angleOfAttackRadians, mach);
+  const estimated = liftCoefficient(
+    airframe,
+    flight.angleOfAttackRadians,
+    mach,
+  );
+  const lift = table
+    ? liftAs(
+        estimated,
+        readLift(table, flight.angleOfAttackRadians, mach) /
+          Math.max(areaSquareMeters, 1e-6),
+      )
+    : estimated;
   const liftNewtons = dynamicPressure * areaSquareMeters * lift.total;
 
   const span = Math.max(airframe.spanMeters, 1e-3);

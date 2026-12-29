@@ -10,6 +10,11 @@ export {
   WingVaporSheet,
   WingVaporTipVortices,
 } from "./WingVaporParts";
+export {
+  WingVaporSeaSpray,
+  type WingVaporSeaSprayHandle,
+  type WingVaporSeaSprayProps,
+} from "./WingVaporSeaSpray";
 export { WingVapor } from "./WingVapor";
 export type { WingVaporHandle, WingVaporProps } from "./wingVaporProps";
 export { useWingVapor, type WingVaporStoreState } from "./wingVaporStore";

@@ -7,6 +7,7 @@ import {
   type FlightState,
 } from "../aerodynamics";
 import { moistest } from "../condensation";
+import type { LiftTable } from "../liftTable";
 import type { TrailHistory } from "../trails";
 import type { VaporAir, VaporAirframe, VaporFlight, VaporLook } from "../types";
 import {
@@ -55,6 +56,9 @@ export type VaporMoment = {
 
   /** The wing as a table, if captured. The airframe's trapezoid by default */
   shape?: WingShape;
+
+  /** What it lifts, if captured. The fitted wing's by default */
+  lift?: LiftTable | null;
 
   /**
    * The aircraft's path through the air, for the trails to follow. Without
@@ -308,7 +312,7 @@ export const buildField = (
   shape: WingShape,
 ): { field: VaporField; flight: FlightState } => {
   const { airframe, flight } = moment;
-  const state = flightState(airframe, flight, air);
+  const state = flightState(airframe, flight, air, moment.lift);
   const setting: Setting = {
     moment,
     air,

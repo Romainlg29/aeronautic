@@ -94,6 +94,21 @@ on a GPU, sixteen times as finely, and the page only loads a 2.5 kB file:
 [Captured shapes](../../../core/guides/captured-shapes/) has the command and the
 loading.
 
+Its lift is still an estimate, that of the straight wing that fits the shape
+best. The `flight-capture` command works out how the whole model flies, and the
+vapor can take its lift from there:
+
+```tsx
+import { capturedLift, readFlightData } from "@aeronautic/flight-model";
+
+const lift = capturedLift(readFlightData(flightFile));
+
+<WingVaporCapture measured={readCapture(shapeFile)} lift={lift} />;
+```
+
+[Captured aircraft](../../../flight-model/guides/captured-aircraft/) has that
+command. The lift is the aircraft's with its controls at rest.
+
 With no Rust at hand, measure in a Node script, as the page would, and ship the
 numbers:
 

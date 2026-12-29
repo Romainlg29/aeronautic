@@ -23,6 +23,13 @@ const GIMBAL = {
   yawRadians: degreesToRadians(9.5),
 };
 
+/** Its two engines, the nozzles moving. */
+export const FIGHTER_ENGINES = ENGINES_AT.map((at) => ({
+  settings: ENGINE,
+  at,
+  vectoring: GIMBAL,
+}));
+
 /** The fighter as what flies: its shape off the model, its thrust its plumes'. */
 export const useAircraft = (
   scene: Object3D,
@@ -43,11 +50,9 @@ export const useAircraft = (
     () =>
       buildAircraft(shape, {
         massKilograms: 20_000,
-        engines: ENGINES_AT.map((at) => ({
-          settings: ENGINE,
-          at,
-          vectoring: isVectoring ? GIMBAL : undefined,
-        })),
+        engines: isVectoring
+          ? FIGHTER_ENGINES
+          : FIGHTER_ENGINES.map(({ settings, at }) => ({ settings, at })),
         wheels,
       }),
     [shape, isVectoring, wheels],

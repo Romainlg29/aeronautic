@@ -9,6 +9,19 @@ export {
   type WingVaporOptions,
   type WingVaporSettings,
 } from "./wingVaporOptions";
+export type { LiftTable } from "./liftTable";
+export { SeaSpray } from "./spray/SeaSpray";
+export type { SeaSurface } from "./spray/lifted";
+export {
+  defaultSeaSpraySettings,
+  resolveSeaSprayQuality,
+  SEA_SPRAY_QUALITY,
+  type SeaSprayOptions,
+  type SeaSprayQuality,
+  type SeaSprayQualityName,
+  type SeaSpraySettings,
+  type SeaSprayState,
+} from "./spray/seaSprayOptions";
 export {
   captureAirframe,
   captureAirframeAsync,

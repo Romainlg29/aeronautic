@@ -76,21 +76,40 @@ const readRow = (
 };
 
 /**
- * Add what its leading-edge flaps do, into `row`: they go down by themselves.
+ * How far its leading-edge flaps are down: they go by themselves.
+ * @param most As far as they go, radians, or 0 for none
+ * @param angleOfAttackRadians The angle
+ * @param flaps How far down the flaps are, 0 to 1
+ * @returns 0 to 1
+ * @hot
+ * @internal
+ */
+export const leadingEdgeDown = (
+  most: number,
+  angleOfAttackRadians: number,
+  flaps: number,
+): number => {
+  if (most <= 0) return 0;
+
+  const past = Math.max(angleOfAttackRadians - LEADING_FROM_RADIANS, 0);
+
+  return Math.min(Math.max((past * LEADING_FOR_ALPHA) / most + flaps, 0), 1);
+};
+
+/**
+ * Add what its leading-edge flaps do, into `row`.
  * @param data The tables
  * @param angleOfAttackRadians The angle
  * @hot
  */
 const addLeadingEdge = (data: FlightData, angleOfAttackRadians: number) => {
-  const most = data.leadingEdgeFlapRadians;
-
-  if (most <= 0) return;
-
-  const past = Math.max(angleOfAttackRadians - LEADING_FROM_RADIANS, 0);
-  const down = Math.min(
-    Math.max((past * LEADING_FOR_ALPHA) / most + settings.flaps, 0),
-    1,
+  const down = leadingEdgeDown(
+    data.leadingEdgeFlapRadians,
+    angleOfAttackRadians,
+    settings.flaps,
   );
+
+  if (down <= 0) return;
 
   row[CHANNEL.up] +=
     down * (row[CHANNEL.leadingUp] + down * row[CHANNEL.leadingSquareUp]);

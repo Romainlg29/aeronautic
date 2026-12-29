@@ -7,6 +7,12 @@ const METERS_PER_DEGREE = 111_320;
 /** Closer to the ground than this it is as good as in it. */
 const LEAST_CLEARANCE_METERS = 12;
 
+/** Over the sea there is nothing to hit but the waves. */
+const LEAST_OVER_SEA_METERS = 2;
+
+/** Ground lower than this is the sea: the terrain is flat there. */
+const SEA_METERS = 0.3;
+
 /** Further out the Earth has curved 100 m away from the example's flat frame. */
 const FURTHEST_METERS = 35_000;
 
@@ -27,6 +33,9 @@ export class GroundWatch {
   protected readonly under: [longitude: number, latitude: number] = [0, 0];
   protected secondsSince = 0;
 
+  /** Whether what was last under it was the sea */
+  isOverSea = false;
+
   constructor(
     earth: Earth,
     center: { longitudeDegrees: number; latitudeDegrees: number },
@@ -40,10 +49,11 @@ export class GroundWatch {
   /**
    * @param deltaSeconds The frame's
    * @param position Metres from the center: east, up and south
+   * @param heightMeters How high over the sea that is
    * @returns Whether it has to be put back
    * @hot
    */
-  isLost(deltaSeconds: number, { x, y, z }: Vector3) {
+  isLost(deltaSeconds: number, { x, z }: Vector3, heightMeters: number) {
     this.secondsSince += deltaSeconds;
 
     if (this.secondsSince < SECONDS_BETWEEN_LOOKS) return false;
@@ -59,6 +69,11 @@ export class GroundWatch {
 
     const ground = this.earth.queryTerrainElevation(under) ?? 0;
 
-    return y - ground < LEAST_CLEARANCE_METERS;
+    this.isOverSea = ground < SEA_METERS;
+
+    return (
+      heightMeters - ground <
+      (this.isOverSea ? LEAST_OVER_SEA_METERS : LEAST_CLEARANCE_METERS)
+    );
   }
 }
