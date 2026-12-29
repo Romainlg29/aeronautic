@@ -5,11 +5,17 @@ import { degreesToRadians } from "../units";
 // How hard the air shakes an aircraft
 // See docs/design/core.md, "The camera's shake"
 
-/** A swept wing's lift slope, a radian: the textbook's middling one. */
-const LIFT_SLOPE = 4;
+/**
+ * A swept wing's lift slope, a radian: the textbook's middling one.
+ * @internal
+ */
+export const LIFT_SLOPE = 4;
 
-/** The most lift coefficient a wing makes, so a stall when slow is gentle. */
-const HIGHEST_LIFT = 1.6;
+/**
+ * The most lift coefficient a wing makes, so a stall when slow is gentle.
+ * @internal
+ */
+export const HIGHEST_LIFT = 1.6;
 
 /** From where the flow starts to break up to where all of it has. */
 const BUFFET_RISE_RADIANS = degreesToRadians(7.8);
@@ -25,7 +31,8 @@ type Air = Pick<FlightValues, "airspeedMetersPerSecond" | "altitudeMeters"> &
  * The normal acceleration gusts give an aircraft.
  * @param air The air, and how fast it is flown through
  * @param gustMetersPerSecond The gusts' root mean square
- * @param wingLoading Kilograms per square metre
+ * @param slopePerKilogram What a radian lifts over the dynamic pressure, m²,
+ * for each kilogram of the aircraft
  * @returns Its root mean square, in m/s²
  * @hot
  * @internal
@@ -33,11 +40,11 @@ type Air = Pick<FlightValues, "airspeedMetersPerSecond" | "altitudeMeters"> &
 export const gustAcceleration = (
   air: Readonly<Air>,
   gustMetersPerSecond: number,
-  wingLoading: number,
+  slopePerKilogram: number,
 ): number =>
   air.airspeedMetersPerSecond > 0
-    ? (air.dynamicPressurePascals * LIFT_SLOPE * gustMetersPerSecond) /
-      (air.airspeedMetersPerSecond * wingLoading)
+    ? (air.dynamicPressurePascals * slopePerKilogram * gustMetersPerSecond) /
+      air.airspeedMetersPerSecond
     : 0;
 
 /**
@@ -80,13 +87,14 @@ type Pull = Pick<
 type Buffet = {
   buffetOnsetRadians: number;
   buffetRatio: number;
-  wingLoadingKilogramsPerSquareMeter: number;
 };
 
 /**
  * The normal acceleration a stalling wing's buffet gives an aircraft.
  * @param pull How it is flown
- * @param buffet Where it starts, how hard it gets, and the wing's loading
+ * @param buffet Where it starts, and how hard it gets
+ * @param highestPerKilogram The most the wing lifts over the dynamic pressure,
+ * m², for each kilogram of the aircraft
  * @returns Its root mean square, in m/s²
  * @hot
  * @internal
@@ -94,6 +102,7 @@ type Buffet = {
 export const buffetAcceleration = (
   pull: Readonly<Pull>,
   buffet: Readonly<Buffet>,
+  highestPerKilogram: number,
 ): number => {
   const past =
     (Math.abs(pull.angleOfAttackRadians) - buffet.buffetOnsetRadians) /
@@ -102,8 +111,7 @@ export const buffetAcceleration = (
   if (past <= 0) return 0;
 
   const highestLoad =
-    (HIGHEST_LIFT * pull.dynamicPressurePascals) /
-    (buffet.wingLoadingKilogramsPerSquareMeter * STANDARD_GRAVITY);
+    (highestPerKilogram * pull.dynamicPressurePascals) / STANDARD_GRAVITY;
 
   return (
     Math.min(past, 1) *

@@ -1,7 +1,11 @@
 import type { Vector3Like } from "three";
+import {
+  type SignatureContents,
+  SignatureSquare,
+} from "../signature/SignatureSquare";
 import type { RadarLook } from "./radarLook";
 
-const { abs, fround, max, min, trunc } = Math;
+const { fround } = Math;
 
 const LEVELS = 256;
 const LEAST_SQUARE_METERS = 1e-6;
@@ -25,18 +29,6 @@ const SQUARE_METERS = /* @__PURE__ */ createLevels();
 
 const createLook = (): RadarLook => ({ squareMeters: 0, fluctuation: 0 });
 
-const numberOf = (names: readonly string[], name: string, what: string) => {
-  const number = names.indexOf(name);
-
-  if (number < 0) {
-    throw new Error(
-      `@aeronautic/core: this radar cross-section has no ${what} "${name}", only ${names.join(", ")}. Ask for one of them, or capture it with \`radar-capture\`.`,
-    );
-  }
-
-  return number;
-};
-
 /** The frequencies that a radar of one kind works at. */
 export type RadarBand = {
   name: string;
@@ -45,13 +37,7 @@ export type RadarBand = {
 };
 
 /** What `readRadarCrossSection` found in a file. */
-export type RadarCrossSectionContents = {
-  bands: readonly RadarBand[];
-  states: readonly string[];
-  side: number;
-  isSymmetric: boolean;
-  entries: Uint8Array;
-};
+export type RadarCrossSectionContents = SignatureContents<RadarBand>;
 
 /**
  * How large an aircraft looks to a radar, from any side. A lookup gives the
@@ -68,49 +54,7 @@ export type RadarCrossSectionContents = {
  *   jet.look(0, 0, toRadar, look).squareMeters;
  * ```
  */
-export class RadarCrossSection {
-  /** The radar bands it was captured in */
-  readonly bands: readonly RadarBand[];
-
-  /** The aircraft's states, such as `clean` or `bay open` */
-  readonly states: readonly string[];
-
-  /** Entries along each side of a square of directions */
-  readonly side: number;
-
-  /** Whether its right side is taken to be as its left */
-  readonly isSymmetric: boolean;
-
-  protected readonly bandNames: readonly string[];
-  protected readonly entries: Uint8Array;
-
-  constructor(contents: RadarCrossSectionContents) {
-    this.bands = contents.bands;
-    this.bandNames = contents.bands.map((band) => band.name);
-    this.states = contents.states;
-    this.side = contents.side;
-    this.isSymmetric = contents.isSymmetric;
-    this.entries = contents.entries;
-  }
-
-  /**
-   * The number of a band, for `look`. Ask once and keep it.
-   * @param name The band's name, such as `X`
-   * @returns Its number. A band that the file does not have throws
-   */
-  band(name: string): number {
-    return numberOf(this.bandNames, name, "band");
-  }
-
-  /**
-   * The number of a state, for `look`. Ask once and keep it.
-   * @param name The state's name, such as `clean`
-   * @returns Its number. A state that the file does not have throws
-   */
-  state(name: string): number {
-    return numberOf(this.states, name, "state");
-  }
-
+export class RadarCrossSection extends SignatureSquare<RadarBand> {
   /**
    * What a radar gets back.
    * @param state The state's number, from `state`
@@ -128,51 +72,16 @@ export class RadarCrossSection {
     toward: Vector3Like,
     target: RadarLook = createLook(),
   ): RadarLook {
-    if (!(state in this.states && band in this.bands)) {
-      throw new RangeError(
-        "@aeronautic/core: no such state or band. Pass the numbers that `state(name)` and `band(name)` give.",
-      );
-    }
-
-    // Rounded at each step, as the 32-bit floats of the Rust reader are
-    // See docs/design/radar-cross-section.md
-    const { side } = this;
-    const aft = fround(toward.z);
-    const up = fround(toward.y);
-    const left = -fround(toward.x);
-    const scale = fround(1 / fround(fround(abs(aft) + abs(up)) + abs(left)));
-    const across = this.stepsTo(fround(fround(aft + up) * scale));
-    const down = this.stepsTo(fround(fround(aft - up) * scale));
-    const column = min(trunc(across), side - 2);
-    const row = min(trunc(down), side - 2);
-    const right = fround(across - column);
-    const below = fround(down - row);
-    const above = fround(1 - below);
-    const before = fround(1 - right);
-    const squares = this.isSymmetric ? 1 : 2;
-    const square = left < 0 && !this.isSymmetric ? 1 : 0;
-    const first =
-      ((state * this.bands.length + band) * squares + square) * side * side;
-    const at = first + row * side + column;
+    this.seek(state, band, toward);
 
     target.squareMeters = 0;
     target.fluctuation = 0;
-    this.blend(target, at, fround(before * above));
-    this.blend(target, at + 1, fround(right * above));
-    this.blend(target, at + side, fround(before * below));
-    this.blend(target, at + side + 1, fround(right * below));
+    this.blend(target, this.corner, this.weightAboveBefore);
+    this.blend(target, this.corner + 1, this.weightAboveAfter);
+    this.blend(target, this.corner + this.side, this.weightBelowBefore);
+    this.blend(target, this.corner + this.side + 1, this.weightBelowAfter);
 
     return target;
-  }
-
-  /**
-   * How many entries along a square's side a place from -1 to 1 is.
-   * @hot
-   */
-  protected stepsTo(place: number): number {
-    const steps = this.side - 1;
-
-    return min(max(fround(fround(fround(place + 1) * 0.5) * steps), 0), steps);
   }
 
   /** @hot */

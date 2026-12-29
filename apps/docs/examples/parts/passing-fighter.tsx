@@ -9,6 +9,7 @@ import {
 import { type FC, type RefObject, useRef } from "react";
 import { Exhaust } from "../shared/exhaust";
 import { useFlyingFighter } from "../shared/fighter";
+import { useFighterFlightData } from "../shared/fighter-flight-data";
 import { useReadout } from "../shared/readout";
 import { describeSound, PassBy, type View } from "./pass-by";
 
@@ -31,6 +32,7 @@ export const PassingFighter: FC<{
   line: RefObject<HTMLSpanElement | null>;
 }> = ({ view, volume, line }) => {
   const { scene, animations } = useFlyingFighter();
+  const flightData = useFighterFlightData();
   const sound = useRef<EngineSoundHandle>(null);
   const boom = useRef<HeardBoom>(null);
 
@@ -56,7 +58,10 @@ export const PassingFighter: FC<{
             <EngineSoundNozzle />
           </AirframeDefaults>
         </Airframe>
+        {/* Its own boom, from the shape the flight-capture command found */}
         <EngineSoundBoom
+          shape={flightData.boom}
+          massKilograms={20_000}
           onBoom={(heard) => {
             boom.current = heard;
           }}

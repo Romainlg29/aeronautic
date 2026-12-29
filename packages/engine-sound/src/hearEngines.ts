@@ -31,13 +31,15 @@ const hearBoom = (sound: EngineSound, listener: AudioListener) => {
 
   if (!mounted || !boom || !output) return;
 
-  mounted.onBoom?.(boom);
+  const { overpressurePascals, durationSeconds, delaySeconds } = boom;
+
+  mounted.onBoom?.({ overpressurePascals, durationSeconds, delaySeconds });
 
   // Started before the first click they would all wait, and play at once
   if (output.context.state !== "running") return;
 
   // Its peak plays where the peaks of a noise as high would
-  const peak = 20 * Math.log10(boom.overpressurePascals / THRESHOLD_PASCALS);
+  const peak = 20 * Math.log10(overpressurePascals / THRESHOLD_PASCALS);
   const gain = 10 ** (underFullScale(sound, peak - HEADROOM_DECIBELS) / 20);
 
   scratchPlace.setFromMatrixPosition(listener.matrixWorld).add(mounted.heard);

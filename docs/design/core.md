@@ -243,6 +243,20 @@ axis, where the vertical has a second pole. The height is the flight's altitude
 above the sea, all it knows of the ground. A flight that the flight model writes
 has the gusts that the aircraft is in, and those shake the camera instead.
 
+**The wing.** Without a file, the lift slope of 4 and a loading of 400 kg/m².
+With `lift`, from a `.flight` file, the slope is the table's at the flight's Mach
+number and angle of attack, over `massKilograms`, and the most lift is the
+table's too. It is taken over 2° either side, as the table is straight between
+its angles and its slope would step. Near the stall it falls to nothing and then
+turns over, so a stalled wing hardly feels a gust, and the buffet is what is
+left. The docs' fighter at 20 t is loaded at 274 kg/m² and lifts 3.2 to 4 a
+radian: 0.198 g for the default's 0.142 at 300 m/s and 500 m, 0.078 for 0.062 at
+130 m/s. The buffet's onset is not in the file: it has where the wing stalls,
+which is well past where it starts to shake.
+
+How hard the air shakes is worked out once a frame, and only the noise and the
+spring go at 240 Hz. A frame takes 2 µs, with the file or without.
+
 **Buffet.** From NASA's flights of an F-104
 ([TN D-6943](https://ntrs.nasa.gov/citations/19720022354)): the buffet's root
 mean square stayed under 6 % of the steady normal acceleration, most of its

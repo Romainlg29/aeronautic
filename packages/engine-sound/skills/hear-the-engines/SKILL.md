@@ -16,6 +16,7 @@ sources:
   - "Romainlg29/aeronautic:packages/engine-sound/src/engineSoundOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/blades/bladeOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomShape.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSound.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBlades.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBoom.tsx"
@@ -154,6 +155,10 @@ export const SupersonicSound = ({
 It plays by itself as the shock cone of an aircraft faster than sound goes by the camera: never trigger it. `onBoom` is
 for what else it does, such as a camera shake. Without React it is the `boom` option, or `sound.setBoom({ … })`. On a
 globe, where up is not +Y, give `worldUp`.
+
+With a `.flight` file from the `flight-capture` command, pass `shape={data.boom}`, `data` being what `readFlightData` of
+`@aeronautic/flight-model` reads. It replaces `lengthMeters` and `crossSectionSquareMeters`, and the boom then has each of
+the aircraft's own shocks. Still give `massKilograms`. A file older than version 3 has `boom: null`: capture it again.
 
 ### Loudness
 

@@ -9,18 +9,44 @@ import type { Movement } from "../Movement";
 import { PATH_SAMPLES, type SoundSource } from "../path/SoundPath";
 import {
   resolveAirframe,
-  type EngineSoundAirframe,
   type EngineSoundBoomOptions,
   type HeardBoom,
 } from "./boomOptions";
-import { sonicBoom } from "./sonicBoom";
+import type { BoomShape } from "./boomShape";
+import { boomSampleRate, createBoomWave } from "./boomWave";
+import { shapedBoom, type ShapedBoom } from "./sonicBoom";
+
+// A boom comes once and in one frame, and code that never ran takes ten times
+// as long. So the first aircraft to have one works one out as it is mounted
+let isRehearsed = false;
+
+const rehearse = (shape: BoomShape) => {
+  if (isRehearsed) return;
+
+  isRehearsed = true;
+
+  const boom = shapedBoom(shape, {
+    mach: 1.5,
+    pressurePascals: 30_000,
+    soundMetersPerSecond: 300,
+    heardPressurePascals: 101_325,
+    missMeters: 3000,
+    liftNewtons: 0,
+    directionRadians: 0,
+  });
+
+  createBoomWave(boom, boomSampleRate(boom, Infinity));
+};
+
+/** A boom with its wave, and how long ago it left. @internal */
+export type ArrivedBoom = HeardBoom & ShapedBoom;
 
 /**
  * An aircraft's sonic boom, worked out as its shock reaches the listener.
  * @internal
  */
 export class MountedBoom {
-  readonly airframe: EngineSoundAirframe;
+  readonly airframe: ReturnType<typeof resolveAirframe>;
   onBoom: EngineSoundBoomOptions["onBoom"];
 
   /** Where it is heard from, from the listener */
@@ -40,6 +66,7 @@ export class MountedBoom {
       .normalize();
     // It has pulled as it does now for as long as the aircraft has flown
     this._loadFactors.fill(loadFactor);
+    rehearse(this.airframe.shape);
   }
 
   /**
@@ -59,7 +86,7 @@ export class MountedBoom {
   arrive(
     { front, frontDelaySeconds, ears }: Movement,
     values: Readonly<FlightValues>,
-  ): HeardBoom | null {
+  ): ArrivedBoom | null {
     const { soundMetersPerSecond, pressurePascals } = values;
     const meters = this.heard.subVectors(front.position, ears).length();
     const above = this.heard.dot(this._worldUp);
@@ -79,23 +106,32 @@ export class MountedBoom {
     }
 
     const mach = front.velocity.length() / soundMetersPerSecond;
+    const below = this.below(front);
 
     return {
-      ...sonicBoom(this.airframe, {
+      ...shapedBoom(this.airframe.shape, {
         mach,
         pressurePascals,
         soundMetersPerSecond,
         heardPressurePascals: air.pressurePascals,
         // The ray leaves at right angles to the cone
         missMeters: meters * Math.sqrt(Math.max(1 - 1 / mach ** 2, 0)),
-        liftNewtons: this.liftTowards(front),
+        liftNewtons:
+          this.airframe.massKilograms *
+          STANDARD_GRAVITY *
+          this._loadFactors[front.slot] *
+          below,
+        directionRadians: Math.acos(Math.min(Math.max(below, -1), 1)),
       }),
       delaySeconds: frontDelaySeconds,
     };
   }
 
-  /** The lift, as much of it as faces the listener across the line flown. */
-  protected liftTowards({ velocity, attitude, slot }: SoundSource): number {
+  /**
+   * How far below the aircraft the listener is, across the line flown: 1 right
+   * below it, 0 beside it, -1 above.
+   */
+  protected below({ velocity, attitude }: SoundSource): number {
     const { heard, _down: down } = this;
     const speed = velocity.length();
 
@@ -104,14 +140,7 @@ export class MountedBoom {
 
     const side = heard.dot(velocity) / speed;
     const miss = Math.sqrt(Math.max(heard.lengthSq() - side * side, 1e-6));
-    const towards =
-      -(heard.dot(down) - (side * down.dot(velocity)) / speed) / miss;
 
-    return (
-      this.airframe.massKilograms *
-      STANDARD_GRAVITY *
-      this._loadFactors[slot] *
-      towards
-    );
+    return -(heard.dot(down) - (side * down.dot(velocity)) / speed) / miss;
   }
 }

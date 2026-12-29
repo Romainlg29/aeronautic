@@ -120,6 +120,9 @@ export const Decoys = ({ seeker }: { seeker: Vector3 }) => {
 };
 ```
 
+Whether a flare outshines its aircraft, in watts per steradian, is in the skill `read-infrared-signature` of
+`@aeronautic/core`.
+
 ### The program
 
 `burst`, `burstIntervalSeconds`, `salvo`, `salvoIntervalSeconds`, `alternate` and `payload` are props. By default eight flares

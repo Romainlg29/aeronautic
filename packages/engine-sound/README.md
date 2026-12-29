@@ -87,7 +87,9 @@ power can be a function of the flight.
 
 `<EngineSoundBoom>` beside them is the airframe's sonic boom. It takes
 **`lengthMeters`**, **`crossSectionSquareMeters`** and **`massKilograms`**, a
-light fighter's by default, and calls **`onBoom`** as it is heard.
+light fighter's by default, and calls **`onBoom`** as it is heard. In place of the
+first two it takes the aircraft's real **`shape`**, the `boom` that
+`readFlightData` of `@aeronautic/flight-model` reads from a captured model.
 
 `useEngineSound()` inside gives the `EngineSound` class, with
 `soundPressureDecibels` and `delaySeconds`, and

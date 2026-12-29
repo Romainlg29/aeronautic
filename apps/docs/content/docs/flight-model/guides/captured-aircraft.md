@@ -1,6 +1,6 @@
 ---
 title: Captured aircraft
-description: "Work out how a model flies ahead of time, and load it as a 48 kB file, on a page or in Rust."
+description: "Work out how a model flies ahead of time, and load it as a 55 kB file, on a page or in Rust."
 ---
 
 `createAircraft` measures the model on the page. When you know the model ahead
@@ -126,6 +126,33 @@ strong as the aircraft that flies:
 
 `shape` is what `readCapture` reads from the
 [captured shape](../../../core/guides/captured-shapes/).
+
+## Its sonic boom
+
+`data.boom` is how the model's volume and lift are spread along it, for
+[its own sonic boom](../../../engine-sound/guides/the-sonic-boom/#from-its-real-shape):
+
+```tsx
+<EngineSoundBoom shape={data.boom} massKilograms={20_000} />
+```
+
+It is `null` for a file captured before version 3.
+
+## Its shake and its contrails
+
+The same file tells the [camera's shake](../../../core/guides/camera-shake/) how
+much a gust lifts the aircraft, and the
+[contrails](../../../contrails/guides/airframes/) how hard its engines push:
+
+```tsx
+// Once, outside of any component
+const drag = capturedDrag(data);
+
+<CameraShake lift={drag} massKilograms={20_000} />
+<Contrails drag={drag} massKilograms={20_000} />
+```
+
+`capturedDrag(data)` has the lift in it too, so it does for all three.
 
 ## In Rust
 

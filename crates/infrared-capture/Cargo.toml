@@ -1,0 +1,18 @@
+[package]
+name = "aeronautic-infrared-capture"
+description = "Captures how brightly an aircraft shines in the infrared from its 3D model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "infrared-capture"
+path = "src/main.rs"
+
+[dependencies]
+aeronautic-airframe.workspace = true
+aeronautic-infrared-signature.workspace = true
+clap.workspace = true
+glam.workspace = true

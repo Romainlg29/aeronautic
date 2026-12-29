@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 aeronautic-airframe = { path = "crates/airframe" }
 aeronautic-flight-data = { path = "crates/flight-data" }
+aeronautic-infrared-signature = { path = "crates/infrared-signature" }
 aeronautic-radar-cross-section = { path = "crates/radar-cross-section" }
 bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4.6", features = ["derive"] }

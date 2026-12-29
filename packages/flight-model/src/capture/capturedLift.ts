@@ -1,6 +1,5 @@
-import { leadingEdgeDown } from "../step/captured";
-import { CHANNEL, CHANNEL_COUNT } from "./channels";
 import type { FlightData } from "./readFlightData";
+import { restingAir } from "./restingAir";
 
 /** What a captured aircraft lifts, at each angle of each Mach number. */
 export type CapturedLift = {
@@ -33,27 +32,12 @@ export type CapturedLift = {
  * ```
  */
 export const capturedLift = (data: FlightData): CapturedLift => {
-  const { machs, anglesOfAttackRadians, rows } = data;
+  const { machs, anglesOfAttackRadians } = data;
   const angles = anglesOfAttackRadians.length;
   const liftSquareMeters = new Float32Array(machs.length * angles);
 
   for (let entry = 0; entry < liftSquareMeters.length; entry++) {
-    const angle = anglesOfAttackRadians[entry % angles];
-    const down = leadingEdgeDown(data.leadingEdgeFlapRadians, angle, 0);
-    const at = entry * CHANNEL_COUNT;
-    const up =
-      rows[at + CHANNEL.up] +
-      down *
-        (rows[at + CHANNEL.leadingUp] +
-          down * rows[at + CHANNEL.leadingSquareUp]);
-    const aft =
-      rows[at + CHANNEL.aft] +
-      down *
-        (rows[at + CHANNEL.leadingAft] +
-          down * rows[at + CHANNEL.leadingSquareAft]);
-
-    // Off the body's axes and onto the wind's
-    liftSquareMeters[entry] = up * Math.cos(angle) - aft * Math.sin(angle);
+    liftSquareMeters[entry] = restingAir(data, entry).lift;
   }
 
   return { machs, anglesOfAttackRadians, liftSquareMeters };

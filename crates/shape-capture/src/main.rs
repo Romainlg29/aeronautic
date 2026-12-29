@@ -1,6 +1,6 @@
 use aeronautic_airframe::{Frame, Gpu, Model, Selection};
 use aeronautic_shape::{Shape, fingerprint};
-use aeronautic_shape_capture::{RESOLUTION, capture, engine_places};
+use aeronautic_shape_capture::{RESOLUTION, capture};
 use clap::Parser;
 use glam::Vec3;
 use std::error::Error;
@@ -75,20 +75,6 @@ fn vector(text: &str) -> Result<Vec3, String> {
     <[f32; 3]>::try_from(values).map(Vec3::from).map_err(|_| "write it as three numbers: 0,0,-1".to_owned())
 }
 
-fn find_engines(model: &Model, names: &[String]) -> Result<Vec<usize>, String> {
-    if names.is_empty() {
-        let is_exhaust =
-            |node: &usize| model.nodes[*node].extras.get("fx_kind").is_some_and(|kind| kind == "exhaust");
-
-        return Ok((0..model.nodes.len()).filter(is_exhaust).collect());
-    }
-
-    names
-        .iter()
-        .map(|name| model.find_node(name).ok_or_else(|| format!("the model has no node {name} for --engine")))
-        .collect()
-}
-
 fn describe(shape: &Shape) {
     let dials = &shape.dials;
 
@@ -154,7 +140,8 @@ fn run(arguments: Arguments) -> Result<(), Box<dyn Error>> {
     let selection = if arguments.keep_hidden { selection } else { selection.without_hidden(&model) };
     let frame =
         Frame { origin: arguments.origin, forward: arguments.forward, up: arguments.up, ..Frame::default() };
-    let engines = engine_places(&model, &pose, &frame, &find_engines(&model, &arguments.engine)?);
+    let engines = model.places(&pose, &frame, &model.exhausts(&arguments.engine)?);
+    let engines = engines.iter().map(|place| place.to_array()).collect();
     let gpu = Gpu::open()?;
     let mesh = model.mesh(&pose, &selection, &frame);
     let started = std::time::Instant::now();

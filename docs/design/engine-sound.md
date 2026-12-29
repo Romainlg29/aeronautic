@@ -126,18 +126,40 @@ beside it and come through again, so two within a quarter of a second are one.
 **Whom.** Ears that go within c/2 of the aircraft's velocity fly along with it: they would meet the standing shock, not an N,
 and orbiting a held aircraft would bang at each turn. A cut is not heard either.
 
-**How strong.** Whitham's far field, with β² = M² - 1 and r the distance to the line flown:
+**How strong.** Whitham's theory, with β² = M² - 1, r the distance to the line flown, and A the areas cut along the Mach cone,
+the volume's plus the lift's, `β L / (γ p M²)`:
 
-Δp = 2^¼ γ (γ + 1)^-½ β^¼ r^-¾ √G √(p_aircraft p_ears),
-T = 2 √(2 k G) r^¼ / V, with k = (γ + 1) M⁴ / (√2 β^1.5),
+F(y) = 1/2π ∫ A''(ξ) / √(y - ξ) dξ, Δp = p γ M² F / √(2 β r), heard at y - k √r F, with k = (γ + 1) M⁴ / (√2 β^1.5).
 
-G being the greatest running integral of the F function. The area is a parabolic body's, 16 S x² (1 - x)², plus the lift's,
-`β L / (γ p M²)`, growing as 3x² - 2x³. Both make G a polynomial in √x times a quadratic, with its peak in closed form. The root of
-the two pressures is Carlson's (NASA TP-1122, 1978, NTRS 19780012135), whose lift parameter is the same `β L / (γ p M² l²)`.
+p is the root of the pressures at the aircraft and at the ears, Carlson's (NASA TP-1122, 1978, NTRS 19780012135), whose lift
+parameter is the same `β L / (γ p M² l²)`.
 
-Near the aircraft the far field is too strong and too short. An N wave's length squared grows evenly with its age, its
-impulse kept, so T² = T_far² + (l / V)², and Δp goes down by T_far / T. NASA's fact sheet FS-016 has up to 144 lb/ft² for flights
-under 100 feet: an F-4 at 29 m and Mach 1.26 comes to 138 here, doubled by the ground. The high cases are in
+_F added up, not F._ `S = ∫F` needs only A', which is exact for areas in straight lines between places. F is its slope
+across two half places.
+
+_The shocks._ The curve `y - k √r F` folds over itself. Rather than balance areas shock by shock, each point carries its
+potential, `S - k √r F² / 2`, and where folds overlap the highest one is heard (Hopf and Lax). Ahead of the first sound it is zero.
+Any number of shocks, merged or not, comes out of one pass, and no fold that runs back is ever the highest, so those are skipped. Two traps:
+between two points the potential is a parabola and not a line, or false shocks show up everywhere; and S has to be added up
+again from the F that is used, or the two disagree. Far off it goes to the closed form of the N wave, which was used before
+(`sonicBoom.test.ts`).
+
+_The shape._ Without one, a parabolic body's, 16 S x² (1 - x)², and a lift growing as 3x² - 2x³. With one, `flight-capture`'s
+cuts, in a straight line between Mach numbers and directions. The fighter and the default light fighter, in Pa under them, both
+at 18 t:
+
+| Mach, distance | default | fighter's shape |
+| -------------- | ------- | --------------- |
+| 1.2, 30 m      | 2908    | 5875            |
+| 1.2, 100 m     | 1409    | 2597            |
+| 1.5, 500 m     | 531     | 837             |
+| 1.5, 3 km      | 129     | 190             |
+| 1.5, 9 km      | 41      | 55              |
+
+The fighter is 5.0 m² across and the default 2.5, and far off the strength goes about as the root of that. At Mach 1.2 it has seven
+shocks at 30 m, four at 300 m and two at 3 km. NASA's fact sheet FS-016 has up to 144 lb/ft² for flights under 100 feet: an F-4's size at 29 m
+and Mach 1.26 comes to 157 here with the default shape, doubled by the ground. A captured shape is about twice as strong as that at 30 m, as
+the theory takes the aircraft as a line, which it is not from two lengths off. It is not capped. The high cases are in
 `sonicBoom.test.ts`, all within 30 %. Cross-sections are estimates, and were not tuned one by one.
 
 Under Mach 1.05 the strength is that of 1.05: T has no limit at Mach one.
@@ -147,9 +169,14 @@ with the standard atmosphere at the listener's height, and gives both the cutoff
 the carpet. The delay itself still takes the aircraft's c all the way.
 
 **The wave.** The shocks' rise is 0.15 Pa·s over their strength: 2 to 3 ms were measured at 30 to 100 Pa (NTRS 19940028990).
-It is written out for each boom, some thousands of samples. The peak is known, unlike a noise's, so it plays where
+It is written out for each boom, averaged twice
+over the rise, at 16 samples a rise and no finer: a far boom's buffer is 8 kHz, which the browser fills in. The peak is known, unlike a noise's, so it plays where
 the peaks of a noise as high would, 18 dB over its mean. A boom is not started in a suspended context: they would all wait
 for the click, and play at once.
+
+**Its cost.** Nothing until the frame it is heard in, then once: 0.06 ms for the wave's shape and 0.1 to 0.2 for its samples in
+Node, once compiled. The first ever takes some 9 ms, as code that never ran does, and would drop a frame just as the boom is
+heard. So one is worked out as the first boom is mounted. After it the next takes 1 to 2 ms.
 
 ## The air's absorption
 

@@ -13,6 +13,8 @@ const STATIONS: usize = 240;
 const TURNS: usize = 12;
 /// Waves along the length that count. Shorter ones are steps in the model.
 const HARMONICS: usize = 12;
+/// Places along the length that a boom's curves are told at: every so many stations.
+const STATIONS_A_PLACE: usize = 4;
 /// Pieces that the depth at a pixel is cut into.
 const DEEP: usize = 6;
 /// The steepest that a skin is taken to face the wind.
@@ -111,16 +113,57 @@ impl Sections {
         self.areas.iter().copied().fold(0.0, f64::max)
     }
 
-    fn length(&self) -> f64 {
+    pub fn length(&self) -> f64 {
         self.step * STATIONS as f64
     }
 
-    fn let_through(&mut self, inlet: Inlet) {
+    /// Takes the air that goes through off the areas, all of it from half of `over` aft of
+    /// the inlet, and evenly more up to there.
+    pub fn let_through(&mut self, inlet: Inlet, over: f64) {
         for (index, area) in self.areas.iter_mut().enumerate() {
-            if self.start + self.step * (index as f64 + 0.5) >= inlet.at_meters {
-                *area = (*area - inlet.area_square_meters).max(0.0);
-            }
+            let aft = self.start + self.step * (index as f64 + 0.5) - inlet.at_meters;
+            let share = if over > 0.0 { (aft / over + 0.5).clamp(0.0, 1.0) } else { f64::from(aft >= 0.0) };
+
+            *area = (*area - inlet.area_square_meters * share).max(0.0);
         }
+    }
+
+    /// The area at each place from the nose, where there is none yet, to the tail: the mean
+    /// of the stations round it.
+    pub fn at_places(&self) -> Vec<f64> {
+        let reach = STATIONS_A_PLACE / 2;
+        let mean = |place: usize| {
+            let middle = place * STATIONS_A_PLACE;
+            let round = &self.areas[middle - reach..(middle + reach).min(STATIONS)];
+
+            round.iter().sum::<f64>() / round.len() as f64
+        };
+
+        std::iter::once(0.0).chain((1..=STATIONS / STATIONS_A_PLACE).map(mean)).collect()
+    }
+
+    /// How much of some pushes is ahead of each of those places, each push as how far aft
+    /// it is felt and how strong. Nothing at all is ahead of the first, and all of it of
+    /// the last.
+    pub fn shares_ahead(&self, pushes: impl Iterator<Item = (f64, f64)>) -> Vec<f64> {
+        let places = STATIONS / STATIONS_A_PLACE;
+        let step = self.length() / places as f64;
+        let mut between = vec![0.0; places];
+
+        for (aft, push) in pushes {
+            between[(((aft - self.start) / step) as usize).min(places - 1)] += push;
+        }
+
+        let all: f64 = between.iter().sum();
+        let mut ahead = 0.0;
+
+        std::iter::once(0.0)
+            .chain(between.iter().map(|push| {
+                ahead += push / all;
+
+                ahead
+            }))
+            .collect()
     }
 
     /// The drag of its waves over the dynamic pressure, square metres: von Kármán's, which
@@ -162,7 +205,7 @@ pub fn wave_drag(above: &View, mach: f64, inlet: Inlet) -> f64 {
             let angle = turn as f64 / TURNS as f64 * PI;
             let mut sections = Sections::cut(above, [beta * angle.cos(), beta * angle.sin()]);
 
-            sections.let_through(inlet);
+            sections.let_through(inlet, 0.0);
             sections.wave_drag()
         })
         .sum::<f64>()

@@ -9,13 +9,15 @@ depend on the readers by git.
 | `airframe`            | Shared: a `.glb` read, posed and turned into triangles, and a GPU to use    |
 | `radar-capture`       | The command `radar-capture`: a radar cross-section from a model, on the GPU |
 | `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
+| `infrared-capture`    | The command `infrared-capture`: how brightly a model shines in the infrared |
+| `infrared-signature`  | Reads its `.infrared` files. No copies, also as WebAssembly                 |
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
 | `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
 | `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
 | `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
 
-A page needs no WebAssembly: `@aeronautic/core` reads `.rcs` files with `readRadarCrossSection`
-and `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
+A page needs no WebAssembly: `@aeronautic/core` reads `.rcs` files with
+`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
 with `readFlightData`, all in TypeScript. The readers here compile for
 `wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
 The commands do not run in a page.
@@ -89,6 +91,38 @@ the checks and the limits are in
 
 Without a GPU, a software Vulkan does (on Debian, `mesa-vulkan-drivers`), slowly: pass
 `--side 33 --views 1`.
+
+## Infrared signature
+
+```sh
+cargo run --release --bin infrared-capture -- jet.glb --output jet.infrared \
+  --play ANIM_Gear_Retract=1
+cargo run -p aeronautic-infrared-signature --example show_infrared -- jet.infrared
+```
+
+It needs no GPU and takes about 20 seconds. `--states` takes the same list as
+`radar-capture`'s, and `--help` has the rest. The file holds how large the skin, the nozzles
+and the exhaust are from each side, so one serves any throttle, speed and altitude. In an app:
+
+```toml
+aeronautic-infrared-signature = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_infrared_signature::{Engine, Flying, InfraredSignature, from_gltf};
+
+let jet = InfraredSignature::parse(include_bytes!("jet.infrared"))?;
+let (clean, middle) = (jet.state("clean").unwrap(), jet.band("MWIR").unwrap());
+let heat = flying.heat(&Engine::default());
+
+// Watts per steradian toward a seeker, and how far one sees it that finds 100 W/sr at 5 km
+let look = jet.look(clean, middle, from_gltf(to_seeker_in_jet_frame), &heat);
+let meters = look.detection_range_meters(5_000.0, 100.0);
+```
+
+`flying` is a `Flying`: the Mach number, the air's temperature and pressure, and the
+throttle. The physics, the checks and the limits are in
+[docs/design/infrared-signature.md](../docs/design/infrared-signature.md).
 
 ## Shape
 
