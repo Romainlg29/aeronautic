@@ -1,5 +1,12 @@
 {
   "title": "How it works",
   "icon": "Atom",
-  "pages": ["the-jet", "the-fan", "the-air", "the-sonic-boom", "the-noise"]
+  "pages": [
+    "the-jet",
+    "the-fan",
+    "the-blades",
+    "the-air",
+    "the-sonic-boom",
+    "the-noise"
+  ]
 }

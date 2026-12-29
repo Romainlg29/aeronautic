@@ -5,14 +5,14 @@ a page of its own.
 
 ## The parts, and their order
 
-| part                                          | where                            | state                                      |
-| --------------------------------------------- | -------------------------------- | ------------------------------------------ |
-| a propeller's and a rotor's thrust and torque | core, `src/blades`, `@internal`  | built                                      |
-| a propeller's pitched blades, drawn           | rotor, `<RotorBlades>`           | built                                      |
-| a propeller's and a rotor's sound             | engine-sound, a class of its own | next                                       |
-| an engine that turns a propeller, flown       | flight-model                     | after its ground and turbulence            |
-| a helicopter, flown                           | flight-model                     | after the propeller                        |
-| an example of each                            | `apps/docs`                      | with the part of the flight model it flies |
+| part                                          | where                           | state                                      |
+| --------------------------------------------- | ------------------------------- | ------------------------------------------ |
+| a propeller's and a rotor's thrust and torque | core, `src/blades`, `@internal` | built                                      |
+| a propeller's pitched blades, drawn           | rotor, `<RotorBlades>`          | built                                      |
+| a propeller's and a rotor's sound             | engine-sound, in `EngineSound`  | built                                      |
+| an engine that turns a propeller, flown       | flight-model                    | after its ground and turbulence            |
+| a helicopter, flown                           | flight-model                    | after the propeller                        |
+| an example of each                            | `apps/docs`                     | with the part of the flight model it flies |
 
 The loads are in core because the flight model, the sound and the rotor's downwash all start from them, and no package may
 depend on another but core.
@@ -103,7 +103,7 @@ hundredth of a percent of their pixels.
 
 ## The sound
 
-The plan, with sources that are in hand:
+Built, in engine-sound. The formulas and their checks are in its [design notes](engine-sound.md#blades):
 
 - **A propeller's tone** is Gutin's, with Garrick and Watkins' terms for flight
   ([NACA TN 3018](https://ntrs.nasa.gov/citations/19930092212)): each harmonic's pressure from the thrust, the torque
@@ -111,5 +111,5 @@ The plan, with sources that are in hand:
 - **A helicopter's harmonics** are Lowson and Ollerhead's charts, and its **broadband** Schlegel's spectrum, both in
   [NASA TM 80200](https://ntrs.nasa.gov/citations/19800007615). Gutin's falls off far too fast for a rotor, whose loads change
   round the turn.
-- It is a class of its own beside `EngineSound`, on the same path through the air, so the delay and the Doppler shift are
-  shared code.
+- It was planned as a class of its own. It is parts of `EngineSound` instead: the path through the air, the output and the
+  balance under full scale are one aircraft's, and a turboprop has both a jet and a propeller.

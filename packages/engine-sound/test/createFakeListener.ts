@@ -19,6 +19,8 @@ class FakeNode {
   readonly Q = new FakeParam();
   readonly frequency = new FakeParam();
   readonly playbackRate = new FakeParam();
+  readonly detune = new FakeParam();
+  readonly offset = new FakeParam();
   readonly positionX = new FakeParam();
   readonly positionY = new FakeParam();
   readonly positionZ = new FakeParam();
@@ -32,8 +34,8 @@ class FakeNode {
     this.context = context;
   }
 
-  connect(node: FakeNode) {
-    node.inputs.push(this);
+  connect(node: FakeNode | FakeParam) {
+    if (node instanceof FakeNode) node.inputs.push(this);
   }
 
   addEventListener() {}
@@ -88,6 +90,7 @@ export class FakeContext extends EventTarget {
   };
 
   createOscillator = this.createBufferSource;
+  createConstantSource = this.createBufferSource;
 
   createBuffer = () => ({ duration: 5, copyToChannel: () => {} });
 

@@ -12,6 +12,8 @@ and three.js, made in Web Audio. No recordings, and nothing to load.
 - **The crackle** of a fighter at full power, and **the shocks' hiss**.
 - **The fan**: its whine, its hiss and the **buzz-saw** of supersonic blade
   tips, by Heidmann's method.
+- **Propellers and helicopters' rotors**: the beat of the blades and the rush of
+  the air off them, by NASA's and NACA's methods.
 - **Late, from where it was**: the sound of each moment crosses the distance at
   the speed of sound. The pitch falls as the aircraft goes by, and ahead of a
   supersonic one there is silence.
@@ -77,6 +79,12 @@ runs at its throttle.
 its `throttle`, `on`, and any of the engine's numbers, which have the
 afterburner's names.
 
+`<EngineSoundPropeller>` and `<EngineSoundRotor>` are blades. Both take
+**`radiusMeters`**, **`blades`**, **`chordMeters`** and
+**`rotorSpeedRadiansPerSecond`**. A propeller also takes **`thrustNewtons`** and
+**`shaftPowerWatts`**, and a rotor **`massKilograms`**. A speed, a thrust or a
+power can be a function of the flight.
+
 `<EngineSoundBoom>` beside them is the airframe's sonic boom. It takes
 **`lengthMeters`**, **`crossSectionSquareMeters`** and **`massKilograms`**, a
 light fighter's by default, and calls **`onBoom`** as it is heard.
@@ -90,6 +98,7 @@ light fighter's by default, and calls **`onBoom`** as it is heard.
 - Echoes, off the ground or off buildings.
 - The inside of a cockpit or a cabin.
 - The core compressor's own whine.
+- The engine that turns a propeller or a rotor, and blade slap.
 
 ## Agent skills
 

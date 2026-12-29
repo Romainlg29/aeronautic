@@ -1,14 +1,7 @@
 import type { FC } from "react";
 import { Choice, Controls, FlightRange, Range } from "../shared/controls";
 import { flyAtMach } from "../shared/flights";
-
-/** Where it is heard from. */
-const VIEWS = {
-  past: { label: "Flying past" },
-  alongside: { label: "Alongside" },
-} as const;
-
-export type View = keyof typeof VIEWS;
+import { VIEWS, type View } from "./pass-by";
 
 export type EngineSoundChoices = { view: View; volume: number };
 

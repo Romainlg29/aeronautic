@@ -84,6 +84,36 @@ fainter.
 
 The air between the two is taken as the aircraft's: its speed of sound and its absorption, whatever the listener's height.
 
+## Blades
+
+**A propeller** is Gutin's ring of steady forces at 0.8 of the radius, in flight by Garrick and Watkins (NACA TN 3018, 1953, NTRS
+19930092212). The harmonic m of B blades has a pressure of m B Ω / (2π c s) |T cos θ / s - P c / (Ω² r²)| J_mB(m B M sin θ / s), s being
+1 - M₀ cos θ, over the root of two. The unit test adds up the dipoles round the ring on its own and gets the same.
+
+**A rotor** by the same formula is far too quiet past its first harmonics, whose loads change round the turn. Lowson and
+Ollerhead's charts have that, digitised from NASA TM 80200 (1980, NTRS 19800007615) at Mach 0.5, 0.6, 0.7 and 0.9, five
+angles and four harmonics, and read between them. The report's measured harmonics are 85, 79.5, 76 and 73 dB, met within
+3.5 dB. The Mach number is the one of the advancing blade at 0.9 of the radius, over 1 - M₀ cos θ. Under Mach 0.5 the level goes as
+the sixth power of the speed, an estimate.
+
+**The rush** is Schlegel's, by the same report's equation 8. For its example it gives 84.5 dB at 289 Hz, as the report does. It is a
+helicopter's formula, used for propellers for want of one of their own.
+
+**One `EngineSound`.** Blades were to be a class of their own. As parts, they share the path, the output and the level under
+full scale, and an aircraft may have jets and blades. What is common to an engine and to blades is `MountedSource`; the
+speed, the thrust and the power are kept beside the path's samples, as the throttle is, to be heard late.
+
+**The harmonics in step.** 24 oscillators, each with its gain. Told their pitches one by one they would drift out of step. They keep
+their own frequencies instead, and one constant source, in cents, bends them all through `detune`. They start at one
+time given ahead, 50 ms, since a start without one may land in two blocks. That they start as sines, and so add up to a sharp
+pulse, is an estimate: the charts have no phases.
+
+**Under 20 Hz** a harmonic is taken down as a fourth-power filter would. A UH-60's first is at 17 Hz and is its strongest. Left in, it
+set the level all of it plays at, and moved the speakers for nothing.
+
+Left out: the thickness and the compressibility of the blades, blade slap, the rush's swish with the blades, and the
+engine that turns them.
+
 ## The sonic boom
 
 **When.** For a sound left at time s, `spare(s) = c (t - s) - r(s)` is how much further it has run than it had to. It is what the
@@ -159,6 +189,10 @@ sweep, ahead and abeam, a pass at Mach 0.6, an airliner, and a pass at Mach 1.5,
 The boom, the same way: a fighter in reheat 85 m off at Mach 1.2 gives 1196 Pa and peaks at 0.94 with the roar behind it, and
 one at 9 km and Mach 1.5, 38 Pa, peaks at 0.13, over engines at 0.02. An `OfflineAudioContext` says it is suspended while its
 callbacks run, so a boom is dropped there unless its `state` is overridden. The search and all the rest of a frame took 0.09 ms.
+
+Blades, the same way, at a `fullScaleDecibels` of 120: a UH-60 hovering 10 m over and 30 m off is 105 dB and peaks at 0.20; going by at 70 m/s,
+50 m up, 78 dB at first and 104 at most. At the rotor's edge, at 110, it peaks at 0.51. A light aircraft's propeller 10 m abeam is 106 dB. A
+frame of the two rotors took 0.1 ms.
 
 ## What is left out
 
