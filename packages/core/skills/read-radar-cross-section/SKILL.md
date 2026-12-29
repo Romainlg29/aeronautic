@@ -75,8 +75,9 @@ The second prints the size level all round, to check it. For the first:
   as a radome, which a radar sees through. `*` stands for anything.
 - `--absorb 'MATERIAL=10'` is the decibels a material swallows. Without it, everything is bare metal.
 - `--band` is `L`, `S`, `C`, `X`, `Ku`, `K`, `Ka`, or a name and gigahertz as `search:2.9-3.1`. Repeat it for more.
-- `--forward` and `--up` say which way the model faces, by default `0,0,-1` and `0,1,0`. `--both-sides` is for an aircraft
-  that is not symmetric.
+- `--forward` and `--up` say which way the model faces, by default `0,0,-1` and `0,1,0`. A state whose two sides differ, as
+  with a missile under one wing, is found and measured on both by itself, in twice the time. `--both-sides` does so for
+  every state, for differences under 2 cm deep or 0.06 m² in all.
 - Without a real GPU, pass `--side 33 --views 1`: it is slow, and coarser.
 - A capture that stopped goes on from its last finished state when you run the same command again. Until the file is written,
   keep the folder it left next to the output, such as `jet.rcs.finished`.

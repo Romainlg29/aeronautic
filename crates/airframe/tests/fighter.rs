@@ -1,5 +1,5 @@
 //! The docs' own fighter, which is packed with meshopt.
-use aeronautic_airframe::{Frame, Model, Selection};
+use aeronautic_airframe::{Frame, Model, Selection, is_even};
 
 fn fighter() -> Model {
     Model::open(concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/docs/public/fighter.glb")).unwrap()
@@ -52,4 +52,23 @@ fn hangs_a_part_of_another_model() {
     assert!(model.nodes.len() > count);
     assert_eq!(model.nodes[count].name, part.name);
     model.mesh(&model.rest_pose(), &Selection::everything(), &Frame::default());
+}
+
+#[test]
+fn is_even_until_a_bay_door_is_gone() {
+    let model = fighter();
+    let mut pose = model.rest_pose();
+
+    pose.play(&model, "ANIM_Gear_Retract", 1.0).unwrap();
+    pose.play(&model, "ANIM_Bay_Open", 1.0).unwrap();
+    let looks_even = |without: &[&str]| {
+        let selection = Selection::everything().without_hidden(&model).without_nodes(without.iter().copied());
+        let mesh = model.mesh(&pose, &selection, &Frame::default());
+        let triangles: Vec<_> = mesh.triangles.iter().map(|triangle| triangle.corners).collect();
+
+        is_even(&triangles, &vec![1.0; triangles.len()])
+    };
+
+    assert!(looks_even(&[]));
+    assert!(!looks_even(&["DOOR_Bay_L"]));
 }

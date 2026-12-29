@@ -2,6 +2,7 @@
 use crate::bands::CaptureBand;
 use crate::planck::radiances;
 use crate::view::{Canvas, Scene, Seen};
+use aeronautic_airframe::on_both_sides;
 use aeronautic_infrared_signature::{Areas, Band, Contents, direction, encode};
 use glam::{Vec2, Vec3};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -17,11 +18,12 @@ pub struct Settings {
     pub views_across: usize,
     /// The side of a cell of the picture
     pub cell_meters: f32,
-    /// Takes the right side to be as the left
-    pub is_symmetric: bool,
+    /// Measures the right side of a state that looks even too
+    pub both_sides: bool,
 }
 
-/// Measures every entry of every state.
+/// Measures every entry of every state. One whose sides differ takes twice as long, and
+/// makes the file twice as large.
 pub fn capture(scenes: &[Scene], names: &[&str], settings: &Settings) -> Vec<u8> {
     let bands: Vec<Band> = settings
         .bands
@@ -33,11 +35,24 @@ pub fn capture(scenes: &[Scene], names: &[&str], settings: &Settings) -> Vec<u8>
         })
         .collect();
     let tables: Vec<_> = settings.bands.iter().map(|band| radiances(band.micrometers)).collect();
-    let areas: Vec<Areas> = scenes.iter().flat_map(|scene| measure(scene, settings)).collect();
+    let evens: Vec<bool> = scenes.iter().map(|scene| !settings.both_sides && scene.is_even()).collect();
+    let is_symmetric = evens.iter().all(|is_even| *is_even);
+    let square = settings.side * settings.side;
+    let mut areas = Vec::new();
+
+    for ((scene, name), is_even) in scenes.iter().zip(names).zip(evens) {
+        if !is_even && !settings.both_sides {
+            eprintln!("{name}: its two sides differ, so both are measured");
+        }
+        let measured = measure(scene, settings, square * if is_even { 1 } else { 2 });
+        let is_copied = is_even && !is_symmetric;
+
+        areas.extend(if is_copied { on_both_sides(&measured, square) } else { measured });
+    }
 
     encode(&Contents {
         side: settings.side,
-        is_symmetric: settings.is_symmetric,
+        is_symmetric,
         bands: &bands,
         radiances: &tables,
         states: names,
@@ -46,8 +61,7 @@ pub fn capture(scenes: &[Scene], names: &[&str], settings: &Settings) -> Vec<u8>
 }
 
 /// By band, square, row and column.
-fn measure(scene: &Scene, settings: &Settings) -> Vec<Areas> {
-    let entries = settings.side * settings.side * if settings.is_symmetric { 1 } else { 2 };
+fn measure(scene: &Scene, settings: &Settings, entries: usize) -> Vec<Areas> {
     let next = AtomicUsize::new(0);
     let work = || {
         let mut canvas = Canvas::new(settings.cell_meters, settings.bands.len());

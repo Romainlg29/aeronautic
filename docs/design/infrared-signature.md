@@ -50,6 +50,10 @@ Views from far off, drawn into a picture of depths on the CPU: 4 to an entry, at
 cell, on every core. The docs' fighter, of 221,000 triangles, takes 20 s on 4 cores without a
 GPU. There are no waves whose phases matter, so 33 entries a side do where the radar needs 65.
 
+A state whose sides differ is measured on both, told as
+[the radar's is](radar-cross-section.md#whether-one-side-stands-for-both). Its nozzles have to be
+across from each other as well, as `--engine` can name one of two.
+
 ## The file
 
 The radar cross-section's square of directions, and its header. Each band has a table of a

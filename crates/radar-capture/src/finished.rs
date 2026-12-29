@@ -115,7 +115,7 @@ mod tests {
             ray_waves: 0.4,
             facet_waves: 4.0,
             bounces: 6,
-            is_symmetric: true,
+            both_sides: false,
         }
     }
 

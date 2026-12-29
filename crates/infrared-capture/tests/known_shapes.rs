@@ -129,7 +129,7 @@ fn a_fighter_is_brightest_from_behind_and_far_more_so_on_reheat() {
         side: 9,
         views_across: 1,
         cell_meters: 0.05,
-        is_symmetric: true,
+        both_sides: false,
     };
     let states = [State { name: "clean".into(), ..State::default() }];
     let file = || capture(&fighter(vec![]).scenes(&states, &settings.bands).unwrap(), &["clean"], &settings);
@@ -146,6 +146,52 @@ fn a_fighter_is_brightest_from_behind_and_far_more_so_on_reheat() {
     assert!(shines(1.0, tail) > 3.0 * shines(1.0, side) && shines(1.0, side) > 5.0 * shines(1.0, nose));
     assert!(shines(1.1, side) > 8.0 * shines(1.0, side));
     assert_eq!(bytes, file(), "a capture comes out the same each time");
+}
+
+#[test]
+fn measures_both_sides_of_a_state_with_a_wheel_under_one_wing() {
+    let settings = Settings {
+        bands: vec!["MWIR".parse().unwrap()],
+        side: 5,
+        views_across: 1,
+        cell_meters: 0.05,
+        both_sides: false,
+    };
+    let wheel = concat!(
+        "HP_Wing_R_01=",
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/docs/public/fighter.glb#GEAR_Main_Tire_L"
+    );
+    let states = [vec![], vec![wheel.parse().unwrap()]].map(|attach| State { attach, ..State::default() });
+    let scenes = fighter(vec![]).scenes(&states, &settings.bands).unwrap();
+    let [clean, uneven] = [&scenes[..1], &scenes[1..]];
+    let both = capture(&scenes, &["clean", "uneven"], &settings);
+    let mirrored = capture(clean, &["clean"], &settings);
+    let forced = capture(uneven, &["uneven"], &Settings { both_sides: true, ..settings });
+    let [both, mirrored, forced] =
+        [&both, &mirrored, &forced].map(|bytes| InfraredSignature::parse(bytes).unwrap());
+    let heat = Flying { mach: 0.9, air_kelvin: 255.7, pressure_ratio: 0.533, throttle: 1.0 }
+        .heat(&Engine::default());
+
+    assert_eq!([both, mirrored, forced].map(|file| file.is_symmetric()), [false, true, false]);
+    let below = [[0.0, -0.5, 1.0], [0.0, -0.5, -1.0]];
+    let looks = |file: InfraredSignature, state| below.map(|toward| file.look(state, 0, toward, &heat));
+
+    assert_eq!(looks(both, 0), looks(mirrored, 0));
+    assert_eq!(looks(both, 1), looks(forced, 0));
+    assert_ne!(looks(both, 1)[0], looks(both, 1)[1]);
+}
+
+#[test]
+fn tells_an_engine_without_its_twin() {
+    let scenes = |engines: &[&str]| {
+        let engines = engines.iter().map(|engine| engine.to_string()).collect();
+
+        Airframe { engines, ..fighter(vec![]) }.scenes(&[State::default()], &CaptureBand::all()).unwrap()
+    };
+
+    assert!(scenes(&["FX_Exhaust_L", "FX_Exhaust_R"])[0].is_even());
+    assert!(!scenes(&["FX_Exhaust_L"])[0].is_even());
 }
 
 #[test]

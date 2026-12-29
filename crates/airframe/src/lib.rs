@@ -26,6 +26,7 @@ mod mesh;
 mod model;
 mod pose;
 mod selection;
+mod sides;
 mod states;
 
 pub use bvh::{Bvh, BvhNode, DEEPEST, Hit};
@@ -36,4 +37,5 @@ pub use mesh::{Mesh, Triangle};
 pub use model::{Material, Model, Node};
 pub use pose::Pose;
 pub use selection::{Selection, matches};
+pub use sides::{is_even, on_both_sides};
 pub use states::{Attachment, State, read_states};

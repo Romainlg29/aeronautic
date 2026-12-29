@@ -61,7 +61,8 @@ struct Arguments {
     /// Metres to one unit of the model
     #[arg(long, default_value_t = 1.0)]
     meters_per_unit: f32,
-    /// Measures the right side too, for an aircraft that is not symmetric
+    /// Measures the right side of every state. Without it, only of those whose sides are
+    /// seen to differ
     #[arg(long)]
     both_sides: bool,
     /// Entries along the side of a square of directions: 65 are 1.4° apart
@@ -105,7 +106,7 @@ fn run(arguments: Arguments) -> Result<(), Error> {
         ray_waves: arguments.ray_waves,
         facet_waves: arguments.facet_waves,
         bounces: arguments.bounces,
-        is_symmetric: !arguments.both_sides,
+        both_sides: arguments.both_sides,
     };
 
     if !(settings.ray_waves > 0.0 && settings.facet_waves > 0.0) {
