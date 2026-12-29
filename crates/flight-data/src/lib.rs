@@ -30,6 +30,7 @@ mod addition;
 mod channel;
 mod file;
 mod push;
+mod sections;
 
 pub use addition::{Addition, Carried, Unknown};
 pub use channel::Channel;

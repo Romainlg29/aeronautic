@@ -1,5 +1,6 @@
 use crate::Channel;
 use crate::addition::{Addition, Carried, GEAR, Unknown};
+use crate::sections::sections;
 use alloc::vec::Vec;
 use core::fmt;
 
@@ -7,8 +8,9 @@ use core::fmt;
 const MAGIC: [u8; 4] = *b"AFLT";
 /// Bumped whenever the layout changes, so that an old file is refused and not misread.
 ///
-/// Version 1 had no leading-edge flaps and no additions. It is still read.
-pub const VERSION: u32 = 2;
+/// Version 1 had no leading-edge flaps and no additions, and version 2 no sections. Both
+/// are still read.
+pub const VERSION: u32 = 3;
 /// How many channels version 1 had. They are the first of today's.
 const FIRST_CHANNELS: usize = 27;
 /// How finely a number is told, over the greatest of its channel.
@@ -152,8 +154,16 @@ impl core::error::Error for ReadError {}
 /// Takes a file apart from its start.
 pub(crate) struct Bytes<'a>(&'a [u8]);
 
-impl Bytes<'_> {
-    fn take<const COUNT: usize>(&mut self) -> Result<[u8; COUNT], ReadError> {
+impl<'a> Bytes<'a> {
+    pub(crate) fn new(bytes: &'a [u8]) -> Self {
+        Self(bytes)
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(crate) fn take<const COUNT: usize>(&mut self) -> Result<[u8; COUNT], ReadError> {
         let (taken, left) = self.0.split_first_chunk().ok_or(ReadError::Damaged)?;
 
         self.0 = left;
@@ -161,7 +171,7 @@ impl Bytes<'_> {
         Ok(*taken)
     }
 
-    pub(crate) fn slice(&mut self, length: usize) -> Result<&[u8], ReadError> {
+    pub(crate) fn slice(&mut self, length: usize) -> Result<&'a [u8], ReadError> {
         let (taken, left) = self.0.split_at_checked(length).ok_or(ReadError::Damaged)?;
 
         self.0 = left;
@@ -210,7 +220,7 @@ impl FlightData {
 
         let (channels, numbers) = match version {
             1 => (FIRST_CHANNELS, FIRST_NUMBERS),
-            VERSION => (Channel::COUNT, REFERENCE_NUMBERS),
+            2 | VERSION => (Channel::COUNT, REFERENCE_NUMBERS),
             _ => return Err(ReadError::OtherVersion(version)),
         };
         let (mach_count, alpha_count) = (bytes.count()?, bytes.count()?);
@@ -254,8 +264,12 @@ impl FlightData {
             .map(|_| Addition::read(&mut bytes, mach_count))
             .collect::<Result<Vec<_>, _>>()?;
 
-        if !bytes.0.is_empty() {
+        if version < 3 && !bytes.is_empty() {
             return Err(ReadError::Damaged);
+        }
+
+        for section in sections(bytes) {
+            let (_tag, _data) = section?;
         }
 
         let data = Self {
