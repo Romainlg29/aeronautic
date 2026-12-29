@@ -8,7 +8,7 @@ metadata:
   purpose: "Documents the radar-capture command, and readRadarCrossSection, RadarCrossSection.look, radarDetectionRangeMeters and radarFlickerSquareMeters from @aeronautic/core."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.2"
+  library_version: "1.0.0-beta.3"
 sources:
   - "Romainlg29/aeronautic:crates/README.md"
   - "Romainlg29/aeronautic:crates/radar-capture/src/main.rs"

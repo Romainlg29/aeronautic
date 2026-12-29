@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/contrails"
-  library_version: "1.0.0-beta.1"
+  library_version: "1.0.0-beta.2"
 sources:
   - "Romainlg29/aeronautic:packages/contrails/src/Contrails.ts"
   - "Romainlg29/aeronautic:packages/contrails/src/types.ts"

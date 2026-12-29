@@ -1,5 +1,12 @@
 # @aeronautic/rotor
 
+## 1.0.0-beta.1
+
+### Minor Changes
+
+- Draw a propeller: `bladePitchRadians` turns a rotor's blades to its disc, so from a side the coming ones look wide and the
+  going ones thin. `seenChord` in `@aeronautic/rotor/physics` is the same formula on the CPU. ([#93](https://github.com/Romainlg29/aeronautic/pull/93))
+
 ## 1.0.0-beta.0
 
 ### Major Changes

@@ -1,5 +1,12 @@
 # @aeronautic/engine-sound
 
+## 1.0.0-beta.1
+
+### Minor Changes
+
+- Propellers and helicopters' rotors. `<EngineSoundPropeller>` and `<EngineSoundRotor>` inside `<EngineSound>`, or `propellers`, `rotors`, `addPropeller` and `addRotor` without React, play the beat of the blades and the rush of the air off them, from their size, their speed, their thrust and where you are round them. `propellerNoise` and `rotorNoise` in `@aeronautic/engine-sound/physics` are the formulas. ([#101](https://github.com/Romainlg29/aeronautic/pull/101))
+- The sonic boom. `<EngineSoundBoom>` inside `<EngineSound>`, or `boom` without React, plays an aircraft's shock wave as it reaches the listener: as strong and as long as its length, its cross-section, its weight, its Mach number and the distance make it. `onBoom` says when, to shake a camera. `<EngineSoundDefaults>` has one; with children of your own, add it. ([#95](https://github.com/Romainlg29/aeronautic/pull/95))
+
 ## 1.0.0-beta.0
 
 ### Major Changes
