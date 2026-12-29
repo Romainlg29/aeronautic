@@ -38,7 +38,7 @@ fins    2, 3.63 m² each, leaning 39°
 - `--forward` and `--up` say which way the model faces, by default `0,0,-1` and
   `0,1,0`. Give `buildAircraft` the same.
 - `--centre-of-mass` is the model's origin by default.
-- `--sharpness 0` is for a round leading edge, and `--friction 0.0026` for an
+- `--sharpness 0` is for a round leading edge, where a thin fighter's is 0.5, and `--friction 0.0026` for an
   airliner.
 - `--inlet-area` is the air that the engines swallow, in square meters. It
   doesn't have to go round, so there is less drag past Mach 1. `--inlet-at` is

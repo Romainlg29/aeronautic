@@ -79,8 +79,8 @@ const pulling = (
 });
 
 describe("vaporState's tips", () => {
-  it("draws nothing in dry air, however hard the pull", () => {
-    expect(stateOf(pulling(180, 8, dry), dry).visible).toBe(false);
+  it("draws nothing in dry air short of a hard pull", () => {
+    expect(stateOf(pulling(180, 3, dry), dry).visible).toBe(false);
   });
 
   it("trails the tips in a hard pull, and not in a gentle one", () => {

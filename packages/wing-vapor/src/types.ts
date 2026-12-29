@@ -72,10 +72,9 @@ export type VaporAirframe = {
   /**
    * How sharp the leading edge is, 0 to 1
    *
-   * A sharp edge sheds all of its suction as a vortex, which the Polhamus
-   * analogy turns into lift and the vortex's strength. A round one holds the
-   * flow attached far longer and sheds little. 1 for a chined fighter or a
-   * delta, about 0.5 for a round-nosed wing at high angle of attack
+   * How much of its suction the edge sheds as a vortex, which the Polhamus
+   * analogy turns into lift. 1 for a knife's edge, 0 for a round one that
+   * holds the flow. 0.5 by default: what thin wings lost in wind tunnels
    */
   leadingEdgeSharpness: number;
 
@@ -94,7 +93,8 @@ export type VaporAirframe = {
   /**
    * The leading-edge vortex's core, as a share of the local semispan
    * The flow over a delta is conical, so the core grows with the distance
-   * from the apex and its pressure stays the same all the way along
+   * from the apex and its pressure stays the same all the way along. It says
+   * how wide the vortex is and not how deep: its lift does
    */
   leadingEdgeCoreRadius: number;
 };
@@ -273,11 +273,11 @@ export const defaultVaporAirframe = (): VaporAirframe => ({
   massKilograms: 20_000,
 
   // A chined, sharp edge
-  leadingEdgeSharpness: 1,
+  leadingEdgeSharpness: 0.5,
 
   tipCoreRadius: 0.02,
   tipCoreShare: 0.35,
-  leadingEdgeCoreRadius: 0.02,
+  leadingEdgeCoreRadius: 0.2,
 });
 
 /**

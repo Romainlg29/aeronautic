@@ -56,7 +56,25 @@ export const MAX_TRAIL_METERS = 400;
 // How high the leading-edge vortex rides over the wing, as a share of the
 // local semispan, per unit sine of the angle of attack
 /** @internal */
-export const LEADING_EDGE_VORTEX_HEIGHT = 1;
+export const LEADING_EDGE_VORTEX_HEIGHT = 0.7;
+
+// How deep the leading-edge vortex's well is, as a pressure coefficient over the
+// root of the attached lift times the vortices', and the fastest it runs
+// locally. Both from the pressures measured on AGARD-B's wing
+/** @internal */
+export const EDGE_SUCTION = 17;
+
+/** @internal */
+export const EDGE_LOCAL_MACH = 2;
+
+// The tangent of the angle of attack over that of the wing's half angle at the
+// apex where it is as wide as it gets: AGARD-B's at 10 degrees
+/** @internal */
+export const EDGE_ROLLED = 0.3;
+
+// No stretch of it is deeper than this, wherever an edge kinks
+/** @internal */
+export const EDGE_MOST_DEFICIT = 0.85;
 
 // The upper surface's height under the vortex, in thickness times chord: a
 // biconvex section's at a quarter of its chord, where the core lies
@@ -64,12 +82,16 @@ export const LEADING_EDGE_VORTEX_HEIGHT = 1;
 export const EDGE_SURFACE = 0.375;
 
 // How quickly a burst core swells, as a share of the edge's length, and by
-// how much: a burst vortex is several times fatter and far weaker
+// how much: a burst vortex is fatter, and its well less than half as deep
 /** @internal */
 export const BURST_LENGTH = 0.08;
 
 /** @internal */
-export const BURST_SWELL = 2;
+export const BURST_SWELL = 0.3;
+
+// How much of its strength it loses there, swelling included
+/** @internal */
+export const BURST_LOSS = 0.45;
 
 /** @internal */
 export const DEGREE = Math.PI / 180;

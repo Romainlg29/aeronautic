@@ -37,6 +37,6 @@ describe("capturedDrag", () => {
     });
 
     expect(Math.max(...ratios)).toBeGreaterThan(8);
-    expect(Math.max(...ratios)).toBeLessThan(11);
+    expect(Math.max(...ratios)).toBeLessThan(12);
   });
 });

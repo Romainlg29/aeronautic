@@ -18,8 +18,9 @@ A sharp, swept leading edge doesn't hold its flow at any useful angle of
 attack. The flow separates off it and rolls up into a vortex lying over the
 wing, whose low pressure adds lift. Polhamus's suction analogy turns the
 leading-edge suction an attached flow would have had into that vortex lift.
-`leadingEdgeSharpness` says how much of it a given edge sheds: all of it for
-a chined fighter or a delta, about half for a round-nosed wing.
+`leadingEdgeSharpness` says how much of it a given edge sheds: all of it for a
+knife's edge, none for a round one. By default it is half, which is what thin
+wings lost in wind tunnels.
 
 ## Breakdown and the stall
 

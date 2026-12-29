@@ -13,6 +13,10 @@ const LEAST_ALONG: usize = 4;
 /// Panels up a fin, and along it.
 const FIN_ROWS: usize = 8;
 const FIN_COLUMNS: usize = 6;
+/// And down through the body that it stands on, which carries its lift on.
+const BURIED_ROWS: usize = 3;
+/// Less than this under a fin is nothing to carry it on.
+const LEAST_BURIED_METERS: f64 = 0.1;
 /// Places looked at on a panel, each way, to see which moving part it is.
 const LOOKS: usize = 5;
 
@@ -50,6 +54,8 @@ pub struct Panel {
     /// The way that its lift goes
     pub normal: DVec3,
     pub turned: Turned,
+    /// How many times faster the wind across the body is there, squeezed over it
+    pub sidewash: f64,
 }
 
 impl Panel {
@@ -97,8 +103,30 @@ impl Lattice {
                 lattice.lay(&fin_sheet(fins, row), FIN_COLUMNS, parts, Side::Beside);
             }
         }
+        if let Some(fins) = fins {
+            let depth = fins.root_meters - planform.height_at(fins.offset_meters);
+
+            if depth > LEAST_BURIED_METERS {
+                (0..BURIED_ROWS).for_each(|row| {
+                    lattice.lay(&buried_sheet(fins, depth, row), FIN_COLUMNS, parts, Side::Beside);
+                });
+                lattice.squeeze(fins, depth);
+            }
+        }
 
         lattice
+    }
+
+    /// Over the top of a round body the wind across it is twice as fast, and falls off with
+    /// the square of the distance: a fin there meets more of it.
+    fn squeeze(&mut self, fins: &Fins, depth: f64) {
+        for panel in self.panels.iter_mut().filter(|panel| panel.surface == Surface::CentreFin) {
+            let above = panel.control.y - fins.root_meters;
+
+            if above > 0.0 {
+                panel.sidewash = 1.0 + (depth / (depth + above)).powi(2);
+            }
+        }
     }
 
     fn lay(&mut self, sheet: &Sheet, count: usize, parts: &Panels, side: Side) {
@@ -120,6 +148,7 @@ impl Lattice {
                 control: sheet.at(along(0.75), 0.5),
                 normal: DVec3::Z.cross(to - from).normalize(),
                 turned: parts.over(side, &places),
+                sidewash: 1.0,
             });
         }
 
@@ -157,6 +186,23 @@ fn sheet_of(planform: &Planform, section: &Section) -> Sheet {
         strip: if planform.is_longest(section) { section.strip } else { STRIPS },
         inner: chord(0, strip.inner),
         outer: chord(1, strip.outer),
+    }
+}
+
+/// As long as the root all the way down to the middle of the body.
+fn buried_sheet(fins: &Fins, depth: f64, row: usize) -> Sheet {
+    let chord = |row: usize| {
+        let up = fins.root_meters - depth * (1.0 - row as f64 / BURIED_ROWS as f64);
+
+        [fins.leading_meters, fins.leading_meters + fins.root_chord_meters]
+            .map(|aft| DVec3::new(fins.offset_meters, up, aft))
+    };
+
+    Sheet {
+        surface: if fins.count > 1 { Surface::Fin } else { Surface::CentreFin },
+        strip: STRIPS,
+        inner: chord(row),
+        outer: chord(row + 1),
     }
 }
 

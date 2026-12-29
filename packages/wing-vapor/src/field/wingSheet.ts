@@ -189,16 +189,26 @@ export const cappedDeficit = (deficit: number, mach: number): number => {
  * @returns The deficit
  * @internal
  */
-export const mostDeficit = oncePerMach((mach: number): number => {
-  const gamma = AIR_GAMMA;
-  const half = (gamma - 1) / 2;
+export const mostDeficit = oncePerMach((mach: number): number =>
+  expansionDeficit(mach, MAX_LOCAL_MACH),
+);
+
+/**
+ * The deficit an isentropic expansion from one Mach number to another makes.
+ * @param mach The Mach number it expands from
+ * @param local The Mach number it reaches
+ * @returns The deficit
+ * @internal
+ */
+export const expansionDeficit = (mach: number, local: number): number => {
+  const half = (AIR_GAMMA - 1) / 2;
 
   return (
     1 -
-    ((1 + half * mach * mach) / (1 + half * MAX_LOCAL_MACH * MAX_LOCAL_MACH)) **
-      (gamma / (gamma - 1))
+    ((1 + half * mach * mach) / (1 + half * local * local)) **
+      (AIR_GAMMA / (AIR_GAMMA - 1))
   );
-});
+};
 
 /**
  * How a section's lift is spread along its upper surface, over c_l / π.

@@ -1,5 +1,11 @@
 import { LEADING_EDGE_VORTEX_SPAN } from "../aerodynamics";
-import { BURST_LENGTH, BURST_SWELL, EDGE_SURFACE } from "../vaporConstants";
+import {
+  BURST_LENGTH,
+  BURST_LOSS,
+  BURST_SWELL,
+  EDGE_MOST_DEFICIT,
+  EDGE_SURFACE,
+} from "../vaporConstants";
 import { type VaporGeometry, type EdgePath } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
 import {
@@ -8,7 +14,7 @@ import {
   stationSpan,
   shapeStation,
 } from "../wingShape";
-import { vortexDeficit, sideLoading } from "./tipVortices";
+import { sideLoading } from "./tipVortices";
 
 /**
  * The leading-edge vortex's deficit at one point.
@@ -36,7 +42,7 @@ export const edgeDeficit = (
 ): number => {
   const along = x - field.edgeApexMeters;
 
-  if (along <= 0 || field.edgeGradient <= 0) {
+  if (along <= 0 || field.edgeWell <= 0) {
     return 0;
   }
 
@@ -64,16 +70,21 @@ export const edgeDeficit = (
   // Off the edge it trails away into the tip vortex's sheet
   const leaving = Math.exp(-past / (0.3 * field.edgeLengthMeters));
 
-  return vortexDeficit(
-    field,
-    field.edgeGradient *
-      at.growth *
-      sideLoading(field, Math.sign(z) * at.spanMeters) *
-      onWing *
-      (1 - 0.3 * burst) *
-      leaving,
-    r2,
-    core * core,
+  const strength =
+    at.growth *
+    sideLoading(field, Math.sign(z) * at.spanMeters) *
+    (1 - BURST_LOSS * burst) *
+    leaving;
+  const core2 = core * core;
+
+  // Its vorticity is spread all through the rolled-up sheet, so the pressure
+  // is back sooner than round a thin core
+  const near = core2 / (r2 + core2);
+
+  return (
+    Math.min(field.edgeWell * strength * strength, EDGE_MOST_DEFICIT) *
+    near *
+    near
   );
 };
 

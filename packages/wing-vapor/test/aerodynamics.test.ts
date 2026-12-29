@@ -60,11 +60,14 @@ describe("liftSlope", () => {
 
 describe("polhamus", () => {
   it("gives a sharp swept edge about π of vortex lift, and a round one less", () => {
-    expect(polhamus(airframe, 0).vortex).toBeGreaterThan(2.5);
-    expect(polhamus(airframe, 0).vortex).toBeLessThan(4);
+    const sharp = { ...airframe, leadingEdgeSharpness: 1 };
+    const { vortex } = polhamus(sharp, 0);
+
+    expect(vortex).toBeGreaterThan(2.5);
+    expect(vortex).toBeLessThan(4);
     expect(
       polhamus({ ...airframe, leadingEdgeSharpness: 0.5 }, 0).vortex,
-    ).toBeCloseTo(polhamus(airframe, 0).vortex / 2);
+    ).toBeCloseTo(vortex / 2);
   });
 });
 

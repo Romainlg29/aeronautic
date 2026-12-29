@@ -16,10 +16,10 @@ const TIP = SHAPE_STATIONS - 1;
 const LEAST_SCALE_METERS = 0.05;
 
 /**
- * How much stronger than a cone's a stretch of an edge's vortex may be. Its
- * core still grows as a cone's, so more would only dig a well at the root
+ * How strong a stretch of an edge's vortex may be over a cone's, whose depth
+ * the whole edge has: AGARD-B's is as deep near its apex as further aft
  */
-const MOST_GROWTH = 2;
+const MOST_GROWTH = 1;
 
 /**
  * One aircraft's lift along its span, worked out again as it flies: how the
@@ -277,8 +277,8 @@ export class SolvedLoading {
       growth[index] =
         total > 0
           ? clamped(
-              ((here / total) * spanMeters[TIP]) /
-                (spanMeters[index] * (index / TIP)),
+              ((here / total) * spanMeters[TIP] * reachMeters[TIP]) /
+                (spanMeters[index] * reachMeters[index] || 1),
               0,
               MOST_GROWTH,
             )

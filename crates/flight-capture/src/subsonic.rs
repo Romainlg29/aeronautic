@@ -91,7 +91,12 @@ impl Flow<'_> {
             .iter()
             .map(|&motion| {
                 let through = |panel: &Panel| {
-                    -motion.air(panel.control - centre).dot(panel.normal) - turned(panel, motion)
+                    let faster = match motion {
+                        Motion::Beta | Motion::YawRate => panel.sidewash,
+                        _ => 1.0,
+                    };
+
+                    -motion.air(panel.control - centre).dot(panel.normal) * faster - turned(panel, motion)
                 };
 
                 factored.solve(&self.panels.iter().map(through).collect::<Vec<_>>())

@@ -28,7 +28,7 @@ And low over the sea, the **spray** the wing's wake tears off the water.
 None of it is drawn to a shape. The package works out the pressure round the
 aircraft from its planform, its airspeed and its angle of attack, expands the
 day's moist air through that pressure field, and draws cloud wherever the air
-passes its dew point. Dry air stays clear however hard the pull, and in humid
+passes its dew point. Dry air stays clear in all but a hard pull, and in humid
 air a gentle turn trails its tips.
 
 **[Docs](https://romainlg29.github.io/aeronautic/docs/wing-vapor/start/introduction/)** ·
@@ -295,7 +295,8 @@ docs, goes through each step in more detail.
      aircraft and moister air.
    - Each **leading-edge vortex** is conical, so its core pressure is the same
      all the way along until it bursts. There its core swells and the vapor
-     fades into a ragged puff.
+     fades into a ragged puff. How hard it sucks and where it bursts are what
+     wind tunnels measured on delta wings.
    - The **upper surface** carries thin-airfoil theory's suction, the peak at
      the nose handed to the leading-edge vortex once the flow separates off a
      sharp edge, corrected for compressibility with Kármán–Tsien and simple

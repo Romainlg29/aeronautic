@@ -19,7 +19,8 @@ and Polhamus's suction analogy for the vortices off a swept, sharp edge. It is
 spread along the span by the loading a vortex lattice gives the measured wing.
 
 Past the stall the attached lift comes apart as Kirchhoff's flow does, and goes
-over to a flat plate's across the wind.
+over to a flat plate's across the wind, which still lifts well: an F-16 lifts
+the most at 35 degrees.
 
 A tail behind the wing flies in its downwash.
 
@@ -30,10 +31,10 @@ A tail behind the wing flies in its downwash.
   from the silhouettes above and beside.
 - **Drag due to lift** isn't a formula of its own. A sharp edge gives no
   suction, so its force leans back with the wing, and that is the drag. A round
-  edge keeps some of it.
+  edge keeps its suction, and a thin fighter's half of it, up to 12 degrees.
 - **Waves**, past the speed of sound: see [the next page](../faster-than-sound/).
 
-On the docs' fighter the wing and body come to a lift-to-drag of about 9 at
+On the docs' fighter the wing and body come to a lift-to-drag of about 10 at
 cruise, where `@aeronautic/contrails` assumes 9 for a fighter.
 
 ## The body

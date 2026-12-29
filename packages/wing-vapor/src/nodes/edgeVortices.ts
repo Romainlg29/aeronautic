@@ -2,6 +2,7 @@ import type { FloatNode, Vector3Node } from "@aeronautic/core";
 import type { Texture } from "three";
 import {
   max,
+  min,
   clamp,
   vec2,
   smoothstep,
@@ -10,12 +11,16 @@ import {
   float,
   sqrt,
 } from "three/tsl";
-import { BURST_LENGTH, BURST_SWELL } from "../vaporConstants";
+import {
+  BURST_LENGTH,
+  BURST_LOSS,
+  BURST_SWELL,
+  EDGE_MOST_DEFICIT,
+} from "../vaporConstants";
 import {
   type VaporFieldNodes,
   type Part,
   shapeRow,
-  vortexDeficit,
   FAR,
   joined,
 } from "./fieldShared";
@@ -68,19 +73,18 @@ export const edgePart = (
 
   const leaving = exp(past.negate().div(lengthMeters.mul(0.3)));
 
+  const strength = path.w
+    .mul(sideLoading(field, vz.mul(side)))
+    .mul(burst.mul(-BURST_LOSS).add(1))
+    .mul(leaving);
+  const core2 = core.mul(core);
+  const near = core2.div(radius2.add(core2));
+
   const deficit = select(
     along.greaterThan(0),
-    vortexDeficit(
-      field,
-      field.edgeGradient
-        .mul(path.w)
-        .mul(sideLoading(field, vz.mul(side)))
-        .mul(onWing)
-        .mul(burst.mul(-0.3).add(1))
-        .mul(leaving),
-      radius2,
-      core.mul(core),
-    ),
+    min(field.edgeWell.mul(strength).mul(strength), EDGE_MOST_DEFICIT)
+      .mul(near)
+      .mul(near),
     float(0),
   );
 

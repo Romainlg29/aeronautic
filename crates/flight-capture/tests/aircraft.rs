@@ -2,7 +2,7 @@
 use aeronautic_flight_capture::{
     Captured, Change, Hand, Kind, MovingPart, Piece, Settings, Triangle, capture,
 };
-use aeronautic_flight_data::{Air, Channel, Controls, Cut, Lifting, Push};
+use aeronautic_flight_data::{Air, Channel, Controls, Lifting, Push};
 use glam::DVec3;
 
 /// Flat between four corners, two centimetres thick across `thick`.
@@ -52,14 +52,15 @@ fn aircraft() -> Vec<Triangle> {
 fn is_cut_for_its_boom_as_it_is_heard() {
     let captured = captured();
     let boom = captured.data.boom().expect("a boom");
-    let volume = |cut: &Cut| {
-        cut.areas_square_meters.iter().sum::<f32>() * cut.length_meters / cut.areas_square_meters.len() as f32
-    };
-    let first = volume(&boom.cuts[0]);
+    // The body is 1.2 m square to its blunt end, and the wings end 2 cm thick
+    let wake = 1.2 * 1.2 + 12.0 * 0.02;
 
     for cut in &boom.cuts {
-        // However it is cut there is as much of it, and all of its lift
-        assert!((volume(cut) / first - 1.0).abs() < 0.03, "{} m³, not {first}", volume(cut));
+        // However it is cut, the air behind what is blunt does not turn in, and there is
+        // all of its lift
+        let last = *cut.areas_square_meters.last().unwrap();
+
+        assert!((last / wake - 1.0).abs() < 0.02, "{last} m², not {wake}");
         assert!((cut.lift_shares.last().unwrap() - 1.0).abs() < 1e-3);
     }
 

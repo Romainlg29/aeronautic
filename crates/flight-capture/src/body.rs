@@ -73,7 +73,8 @@ pub struct Sections {
 
 impl Sections {
     /// Cuts along the Mach cone's side, seen from one way round: `lean` is how far a cut
-    /// goes aft for each metre up and right. Zero cuts straight across.
+    /// goes aft for each metre up and right. Zero cuts straight across. A blunt end's wake
+    /// or jet carries on as wide as it, as the air cannot turn in behind it.
     pub fn cut(above: &View, lean: [f64; 2]) -> Self {
         let frame = &above.frame;
         let place = |pixel: usize, up: f64| {
@@ -94,15 +95,25 @@ impl Sections {
         let step = ((end - start) / STATIONS as f64).max(1e-6);
         let mut areas = vec![0.0; STATIONS];
 
-        for pixel in hit {
+        for (index, &pixel) in hit.iter().enumerate() {
             let thickness = above.thickness(pixel);
-            let area = thickness * frame.cell_meters * frame.cell_meters / step / DEEP as f64;
+            let across = thickness * frame.cell_meters / DEEP as f64;
+            let is_last = hit.get(index + 1).is_none_or(|next| next / frame.columns > pixel / frame.columns);
 
             for piece in 0..DEEP {
                 let up = above.near[pixel] + thickness * (piece as f64 + 0.5) / DEEP as f64;
-                let station = ((place(pixel, up) - start) / step) as usize;
+                let at = (place(pixel, up) - start) / step;
+                let station = (at as usize).min(STATIONS - 1);
 
-                areas[station.min(STATIONS - 1)] += area;
+                areas[station] += across * frame.cell_meters / step;
+
+                if is_last {
+                    // What is left of its own station, and all of the later ones
+                    let half = frame.cell_meters / 2.0 / step;
+
+                    areas[station] += across * (station as f64 + 1.0 - at - half).max(0.0);
+                    areas[station + 1..].iter_mut().for_each(|area| *area += across);
+                }
             }
         }
 

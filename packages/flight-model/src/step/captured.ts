@@ -139,6 +139,9 @@ const addLoads = (
   moment[2] += sine * loads[LOAD.upRight] + across * loads[LOAD.sideUp];
 };
 
+/** How soon the roll that a sideslip makes levels off, as measured on the F-16 */
+const SLIP_ROLL_LEVELS = 3.3;
+
 /**
  * Add what the air does to it however it turns, for the stick and the slip.
  * @param data The tables
@@ -189,7 +192,7 @@ const addSteady = (
       yaw * row[CHANNEL.yawNoseLeft]);
   moment[2] +=
     pressure *
-    (slip * row[CHANNEL.slipWingUp] +
+    ((slip / (1 + SLIP_ROLL_LEVELS * slip * slip)) * row[CHANNEL.slipWingUp] +
       roll * row[CHANNEL.rollWingUp] +
       yaw * row[CHANNEL.yawWingUp]);
 };
