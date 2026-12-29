@@ -1,4 +1,5 @@
 import { pickSettings } from "@aeronautic/core";
+import { type BoomShape, plainShape } from "./boomShape";
 
 /** The airframe, as far as its shock wave goes: its size and its weight. */
 export type EngineSoundAirframe = {
@@ -10,6 +11,13 @@ export type EngineSoundAirframe = {
 
   /** What the wings hold up, in kilograms */
   massKilograms: number;
+
+  /**
+   * Its real shape, in place of the length and the cross-section: the `boom` of
+   * `readFlightData` in `@aeronautic/flight-model`, from a model captured ahead
+   * of time. Its boom then has each of its shocks
+   */
+  shape?: BoomShape | null;
 };
 
 /** A sonic boom, as it reaches the listener. */
@@ -53,14 +61,16 @@ const FIGHTER: EngineSoundAirframe = {
  */
 export const resolveAirframe = (
   given: Partial<EngineSoundAirframe> = {},
-): EngineSoundAirframe => {
+): EngineSoundAirframe & { shape: BoomShape } => {
   const { lengthMeters, crossSectionSquareMeters, massKilograms } =
     pickSettings(FIGHTER, given);
 
-  return {
+  const airframe = {
     lengthMeters: lengthMeters ?? FIGHTER.lengthMeters,
     crossSectionSquareMeters:
       crossSectionSquareMeters ?? FIGHTER.crossSectionSquareMeters,
     massKilograms: massKilograms ?? FIGHTER.massKilograms,
   };
+
+  return { ...airframe, shape: given.shape ?? plainShape(airframe) };
 };

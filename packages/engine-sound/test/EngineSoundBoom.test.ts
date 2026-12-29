@@ -122,7 +122,7 @@ describe("EngineSound's boom, by who hears it", () => {
     const over = pass({ ...flown, height: -500, boom });
 
     expect(under.booms[0].overpressurePascals).toBeGreaterThan(
-      1.3 * light.booms[0].overpressurePascals,
+      1.2 * light.booms[0].overpressurePascals,
     );
     expect(over.booms[0].overpressurePascals).toBeLessThan(
       light.booms[0].overpressurePascals,

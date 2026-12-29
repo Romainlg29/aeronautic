@@ -7,6 +7,7 @@
 mod additions;
 mod assumed;
 mod body;
+mod boom;
 mod capture;
 mod controls;
 mod fins;

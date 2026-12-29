@@ -3,6 +3,7 @@
 // in `@aeronautic/engine-sound/physics`
 
 export { EngineSound } from "./EngineSound";
+export type { BoomShape } from "./boom/boomShape";
 export type {
   EngineSoundAirframe,
   EngineSoundBoomOptions,

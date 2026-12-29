@@ -1,5 +1,7 @@
 import { AIR_GAMMA } from "@aeronautic/core";
 import type { EngineSoundAirframe } from "./boomOptions";
+import { type BoomShape, hearShape, plainShape } from "./boomShape";
+import { ageSignature, type BoomSignature } from "./boomSignature";
 
 // How strong a sonic boom is, and how long: Whitham's theory
 // See docs/design/engine-sound.md, "The sonic boom"
@@ -23,46 +25,67 @@ export type BoomFlight = {
 
   /** The lift towards the listener: the weight, below a level aircraft */
   liftNewtons: number;
+
+  /** Where the listener is round the aircraft: 0, by default, is below it */
+  directionRadians?: number;
 };
 
-/** The two shocks of a sonic boom, the pressure falling evenly between. */
+/** The two shocks of a sonic boom: how strong, and how far apart. */
 export type SonicBoom = {
   overpressurePascals: number;
   durationSeconds: number;
 };
 
+/** A boom with its whole pressure wave. @internal */
+export type ShapedBoom = SonicBoom & {
+  signature: BoomSignature;
+
+  /** How fast the wave goes by */
+  metersPerSecond: number;
+};
+
 /**
- * The most the airframe's disturbance adds up to along it: Whitham's F
- * function, integrated. Its volume swells and shrinks as a parabola's, and
- * its lift grows smoothly from nose to tail.
+ * The whole pressure wave of an aircraft flying straight faster than sound:
+ * Whitham's, of the areas its volume and its lift add up to.
+ * @param shape The aircraft
+ * @param flight How it flies, and where the listener is
+ * @returns The boom
+ * @internal
  */
-const disturbance = (
-  { lengthMeters, crossSectionSquareMeters }: EngineSoundAirframe,
-  liftArea: number,
-): number => {
-  const scale = 1 / (2 * Math.PI * Math.sqrt(lengthMeters));
-  const volume = 16 * crossSectionSquareMeters * scale;
-  const lift = 6 * liftArea * scale;
+export const shapedBoom = (
+  shape: BoomShape,
+  flight: Required<BoomFlight>,
+): ShapedBoom => {
+  const { pressurePascals, heardPressurePascals } = flight;
+  const mach = Math.max(flight.mach, LEAST_MACH);
+  const metersPerSecond = mach * flight.soundMetersPerSecond;
+  const beta = Math.sqrt(mach * mach - 1);
+  const miss = Math.max(flight.missMeters, 1);
+  const liftArea =
+    (beta * flight.liftNewtons) / (AIR_GAMMA * pressurePascals * mach * mach);
+  const heard = hearShape(shape, mach, flight.directionRadians, liftArea);
+  const steepening = ((AIR_GAMMA + 1) * mach ** 4) / (Math.SQRT2 * beta ** 1.5);
+  const signature = ageSignature(heard, steepening * Math.sqrt(miss));
 
-  // At a share y of the length it is first y^1.5 + second y^2.5 + third y^3.5
-  const first = (8 / 3) * volume + (4 / 3) * lift;
-  const second = -(32 / 5) * volume - (16 / 15) * lift;
-  const third = (128 / 35) * volume;
-
-  // Highest where the slope, 1.5 first + 2.5 second y + 3.5 third y², is none
-  const half = -1.25 * second;
-  const root = Math.sqrt(Math.max(half * half - 5.25 * first * third, 0));
-  const share = Math.min((1.5 * first) / (half + root), 1);
-
-  return share ** 1.5 * (first + share * (second + share * third));
+  return {
+    overpressurePascals:
+      ((signature.peak * AIR_GAMMA * mach * mach) /
+        Math.sqrt(2 * beta * miss)) *
+      Math.sqrt(pressurePascals * heardPressurePascals),
+    durationSeconds:
+      (signature.rearMeters - signature.frontMeters) / metersPerSecond,
+    signature,
+    metersPerSecond,
+  };
 };
 
 /**
  * The sonic boom of an aircraft flying straight, away from the ground.
  *
  * Far off it is Whitham's N wave, which weakens as the distance to the power
- * three quarters and grows longer. Near, it starts as long as the aircraft.
- * @param airframe The aircraft's size
+ * three quarters and grows longer. Near, it is as long as the aircraft, and
+ * each part of it that pushes the air aside has a shock of its own.
+ * @param airframe The aircraft's size, or its shape
  * @param flight How it flies, and where the listener is
  * @returns Its strength and its length. No strength at Mach one and under
  * @example
@@ -89,36 +112,19 @@ export const sonicBoom = (
   airframe: EngineSoundAirframe,
   flight: BoomFlight,
 ): SonicBoom => {
-  const { pressurePascals, heardPressurePascals } = flight;
-  const mach = Math.max(flight.mach, LEAST_MACH);
-  const speed = mach * flight.soundMetersPerSecond;
-  const aircraftSeconds = airframe.lengthMeters / speed;
-
   if (flight.mach <= 1) {
-    return { overpressurePascals: 0, durationSeconds: aircraftSeconds };
+    const speed = LEAST_MACH * flight.soundMetersPerSecond;
+
+    return {
+      overpressurePascals: 0,
+      durationSeconds: airframe.lengthMeters / speed,
+    };
   }
 
-  const beta = Math.sqrt(mach * mach - 1);
-  const miss = Math.max(flight.missMeters, 1);
-  const liftArea =
-    (beta * Math.max(flight.liftNewtons, 0)) /
-    (AIR_GAMMA * pressurePascals * mach * mach);
-  const strength = disturbance(airframe, liftArea);
-  const steepening = ((AIR_GAMMA + 1) * mach ** 4) / (Math.SQRT2 * beta ** 1.5);
-  const farPascals =
-    ((2 ** 0.25 * AIR_GAMMA) / Math.sqrt(AIR_GAMMA + 1)) *
-    beta ** 0.25 *
-    Math.sqrt(strength) *
-    miss ** -0.75 *
-    Math.sqrt(pressurePascals * heardPressurePascals);
-  const farSeconds =
-    (2 * Math.sqrt(2 * steepening * strength) * miss ** 0.25) / speed;
+  const { overpressurePascals, durationSeconds } = shapedBoom(
+    airframe.shape ?? plainShape(airframe),
+    { directionRadians: 0, ...flight },
+  );
 
-  // An N wave ages so: its length squared grows evenly, its impulse is kept
-  const durationSeconds = Math.sqrt(farSeconds ** 2 + aircraftSeconds ** 2);
-
-  return {
-    overpressurePascals: (farPascals * farSeconds) / durationSeconds,
-    durationSeconds,
-  };
+  return { overpressurePascals, durationSeconds };
 };

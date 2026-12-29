@@ -20,6 +20,7 @@ export {
 export type { CapturedAddition, Carried } from "./capture/additions";
 export { type CapturedDrag, capturedDrag } from "./capture/capturedDrag";
 export { type CapturedLift, capturedLift } from "./capture/capturedLift";
+export type { CapturedBoom } from "./capture/readBoom";
 export { type FlightData, readFlightData } from "./capture/readFlightData";
 export {
   defaultFlightModelSettings,

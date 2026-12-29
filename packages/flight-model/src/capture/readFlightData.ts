@@ -1,6 +1,9 @@
 import type { Vec3 } from "../types";
 import { type CapturedAddition, GEAR } from "./additions";
 import { CHANNEL_COUNT } from "./channels";
+import { refuse, refuseDamaged } from "./refuse";
+import { type CapturedBoom, readBoom } from "./readBoom";
+import { readSections } from "./readSections";
 
 // The layout `flight-capture` writes
 // See docs/design/flight-capture.md
@@ -13,6 +16,7 @@ const STEPS = 32_767;
 const LAYOUTS = new Map([
   [1, { headerBytes: 12, numbers: 16, channels: 27, hasAdditions: false }],
   [2, { headerBytes: 14, numbers: 17, channels: 33, hasAdditions: true }],
+  [3, { headerBytes: 14, numbers: 17, channels: 33, hasAdditions: true }],
 ]);
 
 /** An addition's numbers before its drags */
@@ -67,12 +71,12 @@ export type FlightData = {
 
   /** What `carry` takes the names of: stores, pylons, open bays */
   additions: readonly CapturedAddition[];
-};
 
-const refuse = (what: string): never => {
-  throw new Error(
-    `@aeronautic/flight-model: ${what}. Capture the model again with \`flight-capture\`.`,
-  );
+  /**
+   * What its sonic boom is worked out from, for `<EngineSoundBoom shape={…}>`
+   * of `@aeronautic/engine-sound`. Files before version 3 have none
+   */
+  boom: CapturedBoom | null;
 };
 
 const viewOf = (file: ArrayBuffer | ArrayBufferView): DataView =>
@@ -89,11 +93,11 @@ const checkFile = (view: DataView) => {
   const layout =
     LAYOUTS.get(version) ??
     refuse(
-      `flight data of version ${version}, and this reads ${[...LAYOUTS.keys()].join(" and ")}`,
+      `flight data of version ${version}, and this reads 1 to ${LAYOUTS.size}`,
     );
   const { headerBytes, numbers, channels, hasAdditions } = layout;
 
-  if (view.byteLength < headerBytes) refuse("this flight data is damaged");
+  if (view.byteLength < headerBytes) refuseDamaged();
 
   const machs = view.getUint16(8, true);
   const angles = view.getUint16(10, true);
@@ -101,12 +105,14 @@ const checkFile = (view: DataView) => {
   const endsAt = rowsAt + machs * angles * channels * 2;
 
   if (machs < 2 || angles < 2 || view.byteLength < endsAt) {
-    refuse("this flight data is damaged");
+    refuseDamaged();
   }
 
   const additions = hasAdditions ? view.getUint16(12, true) : 0;
 
-  return { ...layout, machs, angles, additions, rowsAt, endsAt };
+  const hasSections = version > 2;
+
+  return { ...layout, machs, angles, additions, rowsAt, endsAt, hasSections };
 };
 
 const readNumbers = (view: DataView, at: number, count: number) => {
@@ -117,7 +123,7 @@ const readNumbers = (view: DataView, at: number, count: number) => {
   }
 
   if (!numbers.every((value) => Number.isFinite(value))) {
-    refuse("this flight data is damaged");
+    refuseDamaged();
   }
 
   return numbers;
@@ -148,13 +154,13 @@ const readRows = (
   return rows;
 };
 
-/** They are all that is left of the file, one after the other */
+/** One after the other, and where the last ends */
 const readAdditions = (
   view: DataView,
   from: number,
   count: number,
   machs: number,
-): CapturedAddition[] => {
+): { additions: CapturedAddition[]; endsAt: number } => {
   const decoder = new TextDecoder();
   let at = from;
 
@@ -162,7 +168,7 @@ const readAdditions = (
     const taken = at;
 
     at += bytes;
-    if (at > view.byteLength) refuse("this flight data is damaged");
+    if (at > view.byteLength) refuseDamaged();
 
     return taken;
   };
@@ -189,9 +195,7 @@ const readAdditions = (
     };
   });
 
-  if (at !== view.byteLength) refuse("this flight data is damaged");
-
-  return additions;
+  return { additions, endsAt: at };
 };
 
 /**
@@ -221,7 +225,13 @@ export const readFlightData = (
   const anglesAt = axesAt + machs * 4;
   const reference = readNumbers(view, headerBytes, layout.numbers);
   const scales = readNumbers(view, anglesAt + angles * 4, channels);
-  const additions = readAdditions(view, endsAt, layout.additions, machs);
+  const added = readAdditions(view, endsAt, layout.additions, machs);
+  const { additions } = added;
+
+  if (!layout.hasSections && added.endsAt !== view.byteLength) refuseDamaged();
+
+  const sections = readSections(view, added.endsAt);
+
   const data: FlightData = {
     wingAreaSquareMeters: reference[0],
     spanMeters: reference[1],
@@ -241,10 +251,11 @@ export const readFlightData = (
     rows: readRows(view, rowsAt, machs * angles, scales),
     gear: additions.find(({ name }) => name === GEAR) ?? null,
     additions: additions.filter(({ name }) => name !== GEAR),
+    boom: readBoom(sections.get("BOOM")),
   };
 
   if (!isGrowing(data.machs) || !isGrowing(data.anglesOfAttackRadians)) {
-    refuse("this flight data is damaged");
+    refuseDamaged();
   }
 
   return data;

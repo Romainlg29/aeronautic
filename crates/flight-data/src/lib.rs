@@ -27,11 +27,14 @@
 extern crate alloc;
 
 mod addition;
+mod boom;
 mod channel;
 mod file;
 mod push;
+mod sections;
 
 pub use addition::{Addition, Carried, Unknown};
+pub use boom::{Boom, Cut};
 pub use channel::Channel;
 pub use file::{FlightData, ReadError, Reference, VERSION};
 pub use push::{Air, Controls, Push};

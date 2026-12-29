@@ -110,6 +110,33 @@ describe("readFlightData", () => {
   });
 });
 
+/** The file as version 3, with a section after what it had */
+const withSection = (tag: string, length: number, bytes: number) => {
+  const before = file.length;
+  const next = new Uint8Array(before + 8 + bytes);
+  const view = new DataView(next.buffer);
+
+  next.set(file);
+  view.setUint32(4, 3, true);
+  next.set(new TextEncoder().encode(tag), before);
+  view.setUint32(before + 4, length, true);
+
+  return next;
+};
+
+describe("a file's sections", () => {
+  it("are skipped when they are not known", () => {
+    expect(readFlightData(withSection("NEW!", 5, 5))).toEqual(data);
+  });
+
+  it("are refused when they run past the end", () => {
+    expect(() => readFlightData(withSection("NEW!", 6, 5))).toThrow("damaged");
+    expect(() =>
+      readFlightData(withSection("NEW!", 0, 0).slice(0, -1)),
+    ).toThrow("damaged");
+  });
+});
+
 describe("a captured aircraft in the air", () => {
   // The same numbers are in crates/flight-data/tests: fighter.rs, additions.rs
   const slipping = {

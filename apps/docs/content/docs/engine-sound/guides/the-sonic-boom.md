@@ -28,8 +28,8 @@ By default it is a light fighter's. Three numbers say another's:
 - **`lengthMeters`**, 15: a longer aircraft's boom is longer, and its two bangs
   further apart.
 - **`crossSectionSquareMeters`**, 2.5: the most of it a cut across goes through.
-- **`massKilograms`**, 12 000: its wings push the air down by as much, which is
-  most of a heavy aircraft's boom, heard under it.
+- **`massKilograms`**, 12 000: its wings push the air down by as much, which
+  counts for more the heavier and the higher it is, heard under it.
 
 | aircraft | length | cross-section | mass       |
 | -------- | ------ | ------------- | ---------- |
@@ -39,6 +39,29 @@ By default it is a light fighter's. Three numbers say another's:
 
 The cross-sections are estimates. The load factor counts too: a pull makes it
 louder.
+
+### From its real shape
+
+The [`flight-capture`](../../../flight-model/guides/captured-aircraft/) command also
+saves how the model's volume and lift are spread along it. Give that as `shape`, and
+the boom is this aircraft's own, with a shock for each part that pushes the air aside:
+
+```tsx
+import { EngineSoundBoom } from "@aeronautic/engine-sound/react";
+import type { FlightData } from "@aeronautic/flight-model";
+
+export const FighterBoom = ({ data }: { data: FlightData }) => (
+  <EngineSoundBoom shape={data.boom} massKilograms={20_000} />
+);
+```
+
+`data` is what `readFlightData` reads. The shape replaces the length and the
+cross-section, but the mass is still yours to give. A file captured before version 3
+has no boom, and the length and the cross-section are used then: capture the model
+again.
+
+Up close the shocks of the nose, the wing and the tail are heard apart. They catch up
+with each other on their way, and some kilometers off only two are left.
 
 ## Shaking the camera
 

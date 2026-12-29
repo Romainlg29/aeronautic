@@ -1,6 +1,6 @@
 # How `flight-capture` works
 
-`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 48 kB.
+`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of some 55 kB.
 `crates/flight-data` reads the file and says what the air pushes the aircraft with and turns it by, in Rust and in
 WebAssembly. `readFlightData` of `@aeronautic/flight-model` reads it on a page.
 
@@ -123,6 +123,20 @@ from the aircraft.
 attack puts them, for `@aeronautic/wing-vapor` to draw its vortices as strong as. See
 [wing-vapor's notes](wing-vapor.md#the-lift-estimated-or-captured).
 
+## The volume and the lift along it, for the boom
+
+A sonic boom is worked out on the page, by `@aeronautic/engine-sound`, from the areas cut along the Mach cones: the ones the
+waves' drag is worked out from, but for one direction instead of their mean. `src/boom.rs` keeps them at Mach 1.2, 1.6, 2.2
+and 3, for the sound that leaves at 0, 45, 90, 135 and 180 degrees from straight down, at 61 places each. Both sides are
+alike. Each place is the mean of the 4 stations round it, 30 cm on the fighter.
+
+Beside each is how much of the lift is ahead of each place, from the same grid that gives the supersonic tables, each box at
+the height the wing has there. It takes no account of what trims the aircraft.
+
+The air that goes through the engines is taken off over a length, `2 (1 + β) √area`: taken off at one place it made a
+dent in the areas that was heard as a shock, as an oblique cut meets an inlet's near lip before its far one. The waves' drag
+still takes it off at once, to stay as it was calibrated.
+
 ## The drag, for the contrails, and the lift, for the shake
 
 `capturedDrag` adds the drag along the wind to it, from the same entries (`restingAir`). `@aeronautic/contrails` looks up the drag
@@ -139,7 +153,7 @@ and the turns right-handed about them, nose up, nose left and right wing up.
 | byte | what                                                                                                                                        |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | `AFLT`                                                                                                                                      |
-| 4    | version, 2, 32 bits                                                                                                                         |
+| 4    | version, 3, 32 bits                                                                                                                         |
 | 8    | how many Mach numbers, angles and additions, 16 bits each: 16, 45 and any                                                                   |
 | 14   | 17 floats: `Reference`, in its order                                                                                                        |
 | 82   | the Mach numbers, then the angles in radians, floats that grow                                                                              |
@@ -147,7 +161,13 @@ and the turns right-handed about them, nose up, nose left and right wing up.
 | then | a table for each `Channel`: a 16-bit share of its greatest, every angle of a Mach                                                           |
 | then | each `Addition`: 16 bits of its name's length, the name in UTF-8, 11 floats of where it pulls and pushes, then its drag at each Mach number |
 
-A change of layout raises the version. Both readers still read version 1, which has no leading-edge flaps and no additions: its
+Then sections up to the end, since version 3: four letters, how many bytes follow in 32 bits, and those. A reader skips one it
+does not know, and takes one that is missing as not captured. `BOOM` has three 16-bit counts (Mach numbers, directions and
+places), the Mach numbers and the directions as floats, then for each direction of each Mach number its length as a float
+and two curves, the areas and the lift's shares. A curve is its greatest as a float, then a 16-bit share of it for each place.
+It takes 5.1 kB.
+
+A change of layout raises the version. Version 2 had no sections. Both readers still read version 1, which has no leading-edge flaps and no additions: its
 counts are two, its floats 16 and 27, and it flies as it did. They refuse any other. The Rust reader has no dependency and only adds,
 multiplies and divides, so a server and a page in WebAssembly get the same bits. The page's reader works in doubles, and
 the same case is in both sets of tests to a newton.
