@@ -54,7 +54,7 @@ const BurnerLight: FC = () => {
       <hemisphereLight args={["#8090b0", "#101010", 0.6]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -heightMeters, 0]}>
         <planeGeometry args={[4000, 4000]} />
-        <meshStandardMaterial color="#0c2a44" roughness={0.4} />
+        <meshStandardMaterial color="#0c2a44" roughness={0.2} />
       </mesh>
       <AfterburnerBatch preset="afterburner" quality={isLit ? LIT : UNLIT}>
         <Fighter />

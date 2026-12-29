@@ -68,7 +68,7 @@ export const plumeLight: BuildScene = async ({ scene, camera }) => {
   const batch = new AfterburnerBatch({ preset: "afterburner" });
   const sea = new Mesh(
     new PlaneGeometry(2_000, 2_000),
-    new MeshStandardMaterial({ color: 0x0c2a44, roughness: 0.4 }),
+    new MeshStandardMaterial({ color: 0x0c2a44, roughness: 0.2 }),
   );
 
   // The sun has set: the context's lights, all but out

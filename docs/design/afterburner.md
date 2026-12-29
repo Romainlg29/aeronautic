@@ -363,7 +363,21 @@ A burner that is only just lit is added up at about half what is drawn. It is a 
 from an even line on a matt surface has an exact form with no trigonometry: with A and B the ways from the point to its
 two ends, `I (A/|A| + B/|B|) / (|A||B| + A·B)`. Two square roots more than a point light. The flame's thickness is added
 in the square of both lengths, as if the point stood that far off the line, or metal at the lip would be lit without
-end. The sea's glint is that of one direction, the same one, so it is a spot where a real flame's is a streak.
+end.
+
+**A streak, not a spot.** Lit from that one direction, a smooth sea mirrors a round spot, up to 8 times brighter than
+the flame's reflection at its brightest. So the highlight is worked out apart (`flameGlint.ts`), and three's lighting
+model is called twice: once for the matt part, once for the highlight, each time throwing the other away, which the
+shader compiler then drops. With `p(t)` the way to a point of the line and `v` the way to the eye, GGX is
+`α² |h|⁴ / (π Q²)`, where `h = p + |p| v` and `Q` is `|h|²` with its part along the normal scaled by `α²`. Taking `|p|` as
+straight in `t` from the point nearest the mirrored ray makes `Q` a quadratic, and the integral of `1 / Q²` is exact: one
+arc tangent an engine. The rest of the reflection (Fresnel, shadowing, distance) is that of the brightest point. The
+flame's thickness widens the lobe, `0.3 r²` fitted to a disc. Both engines have their own streak from the one light.
+
+Against 48 point lights along both flames, on a sea of roughness 0.2 and 0.4, from the side and from astern: the same
+energy to 3 %, the same peak to 4 %. In the numbers alone, roughness 0.15 and a grazing view are worse, up to a third
+off, with the streak where it should be. A material with anisotropy or retroreflection, a clear coat, and materials that
+are not physical (Phong, toon) keep the spot.
 
 **One light for both engines.** A light is paid for by every lit pixel of the scene, so plumes within a plume's length of
 each other are merged: the sum of their light, at its middle. A light midway between two engines would graze a fin on
@@ -373,8 +387,11 @@ surface faces both, `(a + b) / 2` where it faces one, and nothing past that. Mov
 to the engine the surface faces, at `1 - t/2` of its strength, gives exactly that: one more dot product, not a light.
 
 Rendered against two separate lights, a fighter's fin gets the same light to three digits, the sea 5 m below 3 % more and
-a wing's trailing edge 9 % less. A frame full of a lit material takes as long with it as with one of three's point
-lights (52 and 51 ms on a software renderer, 26 with neither).
+a wing's trailing edge 9 % less.
+
+**What it costs the GPU.** A frame full of a lit material, on a software renderer: 5.5 ms unlit, 25 with one of three's
+point lights, 35 with two, 44 with the plume's. So a lit burner costs about two point lights, half of it for the streaks. A
+burner that is out costs one comparison a pixel, 5.5 ms again: the whole light is behind a branch on its colour.
 
 **Placed as the frame is drawn.** The other effects set their lights before the next frame, and predict where they will
 be. Here three asks the light's node for its uniforms once every matrix of the frame is final, so the light is where its

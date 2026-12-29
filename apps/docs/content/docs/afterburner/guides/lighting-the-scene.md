@@ -17,12 +17,16 @@ Every material that three's lights light: `MeshStandardMaterial`,
 A `MeshBasicMaterial`, or a sea that only mirrors the sky, such as three's own
 `WaterMesh`, shows nothing.
 
+A glossy surface mirrors the flame as the streak it is, one an engine: the calmer
+the water, the sharper. Phong and toon materials show a round spot instead.
+
 It casts no shadow: a wing between the flame and the sea does not darken it.
 
 ## How many lights
 
-One light costs every lit pixel of the scene a little, whatever it is on, so
-there are few. The plumes side by side, such as both engines of a fighter, share
+While a burner is lit, its light costs every lit pixel of the scene about what
+two of three's point lights would, so there are few. Once it is out, the light
+costs next to nothing. The plumes side by side, such as both engines of a fighter, share
 one. With more aircraft than lights, the brightest from the camera have them.
 
 | quality  | lights |
