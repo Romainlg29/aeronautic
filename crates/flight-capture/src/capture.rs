@@ -12,7 +12,7 @@ use crate::planform::{Planform, Trapezoid};
 use crate::polar::{Airframe, Stall};
 use crate::view::{Frame, Side, Triangle, View};
 use crate::{subsonic, supersonic};
-use aeronautic_flight_data::{Channel, FlightData, Reference};
+use aeronautic_flight_data::{Channel, FlightData, Lifting, Reference};
 use glam::DVec3;
 
 /// Closer together where the speed of sound changes everything. The two theories hold up
@@ -171,6 +171,8 @@ pub fn capture(
     )
     .with_additions(additions.into_iter().map(|(addition, _)| addition).collect())
     .with_boom(boom);
+    let spread = airframe.spread(&aircraft.planform, &linears, &data);
+    let data = data.with_lift_spread(spread);
 
     Ok(Captured { data, wing, body, fins, has_own_parts, drags })
 }
@@ -273,8 +275,12 @@ impl Aircraft {
         let wing = &self.planform.wing;
         let centre = self.settings.centre_of_mass;
 
-        for (motion, load) in supersonic::solve(&self.above, &self.panels, mach, centre) {
-            linear.alone[motion as usize] = load;
+        for felt in supersonic::solve(&self.above, &self.panels, &self.planform, mach, centre) {
+            linear.alone[felt.motion as usize] = felt.load;
+
+            if let Some(lifting) = felt.motion.lifting() {
+                linear.spread[lifting] = felt.strips;
+            }
         }
 
         let up = |linear: &Linear, motion: Motion| linear.of(motion).force.y;
@@ -290,6 +296,8 @@ impl Aircraft {
         for load in &mut linear.with_alpha {
             *load = *load * lift;
         }
+        linear.spread.grow(Lifting::Slip, fin);
+        linear.spread.grow(Lifting::SlipForAlpha, lift);
 
         // Ahead of the cone of its own start an edge has no suction left
         let edge = (mach * mach - 1.0).sqrt() / wing.sweep_radians.tan().max(1e-3);

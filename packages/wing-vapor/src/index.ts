@@ -10,6 +10,7 @@ export {
   type WingVaporSettings,
 } from "./wingVaporOptions";
 export type { LiftTable } from "./liftTable";
+export type { LiftSpread, LiftStrips, SolvedLift } from "./solved/liftSpread";
 export { SeaSpray } from "./spray/SeaSpray";
 export type { SeaSurface } from "./spray/lifted";
 export {

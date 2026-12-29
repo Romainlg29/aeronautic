@@ -195,6 +195,9 @@ importers:
       '@aeronautic/damage':
         specifier: workspace:*
         version: link:../../packages/damage
+      '@aeronautic/flight-model':
+        specifier: workspace:*
+        version: link:../../packages/flight-model
       '@aeronautic/gunfire':
         specifier: workspace:*
         version: link:../../packages/gunfire

@@ -3,7 +3,7 @@
 //! quarters.
 use crate::controls::{Panels, Turned};
 use crate::fins::Fins;
-use crate::planform::{Planform, Section};
+use crate::planform::{Planform, STRIPS, Section};
 use crate::view::Side;
 use glam::DVec3;
 
@@ -29,6 +29,9 @@ pub enum Surface {
 #[derive(Clone, Copy, Debug)]
 pub struct Row {
     pub surface: Surface,
+    /// The strip whose longest stretch it is, or `STRIPS` for what is ahead, behind or
+    /// stands up
+    pub strip: usize,
     pub first: usize,
     pub count: usize,
     /// The sweep of its leading edge, and where the middle of that is
@@ -64,6 +67,7 @@ pub struct Lattice {
 /// A flat stretch between two chords, each from its leading to its trailing edge.
 struct Sheet {
     surface: Surface,
+    strip: usize,
     inner: [DVec3; 2],
     outer: [DVec3; 2],
 }
@@ -121,6 +125,7 @@ impl Lattice {
 
         self.rows.push(Row {
             surface: sheet.surface,
+            strip: sheet.strip,
             first,
             count,
             sweep_radians: edge.z.atan2(edge.x.hypot(edge.y)).abs(),
@@ -149,6 +154,7 @@ fn sheet_of(planform: &Planform, section: &Section) -> Sheet {
 
     Sheet {
         surface: if is_body { Surface::Body } else { Surface::Wing },
+        strip: if planform.is_longest(section) { section.strip } else { STRIPS },
         inner: chord(0, strip.inner),
         outer: chord(1, strip.outer),
     }
@@ -166,6 +172,7 @@ fn fin_sheet(fins: &Fins, row: usize) -> Sheet {
 
     Sheet {
         surface: if fins.count > 1 { Surface::Fin } else { Surface::CentreFin },
+        strip: STRIPS,
         inner: chord(row as f64 / FIN_ROWS as f64),
         outer: chord((row + 1) as f64 / FIN_ROWS as f64),
     }

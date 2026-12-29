@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mesh, Object3D } from "three";
 import { captureAirframeAsync, type MeasuredAirframe } from "../measure";
-import type { LiftTable } from "../liftTable";
+import type { SolvedLift } from "../solved/liftSpread";
 import { useParentWingVapor } from "./wingVaporStore";
 
 /** Props for `<WingVaporCapture>`: a model to measure, or a measurement. */
@@ -31,7 +31,7 @@ export type WingVaporCaptureProps = {
    * `capturedLift` in `@aeronautic/flight-model`. Left out, the lift of the
    * straight wing that fits the shape best
    */
-  lift?: LiftTable | null;
+  lift?: SolvedLift | null;
 
   /** Called with the measurement once `object` is measured */
   onCapture?: (measured: MeasuredAirframe) => void;

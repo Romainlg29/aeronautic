@@ -3,8 +3,8 @@
 use crate::body::Body;
 use crate::linear::smooth_step;
 use crate::loads::{Linear, Load, Motion};
-use crate::planform::Trapezoid;
-use aeronautic_flight_data::Channel;
+use crate::planform::{Planform, Trapezoid};
+use aeronautic_flight_data::{Channel, FlightData, LiftSpread, Lifting};
 use glam::DVec3;
 
 /// A flat plate square to the wind.
@@ -81,6 +81,18 @@ impl Holding {
             wake: WAKE_SHARE + (1.0 - WAKE_SHARE) * attached,
         }
     }
+
+    /// Of what the vortices lift
+    fn vortex(&self) -> f64 {
+        self.whole * self.attached
+    }
+}
+
+/// The sine of the angle of attack that the leading edges feel.
+fn felt(alpha: f64, eased: f64) -> f64 {
+    let (sine, cosine) = alpha.sin_cos();
+
+    sine - eased * cosine.abs()
 }
 
 impl Airframe {
@@ -93,16 +105,53 @@ impl Airframe {
         let along = cosine.abs();
         let plate =
             DVec3::Y * PLATE_DRAG * self.plate_square_meters * (1.0 - holding.attached) * sine * sine.abs();
-        // What the edges feel
-        let felt = sine - eased * along;
+        let felt = felt(alpha, eased);
         let load = linear.of(Motion::Alpha) * (sine * along * holding.lift)
             + linear.of(Motion::Leading) * (leading * along * holding.wake)
-            + linear.vortex * (felt * felt.abs() * holding.whole * holding.attached)
+            + linear.vortex * (felt * felt.abs() * holding.vortex())
             + Load::at(self.plate_at, plate);
         let thrust = linear.suction * felt * felt
             + leading * (linear.leading.thrust_for_alpha * sine + leading * linear.leading.thrust);
 
         [load.force.y + drag * sine, drag * cosine - thrust * holding.attached, load.moment.x]
+    }
+
+    /// Where all of it lifts along the span, for the tables that `data` already has.
+    pub fn spread(&self, planform: &Planform, linears: &[Linear], data: &FlightData) -> LiftSpread {
+        let out = planform.strips.iter().map(|strip| strip.outer as f32);
+        let vortex = |linear: &Linear, alpha: f32| {
+            let leading = f64::from(data.leading_edge_flaps(alpha, 0.0));
+            let eased = leading * linear.leading.eased_radians;
+            let felt = felt(f64::from(alpha), eased);
+            let holding = Holding::at(&self.stall, f64::from(alpha), eased);
+
+            (linear.vortex.force.y * felt * felt.abs() * holding.vortex()) as f32
+        };
+        let controls = |alpha: &f32| {
+            let alpha = f64::from(*alpha);
+
+            (Holding::at(&self.stall, alpha, 0.0).wake * alpha.cos().abs()) as f32
+        };
+        let strips = |lifting: Lifting| {
+            linears.iter().flat_map(move |linear| {
+                let strips = linear.spread[lifting];
+                let whole = 2.0 * strips.iter().sum::<f64>();
+                // Of the vortices, only where they are
+                let over = if lifting == Lifting::Vortex && whole > 0.0 { whole } else { 1.0 };
+
+                strips.map(|strip| (strip / over) as f32)
+            })
+        };
+
+        LiftSpread {
+            edges_meters: std::iter::once(0.0).chain(out).collect(),
+            controls: data.alphas().iter().map(controls).collect(),
+            vortex_square_meters: linears
+                .iter()
+                .flat_map(|linear| data.alphas().iter().map(move |alpha| vortex(linear, *alpha)))
+                .collect(),
+            strips_square_meters: Lifting::ALL.into_iter().flat_map(strips).collect(),
+        }
     }
 
     /// All the numbers of a file at one Mach number and angle of attack.

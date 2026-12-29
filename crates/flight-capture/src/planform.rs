@@ -7,7 +7,7 @@ use crate::view::View;
 use std::f64::consts::FRAC_PI_2;
 
 /// Strips from the middle to the tip.
-const STRIPS: usize = 28;
+pub const STRIPS: usize = 28;
 /// A gap along the chord shorter than this, of the whole length, is a slot and no gap.
 const SLOT: f64 = 0.015;
 /// A stretch shorter than this, of the whole length, is a probe or a stray edge.
@@ -164,6 +164,25 @@ impl Planform {
 
         longest(&self.sections, index)
             .map_or(0.0, |section| section.middle_height() + section.thickness_meters / 2.0)
+    }
+
+    /// Whether a stretch is its strip's longest: past the body, the wing's.
+    pub fn is_longest(&self, section: &Section) -> bool {
+        longest(&self.sections, section.strip).is_some_and(|longest| longest.leading == section.leading)
+    }
+
+    /// Whether a place so far aft in a strip is on a canard or a tailplane, and not on the
+    /// strip's longest stretch.
+    pub fn is_apart(&self, strip: usize, aft: f64) -> bool {
+        let holds = |section: &&Section| {
+            (section.middle_leading()..section.middle_leading() + section.chord()).contains(&aft)
+        };
+
+        self.sections
+            .iter()
+            .filter(|section| section.strip == strip)
+            .find(holds)
+            .is_some_and(|section| !self.is_longest(section))
     }
 
     /// The area seen from above, and how far aft its middle is.

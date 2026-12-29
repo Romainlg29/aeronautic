@@ -102,10 +102,44 @@ export const createShapeTexture = (): DataTexture => {
   return shape;
 };
 
+/** Four channels a texel */
+const LOADING_AT = SHAPE_STATIONS * 4;
+const PATH_AT = LOADING_AT * 2;
+
+/**
+ * Write what a flight changes of a wing's tables: its loading, and how strong
+ * the leading-edge vortex is along its path.
+ * @param texture The texture, with the wing's tables in it
+ * @param shape The wing
+ * @param path The leading-edge vortex's path along it
+ * @hot
+ * @internal
+ */
+export const writeLoading = (
+  texture: DataTexture,
+  { loading, asymmetry }: WingShape,
+  { growth }: EdgePath,
+) => {
+  const data = texture.image.data as Uint16Array;
+
+  for (let station = 0; station < SHAPE_STATIONS; station++) {
+    const at = station * 4;
+
+    data[LOADING_AT + at] = DataUtils.toHalfFloat(loading[station]);
+    data[LOADING_AT + at + 1] = DataUtils.toHalfFloat(
+      asymmetry ? asymmetry[station] : 0,
+    );
+    data[PATH_AT + at + 3] = DataUtils.toHalfFloat(growth[station]);
+  }
+
+  texture.needsUpdate = true;
+};
+
 /**
  * Write a wing's tables into its texture: a row of stations (leading edge,
- * chord, mid-plane, thickness), a row of loading, and a row of the
- * leading-edge vortex's path (its span, the surface under it, its reach).
+ * chord, mid-plane, thickness), a row of loading and of what one wing has more
+ * of it, and a row of the leading-edge vortex's path (its span, the surface
+ * under it, its reach, how strong it is).
  * @param texture The texture
  * @param shape The wing
  * @param path The leading-edge vortex's path along it
@@ -141,7 +175,6 @@ export const writeShapeTexture = (
       shape.midMeters[station],
       shape.thickness[station],
     ]);
-    put(1, station, [shape.loading[station]]);
     put(2, station, [
       path.spanMeters[station],
       path.surfaceMeters[station],
@@ -149,7 +182,7 @@ export const writeShapeTexture = (
     ]);
   }
 
-  texture.needsUpdate = true;
+  writeLoading(texture, shape, path);
 };
 
 /**

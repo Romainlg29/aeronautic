@@ -45,6 +45,12 @@ Measure the model from its geometry rather than typing the planform in:
 await vapor.captureAsync(jet, { filter: (mesh) => !/Gear/.test(mesh.name) });
 ```
 
+A `.flight` file has the lift, and where along the wing it is:
+
+```ts
+vapor.setLift(capturedLift(readFlightData(flightFile)));
+```
+
 And free it when you are done:
 
 ```ts

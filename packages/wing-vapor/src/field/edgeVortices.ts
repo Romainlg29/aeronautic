@@ -67,6 +67,7 @@ export const edgeDeficit = (
   return vortexDeficit(
     field,
     field.edgeGradient *
+      at.growth *
       sideLoading(field, Math.sign(z) * at.spanMeters) *
       onWing *
       (1 - 0.3 * burst) *
@@ -80,7 +81,8 @@ export const edgeDeficit = (
  * The leading-edge vortex's path at one point along it.
  * @param path The path
  * @param share How far along it, 0 to 1
- * @returns Where its core is, the surface under it and the local semispan
+ * @returns Where its core is, the surface under it, the local semispan and how
+ *   strong it is there, over one that grows evenly
  * @example
  * ```tsx
  * import { edgeAt } from "@aeronautic/wing-vapor/physics";
@@ -96,7 +98,12 @@ export const edgeDeficit = (
 export const edgeAt = (
   path: EdgePath,
   share: number,
-): { spanMeters: number; surfaceMeters: number; reachMeters: number } => {
+): {
+  spanMeters: number;
+  surfaceMeters: number;
+  reachMeters: number;
+  growth: number;
+} => {
   const position = Math.min(Math.max(share, 0), 1) * (SHAPE_STATIONS - 1);
   const index = Math.min(Math.floor(position), SHAPE_STATIONS - 2);
   const shareValue = position - index;
@@ -108,6 +115,28 @@ export const edgeAt = (
     spanMeters: lerp(path.spanMeters),
     surfaceMeters: lerp(path.surfaceMeters),
     reachMeters: lerp(path.reachMeters),
+    growth: lerp(path.growth),
+  };
+};
+
+/**
+ * Where a wing's leading edge leaves the body, and how far aft it runs to the
+ * tip.
+ * @param shape The wing
+ * @returns Both, metres
+ * @internal
+ */
+export const edgeExtent = (
+  shape: WingShape,
+): { apexMeters: number; lengthMeters: number } => {
+  const apexMeters = shapeStation(shape, shape.rootSpanMeters).leadingMeters;
+
+  return {
+    apexMeters,
+    lengthMeters: Math.max(
+      shape.leadingMeters[SHAPE_STATIONS - 1] - apexMeters,
+      0,
+    ),
   };
 };
 
@@ -198,6 +227,7 @@ export const edgePath = (
     spanMeters: new Float32Array(SHAPE_STATIONS),
     surfaceMeters: new Float32Array(SHAPE_STATIONS),
     reachMeters: new Float32Array(SHAPE_STATIONS),
+    growth: new Float32Array(SHAPE_STATIONS).fill(1),
   };
   const out = Math.max(shape.semispanMeters - shape.rootSpanMeters, 1e-3);
 

@@ -58,7 +58,7 @@ The model must be in metres, with its origin at its centre of mass, or
 
 The `flight-capture` command in the repository does the measuring
 [ahead of time](https://romainlg29.github.io/aeronautic/docs/flight-model/guides/captured-aircraft/)
-instead, into a 55 kB file for `readFlightData` and `buildAircraft`. The file also has the
+instead, into a 64 kB file for `readFlightData` and `buildAircraft`. The file also has the
 gear's drag, and that of stores and open bays for `carry`.
 
 With `wheels` on the aircraft and `groundY` on the model, it also

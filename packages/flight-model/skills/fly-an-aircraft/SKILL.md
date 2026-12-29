@@ -16,6 +16,7 @@ sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/readFlightData.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/additions.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedLift.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/spreadLift.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/readBoom.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedDrag.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
@@ -125,7 +126,7 @@ worker, not in a `<FlightModel>` each.
 
 When the model is known ahead of time, capture it once in the aeronautic repository, with Rust:
 `cargo run --release --bin flight-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'`. It writes `jet.flight`,
-55 kB, which flies with no model on the page:
+64 kB, which flies with no model on the page:
 
 ```ts
 import { buildAircraft, readFlightData } from "@aeronautic/flight-model";
@@ -139,7 +140,8 @@ export const loadJet = async () => {
 };
 ```
 
-A Rust server reads the same file with the crate `aeronautic-flight-data`.
+A Rust server reads the same file with the crate `aeronautic-flight-data`. For the vapor, `capturedLift(data)` is its lift and where
+along the wing it is: see the skill `add-wing-vapor`.
 
 The same file drives the effects: `capturedDrag(data)`, called once, goes to `<Contrails drag>`, and to `<CameraShake lift>`
 and `<WingVaporCapture lift>`, as it has the lift too. Give the shake and the contrails the aircraft's `massKilograms`.

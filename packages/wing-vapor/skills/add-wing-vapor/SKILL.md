@@ -16,6 +16,7 @@ sources:
   - "Romainlg29/aeronautic:packages/wing-vapor/src/measure.ts"
   - "Romainlg29/aeronautic:packages/core/src/capture/readCapture.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/liftTable.ts"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/solved/liftSpread.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/spray/SeaSpray.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/spray/seaSprayOptions.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVapor.tsx"
@@ -182,6 +183,10 @@ export const ExactVapor = ({ shape, data }: Props) => {
 ```
 
 Without React: `new WingVapor({ capture, lift })`, or `vapor.setLift(lift)`.
+
+A file of version 3 also says where along the wing the lift is (`lift.spread`), so the vapor sits where the wing is loaded and the
+elevons and flaps move it. They come from the flight's `pitch`, `roll` and `flaps`, or from the props of the same names without
+one. If `lift.spread` is null the file is older: run `flight-capture` on the model again. Until then it is estimated.
 
 ### Spray off the sea
 

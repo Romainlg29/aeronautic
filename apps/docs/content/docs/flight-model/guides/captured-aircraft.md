@@ -1,6 +1,6 @@
 ---
 title: Captured aircraft
-description: "Work out how a model flies ahead of time, and load it as a 55 kB file, on a page or in Rust."
+description: "Work out how a model flies ahead of time, and load it as a 64 kB file, on a page or in Rust."
 ---
 
 `createAircraft` measures the model on the page. When you know the model ahead
@@ -118,14 +118,17 @@ turn it round.
 ## Its vapor
 
 `capturedLift(data)` gives the same file's lift to the vapor, so its trails are as
-strong as the aircraft that flies:
+strong as the aircraft that flies, and its sheet sits where the wing is loaded,
+the elevons' lift included:
 
 ```tsx
 <WingVaporCapture measured={shape} lift={capturedLift(data)} />
 ```
 
 `shape` is what `readCapture` reads from the
-[captured shape](../../../core/guides/captured-shapes/).
+[captured shape](../../../core/guides/captured-shapes/). A file from an older
+`flight-capture` still flies the same, and says nothing of where its lift is:
+capture the model again for that.
 
 ## Its sonic boom
 

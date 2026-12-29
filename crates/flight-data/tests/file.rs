@@ -1,5 +1,7 @@
 //! What is written is read back, what is no such file is refused, and pushes add up.
-use aeronautic_flight_data::{Addition, Air, Channel, Controls, FlightData, Push, ReadError, Reference};
+use aeronautic_flight_data::{
+    Addition, Air, Channel, Controls, FlightData, LiftSpread, Lifting, Push, ReadError, Reference,
+};
 
 /// An aircraft whose every number is its channel's place, times one more than the Mach
 /// number, but that lifts by its angle of attack.
@@ -68,6 +70,24 @@ fn reads_what_may_be_added_to_it() {
 
     assert_eq!((read.gear(), read.additions()), (Some(&gear), [bay].as_slice()));
     assert_eq!(read.to_bytes(), bytes);
+    assert_eq!(FlightData::from_bytes(&bytes[..bytes.len() - 1]).err(), Some(ReadError::Damaged));
+}
+
+#[test]
+fn reads_where_it_lifts() {
+    let spread = LiftSpread {
+        edges_meters: vec![0.0, 2.0, 5.0],
+        controls: vec![0.25, 1.0, 0.5],
+        vortex_square_meters: vec![-32767.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0],
+        // Two strips and the rest, at three Mach numbers
+        strips_square_meters: (0..Lifting::COUNT * 9).map(|index| [0.0, 32767.0][index % 2]).collect(),
+    };
+    let data = data().with_lift_spread(spread.clone());
+    let bytes = data.to_bytes();
+    let read = FlightData::from_bytes(&bytes).unwrap();
+
+    assert_eq!(read.lift_spread(), Some(&spread));
+    assert_eq!(spread.strips(Lifting::Pull, 1), [32767.0, 0.0, 32767.0]);
     assert_eq!(FlightData::from_bytes(&bytes[..bytes.len() - 1]).err(), Some(ReadError::Damaged));
 }
 

@@ -62,7 +62,11 @@ const stationAt = (
 
   // The station: leading edge, chord, mid-plane and thickness; and its loading
   const station = shapeRow(shape, eta, 0);
-  const loading = shapeRow(shape, eta, 1).x;
+  const spread = shapeRow(shape, eta, 1);
+  const loading = max(
+    spread.x.mul(sideLoading(field, point.z.mul(side))).add(spread.y.mul(side)),
+    0,
+  );
   const chord = max(station.y, 0.05);
   const thickness = station.w;
   const xi = point.x.sub(station.x).div(chord);
@@ -75,10 +79,7 @@ const stationAt = (
     field,
     chord,
     thickness,
-    section: field.sectionLiftMeters
-      .mul(loading)
-      .mul(sideLoading(field, point.z.mul(side)))
-      .div(chord),
+    section: field.sectionLiftMeters.mul(loading).div(chord),
     eta,
     xi,
     along,

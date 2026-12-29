@@ -19,6 +19,7 @@ mod polar;
 mod rig;
 #[cfg(test)]
 mod shapes;
+mod spread;
 mod subsonic;
 mod supersonic;
 mod view;

@@ -55,11 +55,20 @@ const boxTrails = (
   ];
 
   for (const points of [trails.positive, trails.negative]) {
-    for (const [index, value] of points.entries()) {
-      const axis = index % 3;
+    // By number: an iterator here took a tenth of the whole frame
+    for (let axis = 0; axis < 3; axis++) {
+      let low = min[axis] + bound;
+      let high = max[axis] - bound;
 
-      min[axis] = Math.min(min[axis], value - bound);
-      max[axis] = Math.max(max[axis], value + bound);
+      for (let index = axis; index < points.length; index += 3) {
+        const value = points[index];
+
+        if (value < low) low = value;
+        if (value > high) high = value;
+      }
+
+      min[axis] = low - bound;
+      max[axis] = high + bound;
     }
   }
 

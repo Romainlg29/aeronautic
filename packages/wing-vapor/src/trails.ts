@@ -404,11 +404,12 @@ export const pathBend = (
   first: number,
   last: number,
 ): number => {
-  const [ax, ay, az] = [0, 1, 2].map((axis) => points[first * 3 + axis]);
-  const [bx, by, bz] = [0, 1, 2].map((axis) => points[last * 3 + axis] ?? 0);
-  const dx = bx - ax;
-  const dy = by - ay;
-  const dz = bz - az;
+  const ax = points[first * 3];
+  const ay = points[first * 3 + 1];
+  const az = points[first * 3 + 2];
+  const dx = (points[last * 3] ?? 0) - ax;
+  const dy = (points[last * 3 + 1] ?? 0) - ay;
+  const dz = (points[last * 3 + 2] ?? 0) - az;
   const length2 = Math.max(dx * dx + dy * dy + dz * dz, 1e-12);
 
   let furthest2 = 0;

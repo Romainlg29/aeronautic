@@ -24,7 +24,8 @@ import {
   measureAirframe,
   captureAirframeAsync,
 } from "./measure";
-import type { LiftTable } from "./liftTable";
+import type { SolvedLift } from "./solved/liftSpread";
+import type { SolvedLoading } from "./solved/SolvedLoading";
 import { TrailHistory } from "./trails";
 import { type VaporTubes } from "./tubes";
 import {
@@ -148,7 +149,13 @@ export class WingVapor extends StatefulEffect<VaporState> {
   _capture: MeasuredAirframe | null;
 
   /** @internal */
-  _lift: LiftTable | null;
+  _lift: SolvedLift | null;
+
+  /** Where that lift is along the wing, if it says. @internal */
+  _solved: SolvedLoading | null = null;
+
+  /** Which of its changes the shape's texture has. @internal */
+  _writtenVersion = -1;
 
   // The wing being drawn, as a table
 
@@ -332,12 +339,14 @@ export class WingVapor extends StatefulEffect<VaporState> {
 
   /**
    * Lift what was captured ahead of time, rather than what the fitted wing
-   * would: how strong every vortex is, and the sheet over the wing.
+   * would: how strong every vortex is, and the sheet over the wing. A file that
+   * also says where the lift is moves them there, the elevons' lift included.
    * @param lift From `capturedLift` in `@aeronautic/flight-model`, or null for
    *   the fitted wing's
    */
-  setLift(lift: LiftTable | null) {
+  setLift(lift: SolvedLift | null) {
     this._lift = lift;
+    this._shape = null;
     this.refresh();
   }
 

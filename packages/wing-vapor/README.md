@@ -175,7 +175,8 @@ Or measure ahead of time on a GPU, sixteen times as finely, with the repository'
 
 The `flight-capture` command goes further and works out how the whole model
 flies. Give its lift too, and every vortex is as strong as that aircraft's,
-rather than as a straight wing's that fits the shape:
+rather than as a straight wing's that fits the shape. The sheet sits where the
+wing is loaded, and the elevons move it:
 
 ```tsx
 import { capturedLift } from "@aeronautic/flight-model";
@@ -244,7 +245,8 @@ quantity in SI units, and a prop of its own.
   all of the shape for you.
 - **The flight**: `airspeedMetersPerSecond` and `angleOfAttackRadians`, and if you have
   them `sideslipRadians` and `rollRateRadiansPerSecond`. Without a roll rate, the vapour
-  measures it from how the group it follows turns.
+  measures it from how the group it follows turns. `pitch`, `roll` and `flaps` are where
+  the elevons and the flaps are, for the lift of a captured aircraft.
 - **The day**: `altitudeMeters`, `temperatureOffsetKelvin` and `relativeHumidity`.
   Everything comes down to the humidity. The cooling a wing or a vortex makes
   is tens of kelvin at most, so at 30 % on a warm day nothing fogs.

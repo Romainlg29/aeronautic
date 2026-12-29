@@ -107,7 +107,17 @@ const lift = capturedLift(readFlightData(flightFile));
 ```
 
 [Captured aircraft](../../../flight-model/guides/captured-aircraft/) has that
-command. The lift is the aircraft's with its controls at rest.
+command.
+
+The file also says where along the wing the lift is, so the vapor sits where the
+wing is loaded. The elevons and the flaps are in it: with the stick to the side,
+the wing whose elevon is down fogs first. The vapor reads `pitch`, `roll` and
+`flaps` from the flight, as `<FlightModel>` writes them. With no flight, give
+them as props of `<WingVapor>`.
+
+It costs next to nothing on the GPU and a few microseconds a frame on the CPU. A
+file written before version 3 has only the total, and the vapor estimates where
+it is from the shape. Capture the model again to have it solved.
 
 With no Rust at hand, measure in a Node script, as the page would, and ship the
 numbers:

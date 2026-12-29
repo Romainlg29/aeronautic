@@ -3,6 +3,8 @@
 use crate::lattice::{Lattice, Panel, Surface};
 use crate::linear::Factored;
 use crate::loads::{Linear, Load, Motion};
+use crate::spread::Strips;
+use aeronautic_flight_data::Lifting;
 use glam::DVec3;
 use std::f64::consts::PI;
 
@@ -131,9 +133,13 @@ pub fn solve(lattice: &Lattice, mach: f64, centre: DVec3, sharpness: f64) -> Lin
     let mut linear = Linear::default();
 
     for (motion, strengths) in Motion::ALIKE.into_iter().zip(&alike_strengths) {
-        let load = sum(&beside, |index, panel| push(panel, strengths[index], DVec3::Z, centre));
+        let push = |index: usize, panel: &Panel| push(panel, strengths[index], DVec3::Z, centre);
 
-        linear.alone[motion as usize] = load.both_alike();
+        linear.alone[motion as usize] = sum(&beside, push).both_alike();
+
+        if let Some(lifting) = motion.lifting() {
+            linear.spread[lifting] = along_span(lattice, &beside, push);
+        }
     }
 
     let by_alpha = &alike_strengths[0];
@@ -158,13 +164,20 @@ pub fn solve(lattice: &Lattice, mach: f64, centre: DVec3, sharpness: f64) -> Lin
         linear.alone[motion as usize] = load.both_opposed();
 
         // The panels off the centre line come first, so both lists agree on them
-        let with_alpha = sum(&beside, |index, panel| {
+        let with_alpha = |index: usize, panel: &Panel| {
             let air = motion.air(panel.vortex_middle() - centre);
 
             push(panel, by_alpha[index], air, centre) + push(panel, strengths[index], DVec3::Y, centre)
-        });
+        };
 
-        linear.with_alpha[motion as usize] = with_alpha.both_opposed();
+        linear.with_alpha[motion as usize] = sum(&beside, with_alpha).both_opposed();
+
+        if let Some(lifting) = motion.lifting() {
+            linear.spread[lifting] = along_span(lattice, &beside, alone);
+        }
+        if motion == Motion::Beta {
+            linear.spread[Lifting::SlipForAlpha] = along_span(lattice, &beside, with_alpha);
+        }
     }
 
     // What lifts a nose that is turned down pulls it forward
@@ -185,6 +198,19 @@ pub fn solve(lattice: &Lattice, mach: f64, centre: DVec3, sharpness: f64) -> Lin
 
 fn sum(panels: &[Panel], load: impl Fn(usize, &Panel) -> Load) -> Load {
     panels.iter().enumerate().fold(Load::default(), |total, (index, panel)| total + load(index, panel))
+}
+
+/// How much of a load pushes each strip up. One on the centre line is of neither side.
+fn along_span(lattice: &Lattice, beside: &[Panel], load: impl Fn(usize, &Panel) -> Load) -> Strips {
+    let mut strips = Strips::default();
+
+    for row in &lattice.rows {
+        let panels = beside.iter().enumerate().skip(row.first).take(row.count);
+
+        strips[row.strip] += panels.map(|(index, panel)| load(index, panel).force.y).sum::<f64>();
+    }
+
+    strips
 }
 
 /// How hard the leading edges are sucked forward, a row each. Off a sharp one the flow
@@ -220,10 +246,12 @@ fn add_suction(
 
         all += forward;
         eased += forward * eased_by(&lattice.panels[row.first..row.first + row.count]);
+        linear.spread[Lifting::Vortex][row.strip] += up;
         vortex += Load::at(row.leading - centre, DVec3::Y * up);
         linear.suction += 2.0 * forward * (1.0 - sharpness);
     }
 
+    linear.spread.even_out(Lifting::Vortex);
     linear.vortex = vortex.both_alike();
     linear.leading.eased_radians = if all > 0.0 { eased / all } else { 0.0 };
 }
