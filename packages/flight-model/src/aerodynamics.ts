@@ -127,12 +127,12 @@ const SECTION_MAX_LIFT = 1.35;
  * A wing with attached flow stalls when its sections do. A sharp, well-swept
  * one is held up by its vortices until they have burst to the apex.
  * @param wing The surface
- * @returns The angles, radians
+ * @returns The angles, radians, and how far its edge parts the flow, 0 to 1
  * @internal
  */
 export const stallAngles = (
   wing: VaporAirframe,
-): { stall: number; burst: number; apex: number } => {
+): { stall: number; burst: number; apex: number; parted: number } => {
   const { trailingEdge: burst, apex } = breakdownAngles(
     wing.leadingEdgeSweepRadians,
   );
@@ -141,11 +141,13 @@ export const stallAngles = (
     (SECTION_MAX_LIFT * Math.cos(sweepAt(wing, 0.25))) / liftSlope(wing, 0.2);
 
   const sweepDegrees = (wing.leadingEdgeSweepRadians * 180) / Math.PI;
-  const held = wing.leadingEdgeSharpness * smoothstep(40, 55, sweepDegrees);
+  // Half sharp is enough for the flow to roll up all along the edge
+  const parted = Math.min(2 * wing.leadingEdgeSharpness, 1);
+  const held = parted * smoothstep(40, 55, sweepDegrees);
 
   const stall = Math.max(attached, attached + (apex - attached) * held);
 
-  return { stall: Math.min(stall, 0.7), burst, apex };
+  return { stall: Math.min(stall, 0.7), burst, apex, parted };
 };
 
 // A supersonic fighter's volume is this much worse laid out than the ideal

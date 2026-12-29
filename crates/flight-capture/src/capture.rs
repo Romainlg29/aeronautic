@@ -47,7 +47,8 @@ const GYRATION: [f64; 3] = [0.38, 0.52, 0.23];
 pub struct Settings {
     /// In the aircraft's own axes, x right, y up and z aft, from the model's origin
     pub centre_of_mass: DVec3,
-    /// How sharp the wing's leading edge is, 0 to 1
+    /// How much of its leading edges' suction the wing loses to vortices, 0 to 1. A thin
+    /// one's in a tunnel lost half
     pub sharpness: f64,
     /// Raymer's equivalent friction: 0.0035 for a fighter, 0.0026 for an airliner
     pub friction: f64,
@@ -57,7 +58,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { centre_of_mass: DVec3::ZERO, sharpness: 1.0, friction: 0.0035, inlet: Inlet::default() }
+        Self { centre_of_mass: DVec3::ZERO, sharpness: 0.5, friction: 0.0035, inlet: Inlet::default() }
     }
 }
 
@@ -120,7 +121,7 @@ pub fn capture(
     let wetted = wetted_area(&whole, &beside);
     let wing = planform.wing;
     let centre = settings.centre_of_mass;
-    let (plate_square_meters, plate_at) = planform.plate();
+    let (plate_square_meters, plate_at, plate_length_meters) = planform.plate();
     let aircraft = Aircraft { whole, above, panels, lattice, planform, fins, settings };
     let linears = aircraft.linears();
     let slow_wave = wave_drag(&aircraft.whole, SUPERSONIC, settings.inlet);
@@ -130,6 +131,7 @@ pub fn capture(
         body,
         plate_square_meters,
         plate_at: DVec3::Z * (plate_at - centre.z),
+        plate_length_meters,
         drag_rudders: drag_rudders(&parts),
     };
     let mut rows: Vec<[f32; Channel::COUNT]> = Vec::with_capacity(MACHS.len() * ALPHAS.len());

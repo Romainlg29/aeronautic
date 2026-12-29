@@ -1,10 +1,13 @@
 import { sideLoading } from "../field/tipVortices";
 import { pathBend } from "../trails";
-import { BURST_SWELL } from "../vaporConstants";
+import { BURST_SWELL, EDGE_MOST_DEFICIT } from "../vaporConstants";
 import type { VaporBox, VaporGeometry, VaporState } from "../vaporTypes";
 import { SHAPE_STATIONS } from "../wingShape";
 
 const TIP = SHAPE_STATIONS - 1;
+
+/** The thinnest a core is drawn, metres */
+const LEAST_CORE = 0.02;
 
 const NO_EDGE: VaporState["edgeLine"] = {
   start: [0, 0, 0],
@@ -39,42 +42,32 @@ const edgeLine = ({ field, path }: VaporGeometry): VaporState["edgeLine"] => {
   };
 };
 
-/**
- * How wide the leading-edge vortex can fog: from the deepest well anywhere
- * along the unburst core. Conical flow holds it constant; a cranked edge does
- * not.
- */
+/** How far from a core of this size its well falls to what condenses */
+const wellReach = (well: number, core: number, needed: number): number =>
+  core * Math.sqrt(Math.max(Math.sqrt(well / needed) - 1, 0));
+
+/** How wide the leading-edge vortex can fog, whole or burst, at its widest */
 const edgeReach = ({ field, path }: VaporGeometry, needed: number): number => {
-  const { edgeGradient, edgeLengthMeters, edgeCore, vortexKelvin } = field;
+  const { edgeWell, edgeCore } = field;
   const heaviest = Math.max(
     sideLoading(field, field.semispanMeters),
     sideLoading(field, -field.semispanMeters),
   );
-  let steepest = 0;
-  let strongest = 0;
+  let widest = 0;
+
+  if (needed >= 1) return 0;
 
   for (let index = 1; index < SHAPE_STATIONS; index++) {
-    const strength = path.growth[index] * (index / TIP);
-    const reach = Math.max(path.reachMeters[index], 1e-3);
+    const strength = heaviest * path.growth[index];
+    const core = Math.max(edgeCore * path.reachMeters[index], LEAST_CORE);
+    const swollen = core * (1 + BURST_SWELL);
+    const whole = Math.min(edgeWell * strength ** 2, EDGE_MOST_DEFICIT);
 
-    strongest = Math.max(strongest, strength);
-    steepest = Math.max(steepest, (strength * edgeLengthMeters) / reach);
+    // The burst well is as wide or wider, and no deeper
+    widest = Math.max(widest, wellReach(whole, swollen, needed));
   }
 
-  const ratio = (edgeGradient * heaviest * steepest) / Math.max(edgeCore, 1e-3);
-
-  if (needed >= 1 || vortexKelvin * ratio * ratio <= needed) return 0;
-
-  const endCore = edgeCore * path.reachMeters[TIP];
-  const circulation = edgeGradient * heaviest * edgeLengthMeters * strongest;
-  const widest = Math.sqrt(
-    Math.max(
-      (vortexKelvin * circulation * circulation) / needed - endCore * endCore,
-      0,
-    ),
-  );
-
-  return Math.max(widest, (1 + BURST_SWELL) * endCore) * 1.15 + 0.1;
+  return widest > 0 ? widest * 1.05 + 0.1 : 0;
 };
 
 /**

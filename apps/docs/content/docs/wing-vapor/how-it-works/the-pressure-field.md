@@ -23,7 +23,8 @@ pull, a slower aircraft and moister air.
 ## Leading-edge vortices
 
 Each is conical, so its core pressure is the same all the way along, until it
-bursts. There its core swells, and the vapor fades into a ragged puff.
+bursts. There its core swells, and the vapor fades into a ragged puff. How hard
+it sucks and where it bursts are what wind tunnels measured on delta wings.
 
 ## The wing's suction
 

@@ -111,7 +111,11 @@ describe("liftTables", () => {
         Math.cos(degrees * RADIANS_PER_DEGREE),
       );
 
-    expect(force(45)).toBeLessThan(force(28));
+    // Its lift does, while what pushes square to it holds
+    const lift = (degrees: number) =>
+      force(degrees) * Math.cos(degrees * RADIANS_PER_DEGREE);
+
+    expect(lift(45)).toBeLessThan(lift(28));
     expect(force(90)).toBeCloseTo(1.17, 2);
   });
 });

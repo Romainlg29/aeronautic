@@ -1,10 +1,11 @@
-import type { MoistAir } from "@aeronautic/core";
+import { AIR_GAMMA, type MoistAir } from "@aeronautic/core";
 import {
   VORTEX_SPACING,
   flightState,
   planform,
   solvedFlightState,
   sweepAt,
+  vortexLiftLeft,
   type FlightState,
 } from "../aerodynamics";
 import { moistest } from "../condensation";
@@ -16,6 +17,9 @@ import {
   CANARD_LOADING,
   CONE_SHOCK_THICKNESS,
   DEGREE,
+  EDGE_LOCAL_MACH,
+  EDGE_ROLLED,
+  EDGE_SUCTION,
   EVAPORATION_SECONDS,
   LEADING_EDGE_VORTEX_HEIGHT,
   MAX_BIAS,
@@ -32,6 +36,7 @@ import { type VaporField } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
 import { SHAPE_STATIONS, leastEdgeCos, type WingShape } from "../wingShape";
 import { condensingDeficit } from "./condensing";
+import { expansionDeficit } from "./wingSheet";
 import { edgeExtent } from "./edgeVortices";
 
 const TIP = SHAPE_STATIONS - 1;
@@ -244,7 +249,7 @@ const wingSurface = ({ moment, state, shape, areaSquareMeters }: Setting) => {
     semispanMeters: shape.semispanMeters,
     rootSpanMeters: shape.rootSpanMeters,
     separation:
-      clamped(airframe.leadingEdgeSharpness, 0, 1) *
+      clamped(2 * airframe.leadingEdgeSharpness, 0, 1) *
       smoothstep(3 * DEGREE, 8 * DEGREE, alpha),
     sectionLiftMeters:
       solved?.scaleMeters ??
@@ -257,7 +262,38 @@ const wingSurface = ({ moment, state, shape, areaSquareMeters }: Setting) => {
   };
 };
 
-const leadingEdge = ({ moment, state, shape }: Setting) => {
+/**
+ * How deep the leading-edge vortices' wells are before they burst. Its suction
+ * is fed by the attached flow's as well as by its own lift.
+ */
+const edgeWell = ({ state }: Setting): number => {
+  const { mach, breakdown } = state;
+  const vortex = state.vortexLiftCoefficient / vortexLiftLeft(breakdown);
+  const lifts = state.potentialLiftCoefficient * vortex;
+  const linear =
+    (AIR_GAMMA / 2) *
+    mach *
+    mach *
+    EDGE_SUCTION *
+    Math.sqrt(Math.max(lifts, 0));
+  const most = Math.max(expansionDeficit(mach, EDGE_LOCAL_MACH), 1e-3);
+
+  return most * (1 - Math.exp(-linear / most));
+};
+
+/**
+ * How far the leading-edge vortices have rolled up. Conical flow scales with
+ * the angle of attack over the angle the edge leaves the stream at.
+ */
+const edgeRolled = ({ moment }: Setting): number => {
+  const alpha = Math.max(moment.flight.angleOfAttackRadians, 0);
+  const sweep = moment.airframe.leadingEdgeSweepRadians;
+
+  return clamped((Math.tan(alpha) * Math.tan(sweep)) / EDGE_ROLLED, 0.1, 1);
+};
+
+const leadingEdge = (setting: Setting) => {
+  const { moment, state, shape } = setting;
   const { airframe, flight } = moment;
   const alpha = flight.angleOfAttackRadians;
 
@@ -266,10 +302,9 @@ const leadingEdge = ({ moment, state, shape }: Setting) => {
 
   return {
     edgeApexMeters: apex,
-    edgeGradient:
-      alpha > 0 && length > 1e-3 ? state.leadingEdgeCirculation / length : 0,
+    edgeWell: alpha > 0 && length > 1e-3 ? edgeWell(setting) : 0,
     edgeLengthMeters: length,
-    edgeCore: airframe.leadingEdgeCoreRadius,
+    edgeCore: airframe.leadingEdgeCoreRadius * edgeRolled(setting),
     edgeHeight: LEADING_EDGE_VORTEX_HEIGHT * Math.max(Math.sin(alpha), 0),
     edgeBurstMeters: state.breakdown * length,
     edgeBoundMeters: 0,

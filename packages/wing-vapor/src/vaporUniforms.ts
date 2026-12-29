@@ -54,7 +54,7 @@ const FIELD_KEYS: (keyof (VaporField & VaporConstants))[] = [
   "secondBoundMeters",
   "secondSpacingMeters",
   "edgeApexMeters",
-  "edgeGradient",
+  "edgeWell",
   "edgeLengthMeters",
   "edgeCore",
   "edgeHeight",

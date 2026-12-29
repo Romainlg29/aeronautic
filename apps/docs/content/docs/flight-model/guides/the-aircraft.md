@@ -45,7 +45,7 @@ how it flies instead: see [captured aircraft](../captured-aircraft/).
 | `centreOfMass`                | Where it is centred, in the model's frame              | the model's origin            |
 | `inertiaKilogramSquareMeters` | Moments of inertia: pitch, yaw, roll                   | a jet fighter's, for its size |
 | `engines`                     | See [engines and thrust](../engines-and-thrust/)       | none: a glider                |
-| `leadingEdgeSharpness`        | 1 for a fighter's edge, 0 for a round one              | 1                             |
+| `leadingEdgeSharpness`        | 1 for a knife's edge, 0 for a round one                | 0.5, a thin fighter's         |
 | `skinFriction`                | 0.0035 for a fighter, 0.0026 for an airliner           | 0.0035                        |
 | `waveDragEfficiency`          | How much worse than ideal its volume is laid out       | 2                             |
 | `limits`                      | The g, the angle of attack, the roll rate and the slip | a fighter's                   |

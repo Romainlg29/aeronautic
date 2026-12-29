@@ -121,12 +121,12 @@ export type VaporField = {
   secondSpacingMeters: number;
 
   /**
-   * The leading-edge vortex: where it starts, its circulation per metre aft
-   * of there, the edge's length, its core and height per metre of local
+   * The leading-edge vortex: where it starts, how deep its well is before it
+   * bursts, the edge's length, its core and height per metre of local
    * semispan, where it bursts, and how wide it can fog
    */
   edgeApexMeters: number;
-  edgeGradient: number;
+  edgeWell: number;
   edgeLengthMeters: number;
   edgeCore: number;
   edgeHeight: number;

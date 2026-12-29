@@ -6,6 +6,7 @@ use crate::loads::{Linear, Load, Motion};
 use crate::planform::{Planform, Trapezoid};
 use aeronautic_flight_data::{Channel, FlightData, LiftSpread, Lifting};
 use glam::DVec3;
+use std::f64::consts::PI;
 
 /// A flat plate square to the wind.
 const PLATE_DRAG: f64 = 1.17;
@@ -15,6 +16,22 @@ const STALL_WIDTH: f64 = 0.26;
 const SECTION_MOST_LIFT: f64 = 1.35;
 /// What vortices still lift once they have burst all the way.
 const BURST_SHARE: f64 = 0.4;
+/// Wentz and Kohlman's deltas (NASA CR-98737, figure 7): how far their leading edges are
+/// swept, and the angles that their vortices burst at the trailing edge and at the apex at.
+const BURSTS: [[f64; 3]; 9] = [
+    [40.0, 3.0, 18.0],
+    [45.0, 3.0, 21.0],
+    [50.0, 4.0, 24.5],
+    [55.0, 11.0, 28.0],
+    [60.0, 13.2, 33.0],
+    [65.0, 19.5, 40.0],
+    [70.0, 29.0, 47.5],
+    [75.0, 37.0, 55.0],
+    [80.0, 38.0, 62.0],
+];
+/// The sine of the angle past which a sharp edge is sucked forward no harder: 12 degrees,
+/// on AGARD-B and on the F-16.
+const MOST_SUCTION: f64 = 0.208;
 /// What fins and controls still do in the wake of a stalled wing.
 const WAKE_SHARE: f64 = 0.3;
 
@@ -25,22 +42,32 @@ pub struct Stall {
     /// Where vortices start to burst, and are burst to their start
     pub burst: f64,
     pub burst_apex: f64,
+    /// How far its edges are sharp enough for the flow to part along them, 0 to 1
+    pub sharp: f64,
 }
 
 impl Stall {
     /// A wing whose flow holds to it stalls as its sections do. A sharp one that is well
-    /// swept is held up by its vortices until those have burst.
+    /// swept is held up by its vortices until those have burst, and half sharp is enough.
     pub fn of(wing: &Trapezoid, slope: f64, sharpness: f64) -> Self {
         let sweep = wing.sweep_radians.to_degrees();
-        // A line through Wentz and Kohlman's deltas
-        let burst = (1.3 * (sweep - 47.0)).max(3.0).to_radians();
-        let burst_apex = burst + 15_f64.to_radians();
+        let [burst, burst_apex] = bursts(sweep).map(f64::to_radians);
         let attached = SECTION_MOST_LIFT * wing.sweep_at(0.25).cos() / slope;
-        let held = sharpness * smooth_step(40.0, 55.0, sweep);
+        let sharp = (2.0 * sharpness).min(1.0);
+        let held = sharp * smooth_step(40.0, 55.0, sweep);
         let start = attached.max(attached + (burst_apex - attached) * held).min(0.7);
 
-        Self { start, burst, burst_apex }
+        Self { start, burst, burst_apex, sharp }
     }
+}
+
+/// Where a delta's vortices start to burst, and are burst to the apex, degrees.
+fn bursts(sweep_degrees: f64) -> [f64; 2] {
+    let next = BURSTS.partition_point(|[sweep, ..]| *sweep <= sweep_degrees).clamp(1, BURSTS.len() - 1);
+    let (from, to) = (BURSTS[next - 1], BURSTS[next]);
+    let share = ((sweep_degrees - from[0]) / (to[0] - from[0])).clamp(0.0, 1.0);
+
+    [1, 2].map(|angle| from[angle] + (to[angle] - from[angle]) * share)
 }
 
 /// What does not change with the angle of attack.
@@ -51,6 +78,7 @@ pub struct Airframe {
     /// is from the centre of mass
     pub plate_square_meters: f64,
     pub plate_at: DVec3,
+    pub plate_length_meters: f64,
     /// Rudders that open like jaws, both on one side
     pub drag_rudders: Load,
 }
@@ -63,6 +91,8 @@ struct Holding {
     lift: f64,
     /// Of the vortices, what has not burst
     whole: f64,
+    /// Of the leading edges' suction, which grows no more once the flow parts all along them
+    sucked: f64,
     /// Of what fins and controls do
     wake: f64,
 }
@@ -72,12 +102,15 @@ impl Holding {
     fn at(stall: &Stall, alpha: f64, eased: f64) -> Self {
         let steep = if alpha.cos() > 0.0 { (alpha - eased).abs() } else { std::f64::consts::FRAC_PI_2 };
         let attached = 1.0 - smooth_step(stall.start, stall.start + STALL_WIDTH, steep);
-        let unburst = ((stall.burst_apex - steep) / (stall.burst_apex - stall.burst)).clamp(0.0, 1.0);
+        // It leaps forward from the trailing edge, then slows: a square root is close to
+        // what was measured between the two
+        let burst = ((steep - stall.burst) / (stall.burst_apex - stall.burst)).clamp(0.0, 1.0).sqrt();
 
         Self {
             attached,
             lift: ((1.0 + attached.sqrt()) / 2.0).powi(2),
-            whole: BURST_SHARE + (1.0 - BURST_SHARE) * unburst,
+            whole: 1.0 - (1.0 - BURST_SHARE) * burst,
+            sucked: 1.0 - stall.sharp * (1.0 - (MOST_SUCTION / steep.sin().max(MOST_SUCTION)).powi(2)),
             wake: WAKE_SHARE + (1.0 - WAKE_SHARE) * attached,
         }
     }
@@ -86,6 +119,12 @@ impl Holding {
     fn vortex(&self) -> f64 {
         self.whole * self.attached
     }
+}
+
+/// The push square to a plate at an angle to the wind, over its area: Kirchhoff's wake with
+/// the suction measured behind it (Hoerner, Fluid-Dynamic Drag), scaled to `PLATE_DRAG`.
+fn plate_push(sine: f64) -> f64 {
+    PLATE_DRAG * sine / (0.44 + 0.56 * sine.abs())
 }
 
 /// The sine of the angle of attack that the leading edges feel.
@@ -103,14 +142,15 @@ impl Airframe {
         let holding = Holding::at(&self.stall, alpha, eased);
         let (sine, cosine) = alpha.sin_cos();
         let along = cosine.abs();
-        let plate =
-            DVec3::Y * PLATE_DRAG * self.plate_square_meters * (1.0 - holding.attached) * sine * sine.abs();
+        let plate = DVec3::Y * plate_push(sine) * self.plate_square_meters * (1.0 - holding.attached);
+        // Ahead of its middle, until it is square to the wind (Rayleigh)
+        let ahead = self.plate_length_meters * 0.75 * cosine / (4.0 + PI * sine.abs());
         let felt = felt(alpha, eased);
         let load = linear.of(Motion::Alpha) * (sine * along * holding.lift)
             + linear.of(Motion::Leading) * (leading * along * holding.wake)
             + linear.vortex * (felt * felt.abs() * holding.vortex())
-            + Load::at(self.plate_at, plate);
-        let thrust = linear.suction * felt * felt
+            + Load::at(self.plate_at - DVec3::Z * ahead, plate);
+        let thrust = linear.suction * felt * felt * holding.sucked
             + leading * (linear.leading.thrust_for_alpha * sine + leading * linear.leading.thrust);
 
         [load.force.y + drag * sine, drag * cosine - thrust * holding.attached, load.moment.x]

@@ -19,9 +19,41 @@ edge, and at the apex.
 A vortex with too little axial flow for its swirl stagnates and bursts into
 a fat, turbulent wake: vortex breakdown. It reaches the trailing edge first,
 then marches up the wing as the angle grows, and a more swept edge holds it
-off longer. A fit to the classic delta-wing data, Wentz and Kohlman's among
-them: about 30 degrees at the trailing edge for a 70 degree delta, 10 for a
-55, and fifteen more to reach the apex.
+off longer. The angles are those that Wentz and Kohlman measured on deltas
+swept 50 to 80 degrees ([NASA CR-98737](https://ntrs.nasa.gov/citations/19690005430),
+figure 7), carried on to 40: 13 at the trailing edge and 33 at the apex for a
+60 degree delta, 29 and 48 for a 70. In between it leaps forward and then slows,
+as a square root, which is within an eighth of the chord of AGARD-B's.
+
+## How deep the leading-edge vortices' wells are
+
+Set on the pressures measured on AGARD-B's skin, a 60 degree delta
+([the paper](https://link.springer.com/content/pdf/10.1186/s42774-025-00213-8.pdf),
+figure 20). A thin vortex of the circulation that the vortices' lift asks for,
+which was drawn before, sucked a third as hard at 10 degrees and put its peak
+at the edge.
+
+- **The depth** is `EDGE_SUCTION` times the root of the attached lift times the
+  vortices', as a pressure coefficient, eased into an expansion to twice the
+  speed of sound.
+- **The width** is a share of the local semispan, `leadingEdgeCoreRadius`: the
+  whole rolled-up sheet turns, not a thread in its middle. It is that wide from
+  the angle AGARD-B had at 10 degrees, over the edge's own angle to the stream,
+  and narrower in proportion under it.
+- **Burst**, it is a third wider and loses 0.45 of its strength.
+
+| Mach, angle | ahead of the trailing edge | measured | drawn |
+| ----------- | -------------------------- | -------- | ----- |
+| 0.3, 10°    | 0.69 of the exposed chord  | 1.65     | 1.26  |
+| 0.5, 10°    | 0.69                       | 1.5      | 1.19  |
+| 0.5, 10°    | 0.46                       | 1.4      | 1.44  |
+| 0.8, 10°    | 0.46                       | 1.2      | 1.35  |
+| 0.5, 14°    | 0.46                       | 1.8      | 1.48  |
+| 0.8, 14°    | 0.46                       | 1.35     | 1.33  |
+
+With wells as deep as life the air condenses at 20 % humidity from about 4 g at
+180 m/s. A real one may show less: the drops need time to grow, and here they
+are there at once.
 
 ## What happens to a parcel of air the aircraft drops the pressure on
 
@@ -187,8 +219,7 @@ With the stick let go of they add up to the table's lift, at every Mach number a
 - **The sheet** is each station's own, on each wing. The shape's texture holds the mean of the two wings in `x` as before, and in
   `y` what the left has over it, which the bias of the whole wing does not say.
 - **The leading-edge vortices** are as strong as the solved suction makes them, and grow along the edge as it is gathered, not
-  as a cone's would. Their core still grows as a cone's, so no stretch may be more than twice a cone's: more only dug a dark
-  well at the root.
+  as a cone's would. No stretch may be more than a cone's, whose depth the whole edge has: more only dug a dark well at the root.
 - **The tips' vortices** take what is bound where each wing carries the most, by `Γ = V (c c_l) / 2`. So a roll at no lift trails
   from both tips, which the total alone could not know.
 - **A canard's or a tailplane's** take the rest of the lift. An aircraft with neither sheds nothing there: that rest is its body's.

@@ -161,11 +161,28 @@ export const polhamus = (
   return { potential, vortex };
 };
 
+// Wentz and Kohlman's deltas (NASA CR-98737, figure 7): the angles of attack at
+// which the vortex bursts at the trailing edge and at the apex, in degrees, for
+// a leading edge swept 40 to 80 degrees, 5 apart
+const BURST_FROM_SWEEP = 40;
+const BURST_SWEEP_STEP = 5;
+const BURST_TRAILING_EDGE = [3, 3, 4, 11, 13.2, 19.5, 29, 37, 38];
+const BURST_APEX = [18, 21, 24.5, 28, 33, 40, 47.5, 55, 62];
+
+const alongSweep = (degrees: readonly number[], sweepRadians: number) => {
+  const steps = (sweepRadians * 180) / Math.PI - BURST_FROM_SWEEP;
+  const last = degrees.length - 1;
+  const at = Math.min(Math.max(steps / BURST_SWEEP_STEP, 0), last);
+  const index = Math.min(Math.floor(at), last - 1);
+  const from = degrees[index];
+
+  return ((from + (degrees[index + 1] - from) * (at - index)) * Math.PI) / 180;
+};
+
 /**
  * The angles of attack at which the leading-edge vortex bursts at the trailing
- * edge, and at the apex. A fit to the classic delta-wing data, Wentz and
- * Kohlman's among them: about 30° at the trailing edge for a 70° delta, 10°
- * for a 55°, and fifteen more to reach the apex.
+ * edge, and at the apex, as Wentz and Kohlman measured on delta wings: 13° and
+ * 33° for one swept 60°, 29° and 48° for a 70°.
  * @param sweepRadians The leading edge's sweep
  * @returns The two angles, in radians
  * @example
@@ -179,15 +196,10 @@ export const polhamus = (
  */
 export const breakdownAngles = (
   sweepRadians: number,
-): { trailingEdge: number; apex: number } => {
-  const sweepDegrees = (sweepRadians * 180) / Math.PI;
-  const trailingEdge = Math.max(1.3 * (sweepDegrees - 47), 3);
-
-  return {
-    trailingEdge: (trailingEdge * Math.PI) / 180,
-    apex: ((trailingEdge + 15) * Math.PI) / 180,
-  };
-};
+): { trailingEdge: number; apex: number } => ({
+  trailingEdge: alongSweep(BURST_TRAILING_EDGE, sweepRadians),
+  apex: alongSweep(BURST_APEX, sweepRadians),
+});
 
 /**
  * How much of a leading-edge vortex is still whole, from its apex.
@@ -212,11 +224,30 @@ export const breakdownFraction = (
     airframe.leadingEdgeSweepRadians,
   );
 
-  return Math.min(
-    Math.max((apex - angleOfAttackRadians) / (apex - trailingEdge), 0),
-    1,
+  // Once over the trailing edge it leaps forward, then slows: a square root
+  // passes within a twelfth of the chord of the angles measured in between
+  return (
+    1 -
+    Math.sqrt(
+      Math.min(
+        Math.max(
+          (angleOfAttackRadians - trailingEdge) / (apex - trailingEdge),
+          0,
+        ),
+        1,
+      ),
+    )
   );
 };
+
+/**
+ * How much of their lift vortices that have burst so far still make.
+ * @param breakdown How much of them is whole
+ * @returns The share
+ * @internal
+ */
+export const vortexLiftLeft = (breakdown: number): number =>
+  0.4 + 0.6 * breakdown;
 
 /**
  * The lift coefficient, attached and vortex parts.
@@ -266,7 +297,7 @@ const liftFrom = (
 
   // Signed, so a negative pull sheds its vortices under the wing, which this
   // draws no vapour for, but lifts the right way
-  const whole = 0.4 + 0.6 * breakdownFraction(airframe, Math.abs(alpha));
+  const whole = vortexLiftLeft(breakdownFraction(airframe, Math.abs(alpha)));
   const vortex = kV * sin * Math.abs(sin) * cos * whole;
 
   return { potential, vortex, total: potential + vortex };

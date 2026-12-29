@@ -150,7 +150,8 @@ export type AircraftOptions = {
   inertiaKilogramSquareMeters?: Vec3;
 
   /**
-   * How sharp the wing's leading edge is, 0 to 1. 1 by default, a fighter's.
+   * How sharp the wing's leading edge is, 0 to 1. 0.5 by default, a thin
+   * fighter's: a perfect knife is 1, and costs more to pull with.
    * This and the next two are in the file of a captured aircraft: there they
    * are the command's `--sharpness` and `--friction`
    */

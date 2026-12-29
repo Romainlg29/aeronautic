@@ -35,7 +35,7 @@ fn is_pushed_as_in_the_browser() {
     // The same numbers are in packages/flight-model/test/captured.test.ts
     assert_eq!(
         rounded(data.push_carrying(&air(), &controls, &carried)),
-        [-18771, 248881, 11628, -40007, -48478, 79522]
+        [-18771, 226167, -478, -36099, -48478, 79522]
     );
 }
 

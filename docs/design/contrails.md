@@ -103,11 +103,11 @@ the two Mach numbers about the flight's and goes between them. Past the most it 
 lift, the drag stays at the top of the lift. It uses the load factor and not the
 flight's angle, which an app may not write.
 
-On the docs' fighter at 20 t, 10 km and Mach 0.85 the lift over drag is 9.6 in
-cruise, as the estimate's 9, and 6.1 at 3 g. But at 3 g both ask for more than the
-59 kN the engines make dry there, so the trail is the same: the difference shows
-between 1.5 and 2.5 g, where the fuel is 13 to 30 % more, and from Mach 0.95 on,
-where the waves' drag was missing. The look-up is lost in the 80 µs that working
+On the docs' fighter at 20 t, 10 km and Mach 0.85 the lift over drag is 11 in
+cruise, where the estimate has 9, and 7.6 at 3 g. But at 3 g both ask for more than
+the 59 kN the engines make dry there, so the trail is the same: up to 2.5 g the
+thrust is 19 % less to 12 % more, and the difference shows from Mach 0.95 on, where
+the waves' drag was missing. The look-up is lost in the 80 µs that working
 the plume out again takes.
 
 ## Where each engine's exhaust is, laid in the air the aircraft flew through

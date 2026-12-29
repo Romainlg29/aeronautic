@@ -27,7 +27,7 @@ export const liftingSurface = (
   areaSquareMeters: number,
   strips: Float64Array,
 ): LiftingSurface => {
-  const { stall, burst, apex } = stallAngles(shape);
+  const { stall, burst, apex, parted } = stallAngles(shape);
 
   return {
     kind,
@@ -36,6 +36,7 @@ export const liftingSurface = (
     stallRadians: stall,
     burstRadians: burst,
     burstApexRadians: apex,
+    edgeParted: parted,
     downwash: 0,
     ...liftTables(shape),
     strips,

@@ -160,7 +160,7 @@ const measuredAirframe = (
     ...defaultVaporAirframe(),
     ...shape.wing.airframe,
     massKilograms,
-    leadingEdgeSharpness: options.leadingEdgeSharpness ?? 1,
+    leadingEdgeSharpness: options.leadingEdgeSharpness ?? 0.5,
   };
   const { body } = shape;
   const wingAreaSquareMeters = trapezoidArea(wing);

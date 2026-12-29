@@ -26,18 +26,25 @@ that. A server or CI without a GPU runs it.
   outline and throw. A model with none gets elevons, or ailerons and a tail that turns whole, and rudders.
 - **Slower than sound**, to Mach 0.9: a vortex lattice, stretched by Prandtl and Glauert's rule. One half is solved, with its
   mirror image alike (angle, pitching, stick) or opposed (slip, rolling, yawing, pedals). The suction of the leading edges
-  that `--sharpness` takes away comes back as the lift of vortices (Polhamus).
+  that `--sharpness` takes away comes back as the lift of vortices (Polhamus). Half of it by default, as AGARD-B's lost. Past 12°
+  a sharp edge is sucked forward no harder: the flow has parted all along it.
 - **Faster**, from Mach 1.2: Carlson and Middleton's grid (NASA TN D-2570) on the planform as it is seen, for the wing, its
   controls and its pitching. What stands up scales by a fin's slope. Between the two the tables go smoothly from one to
   the other: neither theory holds there.
 - **Drag.** Raymer's equivalent friction over the wetted area, and the waves of the volume: von Kármán's integral over the
-  areas cut along the Mach cones, 12 ways round. `--inlet-area` is the air that goes through the aircraft.
+  areas cut along the Mach cones, 12 ways round. `--inlet-area` is the air that goes through the aircraft. Behind a blunt tail the
+  air does not turn in, so the wake carries on as wide as the base to the end of each cut. Ending there instead counted as the
+  steepest tail there can be, and gave AGARD-B seven times its drag. The low pressure on the base itself is left out, as an engine
+  fills it: up to 0.019 of AGARD-B's wing.
 - **Leading-edge flaps** turn the nose of the wing into the wind. By thin aerofoil theory a flap of so much of the chord takes
   `down · acos(1 - 2 · share) / π` off the angle that the edge feels, so the suction, the vortices, the stall and the burst all
   come later, and the lift on the drooped nose pulls ahead. What they do is worked out half and all the way down and held as a
   line and a square through both, as the drag they save is not linear.
 - **The body** turns broadside to the wind by itself (Munk) and pushes sideways ahead of where the flow leaves it (DATCOM).
-- **Past the stall**, as in [flight-model.md](flight-model.md): Kirchhoff's flow, the vortices burst, then a flat plate.
+- **Past the stall**, as in [flight-model.md](flight-model.md): Kirchhoff's flow, the vortices burst, then a flat plate. The
+  vortices burst where Wentz and Kohlman's deltas did (NASA CR-98737, figure 7). The plate is pushed by `1.17 sin α / (0.44 +
+  0.56 sin α)`, Kirchhoff's wake with the suction that is measured behind it (Hoerner), ahead of its middle by Rayleigh's
+  `0.75 cos α / (4 + π sin α)` of its length until it is square to the wind.
 
 A step in height between two strips lets air through that a real wing would not, and the lift then falls with every strip
 added. So the edges of neighbouring strips are made to meet. A jet then lifts 2.98, 2.93 and 2.94 a radian with 16, 28 and
@@ -87,28 +94,65 @@ And the docs' fighter beside `buildAircraft(measureShape(…))` of the same mode
 
 | number                          | measured on the page | captured |
 | ------------------------------- | -------------------- | -------- |
-| lift a radian, Mach 0.4         | 3.06                 | 3.21     |
-| lift a radian, Mach 0.9         | 3.42                 | 3.80     |
+| lift a radian, Mach 0.4         | 3.06                 | 3.13     |
+| lift a radian, Mach 0.9         | 3.42                 | 3.71     |
 | lift a radian, Mach 2           | 2.35                 | 2.61     |
 | drag with no lift, Mach 0.4     | 0.0099               | 0.0097   |
-| drag with no lift, Mach 1.2     | 0.0510               | 0.0453   |
-| drag with no lift, Mach 2       | 0.0451               | 0.0325   |
-| most lift, both close to 30°    | 1.20                 | 1.32     |
+| drag with no lift, Mach 1.2     | 0.0510               | 0.0373   |
+| drag with no lift, Mach 2       | 0.0451               | 0.0293   |
 | damping of a roll, Mach 0.4     | -0.37                | -0.23    |
 | damping of a pitching, Mach 0.4 | -0.69                | -1.66    |
 
 The damping differs the most. Strips each on their own do not feel each other's wake, which costs a roll much of its
 damping, and they leave out the part that the wing's own curved path adds to a pitching.
 
-No wind tunnel's numbers of a real aircraft were at hand, so these say that the theory is worked out right, not how far it is
-from the aircraft.
+### Against wind tunnels
+
+Two aircraft are built in `tests/wind_tunnel.rs` from their published dimensions, captured with the defaults, and held to what was
+measured. The numbers were read off graphs for the first and out of tables for the second.
+
+**AGARD-B**, the model that tunnels are checked with: a 60° delta on a body with a blunt base.
+
+| Mach, angle | lift, measured | captured | drag, measured | captured |
+| ----------- | -------------- | -------- | -------------- | -------- |
+| 0.3, 5°     | 0.226          | 0.233    | 0.024          | 0.031    |
+| 0.3, 10°    | 0.479          | 0.479    | 0.082          | 0.078    |
+| 0.3, 15°    | 0.71           | 0.71     | 0.180          | 0.172    |
+| 0.9, 10°    | 0.594          | 0.557    | 0.107          | 0.090    |
+| 0.9, 15°    | 0.80           | 0.82     | 0.219          | 0.200    |
+| 1.62, 0°    |                |          | 0.026 to 0.050 | 0.031    |
+| 1.62, 5°    | 0.21           | 0.236    |                |          |
+| 2.41, 5°    | 0.165          | 0.171    |                |          |
+
+It balances within 3 % of the chord slower than sound, and up to a tenth of it too far aft faster. The sharpness of 0.5 and the 12°
+were set on this model and on the next one, so these two say how well one number fits, and not how well it was guessed. Sources: the
+[AEDC and Texas tunnels](https://link.springer.com/content/pdf/10.1186/s42774-025-00213-8.pdf) and
+[NACA TN 3300](https://ntrs.nasa.gov/citations/19930084038).
+
+**The F-16**, plainly shaped, against [NASA TP-1538](https://ntrs.nasa.gov/citations/19800005879), its leading-edge flaps up to
+45° and down past that:
+
+| Angle | lift, measured | captured | drag, measured | captured |
+| ----- | -------------- | -------- | -------------- | -------- |
+| 5°    | 0.43           | 0.32     | 0.041          | 0.036    |
+| 10°   | 0.76           | 0.64     | 0.125          | 0.096    |
+| 20°   | 1.28           | 1.18     | 0.44           | 0.40     |
+| 30°   | 1.65           | 1.69     | 0.92           | 0.99     |
+| 40°   | 1.71           | 1.58     | 1.39           | 1.34     |
+| 60°   | 1.20           | 1.14     | 1.86           | 1.99     |
+| 90°   | 0.09           | 0        | 2.14           | 2.03     |
+
+Of the lift missing up to 20°, 0.1 is its camber's, which is left out. Before the plate was Kirchhoff's it held 1.03 at 30° and
+0.98 at 40°, a third less than the aircraft. It balances within 5 % of the chord up to 30°, and between 40° and 70° it noses down
+more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 
 ## What it leaves out
 
 - **The waves' drag is calibrated.** The areas' slopes are taken as 12 harmonics. With more, the steps of a model count as
   waves and the drag grows without end: 48 give two and a half times as much. 12 puts the fighter where the page's model has it.
 - **Between Mach 0.9 and 1.2** it is a curve from one theory to the other.
-- **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test.
+- **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test. A strake
+  is part of the planform, and holds up no more than that.
 - **Slip is linear**, but for the body's crossflow, and so are the controls. A steep angle and a wide slip together are a guess.
 - **Nothing lifts at no angle**: camber and twist are left out, as on the page.
 - **Leading-edge flaps follow the angle and the flaps** as `leadingEdgeFlaps` of `@aeronautic/controls` moves them by default.

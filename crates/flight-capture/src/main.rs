@@ -59,8 +59,9 @@ struct Arguments {
     #[arg(long, value_name = "X,Y,Z", value_parser = vector, default_value = "0,0,0", allow_hyphen_values = true)]
     centre_of_mass: Vec3,
 
-    /// How sharp the wing's leading edge is, 0 to 1. A rounder one costs less to pull with
-    #[arg(long, default_value_t = 1.0, value_parser = share)]
+    /// How sharp the wing's leading edge is, 0 to 1. A thin fighter's is 0.5: a
+    /// rounder one costs less to pull with
+    #[arg(long, default_value_t = 0.5, value_parser = share)]
     sharpness: f64,
 
     /// The equivalent friction of its skin: 0.0035 for a fighter, 0.0026 for an airliner

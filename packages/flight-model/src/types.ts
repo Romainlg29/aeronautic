@@ -165,6 +165,9 @@ export type LiftingSurface = {
   burstRadians: number;
   burstApexRadians: number;
 
+  /** How far its edge is sharp enough for the flow to part along it, 0 to 1 */
+  edgeParted: number;
+
   /** How much the wing's downwash takes off its angle, per unit of its lift */
   downwash: number;
 

@@ -4,13 +4,15 @@ description: "Where not to trust it."
 ---
 
 The lift is good to ten or twenty per cent. The drag is a first estimate, as a
-designer makes before a wind tunnel. It has been checked against its theories'
-own limits and for sensible behaviour, not against a real aircraft's flight
-data.
+designer makes before a wind tunnel. A
+[captured](../../guides/captured-aircraft/) aircraft is checked against two that
+wind tunnels measured, a 60 degree delta and the F-16: within ten per cent in
+lift and twenty in drag, the camber left out.
 
 - **Between Mach 0.9 and 1.2** it is an interpolation.
 - **Past Mach 4** the tables stop, and hold.
-- **Deep stalls and spins** are bounded, not accurate.
+- **Deep stalls** have a real aircraft's lift and drag, and less exactly where
+  it pushes. **Spins** are bounded, not accurate.
 - **The ground** is felt by the wheels alone: no belly landing, no tail strike,
   no wheel that locks or bursts. It is a plane under each aircraft, with no bumps.
 - **Fuel** burns off evenly: the centre of mass stays where it is, and no tank
