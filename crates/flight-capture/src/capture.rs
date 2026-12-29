@@ -2,6 +2,7 @@
 use crate::additions::{self, Change, Drags};
 use crate::assumed;
 use crate::body::{Body, Inlet, drag_area, wave_drag, wetted_area};
+use crate::boom;
 use crate::controls::{Hand, Kind, MovingPart, Panels};
 use crate::fins::{self, Fins};
 use crate::lattice::Lattice;
@@ -158,6 +159,9 @@ pub fn capture(
             .map_or(reference.gear_drag_square_meters, |(gear, _)| gear.drag_square_meters[0]),
         ..reference
     };
+    let boom = boom::measure(&aircraft.whole, settings.inlet, |mach| {
+        supersonic::lift(&aircraft.above, &aircraft.panels, mach)
+    });
     let drags = additions.iter().map(|(_, drags)| *drags).collect();
     let data = FlightData::new(
         reference,
@@ -165,7 +169,8 @@ pub fn capture(
         ALPHAS.map(|alpha| alpha.to_radians() as f32).to_vec(),
         &rows,
     )
-    .with_additions(additions.into_iter().map(|(addition, _)| addition).collect());
+    .with_additions(additions.into_iter().map(|(addition, _)| addition).collect())
+    .with_boom(boom);
 
     Ok(Captured { data, wing, body, fins, has_own_parts, drags })
 }

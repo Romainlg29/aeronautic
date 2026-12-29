@@ -2,6 +2,7 @@ import type { Vec3 } from "../types";
 import { type CapturedAddition, GEAR } from "./additions";
 import { CHANNEL_COUNT } from "./channels";
 import { refuse, refuseDamaged } from "./refuse";
+import { type CapturedBoom, readBoom } from "./readBoom";
 import { readSections } from "./readSections";
 
 // The layout `flight-capture` writes
@@ -70,6 +71,12 @@ export type FlightData = {
 
   /** What `carry` takes the names of: stores, pylons, open bays */
   additions: readonly CapturedAddition[];
+
+  /**
+   * What its sonic boom is worked out from, for `<EngineSoundBoom shape={…}>`
+   * of `@aeronautic/engine-sound`. Files before version 3 have none
+   */
+  boom: CapturedBoom | null;
 };
 
 const viewOf = (file: ArrayBuffer | ArrayBufferView): DataView =>
@@ -223,7 +230,7 @@ export const readFlightData = (
 
   if (!layout.hasSections && added.endsAt !== view.byteLength) refuseDamaged();
 
-  readSections(view, added.endsAt);
+  const sections = readSections(view, added.endsAt);
 
   const data: FlightData = {
     wingAreaSquareMeters: reference[0],
@@ -244,6 +251,7 @@ export const readFlightData = (
     rows: readRows(view, rowsAt, machs * angles, scales),
     gear: additions.find(({ name }) => name === GEAR) ?? null,
     additions: additions.filter(({ name }) => name !== GEAR),
+    boom: readBoom(sections.get("BOOM")),
   };
 
   if (!isGrowing(data.machs) || !isGrowing(data.anglesOfAttackRadians)) {

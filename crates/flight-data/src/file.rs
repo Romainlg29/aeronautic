@@ -1,6 +1,7 @@
 use crate::Channel;
 use crate::addition::{Addition, Carried, GEAR, Unknown};
-use crate::sections::sections;
+use crate::boom::Boom;
+use crate::sections::{Tag, sections, write_section};
 use alloc::vec::Vec;
 use core::fmt;
 
@@ -11,6 +12,8 @@ const MAGIC: [u8; 4] = *b"AFLT";
 /// Version 1 had no leading-edge flaps and no additions, and version 2 no sections. Both
 /// are still read.
 pub const VERSION: u32 = 3;
+/// What the aircraft's sonic boom is worked out from.
+const BOOM: Tag = *b"BOOM";
 /// How many channels version 1 had. They are the first of today's.
 const FIRST_CHANNELS: usize = 27;
 /// How finely a number is told, over the greatest of its channel.
@@ -125,6 +128,7 @@ pub struct FlightData {
     gear: Option<Addition>,
     pub(crate) gear_carried: Carried,
     additions: Vec<Addition>,
+    boom: Option<Boom>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -200,7 +204,7 @@ impl<'a> Bytes<'a> {
     }
 
     /// Numbers that grow, as an axis of a table has them.
-    fn axis(&mut self, count: usize) -> Result<Vec<f32>, ReadError> {
+    pub(crate) fn axis(&mut self, count: usize) -> Result<Vec<f32>, ReadError> {
         let axis = (0..count).map(|_| self.number()).collect::<Result<Vec<_>, _>>()?;
 
         if axis.is_sorted_by(|one, two| one < two) { Ok(axis) } else { Err(ReadError::Damaged) }
@@ -268,8 +272,12 @@ impl FlightData {
             return Err(ReadError::Damaged);
         }
 
+        let mut boom = None;
+
         for section in sections(bytes) {
-            let (_tag, _data) = section?;
+            if let (BOOM, data) = section? {
+                boom = Some(Boom::read(Bytes::new(data))?);
+            }
         }
 
         let data = Self {
@@ -280,6 +288,7 @@ impl FlightData {
             gear: None,
             gear_carried: Carried::default(),
             additions: Vec::new(),
+            boom,
         };
 
         Ok(data.with_additions(additions))
@@ -307,6 +316,7 @@ impl FlightData {
             gear: None,
             gear_carried: Carried::default(),
             additions: Vec::new(),
+            boom: None,
         }
     }
 
@@ -334,6 +344,18 @@ impl FlightData {
         }
 
         self
+    }
+
+    /// The same with what its sonic boom is worked out from.
+    pub fn with_boom(mut self, boom: Boom) -> Self {
+        self.boom = Some(boom);
+
+        self
+    }
+
+    /// What its sonic boom is worked out from. Files before version 3 have none.
+    pub fn boom(&self) -> Option<&Boom> {
+        self.boom.as_ref()
     }
 
     /// The landing gear, if the model had one to measure. `Controls::gear` lowers it.
@@ -399,6 +421,9 @@ impl FlightData {
         }
         for addition in self.gear.iter().chain(&self.additions) {
             addition.write(&mut bytes);
+        }
+        if let Some(boom) = &self.boom {
+            write_section(&mut bytes, BOOM, &boom.write());
         }
 
         bytes
