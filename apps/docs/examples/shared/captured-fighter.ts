@@ -1,18 +1,11 @@
 import { readCapture } from "@aeronautic/core";
-import {
-  buildAircraft,
-  capturedLift,
-  readFlightData,
-} from "@aeronautic/flight-model";
+import { buildAircraft, capturedLift } from "@aeronautic/flight-model";
 import { useLoader } from "@react-three/fiber";
 import { useMemo } from "react";
 import { FileLoader } from "three";
 import { basePath } from "@/lib/shared";
+import { readsBytes, useFighterFlightData } from "./fighter-flight-data";
 import { FIGHTER_ENGINES } from "./flown-aircraft";
-
-const readsBytes = (loader: FileLoader<unknown>) => {
-  loader.setResponseType("arraybuffer");
-};
 
 /**
  * The fighter as the Rust commands captured it ahead of time: its shape to 8 mm,
@@ -24,22 +17,17 @@ export const useCapturedFighter = () => {
     `${basePath}/fighter.shape`,
     readsBytes,
   );
-  const flightFile = useLoader(
-    FileLoader,
-    `${basePath}/fighter.flight`,
-    readsBytes,
-  );
+  const data = useFighterFlightData();
 
-  return useMemo(() => {
-    const data = readFlightData(flightFile as ArrayBuffer);
-
-    return {
+  return useMemo(
+    () => ({
       shape: readCapture(shapeFile as ArrayBuffer),
       lift: capturedLift(data),
       aircraft: buildAircraft(data, {
         massKilograms: 20_000,
         engines: FIGHTER_ENGINES,
       }),
-    };
-  }, [shapeFile, flightFile]);
+    }),
+    [shapeFile, data],
+  );
 };

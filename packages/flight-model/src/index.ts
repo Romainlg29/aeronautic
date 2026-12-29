@@ -25,6 +25,7 @@ export type {
   FlightLiftStrips,
 } from "./capture/readLiftSpread";
 export type { CapturedLiftSpread } from "./capture/spreadLift";
+export type { CapturedBoom } from "./capture/readBoom";
 export { type FlightData, readFlightData } from "./capture/readFlightData";
 export {
   defaultFlightModelSettings,

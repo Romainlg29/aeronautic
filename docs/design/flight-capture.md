@@ -1,6 +1,6 @@
 # How `flight-capture` works
 
-`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 58 kB.
+`crates/flight-capture` works out how an aircraft flies from its 3D model, once, and writes that to a file of 64 kB.
 `crates/flight-data` reads the file and says what the air pushes the aircraft with and turns it by, in Rust and in
 WebAssembly. `readFlightData` of `@aeronautic/flight-model` reads it on a page.
 
@@ -134,6 +134,20 @@ on no strip of the wing, a canard, a tailplane or the body, is a number of its o
 - Between the two theories they are mixed as the channels are.
 - The pushes and turns do not read them: a file flies the same with them or without.
 
+## The volume and the lift along it, for the boom
+
+A sonic boom is worked out on the page, by `@aeronautic/engine-sound`, from the areas cut along the Mach cones: the ones the
+waves' drag is worked out from, but for one direction instead of their mean. `src/boom.rs` keeps them at Mach 1.2, 1.6, 2.2
+and 3, for the sound that leaves at 0, 45, 90, 135 and 180 degrees from straight down, at 61 places each. Both sides are
+alike. Each place is the mean of the 4 stations round it, 30 cm on the fighter.
+
+Beside each is how much of the lift is ahead of each place, from the same grid that gives the supersonic tables, each box at
+the height the wing has there. It takes no account of what trims the aircraft.
+
+The air that goes through the engines is taken off over a length, `2 (1 + β) √area`: taken off at one place it made a
+dent in the areas that was heard as a shock, as an oblique cut meets an inlet's near lip before its far one. The waves' drag
+still takes it off at once, to stay as it was calibrated.
+
 ## The drag, for the contrails, and the lift, for the shake
 
 `capturedDrag` adds the drag along the wind to it, from the same entries (`restingAir`). `@aeronautic/contrails` looks up the drag
@@ -159,7 +173,8 @@ and the turns right-handed about them, nose up, nose left and right wing up.
 | then | each `Addition`: 16 bits of its name's length, the name in UTF-8, 11 floats of where it pulls and pushes, then its drag at each Mach number |
 | then | sections, to the end of the file: 4 letters, 32 bits of how many bytes follow, and those                                                    |
 
-A reader skips a section it does not know, so a new one needs no new version. One that runs past the end is a damaged file. The
+A reader skips a section it does not know, so a new one needs no new version, and takes one that is missing as not captured. One
+that runs past the end is a damaged file. The
 section `LIFT` says where along the wing it lifts:
 
 | what                                                                                                                       |
@@ -170,7 +185,12 @@ section `LIFT` says where along the wing it lifts:
 | 16-bit shares of the first: the vortices' lift, every angle of a Mach number                                               |
 | 16-bit shares of each of the others: for each Mach number, one wing's strips from the root out, then the rest of that side |
 
-It takes 10 kB of the fighter's 58.
+It takes 10 kB of the fighter's 64.
+
+`BOOM` has three 16-bit counts (Mach numbers, directions and
+places), the Mach numbers and the directions as floats, then for each direction of each Mach number its length as a float
+and two curves, the areas and the lift's shares. A curve is its greatest as a float, then a 16-bit share of it for each place.
+It takes 5.1 kB.
 
 A change of layout raises the version. Both readers still read version 2, which has no sections, and version 1, which has no
 leading-edge flaps and no additions either: its counts are two, its floats 16 and 27. Both fly as they did. They refuse any other. The Rust reader has no dependency and only adds,

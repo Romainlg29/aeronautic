@@ -9,7 +9,7 @@ import { useParentEngineSound } from "./engineSoundStore";
  *
  * It is the whole aircraft's, so it has no position. By default it is a light
  * fighter's.
- * @param props The airframe's size and mass, and what to call when it is heard
+ * @param props The airframe's size or shape, its mass, and what to call when it is heard
  * @returns Nothing to draw
  * @example
  * ```tsx

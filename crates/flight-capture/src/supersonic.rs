@@ -47,6 +47,42 @@ struct Grid {
 }
 
 impl Grid {
+    /// The right half of an aircraft, turned by its parts.
+    fn over(above: &View, parts: &Panels, mach: f64, centre: DVec3) -> Self {
+        let frame = &above.frame;
+        let beta = (mach * mach - 1.0).sqrt();
+        let semispan = frame.origin[1].abs().max(frame.rows as f64 * frame.cell_meters + frame.origin[1]);
+        let width_meters = semispan / BOXES as f64;
+        let length_meters = width_meters * beta;
+        let columns = (frame.columns as f64 * frame.cell_meters / length_meters).ceil() as usize;
+        let mut grid =
+            Self { boxes: Vec::new(), columns, width_meters, length_meters, start: frame.origin[0], beta };
+
+        for column in 0..columns {
+            for row in 0..BOXES {
+                let mut each = Box { column, row, upwash: Each::default() };
+                let place = grid.place(&each);
+                let is_hit = |out: f64| frame.pixel(place.z, out).is_some_and(|pixel| above.is_hit(pixel));
+
+                if is_hit(place.x) || is_hit(-place.x) {
+                    each.upwash = upwash(place - centre, parts.over(Side::Above, &[place]));
+                    grid.boxes.push(each);
+                }
+            }
+        }
+
+        grid
+    }
+
+    /// The middle of a box.
+    fn place(&self, each: &Box) -> DVec3 {
+        DVec3::new(
+            (each.row as f64 + 0.5) * self.width_meters,
+            0.0,
+            self.start + (each.column as f64 + 0.5) * self.length_meters,
+        )
+    }
+
     /// How hard each box is sucked up, over the dynamic pressure.
     ///
     /// A box alone rings from one to the next, so each is looked at a column further too,
@@ -143,35 +179,29 @@ pub struct Felt {
 
 /// What a flat aircraft feels of each motion that it does feel.
 pub fn solve(above: &View, parts: &Panels, planform: &Planform, mach: f64, centre: DVec3) -> Vec<Felt> {
-    let frame = &above.frame;
-    let beta = (mach * mach - 1.0).sqrt();
-    let semispan = frame.origin[1].abs().max(frame.rows as f64 * frame.cell_meters + frame.origin[1]);
-    let width_meters = semispan / BOXES as f64;
-    let length_meters = width_meters * beta;
-    let columns = (frame.columns as f64 * frame.cell_meters / length_meters).ceil() as usize;
-    let start = frame.origin[0];
-    let mut boxes = Vec::new();
+    sum(&Grid::over(above, parts, mach, centre), planform, centre)
+}
 
-    for column in 0..columns {
-        for row in 0..BOXES {
-            let place = DVec3::new(
-                (row as f64 + 0.5) * width_meters,
-                0.0,
-                start + (column as f64 + 0.5) * length_meters,
-            );
-            let is_hit = |out: f64| frame.pixel(place.z, out).is_some_and(|pixel| above.is_hit(pixel));
+/// A push up somewhere on the aircraft.
+pub struct Pushed {
+    /// How far aft and right, metres
+    pub at: [f64; 2],
+    pub up: f64,
+}
 
-            if is_hit(place.x) || is_hit(-place.x) {
-                let turned = parts.over(Side::Above, &[place]);
+/// Where a flat aircraft carries its lift at a small angle of attack, on both sides.
+pub fn lift(above: &View, parts: &Panels, mach: f64) -> Vec<Pushed> {
+    let grid = Grid::over(above, parts, mach, DVec3::ZERO);
 
-                boxes.push(Box { column, row, upwash: upwash(place - centre, turned) });
-            }
-        }
-    }
+    grid.boxes
+        .iter()
+        .zip(grid.march())
+        .flat_map(|(each, answer)| {
+            let place = grid.place(each);
 
-    let grid = Grid { boxes, columns, width_meters, length_meters, start, beta };
-
-    sum(&grid, planform, centre)
+            [place.x, -place.x].map(|right| Pushed { at: [place.z, right], up: answer[0] })
+        })
+        .collect()
 }
 
 fn upwash(place: DVec3, turned: Turned) -> Each {
@@ -187,13 +217,9 @@ fn upwash(place: DVec3, turned: Turned) -> Each {
 fn sum(grid: &Grid, planform: &Planform, centre: DVec3) -> Vec<Felt> {
     let mut felt = FELT.map(|motion| Felt { motion, load: Load::default(), strips: Strips::default() });
 
-    for (Box { column, row, .. }, answer) in grid.boxes.iter().zip(grid.march()) {
-        let inner = *row as f64 * grid.width_meters;
-        let place = DVec3::new(
-            inner + 0.5 * grid.width_meters,
-            0.0,
-            grid.start + (*column as f64 + 0.5) * grid.length_meters,
-        );
+    for (each_box, answer) in grid.boxes.iter().zip(grid.march()) {
+        let inner = each_box.row as f64 * grid.width_meters;
+        let place = grid.place(each_box);
 
         for (each, push) in felt.iter_mut().zip(answer) {
             // The body's height does nothing to a push straight up

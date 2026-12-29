@@ -1,6 +1,7 @@
 import type { Vec3 } from "../types";
 import { type CapturedAddition, GEAR } from "./additions";
 import { CHANNEL_COUNT } from "./channels";
+import { type CapturedBoom, readBoom } from "./readBoom";
 import { type FlightLiftSpread, readLiftSpread } from "./readLiftSpread";
 import { readNumbers, STEPS } from "./readNumbers";
 import { refuse, refuseDamaged } from "./refuse";
@@ -74,6 +75,12 @@ export type FlightData = {
 
   /** Where its lift is, or null in a file from before that was saved */
   liftSpread: FlightLiftSpread | null;
+
+  /**
+   * What its sonic boom is worked out from, for `<EngineSoundBoom shape={…}>`
+   * of `@aeronautic/engine-sound`. Files before version 3 have none
+   */
+  boom: CapturedBoom | null;
 };
 
 const viewOf = (file: ArrayBuffer | ArrayBufferView): DataView =>
@@ -213,7 +220,8 @@ export const readFlightData = (
 
   if (!layout.hasSections && added.endsAt !== view.byteLength) refuseDamaged();
 
-  const lift = readSections(view, added.endsAt).get("LIFT");
+  const sections = readSections(view, added.endsAt);
+  const lift = sections.get("LIFT");
 
   const data: FlightData = {
     wingAreaSquareMeters: reference[0],
@@ -235,6 +243,7 @@ export const readFlightData = (
     gear: additions.find(({ name }) => name === GEAR) ?? null,
     additions: additions.filter(({ name }) => name !== GEAR),
     liftSpread: lift ? readLiftSpread(lift, machs, angles) : null,
+    boom: readBoom(sections.get("BOOM")),
   };
 
   if (!isGrowing(data.machs) || !isGrowing(data.anglesOfAttackRadians)) {

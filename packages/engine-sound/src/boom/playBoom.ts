@@ -1,7 +1,7 @@
 import type { Vector3 } from "three";
 import { PANNED, ROUND_THE_HEAD } from "../voice/hearing";
-import { createBoomWave } from "./boomWave";
-import type { SonicBoom } from "./sonicBoom";
+import { boomSampleRate, createBoomWave } from "./boomWave";
+import type { ShapedBoom } from "./sonicBoom";
 
 /**
  * Play a boom once.
@@ -13,13 +13,14 @@ import type { SonicBoom } from "./sonicBoom";
  */
 export const playBoom = (
   output: AudioNode,
-  boom: SonicBoom,
+  boom: ShapedBoom,
   gain: number,
   position: Vector3,
 ) => {
   const { context } = output;
-  const samples = createBoomWave(boom, context.sampleRate);
-  const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+  const sampleRate = boomSampleRate(boom, context.sampleRate);
+  const samples = createBoomWave(boom, sampleRate);
+  const buffer = context.createBuffer(1, samples.length, sampleRate);
   const source = context.createBufferSource();
   const level = context.createGain();
   const around = context.createGain();

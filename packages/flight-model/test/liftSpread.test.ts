@@ -60,11 +60,13 @@ describe("where a captured aircraft's lift is", () => {
   });
 
   it("is not told by a file of version 2, which flies the same", () => {
-    const { liftSpread: newer, ...rest } = data;
-    const { liftSpread: none, ...before } = older;
+    const { liftSpread: newer, boom, ...rest } = data;
+    const { liftSpread: none, boom: silent, ...before } = older;
 
     expect(newer).not.toBeNull();
     expect(none).toBeNull();
+    expect(boom).not.toBeNull();
+    expect(silent).toBeNull();
     expect(capturedLift(older).spread).toBeNull();
     expect(before).toEqual(rest);
   });

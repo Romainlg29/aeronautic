@@ -2,7 +2,7 @@
 use aeronautic_flight_capture::{
     Captured, Change, Hand, Kind, MovingPart, Piece, Settings, Triangle, capture,
 };
-use aeronautic_flight_data::{Air, Channel, Controls, Lifting, Push};
+use aeronautic_flight_data::{Air, Channel, Controls, Cut, Lifting, Push};
 use glam::DVec3;
 
 /// Flat between four corners, two centimetres thick across `thick`.
@@ -46,6 +46,27 @@ fn aircraft() -> Vec<Triangle> {
         .extend(slab([at(0.0, 0.6, 1.0), at(0.0, 3.6, 4.0), at(0.0, 3.6, 5.5), at(0.0, 0.6, 5.0)], DVec3::X));
 
     triangles
+}
+
+#[test]
+fn is_cut_for_its_boom_as_it_is_heard() {
+    let captured = captured();
+    let boom = captured.data.boom().expect("a boom");
+    let volume = |cut: &Cut| {
+        cut.areas_square_meters.iter().sum::<f32>() * cut.length_meters / cut.areas_square_meters.len() as f32
+    };
+    let first = volume(&boom.cuts[0]);
+
+    for cut in &boom.cuts {
+        // However it is cut there is as much of it, and all of its lift
+        assert!((volume(cut) / first - 1.0).abs() < 0.03, "{} m³, not {first}", volume(cut));
+        assert!((cut.lift_shares.last().unwrap() - 1.0).abs() < 1e-3);
+    }
+
+    // From below, the fin over it is heard last, and from above first
+    let [below, above] = [&boom.cuts[0], &boom.cuts[4]];
+
+    assert!(below.length_meters > above.length_meters);
 }
 
 fn captured() -> Captured {
