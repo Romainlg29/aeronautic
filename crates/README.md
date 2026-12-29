@@ -57,6 +57,11 @@ name, as the hook of each pylon does, put a node above it first:
 be in its model's scene, as nothing else of a file is read. Every state is checked before
 the first is measured, so a misspelt name stops the capture at once.
 
+The right side is taken to be as the left, as long as it looks it. A state whose sides differ,
+as with a missile under one wing only, is told by itself and measured on both: it takes twice
+as long, and the file is twice as large for all of its states. `--both-sides` does so for every
+state, for differences too small to be told: under 2 cm deep, or 0.06 m² in all.
+
 A state is kept in a folder next to the output, as `jet.rcs.finished`, once it is measured.
 If the capture stops, as when the GPU fails, run the same command again: it goes on from the
 last finished state, and the file comes out the same. States whose shape has changed since
@@ -101,7 +106,7 @@ cargo run -p aeronautic-infrared-signature --example show_infrared -- jet.infrar
 ```
 
 It needs no GPU and takes about 20 seconds. `--states` takes the same list as
-`radar-capture`'s, and `--help` has the rest. The file holds how large the skin, the nozzles
+`radar-capture`'s, uneven sides are told in the same way, and `--help` has the rest. The file holds how large the skin, the nozzles
 and the exhaust are from each side, so one serves any throttle, speed and altitude. In an app:
 
 ```toml

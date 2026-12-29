@@ -56,7 +56,8 @@ where the mean of `|a|²` has. On the dogfight's jet, with rays 2 cm apart, nose
 A square of directions for the left half of the aircraft: the hemisphere's octahedron,
 turned by 45° so that the plane of symmetry is the square's rim. To find a place on it
 takes no trigonometry and no root. The rim's entries lie on the plane itself, so the two
-halves meet without a seam, and a symmetric aircraft needs only one.
+halves meet without a seam, and a symmetric aircraft needs only one. When one state is not
+symmetric the file has two for every state, and those of the others are the same twice.
 
 An entry is two bytes: the mean in steps of 0.5 dB from −60 dBsm, and the fluctuation in
 steps of 1/64. With 65 entries a side, a band and a state take 8.3 kB.
@@ -66,6 +67,23 @@ power. The square metres of the 256 levels are a table that the compiler works o
 left is addition, multiplication, division and comparison, which IEEE 754 defines to the
 last bit, so a server and a page as WebAssembly agree. Some 20 ns, measured on a busy
 machine.
+
+## Whether one side stands for both
+
+Measuring one side takes half the time, and is wrong without a word for a missile under one
+wing. So each state is looked at before it is measured (`crates/airframe/src/sides.rs`): rays
+4 cm apart go in from nine views, each with its mirror image, and what the two meet is
+compared. A pair differs when only one of them strikes, when the surfaces are over 2 cm apart, or
+when one absorbs more. More than 40 such pairs in a view, 0.064 m², and both sides are measured.
+
+A model is never quite even, so a ray may move by 2 cm to find its like. The docs' fighter,
+wheels up, then has 3 pairs in its worst view, and 27 where its sensors' windows are told from
+its absorbing paint. A missile 13 cm thick and 3 m long has some 240 from the side. With its
+wheels down the fighter is not even: its main gear's two forks differ. It takes 0.5 s a state on
+4 cores.
+
+What the rays do not meet first is not compared, as deep in an intake, nor is what is thinner
+or smaller than that, as a probe. `--both-sides` measures all of it.
 
 ## A capture that stops
 

@@ -92,7 +92,8 @@ The second prints W/sr all round, on dry thrust and on reheat, to check it. For 
 - `--band` is `SWIR`, `MWIR`, `LWIR`, or a name and micrometres as `flare:1.8-2.6`. All three by default.
 - `--dry 750,1` and `--reheat 1500,1.45` are the exhaust's kelvin and Mach number. They shape the plume.
 - `--emissivity '*Chrome*=0.1'` is how well a material shines, and `--skin-emissivity` the rest.
-- `--play`, `--without`, `--states`, `--forward`, `--up` and `--both-sides` are as `radar-capture`'s.
+- `--play`, `--without`, `--states`, `--forward`, `--up` and `--both-sides` are as `radar-capture`'s. Uneven sides are found
+  and measured by themselves here too.
 
 ### Compare it with a flare
 

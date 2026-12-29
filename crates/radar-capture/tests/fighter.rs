@@ -27,7 +27,7 @@ fn settings() -> Settings {
         ray_waves: 0.4,
         facet_waves: 4.0,
         bounces: 6,
-        is_symmetric: true,
+        both_sides: false,
     }
 }
 
@@ -83,4 +83,33 @@ fn goes_on_from_the_last_finished_state_to_the_same_file() {
     assert_eq!(resumed, run(None, false).0);
     finished.remove().unwrap();
     assert!(!folder.exists());
+}
+
+#[test]
+fn measures_both_sides_of_a_state_with_a_wheel_under_one_wing() {
+    let wheel = concat!(
+        "HP_Wing_R_01=",
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/docs/public/fighter.glb#GEAR_Main_Tire_L"
+    );
+    let states = [("clean", vec![]), ("uneven", vec![wheel.parse().unwrap()])].map(|(name, attach)| State {
+        name: name.into(),
+        attach,
+        ..State::default()
+    });
+    let (gpu, airframe) = (Gpu::open().unwrap(), fighter(vec![]));
+    let run = |states: &[State], both_sides| {
+        let settings = Settings { both_sides, ..settings() };
+
+        capture(&gpu, &airframe, states, &settings, None, |_, _, _| {}).unwrap()
+    };
+    let files = [run(&states, false), run(&states[..1], false), run(&states[1..], true)];
+    let [both, mirrored, forced] = files.each_ref().map(|bytes| RadarCrossSection::parse(bytes).unwrap());
+    let below = [[0.0, -0.5, 1.0], [0.0, -0.5, -1.0]];
+    let looks = |file: RadarCrossSection, state| below.map(|toward| file.look(state, 0, toward));
+
+    assert_eq!([both, mirrored, forced].map(|file| file.is_symmetric()), [false, true, false]);
+    assert_eq!(looks(both, 0), looks(mirrored, 0));
+    assert_eq!(looks(both, 1), looks(forced, 0));
+    assert_ne!(looks(both, 1)[0], looks(both, 1)[1]);
 }

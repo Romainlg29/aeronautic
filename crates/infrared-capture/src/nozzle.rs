@@ -33,6 +33,14 @@ impl Nozzle {
 
         Ok(Self { place, radius_meters })
     }
+
+    /// Whether another is its mirror image, or itself in the middle, within a tenth of its radius.
+    pub fn is_across_from(&self, other: &Self) -> bool {
+        let mirrored = other.place.with_z(-other.place.z);
+        let apart = self.place.distance(mirrored).max((self.radius_meters - other.radius_meters).abs());
+
+        apart <= 0.1 * self.radius_meters
+    }
 }
 
 /// The circle as large as a slice across the pipe, if there are walls most of the way round.

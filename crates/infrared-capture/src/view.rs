@@ -1,6 +1,7 @@
 //! What one side of an aircraft shows, drawn on the CPU as a picture of depths.
 use crate::nozzle::Nozzle;
 use crate::plume::Plume;
+use aeronautic_airframe::is_even;
 use glam::{Vec2, Vec3};
 use std::f32::consts::TAU;
 
@@ -24,6 +25,18 @@ pub struct Scene {
     pub nozzles: Vec<Nozzle>,
     /// By nozzle: on dry thrust and at full reheat
     pub plumes: Vec<[Plume; 2]>,
+}
+
+impl Scene {
+    /// Whether it shines to the right as it does to the left.
+    pub fn is_even(&self) -> bool {
+        let (corners, emissivities): (Vec<_>, Vec<_>) =
+            self.surfaces.iter().map(|surface| (surface.corners, surface.emissivity)).unzip();
+        // An engine may be left out by hand, and its nozzle still be there
+        let has_twin = |nozzle: &Nozzle| self.nozzles.iter().any(|other| nozzle.is_across_from(other));
+
+        self.nozzles.iter().all(has_twin) && is_even(&corners, &emissivities)
+    }
 }
 
 /// What a view adds up to, in square metres.

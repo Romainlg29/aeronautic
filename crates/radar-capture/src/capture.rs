@@ -1,12 +1,13 @@
 //! From an aircraft's states to the bytes of a `.rcs` file.
 use crate::bands::CaptureBand;
+use crate::facets::Surface;
 use crate::finished::Finished;
 use crate::looks::{Random, Sampling};
 use crate::passes::Passes;
 use crate::scatterer::Scatterer;
 use crate::solver::{Echo, Quality, Solver};
 use crate::states::{Airframe, State};
-use aeronautic_airframe::{Error, Gpu};
+use aeronautic_airframe::{Error, Gpu, is_even, on_both_sides};
 use aeronautic_radar_cross_section::{Band, Contents, Look, encode};
 
 /// What to measure, and how finely.
@@ -19,19 +20,26 @@ pub struct Settings {
     /// The longest side of a facet or an edge, in the shortest wavelength
     pub facet_waves: f32,
     pub bounces: u32,
-    /// Takes the right side to be as the left
-    pub is_symmetric: bool,
+    /// Measures the right side of a state that looks even too
+    pub both_sides: bool,
 }
 
 impl Settings {
-    /// The entries of one band
-    fn entries(&self) -> usize {
-        self.sampling.side * self.sampling.side * if self.is_symmetric { 1 } else { 2 }
+    fn square(&self) -> usize {
+        self.sampling.side * self.sampling.side
     }
 }
 
+/// A state's numbers, by band, square, row and column.
+struct Measured {
+    looks: Vec<Look>,
+    /// Whether the left square stands for the right one too
+    is_even: bool,
+}
+
 /// Measures every entry of every state. Calls `progress` with a state's number and the
-/// entries that are done and to do in it.
+/// entries that are done and to do in it. A state whose sides differ has twice as many, and
+/// makes the file twice as large.
 ///
 /// With `finished`, each state is kept there once measured, and one that is there already
 /// is not measured again: `progress` then only hears that all of it is done.
@@ -45,30 +53,43 @@ pub fn capture(
 ) -> Result<Vec<u8>, Error> {
     let surfaces = airframe.surfaces_of_all(states)?;
     let passes = Passes::new(gpu);
-    let mut looks = Vec::new();
+    let mut measured = Vec::new();
 
     for (index, surfaces) in surfaces.into_iter().enumerate() {
-        let entries = settings.entries();
+        let is_even = !settings.both_sides && looks_even(&surfaces);
+        let entries = settings.square() * if is_even { 1 } else { 2 };
         let path = finished.map(|finished| finished.path(&surfaces, settings));
         let known = path.as_ref().and_then(|path| Finished::read(path, entries * settings.bands.len()));
 
-        if let Some(known) = known {
+        if !is_even && !settings.both_sides {
+            eprintln!("{}: its two sides differ, so both are measured", states[index].name);
+        }
+        if let Some(looks) = known {
             progress(index, entries, entries);
-            looks.extend(known);
+            measured.push(Measured { looks, is_even });
             continue;
         }
-        let measured = measure_state(gpu, &passes, surfaces, settings, |done, all| {
+        let looks = measure_state(gpu, &passes, surfaces, settings, entries, |done, all| {
             progress(index, done, all);
         })?;
 
         // A full disk is no reason to give up what is measured
         if let Some((finished, path)) = finished.zip(path)
-            && let Err(error) = finished.write(&path, &measured)
+            && let Err(error) = finished.write(&path, &looks)
         {
             eprintln!("this state is not kept should the capture stop: {error}");
         }
-        looks.extend(measured);
+        measured.push(Measured { looks, is_even });
     }
+    let is_symmetric = measured.iter().all(|state| state.is_even);
+    let looks: Vec<Look> = measured
+        .into_iter()
+        .flat_map(
+            |Measured { looks, is_even }| {
+                if is_even && !is_symmetric { on_both_sides(&looks, settings.square()) } else { looks }
+            },
+        )
+        .collect();
     let bands: Vec<Band> = settings
         .bands
         .iter()
@@ -82,19 +103,27 @@ pub fn capture(
 
     Ok(encode(&Contents {
         side: settings.sampling.side,
-        is_symmetric: settings.is_symmetric,
+        is_symmetric,
         bands: &bands,
         states: &names,
         looks: &looks,
     }))
 }
 
+fn looks_even(surfaces: &[Surface]) -> bool {
+    let (corners, reflections): (Vec<_>, Vec<_>) =
+        surfaces.iter().map(|surface| (surface.corners, surface.reflection)).unzip();
+
+    is_even(&corners, &reflections)
+}
+
 /// By band, square, row and column.
 fn measure_state(
     gpu: &Gpu,
     passes: &Passes,
-    surfaces: Vec<crate::facets::Surface>,
+    surfaces: Vec<Surface>,
     settings: &Settings,
+    entries: usize,
     mut progress: impl FnMut(usize, usize),
 ) -> Result<Vec<Look>, Error> {
     let Settings { bands, sampling, .. } = settings;
@@ -103,8 +132,7 @@ fn measure_state(
     let quality = Quality { ray_meters: settings.ray_waves * shortest, bounces: settings.bounces };
     let per_band = sampling.looks_per_band();
     let solver = Solver::new(gpu, passes, &scatterer, quality, per_band * bands.len())?;
-    let square = sampling.side * sampling.side;
-    let entries = settings.entries();
+    let square = settings.square();
     let mut looks = vec![Look { square_meters: 0.0, fluctuation: 0.0 }; entries * bands.len()];
     let mut random = Random::new(1);
 
