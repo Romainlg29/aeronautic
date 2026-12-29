@@ -96,7 +96,7 @@ fire, and `clear()`, which puts all out. `useCountermeasures((flares) => flares.
 ### Where the flares are
 
 For a seeker that chases them, `flares` on the ref lists those in the air: `position` in the world, `velocity` through the
-air, `lit` once burning. Its objects are rewritten every frame: read them in `useFrame`, and copy what you keep.
+air, its `ageSeconds` and flame's `radiusMeters`, `lit` once burning. Its objects are rewritten every frame: read them in `useFrame`, and copy what you keep.
 
 ```tsx
 import {

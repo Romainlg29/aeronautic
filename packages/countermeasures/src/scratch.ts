@@ -26,13 +26,7 @@ export const scratchDirection = new Vector3();
 export const scratchRelative = new Vector3();
 
 /** @internal */
-export const scratchSide = new Vector3();
-
-/** @internal */
 export const scratchLeft = new Vector3();
-
-/** @internal */
-export const scratchRight = new Vector3();
 
 /** @internal */
 export const scratchPoint = new Vector3();

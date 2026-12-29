@@ -19,7 +19,7 @@ and three.js, written in TSL for three's `WebGPURenderer`.
   that to the eye: about 250,000 cd as it lights, fading as the grain
   shrinks.
 - **The airstream**: the flame dims as it is swept off the grain, halved
-  at 150 m/s, and what is swept off glows on as a trail behind it, long at
+  at 150 m/s, and what is swept off glows on as a flame behind it, some 9 m at
   release and shrinking as the flare slows. No measured curve is published
   openly: these numbers are estimates, and dials. Higher up it burns
   slower, as MTV's rate goes with the pressure, and is swept off less.

@@ -93,7 +93,14 @@ const launchFlare = (countermeasures: Countermeasures, ageSeconds: number) => {
     grain: grainAt(make, 0),
     light: { intensityCandelas: 0, trailCandelas: 0, radiusMeters: 0 },
     smoke,
-    seen: { position: new Vector3(), velocity: new Vector3(), lit: false },
+    strength: 0,
+    seen: {
+      position: new Vector3(),
+      velocity: new Vector3(),
+      ageSeconds: 0,
+      radiusMeters: 0,
+      lit: false,
+    },
   };
 
   smoke.flare = flare;

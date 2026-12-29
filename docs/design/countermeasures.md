@@ -208,9 +208,34 @@ so the trail lies along the flare's path through the air, behind it, as
 long as its speed times how long they glow. Its light falls off along it
 as they cool, an e-fold each speed × glow time, and so does their colour:
 where the light has fallen by e^-f, the products are as hot as a graybody
-whose luminance has, and redder. Each trail is a ribbon
-facing the camera, its luminance the light per metre over its width, laid
-on the CPU a few cross-sections at a time
+whose luminance has, and redder.
+
+It was a flat ribbon three e-folds long, 37 m at 250 m/s with a glow time of
+0.05 s, with hard sides and a blunt end. Beside the puffs of its smoke it looked
+like a strip of paper. No film gives the length, so the glow time is still an
+estimate, now by eye: 0.0175 s, a flame some 9 m long at release. The same light
+is in a quarter of the length, so it is four times as bright.
+
+It is now a line of Gaussian balls of hot products, each dimmer than the one
+before as (1 - x/L)², summed along the line in closed form with error functions.
+(1 - x/L)² starts as an e-fold each L/2 does and ends at nothing. A sum of balls
+has soft sides and ends, and from right behind it is a ball. It gives the same
+light from every side. Its σ is the flame's radius over √2, which has the disc's
+area. Where it would come out brighter than a flame at its temperature it
+levels off, as the products hide each other: 1 - e^-τ of the graybody's luminance.
+
+The shader turns the quad in each eye's own view, so a headset's two eyes see
+it from their own places, and the depth test hides it there.
+
+**It is unsteady.** Its length flickers by three sines of the flare's age, a
+quarter either way, so a replay flickers alike. Its light does not.
+
+**It catches and dies down**, `flameStrength`: over 0.08 s as the fire spreads over
+the grain, and over the last 0.5 s, when a tumbling grain that burns unevenly
+goes through in patches. The grain's surface alone would end the light at a
+quarter of its peak, and the glare went out in one frame. Both times are
+estimates. Only the light is scaled, and the glare, the scene's lights and the
+light on the smoke with it. The smoke is what the grain burns, and stays
 
 ## Carried by the wake
 

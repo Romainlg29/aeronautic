@@ -74,8 +74,8 @@ chaff cloud lasts about half a minute.
 ## Where the flares are
 
 `flares` lists the ones in the air, for a seeker to chase: each one's
-`position` in the world, its `velocity` through the air and whether it is `lit`
-yet. It is on the ref, and on the class without React:
+`position` in the world, its `velocity` through the air, its `ageSeconds`, its
+flame's `radiusMeters` and whether it is `lit` yet. It is on the ref, and on the class without React:
 
 ```tsx
 import {

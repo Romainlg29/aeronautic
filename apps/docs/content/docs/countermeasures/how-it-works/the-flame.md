@@ -36,14 +36,13 @@ flare slows:
 
 | at                | at the grain | trail's e-fold |
 | ----------------- | ------------ | -------------- |
-| 250 m/s, released | 38 %         | 12.5 m         |
-| 60 m/s, after 1 s | 71 %         | 3 m            |
-| 20 m/s, falling   | 88 %         | 1 m            |
+| 250 m/s, released | 38 %         | 4.4 m          |
+| 60 m/s, after 1 s | 71 %         | 1 m            |
+| 20 m/s, falling   | 88 %         | 0.35 m         |
 
 The form is the physics'; the numbers are **estimates**. No measured curve
 of an MTV flare's intensity against airspeed is published openly, so v½ is
-150 m/s, τ is 0.05 s, about how long micron-sized oxide stays white-hot in
-cold air, and the trail gives half of what is swept off. All three are
+150 m/s, τ is 0.0175 s, which makes a flame some 9 m long at release, and the trail gives half of what is swept off. All three are
 dials on `flare`: `halfLightMetersPerSecond`, `glowTimeSeconds`, `trailShare`.
 
 What carries the products off is the air's mass flux, ρ v, not its speed:
@@ -74,12 +73,19 @@ lights the grain a moment later: it leaves dark and lights a few metres
 behind. No figure for the MJU-7 is published openly; 0.1 s is an
 **estimate**, `ignitionDelaySeconds`.
 
+## Catching and dying down
+
+The fire takes 0.08 s to spread over the grain, `riseSeconds`. Over the last half
+second, `fadeSeconds`, the grain burns through in patches and the flame dies
+down. Its light, its glare and the light it throws follow. Both times are
+**estimates**. The smoke does not change: it is what the grain burns.
+
 ## The trail cooling
 
 The swept products cool as they go, and redden. Where the trail's light has
 fallen by e^-f, they are as hot as a graybody whose luminance has, so the
-trail is drawn in that one's colour: 2100 K at the grain, about 1700 K three
-e-folds back.
+trail is drawn in that one's colour: 2100 K at the grain, about 1700 K where
+it goes out.
 
 ## Left out
 

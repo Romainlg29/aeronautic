@@ -9,7 +9,7 @@ import type { Object3D, PerspectiveCamera } from "three";
 import type { Countermeasures } from "../Countermeasures";
 import type { Renderer } from "../countermeasuresState";
 import { tick } from "../flightStep";
-import { drawNothing } from "../ribbon";
+import { drawNothing } from "../laidGeometry";
 import { scratchOrigin, scratchRgb, scratchWorld, sight } from "../scratch";
 
 /** The faintest luminance worth drawing, on the display: 10 bits' step */
@@ -82,7 +82,10 @@ export const drawGlare = (
     // The flame's own disc, or 0.1° or a pixel if that is wider, carrying
     // what the eye does not scatter
     light.core = Math.max(
-      Math.atan(flare.light.radiusMeters / sight.distanceMeters),
+      Math.atan(
+        (flare.light.radiusMeters * Math.sqrt(flare.strength)) /
+          sight.distanceMeters,
+      ),
       0.1 * RADIANS_PER_DEGREE,
       sight.pixelRadians,
     );

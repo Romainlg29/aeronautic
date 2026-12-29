@@ -4,7 +4,7 @@ import { chaffMiddle, chaffSigmas } from "../airborne";
 import { CHAFF_SIGMAS, CHAFF_VERTICES } from "../chaff";
 import type { Cloud, Renderer } from "../countermeasuresState";
 import { tick } from "../flightStep";
-import { attributeArray, drawLaid, drawNothing } from "../ribbon";
+import { attributeArray, drawLaid, drawNothing } from "../laidGeometry";
 import {
   glintRgb,
   scratchAcross,

@@ -25,11 +25,20 @@ export type Burning = {
   grain: Grain;
   light: FlareLight;
 
+  /** The share of its full light it gives, as it catches and dies down */
+  strength: number;
+
   /** The smoke it is leaving */
   smoke: Smoke;
 
   /** What an app sees of it */
-  seen: { position: Vector3; velocity: Vector3; lit: boolean };
+  seen: {
+    position: Vector3;
+    velocity: Vector3;
+    ageSeconds: number;
+    radiusMeters: number;
+    lit: boolean;
+  };
 };
 
 /**

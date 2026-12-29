@@ -60,6 +60,13 @@ export type Flare = {
    */
   glowTimeSeconds: number;
 
+  /**
+   * How long the fire takes to spread over the grain, and how long before its
+   * end the flame dies down, seconds. Estimates, both
+   */
+  riseSeconds: number;
+  fadeSeconds: number;
+
   /** The share of the light swept off the grain that the trail still gives */
   trailShare: number;
 
@@ -161,7 +168,9 @@ export const FLARE = {
     dragCoefficient: 1.05,
     ejectionMetersPerSecond: 30.3,
     halfLightMetersPerSecond: 150,
-    glowTimeSeconds: 0.05,
+    glowTimeSeconds: 0.0175,
+    riseSeconds: 0.08,
+    fadeSeconds: 0.5,
     trailShare: 0.5,
     pressureExponent: 0.094,
     ignitionDelaySeconds: 0.1,

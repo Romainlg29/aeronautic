@@ -37,6 +37,12 @@ export type BurningFlare = {
   /** Its velocity through the air, world axes, m/s */
   readonly velocity: Readonly<Vector3>;
 
+  /** How long since it left, seconds */
+  readonly ageSeconds: number;
+
+  /** Its flame's radius at the grain, metres: 0 before it is lit */
+  readonly radiusMeters: number;
+
   /** Whether its grain burns yet: the igniter takes a moment to light it */
   readonly lit: boolean;
 };

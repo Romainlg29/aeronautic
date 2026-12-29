@@ -60,3 +60,4 @@ export {
   type Program,
   type Release,
 } from "./program";
+export { flameStrength } from "./flame";

@@ -18,6 +18,12 @@ The brightest flares also light the scene: three's point lights, at their
 intensity in candela times the exposure, their colour the flame's. How many
 is the quality's.
 
+The flame the airstream draws off the grain is one quad a flare, turned to the
+eye: a line of soft balls of light, each dimmer than the last, summed in closed
+form. It is soft at its sides and its tip, a ball from right behind, and gives the
+same light from every side. Its length flickers with the flare's age, so a
+replay looks the same.
+
 Each flare's smoke is drawn as the eddies it is made of, in the same puffs as
 [a missile's smoke](../../../contrails/how-it-works/missile-smoke/): Gaussian
 balls scattered about the flare's path, up to 384 a flare at `high`. The flare
@@ -46,6 +52,4 @@ drawn has three build its pipeline, and that stalls the frame for a second.
 ## Left out
 
 - **The flame's shape at the grain**: it is drawn as a disc of its area.
-  The trail behind it is a ribbon facing the camera, as wide as the flame
-  or two pixels, its luminance the trail's light per metre over its width.
 - **A lens's flare**: the glare is the eye's, with no spikes or ghosts.
