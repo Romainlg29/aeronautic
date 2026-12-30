@@ -8,7 +8,7 @@ metadata:
   purpose: "Documents the infrared-capture command, and readInfraredSignature, InfraredSignature.look and radiance, infraredHeat and infraredDetectionRangeMeters from @aeronautic/core."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.3"
+  library_version: "1.0.0-beta.4"
 sources:
   - "Romainlg29/aeronautic:crates/README.md"
   - "Romainlg29/aeronautic:crates/infrared-capture/src/main.rs"
