@@ -24,7 +24,7 @@ the day: the look comes out of them.
 | [`@aeronautic/controls`](packages/controls#readme)               | [![npm](https://img.shields.io/npm/v/@aeronautic/controls/beta)](https://www.npmjs.com/package/@aeronautic/controls)               | Control surfaces, gear, nozzles and thrust vectoring on a model      |
 | [`@aeronautic/flight-model`](packages/flight-model#readme)       | [![npm](https://img.shields.io/npm/v/@aeronautic/flight-model/beta)](https://www.npmjs.com/package/@aeronautic/flight-model)       | Nothing: it flies the aircraft, from its model and its engines       |
 | [`@aeronautic/hud`](packages/hud#readme)                         | [![npm](https://img.shields.io/npm/v/@aeronautic/hud/beta)](https://www.npmjs.com/package/@aeronautic/hud)                         | A cockpit's head-up display, lying on the world as a real one does   |
-| [`@aeronautic/signatures`](packages/signatures#readme)           | [![npm](https://img.shields.io/npm/v/@aeronautic/signatures/beta)](https://www.npmjs.com/package/@aeronautic/signatures)           | Nothing: how visible an aircraft is to radar, infrared and the eye   |
+| [`@aeronautic/signatures`](packages/signatures#readme)           | [![npm](https://img.shields.io/npm/v/@aeronautic/signatures/beta)](https://www.npmjs.com/package/@aeronautic/signatures)           | Nothing: how visible an aircraft is, and what its crew can see       |
 | [`@aeronautic/core`](packages/core#readme)                       | [![npm](https://img.shields.io/npm/v/@aeronautic/core/beta)](https://www.npmjs.com/package/@aeronautic/core)                       | The shared flight, the atmosphere and the depth capture              |
 
 > **1.0 is in beta.** Install with `@beta`, as below. Without it you get the last
@@ -42,7 +42,7 @@ React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
 There are also command line tools in Rust that measure a model ahead of time, for an app to read
-while it runs: its **radar cross-section**, its **infrared signature**, its **visibility to the eye**, its **shape** for the effects, and **how it flies**. The packages read the
+while it runs: its **radar cross-section**, its **infrared signature**, its **visibility to the eye**, its **blind spots**, its **shape** for the effects, and **how it flies**. The packages read the
 files on the page, with no WebAssembly: see [crates](crates/README.md).
 
 ## Afterburner
@@ -435,7 +435,7 @@ Without it, point your agent at
 
 | Package                                                          | Skills                                                                                              |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [`@aeronautic/signatures`](packages/signatures/skills)           | `read-radar-cross-section`, `read-infrared-signature`, `read-visual-signature`                      |
+| [`@aeronautic/signatures`](packages/signatures/skills)           | `read-radar-cross-section`, `read-infrared-signature`, `read-visual-signature`, `find-blind-spots`  |
 | [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names`                             |
 | [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                                                                 |
 | [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                                                                    |

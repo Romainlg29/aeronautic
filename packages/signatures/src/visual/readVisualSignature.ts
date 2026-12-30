@@ -1,4 +1,5 @@
 import {
+  readRange,
   readSignatureFile,
   type SignatureKind,
 } from "../signature/readSignatureFile";
@@ -18,11 +19,11 @@ const KIND: SignatureKind<VisualBand> = {
   command: "visual-capture",
   tableBytes: 0,
   entryBytes: ENTRY_BYTES,
-  readBand: (name, leastMicrometers, greatestMicrometers) => ({
-    name,
-    leastMicrometers,
-    greatestMicrometers,
-  }),
+  readBand: (view, at) => {
+    const { name, least, greatest } = readRange(view, at);
+
+    return { name, leastMicrometers: least, greatestMicrometers: greatest };
+  },
 };
 
 /**

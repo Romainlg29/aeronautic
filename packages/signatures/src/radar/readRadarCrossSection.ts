@@ -1,4 +1,5 @@
 import {
+  readRange,
   readSignatureFile,
   type SignatureKind,
 } from "../signature/readSignatureFile";
@@ -14,11 +15,11 @@ const KIND: SignatureKind<RadarBand> = {
   command: "radar-capture",
   tableBytes: 0,
   entryBytes: 2,
-  readBand: (name, leastGigahertz, greatestGigahertz) => ({
-    name,
-    leastGigahertz,
-    greatestGigahertz,
-  }),
+  readBand: (view, at) => {
+    const { name, least, greatest } = readRange(view, at);
+
+    return { name, leastGigahertz: least, greatestGigahertz: greatest };
+  },
 };
 
 /**

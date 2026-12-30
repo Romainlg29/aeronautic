@@ -90,6 +90,12 @@ it.
   flames. The flames no longer reach ahead of the hole, as a tongue half its
   length ahead came out under the leading edge.
 
+## Which part is hit
+
+`readHitMap` reads which part a round or a fragment reaches from a file captured ahead of time: see
+[hit-map.md](hit-map.md). It is geometry alone. What a hit does to a part is the app's to decide, and none
+of the package's numbers says.
+
 ## An aircraft that blows up
 
 `explode({ aircraft })` takes the reach from the aircraft's longest side, 0.7 of

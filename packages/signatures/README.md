@@ -1,8 +1,9 @@
 # @aeronautic/signatures
 
 How visible an aircraft is to a radar, to an infrared seeker and to the eye, from
-any side. The files are captured from its 3D model ahead of time, by the repository's
-[`radar-capture`, `infrared-capture` and `visual-capture` commands](https://github.com/Romainlg29/aeronautic/blob/main/crates/README.md),
+any side, and what its own airframe hides from its pilot and sensors. The files
+are captured from its 3D model ahead of time, by the repository's
+[`radar-capture`, `infrared-capture`, `visual-capture` and `blind-spot-capture` commands](https://github.com/Romainlg29/aeronautic/blob/main/crates/README.md),
 and read on the page in plain TypeScript.
 
 ## Install
@@ -34,8 +35,14 @@ far away the eye sees an aircraft, from any side, in the sun, the sky and the
 haze it flies in now, and how soon a pilot who scans the sky notices it:
 [Visual signature](https://romainlg29.github.io/aeronautic/docs/signatures/guides/visual-signature/).
 
+## Blind spots
+
+`readBlindSpots(await response.arrayBuffer())` reads a `.blind` file: what the
+pilot, the radar or the missile warning can't see because the aircraft itself is
+in the way:
+[Blind spots](https://romainlg29.github.io/aeronautic/docs/signatures/guides/blind-spots/).
+
 ## Agent skills
 
-The package ships `read-radar-cross-section`, `read-infrared-signature`
-and `read-visual-signature` for
-coding agents, in `skills/`.
+The package ships `read-radar-cross-section`, `read-infrared-signature`,
+`read-visual-signature` and `find-blind-spots` for coding agents, in `skills/`.

@@ -1,4 +1,10 @@
 export type {
+  BlindSpots,
+  BlindSpotsContents,
+  BlindSpotsSensor,
+} from "./blindSpots/BlindSpots";
+export { readBlindSpots } from "./blindSpots/readBlindSpots";
+export type {
   InfraredBand,
   InfraredSignature,
   InfraredSignatureContents,

@@ -8,11 +8,14 @@ export class Chase {
 
   /** @hot */
   follow(at: Vector3, camera: Camera, orbit: OrbitControls | null) {
-    if (this.isStarted && orbit) {
-      camera.position.add(at).sub(this.seen);
-      orbit.target.copy(at);
-      orbit.update();
-    }
+    if (!orbit) return;
+
+    // The camera is where the last flight left it, which can be far away
+    if (!this.isStarted) this.seen.copy(orbit.target);
+
+    camera.position.add(at).sub(this.seen);
+    orbit.target.copy(at);
+    orbit.update();
 
     this.isStarted = true;
     this.seen.copy(at);

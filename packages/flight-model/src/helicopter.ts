@@ -1,6 +1,7 @@
 import type { BladeShape } from "./blades/bladeTypes";
 import { type Object3D, Vector3 } from "three";
 import { placeInModel } from "./build/placeInModel";
+import { capturedWheels, resolveContacts } from "./build/contacts";
 import { resolveWheels } from "./build/wheels";
 import type { HelicopterOptions, RotorInput } from "./helicopterOptions";
 import { bodyFrame } from "./measure";
@@ -181,11 +182,12 @@ export const createHelicopter = (
     spanMeters: 2 * radiusMeters,
     rotors,
     wheels: resolveWheels(
-      options.wheels ?? [],
+      options.wheels ?? capturedWheels(options.collision, frame),
       massKilograms,
       object,
       intoBody,
     ),
+    ...resolveContacts(options.collision, middle.toArray()),
     dragAreaSquareMeters: new Float64Array(MACH_STEPS).fill(drag),
     sideAreaSquareMeters:
       options.sideAreaSquareMeters ?? 0.1 * discSquareMeters,

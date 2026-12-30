@@ -16,6 +16,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeronautic-blind-spot-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-blind-spots",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "aeronautic-blind-spots"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
+]
+
+[[package]]
+name = "aeronautic-collision-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-collision-shape",
+ "aeronautic-flight-capture",
+ "clap",
+ "glam",
+]
+
+[[package]]
+name = "aeronautic-collision-shape"
+version = "0.1.0"
+
+[[package]]
 name = "aeronautic-flight-capture"
 version = "0.1.0"
 dependencies = [
@@ -29,6 +63,22 @@ dependencies = [
 [[package]]
 name = "aeronautic-flight-data"
 version = "0.1.0"
+
+[[package]]
+name = "aeronautic-hit-map"
+version = "0.1.0"
+
+[[package]]
+name = "aeronautic-hit-map-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-hit-map",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "aeronautic-infrared-capture"

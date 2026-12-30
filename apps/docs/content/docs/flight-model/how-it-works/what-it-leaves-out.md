@@ -13,8 +13,10 @@ lift and twenty in drag, the camber left out.
 - **Past Mach 4** the tables stop, and hold.
 - **Deep stalls** have a real aircraft's lift and drag, and less exactly where
   it pushes. **Spins** are bounded, not accurate.
-- **The ground** is felt by the wheels alone: no belly landing, no tail strike,
-  no wheel that locks or bursts. It is a plane under each aircraft, with no bumps.
+- **The ground** is felt by the wheels, and by the belly, the tail and the wing
+  tips only with a [collision shape](../../guides/on-the-ground/#belly-tail-and-wing-tips).
+  Nothing breaks, and no wheel locks or bursts. It is a plane under each
+  aircraft, with no bumps.
 - **Fuel** burns off evenly: the centre of mass stays where it is, and no tank
   sloshes.
 - **Stores and open bays** need a [captured](../../guides/captured-aircraft/)

@@ -1,4 +1,5 @@
 import {
+  readRange,
   readSignatureFile,
   type SignatureKind,
 } from "../signature/readSignatureFile";
@@ -20,11 +21,11 @@ const KIND: SignatureKind<InfraredBand> = {
   command: "infrared-capture",
   tableBytes: RADIANCES * NUMBER_BYTES,
   entryBytes: 4,
-  readBand: (name, leastMicrometers, greatestMicrometers) => ({
-    name,
-    leastMicrometers,
-    greatestMicrometers,
-  }),
+  readBand: (view, at) => {
+    const { name, least, greatest } = readRange(view, at);
+
+    return { name, leastMicrometers: least, greatestMicrometers: greatest };
+  },
 };
 
 /**

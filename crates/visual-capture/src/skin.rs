@@ -87,7 +87,7 @@ impl Skin {
             let toward = (right * along as f32 + up * across as f32) * leaning
                 + normal * (1.0 - leaning * leaning).max(0.0).sqrt();
 
-            if !self.tree.is_blocked(from, toward) {
+            if !self.tree.is_blocked(from, toward, |_| true) {
                 let toward = DVec3::from(toward).normalize();
 
                 for (sum, shape) in sum.iter_mut().zip(shapes(toward.to_array())) {

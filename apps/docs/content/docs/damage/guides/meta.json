@@ -1,5 +1,11 @@
 {
   "title": "Guides",
   "icon": "BookOpen",
-  "pages": ["explosions", "trailing-damage", "the-look", "without-react"]
+  "pages": [
+    "explosions",
+    "trailing-damage",
+    "hit-map",
+    "the-look",
+    "without-react"
+  ]
 }
