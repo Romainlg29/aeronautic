@@ -16,7 +16,7 @@ and the page's thread does nothing but copy a few numbers
 
 ## A lifting surface's lift and drag at every Mach number, as tables
 
-Slower than sound it is wing-vapor's own: DATCOM's lift slope and
+Slower than sound it is core's, which the vapour is drawn from too: DATCOM's lift slope and
 Polhamus's suction analogy, so the vapour and the flight agree. Past Mach
 1.2 it is linear supersonic theory. While the leading edge is swept behind
 its Mach line the flow still knows it is coming, and the slope is the
@@ -67,7 +67,7 @@ air came in at the aircraft's speed, whose momentum comes off: ram drag
 
 ## A propeller
 
-The blades are core's `propellerLoads`, whose sources and checks are in
+The blades are `src/blades`' `propellerLoads`, whose sources and checks are in
 [propellers-and-rotors.md](propellers-and-rotors.md). A step cannot afford them, so they are a table made with the aircraft: the
 pull and the torque by the blades' pitch, the angle the air comes in at three quarters of the radius, and the tips' Mach number,
 each over ρ V² R². That angle, not V/nD, so that a stopped propeller in the wind is in the table too. It takes about 100 ms a
@@ -90,7 +90,7 @@ are left out. The first would need to know which stations of the wing it goes ov
 `createHelicopter` measures nothing: a helicopter's body lifts little, and the model's own blades would be taken for wings. The
 moments of inertia are from a UH-60's radii of gyration.
 
-**The disc.** Core's `rotorLoads` run in the step, twice. The disc's tilt from the shaft is two numbers in the state. It goes to
+**The disc.** `src/blades`' `rotorLoads` run in the step, twice. The disc's tilt from the shaft is two numbers in the state. It goes to
 where the stick and the wind have it with a lag of 16/(γΩ), and stays behind as the body turns, which is what damps a
 helicopter. The lift goes along the disc's axis, and the hinges' pull on the hub is a spring. How pitch and roll cross in the
 blades' own flapping is left out.
@@ -152,6 +152,31 @@ Near the ground the wingtips' vortices wash the wing down less. The share of the
 `b` is Raymer's `33 (h/b)^1.5 / (1 + 33 (h/b)^1.5)`. The air is turned up by what is lost before the surfaces see it, which
 gives both the lift that is gained and the drag that is spared, for a measured aircraft and a captured one alike. How the ground
 moves the lift along the chord is not in it.
+
+## The skin on the ground
+
+With a file of `collision-capture` the belly, the tail and the wing tips touch as well, by the few points that a plane can reach: see
+[collision-capture.md](collision-capture.md). Higher over the ground than the furthest of them there is one comparison to make.
+
+Each point is a spring and a damper on the mass that it feels, `1 / (1/m + (r × n) · I⁻¹ (r × n))`: a wing's tip feels a tenth of
+the aircraft, and a spring made for all of it would throw it. Those that touch at once share the push, so a flat belly on ten
+points is no stiffer than on one. The spring gives 1 cm under the weight, and both are held down for long steps, to where a step
+of a thirtieth of a second still settles.
+
+It slides at 0.2 of the load, what aluminium skins measured on a runway; carbon ones were at 0.10 to 0.15 (Jackson,
+[NASA TP-2520](https://ntrs.nasa.gov/citations/19860003848)). The friction is never more than stops it, so it lies still. From 70 m/s with its
+engines idling the docs' fighter slides for 46 s.
+
+What is reported is the frame's: the hardest load and the fastest a point came in, over all of its steps, as a hit is over in
+a few. Nothing breaks: the model says how hard it hit, and the app what that does.
+
+On the docs' fighter, a captured one with 53 points, in Node on a cloud machine, the least of 60 runs of 400 steps:
+
+| where                | without | with   |
+| -------------------- | ------- | ------ |
+| 3 000 m up           | 7.2 µs  | 7.3 µs |
+| 8 m up               | 7.3 µs  | 7.5 µs |
+| sliding on its belly |         | 9.6 µs |
 
 ## The control system near the ground
 

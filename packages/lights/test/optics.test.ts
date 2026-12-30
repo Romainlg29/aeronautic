@@ -1,10 +1,10 @@
+import { henyeyGreenstein } from "@aeronautic/core";
 import { extinction } from "@aeronautic/core";
 import { describe, expect, it } from "vitest";
 import {
   beamHalfAngles,
   beamIntensity,
   beamRange,
-  henyeyGreenstein,
   LAMP,
   rayleighPhase,
 } from "../src/beam";

@@ -7,6 +7,11 @@ import {
 } from "@aeronautic/core";
 import { Quaternion, type AudioListener, type Object3D } from "three";
 import type {
+  EngineSoundAirflowOptions,
+  MountedWind,
+} from "./airflow/airflowOptions";
+import { controlAirflow, createAirflow } from "./airflow/mountAirflow";
+import type {
   EngineSoundPropellerOptions,
   EngineSoundRotorOptions,
   MountedPropeller,
@@ -43,7 +48,7 @@ const FADE_SECONDS = 0.1;
 /**
  * One aircraft's engines, heard: the roar and the crackle of the jet, its
  * shocks, the fan's whine and buzz-saw. Its propellers, or a helicopter's
- * rotors. And its airframe's sonic boom.
+ * rotors. And its airframe: the wind on it, and its sonic boom.
  *
  * Give it the aircraft's `object` and three's `AudioListener`, on the camera,
  * and call `update` once a frame. The browser holds all sound until the page
@@ -95,7 +100,7 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
   /** @internal */
   _look!: EngineSoundLook;
 
-  /** The engines, the propellers and the rotors. @internal */
+  /** The engines, the propellers, the rotors and the wind. @internal */
   readonly _sources: MountedSource[] = [];
 
   /** @internal */
@@ -124,6 +129,8 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
     }
 
     for (const rotor of options.rotors ?? []) this.addRotor(rotor);
+
+    if (options.airflow) this.addAirflow(options.airflow);
 
     this.setBoom(options.boom ?? null);
     this.setListener(options.listener ?? null);
@@ -262,6 +269,19 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
     const created = createRotor(rotor, this._placed++);
 
     return controlRotor(created, this.mount(created.blades));
+  }
+
+  /**
+   * Add the noise the wind makes on the airframe: its wing, its flaps, its gear
+   * and its open bays.
+   * @param airflow What it makes noise on, and how much of that is out:
+   *   `{}` is a light fighter's
+   * @returns How much is out, to change, and how to take it off
+   */
+  addAirflow(airflow: EngineSoundAirflowOptions): MountedWind {
+    const created = createAirflow(airflow, this._placed++);
+
+    return controlAirflow(created, this.mount(created.airflow));
   }
 
   /**

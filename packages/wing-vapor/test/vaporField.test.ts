@@ -1,8 +1,12 @@
 import { Line3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { angleOfAttackForLoad } from "../src/aerodynamics";
-import { moistAir } from "@aeronautic/core";
-import { shapeStation, trapezoidShape, type WingShape } from "../src/wingShape";
+import {
+  moistAir,
+  shapeStation,
+  trapezoidShape,
+  type WingShape,
+} from "@aeronautic/core";
 import { conePocket } from "../src/field/cone";
 import { edgeDeficit } from "../src/field/edgeVortices";
 import { vaporDeficit, vaporState } from "../src/vaporField";

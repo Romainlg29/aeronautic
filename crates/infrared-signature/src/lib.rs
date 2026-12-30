@@ -28,10 +28,9 @@
 
 mod encode;
 mod heat;
-mod levels;
 mod parse;
 
-pub use aeronautic_radar_cross_section::{direction, from_gltf, place};
+pub use aeronautic_signature::{direction, from_gltf, place};
 pub use encode::{Contents, encode};
 pub use heat::{Engine, Flying, Heat};
 pub use parse::{Band, InfraredSignature, ParseError, RADIANCES, STEP_KELVIN};

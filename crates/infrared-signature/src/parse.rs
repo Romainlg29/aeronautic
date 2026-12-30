@@ -16,8 +16,8 @@
 //! |            | plume and reheat plume                                             |
 //!
 //! The square of directions is that of `aeronautic-radar-cross-section`.
-use crate::levels::SQUARE_METERS;
 use crate::{Areas, Heat, Look, place};
+use aeronautic_signature::SQUARE_METERS;
 use std::fmt;
 
 pub(crate) const MAGIC: [u8; 4] = *b"AIRS";

@@ -36,6 +36,11 @@ const UNDER_THE_SKY = [
 const MOVED = new Map<string, string>([
   ["examples/wing-vapor", "wing-vapor/examples/on-the-fighter"],
   ["examples/any-shape", "wing-vapor/examples/any-shape"],
+  ...[
+    "guides/radar-cross-section",
+    "guides/infrared-signature",
+    "examples/signatures",
+  ].map((page): [string, string] => [`core/${page}`, `signatures/${page}`]),
   ...UNDER_THE_SKY.map((library): [string, string] => [
     `${library}/integrations/takram-atmosphere`,
     `${library}/integrations/earthkit-atmosphere`,

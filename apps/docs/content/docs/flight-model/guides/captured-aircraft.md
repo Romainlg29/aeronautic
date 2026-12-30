@@ -70,6 +70,9 @@ they add up in any combination, so capture each store once on each hardpoint.
 `massKilograms` is what it weighs, which the model can't say: leave it out and it
 weighs nothing. The drag of a piece depends on its name: call wheels and struts what they are.
 
+To have it land on its belly and scrape its tail, capture its
+[collision shape](../on-the-ground/#belly-tail-and-wing-tips) with the same options.
+
 Give it a `.flight` instead of a model, and it prints what the file holds.
 
 ## Fly it
@@ -145,6 +148,19 @@ capture the model again for that.
 ```
 
 It is `null` for a file captured before version 3.
+
+## The wind on it
+
+`data.airflow` is what the wind makes noise on: the wing and the fins, the flaps, each
+leg of the gear with its wheels, and what each state opens. It is for
+[the wind's noise](../../../engine-sound/guides/the-wind/#from-its-real-shape) in a
+flyby:
+
+```tsx
+<EngineSoundAirflow shape={data.airflow} open={{ "bay open": 1 }} />
+```
+
+It is `null` for a file from before that was measured: capture the model again.
 
 ## Its shake and its contrails
 

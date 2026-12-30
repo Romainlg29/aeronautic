@@ -70,7 +70,7 @@ export const atMach = (table: Float64Array, mach: number): number => {
 /**
  * A surface's normal force coefficient at one angle.
  *
- * Attached lift and the vortices' as wing-vapor has them, up to the stall.
+ * Attached lift and the vortices' as core has them, up to the stall.
  * Past it the attached part comes apart as Kirchhoff's flow does, and what is
  * left goes over to a plate's across the wind.
  * @param surface The surface
@@ -99,7 +99,7 @@ export const normalForce = (
   const separated = past * past * (3 - 2 * past);
   const attached = 1 - separated;
   const kirchhoff = ((1 + Math.sqrt(attached)) / 2) ** 2;
-  // As far forward as `breakdownFraction` of wing-vapor has it
+  // As far forward as core's `breakdownFraction` has it
   const burst = Math.sqrt(
     Math.min(
       Math.max(

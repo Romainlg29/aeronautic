@@ -3,25 +3,21 @@ import {
   reheatShare,
   SEA_LEVEL_KELVIN,
   SEA_LEVEL_PASCALS,
+  IDLE_HEAT,
+  IDLE_WORK,
+  ROCKET_IDLE,
+  UNIVERSAL_GAS_CONSTANT,
 } from "@aeronautic/core";
 import type { EngineSoundParams } from "./engine";
 
 // What comes out of an engine at one throttle setting, and how its fan turns
 // See docs/design/engine-sound.md
 
-const UNIVERSAL_GAS_CONSTANT = 8314.46;
-
 /** Air's γ / (γ - 1) */
 const AIR_EXPONENT = AIR_GAMMA / (AIR_GAMMA - 1);
 
-// At idle: the share of the fan's work, of what the nozzle, wide open, makes
-// of it, and of the dry exhaust's temperature
-const IDLE_WORK = 0.08;
+// At idle, the share of the fan's work that the nozzle, wide open, makes of it
 const IDLE_PUSH = 0.04;
-const IDLE_HEAT = 0.55;
-
-/** The least chamber pressure a lit rocket is throttled to, of its full. */
-const ROCKET_IDLE = 0.45;
 
 /** The air an engine runs in. */
 export type EngineAir = {

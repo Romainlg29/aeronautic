@@ -11,9 +11,6 @@ import type { AfterburnerProfile, AfterburnerParams } from "./types";
 /** @internal */
 export const AIR_MOLAR_MASS = 28.97;
 
-/** @internal */
-export const UNIVERSAL_GAS_CONSTANT = 8314.46;
-
 // Where the half-temperature profile has fallen to nothing worth drawing, in
 // half-widths: two to the minus 2.8 squared is under half a percent
 /** @internal */

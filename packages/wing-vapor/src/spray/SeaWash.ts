@@ -1,7 +1,7 @@
 import { Vector3, type Matrix4, type Plane } from "three";
 import { sideLoading } from "../field/tipVortices";
 import type { CarriedLift, VaporState } from "../vaporTypes";
-import { SHAPE_STATIONS, stationSpan } from "../wingShape";
+import { SHAPE_STATIONS, stationSpan } from "@aeronautic/core";
 import { liftedSpray, type SeaSurface } from "./lifted";
 
 // The wind a wing's wake makes along the sea under it

@@ -1,0 +1,20 @@
+[package]
+name = "aeronautic-blind-spot-capture"
+description = "Captures what an aircraft's own airframe hides from its pilot and sensors, from its 3D model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "blind-spot-capture"
+path = "src/main.rs"
+
+[dependencies]
+aeronautic-airframe.workspace = true
+aeronautic-blind-spots.workspace = true
+clap.workspace = true
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true

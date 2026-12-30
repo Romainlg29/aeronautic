@@ -4,8 +4,8 @@ import {
   planform,
   polhamus,
   sweepAt,
-} from "@aeronautic/wing-vapor/physics";
-import type { VaporAirframe } from "@aeronautic/wing-vapor";
+  type WingAirframe,
+} from "@aeronautic/core";
 import { smoothstep, SUBSONIC, SUPERSONIC, supersonicShare } from "./regime";
 import { MACH_STEP, MACH_STEPS } from "./types";
 
@@ -46,7 +46,7 @@ export const ellipticE = (complement: number): number => {
  * @returns dC_N/dα, per radian
  * @internal
  */
-export const supersonicSlope = (wing: VaporAirframe, mach: number): number => {
+export const supersonicSlope = (wing: WingAirframe, mach: number): number => {
   const beta = Math.sqrt(Math.max(mach * mach - 1, 1e-6));
   const { aspectRatio, taper } = planform(wing);
   const cot =
@@ -71,7 +71,7 @@ export const supersonicSlope = (wing: VaporAirframe, mach: number): number => {
  * @internal
  */
 export const liftTables = (
-  wing: VaporAirframe,
+  wing: WingAirframe,
 ): {
   potential: Float64Array;
   vortex: Float64Array;
@@ -131,7 +131,7 @@ const SECTION_MAX_LIFT = 1.35;
  * @internal
  */
 export const stallAngles = (
-  wing: VaporAirframe,
+  wing: WingAirframe,
 ): { stall: number; burst: number; apex: number; parted: number } => {
   const { trailingEdge: burst, apex } = breakdownAngles(
     wing.leadingEdgeSweepRadians,
@@ -173,7 +173,7 @@ export const dragTable = (shape: {
   crossSectionSquareMeters: number;
   lengthMeters: number;
   waveDragEfficiency: number;
-  wing: VaporAirframe;
+  wing: WingAirframe;
 }): Float64Array => {
   const table = new Float64Array(MACH_STEPS);
   const { wing } = shape;

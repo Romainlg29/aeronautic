@@ -31,6 +31,7 @@ const EXAMPLES = {
   ),
   explosions: load(() => import("@/examples/explosions")),
   "battle-damage": load(() => import("@/examples/battle-damage")),
+  "hit-map": load(() => import("@/examples/hit-map")),
   "engine-sound": load(() => import("@/examples/engine-sound")),
   "helicopter-sound": load(() => import("@/examples/helicopter-sound")),
   rotor: load(() => import("@/examples/rotor")),

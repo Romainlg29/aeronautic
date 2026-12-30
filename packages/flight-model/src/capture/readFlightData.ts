@@ -1,6 +1,8 @@
+import type { AirflowPart } from "@aeronautic/core";
 import type { Vec3 } from "../types";
 import { type CapturedAddition, GEAR } from "./additions";
 import { CHANNEL_COUNT } from "./channels";
+import { readAirflow } from "./readAirflow";
 import { type CapturedBoom, readBoom } from "./readBoom";
 import { type FlightLiftSpread, readLiftSpread } from "./readLiftSpread";
 import { readNumbers, STEPS } from "./readNumbers";
@@ -81,6 +83,13 @@ export type FlightData = {
    * of `@aeronautic/engine-sound`. Files before version 3 have none
    */
   boom: CapturedBoom | null;
+
+  /**
+   * What the wind makes noise on, for `<EngineSoundAirflow shape={…}>` of
+   * `@aeronautic/engine-sound`: the wing, the flaps, the gear, the open bays.
+   * null in a file from before that was measured
+   */
+  airflow: readonly AirflowPart[] | null;
 };
 
 const viewOf = (file: ArrayBuffer | ArrayBufferView): DataView =>
@@ -267,6 +276,10 @@ export const readFlightData = (
     additions: additions.filter(({ name }) => name !== GEAR),
     liftSpread: lift ? readLiftSpread(lift, machs, angles) : null,
     boom: readBoom(sections.get("BOOM")),
+    airflow: readAirflow(
+      sections.get("FLOW"),
+      additions.map(({ name }) => name),
+    ),
   };
 
   if (!isGrowing(data.machs) || !isGrowing(data.anglesOfAttackRadians)) {

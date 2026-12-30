@@ -1,6 +1,6 @@
+import { linearRgb } from "@aeronautic/core";
 import type { WingVapor } from "./WingVapor";
 import { condensationTable } from "./condensation";
-import { linearRgb } from "./linearRgb";
 import { clamped } from "./math";
 import { vaporConstants } from "./shaderConstants";
 import { vaporTubes } from "./tubes";
@@ -14,7 +14,7 @@ import {
 } from "./vaporTextures";
 import type { VaporState } from "./vaporTypes";
 import { writeVaporField } from "./vaporUniforms";
-import { trapezoidShape } from "./wingShape";
+import { trapezoidShape } from "@aeronautic/core";
 
 /**
  * Hand the light and the droplets to the shader.

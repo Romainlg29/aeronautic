@@ -187,7 +187,7 @@ export const CATALOG: readonly CatalogGroup[] = [
       },
       {
         name: "signatures",
-        title: "Radar and infrared",
+        title: "Radar, infrared and the eye",
         description:
           "How far away the fighter is found, from every side. Orbit to look as the radar and the seeker do.",
       },
@@ -237,6 +237,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Battle damage",
         description:
           "The fighter trailing smoke and fire from an engine, and smoke from a wing.",
+      },
+      {
+        name: "hit-map",
+        title: "What is hit",
+        description:
+          "Click the fighter to shoot it: which part is hit and what is behind it, and what a burst's fragments reach.",
       },
     ],
   },

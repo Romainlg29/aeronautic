@@ -1,5 +1,10 @@
 import { useFrameOrder, useInstance } from "@aeronautic/core/react";
-import type { Aircraft, PilotInput, Placed } from "@aeronautic/flight-model";
+import type {
+  Aircraft,
+  BodyContact,
+  PilotInput,
+  Placed,
+} from "@aeronautic/flight-model";
 import {
   FlightModel,
   type FlightModelHandle,
@@ -10,6 +15,9 @@ import { Object3D } from "three";
 import { useOrbit } from "../shared/orbit";
 import { Chase } from "./chase";
 import { Runway } from "./runway";
+
+/** Its skin hits the runway faster than this: it has crashed. */
+const CRASH_METERS_PER_SECOND = 6;
 
 /** What an aircraft flown from the runway is given by what draws it. */
 export type FlownProps = {
@@ -29,7 +37,7 @@ export const FlownOnRunway: FC<
     /** Where it starts, read once: give a `key` to start elsewhere */
     start: Placed;
 
-    /** Its origin lower than this over the runway, it is not on its wheels */
+    /** Its origin lower than this over the runway, it has crashed */
     crashedMeters: number;
     isWet?: boolean;
     createWorker?: () => Worker;
@@ -47,6 +55,7 @@ export const FlownOnRunway: FC<
 }) => {
   const body = useInstance(() => new Object3D(), []);
   const chase = useInstance(() => new Chase(), []);
+  const contact = useInstance((): BodyContact => ({}), []);
   const orbit = useOrbit();
 
   // After the aircraft has flown, before what is drawn round it
@@ -56,7 +65,14 @@ export const FlownOnRunway: FC<
     if (!model.current) return;
 
     model.current.pose(body);
-    if (body.position.y < crashedMeters) model.current.place(start);
+    model.current.writeBody(contact);
+
+    if (
+      body.position.y < crashedMeters ||
+      (contact.impactMetersPerSecond ?? 0) > CRASH_METERS_PER_SECOND
+    ) {
+      model.current.place(start);
+    }
 
     chase.follow(body.position, camera, orbit);
   }, order);

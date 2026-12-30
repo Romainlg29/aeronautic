@@ -3,9 +3,9 @@ name: hear-the-engines
 description: >
   Use when an aircraft in three.js or React Three Fiber should be heard: jet, airliner or rocket engine sound that
   follows the throttle, afterburner roar and crackle, turbine whine, a flyby with its Doppler shift and delay, a sonic
-  boom, a propeller, a helicopter's rotor; or when the engine sound is silent, too quiet, too loud, or jumps in pitch.
+  boom, the wind on its gear, flaps and open bays, a propeller, a helicopter's rotor; or when the engine sound is silent, too quiet, too loud, or jumps in pitch.
 metadata:
-  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle, EngineSoundPropeller, EngineSoundRotor and EngineSoundBoom parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
+  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle, EngineSoundPropeller, EngineSoundRotor, EngineSoundAirflow and EngineSoundBoom parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/engine-sound"
@@ -14,10 +14,13 @@ sources:
   - "Romainlg29/aeronautic:packages/engine-sound/src/EngineSound.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engine.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engineSoundOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/airflow/airflowOptions.ts"
+  - "Romainlg29/aeronautic:packages/core/src/airflowTypes.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/blades/bladeOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomOptions.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomShape.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSound.tsx"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundAirflow.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBlades.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBoom.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundNozzle.tsx"
@@ -124,6 +127,39 @@ export const HelicopterSound = () => (
 
 They sit at the hub. Only the blades are heard: a turboprop's exhaust is an `<EngineSoundNozzle>` beside them. Without React
 it is `propellers` and `rotors` in the options, or `sound.addPropeller({ at, … })` and `sound.addRotor({ at, … })`.
+
+### The wind: gear, flaps and open bays
+
+```tsx
+import {
+  EngineSound,
+  EngineSoundAirflow,
+  EngineSoundNozzle,
+} from "@aeronautic/engine-sound/react";
+import type { FlightData } from "@aeronautic/flight-model";
+
+export const FlybySound = ({
+  data,
+  isBayOpen,
+}: {
+  data: FlightData;
+  isBayOpen: boolean;
+}) => (
+  <EngineSound>
+    <EngineSoundNozzle position={[0, 0, 7]} />
+    <EngineSoundAirflow
+      shape={data.airflow}
+      open={{ "bay open": isBayOpen ? 1 : 0 }}
+    />
+  </EngineSound>
+);
+```
+
+`data` is what `readFlightData` of `@aeronautic/flight-model` reads from a `.flight` file. The gear and the flaps follow the
+flight (`gear`, `flaps`), or the props of those names, 0 to 1. `open` takes the names the states were captured by. Without
+a `shape` it is a light fighter's; by hand it is a list, such as
+`[{ kind: "wheels", count: 4, diameterMeters: 1.2, with: "gear" }]`. It is one source: never one a wheel. Without React
+it is the `airflow` option, or `sound.addAirflow({ … })`, whose `gear`, `flaps` and `open` can be written.
 
 ### The sonic boom
 
@@ -240,6 +276,10 @@ export const addEngineSound = (camera: Camera, jet: Object3D) => {
 - **Remounting it on a throttle change.** `throttle` can change every frame, as a prop or through the flight.
 - **No sonic boom.** Children replace the default parts: add `<EngineSoundBoom />`. There is none for a camera that flies
   along, nor on the ground under a high aircraft slower than about Mach 1.15, whose shock bends back up.
+
+- **No wind in a flyby.** Children replace the default parts, and the default has none: add `<EngineSoundAirflow />`. At
+  power the engines cover it: take the throttle back.
+- **A bay that opens in silence.** Its name in `open` must be the one it was captured by: read `with` in `data.airflow`.
 
 ## Completion
 

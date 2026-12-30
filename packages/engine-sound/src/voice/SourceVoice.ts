@@ -11,6 +11,12 @@ export const GLIDE_SECONDS = 0.03;
 /** A filter's Q, which Web Audio reads in decibels: a half. */
 const HALF_Q_DECIBELS = -6.02;
 
+/**
+ * Where it is and what the air takes are read once a block of 128 samples: read
+ * for every sample they are a seventh of what the audio thread spends
+ */
+const PLACING_RATE = "k-rate";
+
 /** No two sources turn alike: this far apart, so they beat. @internal */
 export const TRIM = 0.004;
 
@@ -49,6 +55,13 @@ export abstract class SourceVoice<Part extends string = string> {
     this._panner.panningModel = "equalpower";
     // How loud it is comes from the source, so distance takes nothing here
     this._panner.rolloffFactor = 0;
+
+    const { positionX, positionY, positionZ } = this._panner;
+
+    for (const position of [positionX, positionY, positionZ]) {
+      position.automationRate = PLACING_RATE;
+    }
+
     this._filters = [this.createFilter(), this.createFilter()];
     this._filters[0].connect(this._filters[1]);
     this._filters[1].connect(this._panner);
@@ -125,6 +138,7 @@ export abstract class SourceVoice<Part extends string = string> {
     const filter = this._context.createBiquadFilter();
 
     filter.type = "lowpass";
+    filter.frequency.automationRate = PLACING_RATE;
     filter.Q.value = HALF_Q_DECIBELS;
 
     return filter;
@@ -139,25 +153,30 @@ export abstract class SourceVoice<Part extends string = string> {
     return gain;
   }
 
-  protected playLoop(part: Part & LoopName) {
+  /**
+   * Start a part that is a loop of noise.
+   * @param part Which part
+   * @param loop What it plays
+   * @param share How far on in it, 0 to 1: two that play one loop must differ
+   */
+  protected playLoop(part: Part, loop: LoopName, share = 0) {
     const source = this._context.createBufferSource();
     const gain = this.createGain();
-    const buffer = getLoop(this._context, part);
+    const buffer = getLoop(this._context, loop);
 
     source.buffer = buffer;
     source.loop = true;
     source.connect(gain);
 
-    // A golden share of the loop on from the last engine, never near another;
-    // the crackle is made from the large eddies' loop, so half a loop from it
-    const share = this._place * 0.618 + (part === "crackle" ? 0.5 : 0);
+    // A golden share of the loop on from the last source, never near another
+    const from = (this._place * 0.618 + share) % 1;
 
-    source.start(0, (share % 1) * buffer.duration);
+    source.start(0, from * buffer.duration);
     this._players.set(part, {
       source,
       gain,
       pitch: source.playbackRate,
-      hertz: loopHertz(part),
+      hertz: loopHertz(loop),
     });
   }
 

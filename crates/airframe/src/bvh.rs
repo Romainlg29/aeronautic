@@ -96,6 +96,39 @@ impl Bvh {
         }
     }
 
+    /// Whether a ray meets, however far, any of the triangles that `counts` says yes to, by
+    /// their places as they were given. Quicker than `trace`: it stops at the first.
+    pub fn is_blocked(&self, from: Vec3, along: Vec3, counts: impl Fn(u32) -> bool) -> bool {
+        let inverse = along.recip();
+        // Two boxes for each that is opened, and one of them is taken off at once
+        let mut ahead = [0u32; DEEPEST + 1];
+        let mut waiting = usize::from(!self.triangles.is_empty());
+
+        while waiting > 0 {
+            waiting -= 1;
+            let node = &self.nodes[ahead[waiting] as usize];
+
+            if !meets_box(node, from, inverse, f32::INFINITY) {
+                continue;
+            }
+            if node.count == 0 {
+                ahead[waiting] = node.first;
+                ahead[waiting + 1] = node.first + 1;
+                waiting += 2;
+                continue;
+            }
+            let mut held = node.first as usize..(node.first + node.count) as usize;
+
+            if held.any(|at| {
+                meets_triangle(&self.triangles[at], from, along).is_some() && counts(self.order[at])
+            }) {
+                return true;
+            }
+        }
+
+        false
+    }
+
     /// The first triangle, from either side, that a ray meets before `farthest`, in
     /// lengths of `along`.
     pub fn trace(&self, from: Vec3, along: Vec3, farthest: f32) -> Option<Hit> {
@@ -236,7 +269,13 @@ mod tests {
                 .filter_map(|triangle| meets_triangle(triangle, from, along))
                 .min_by(f32::total_cmp);
 
-            assert_eq!(bvh.trace(from, along, f32::INFINITY).map(|hit| hit.distance), nearest);
+            let hit = bvh.trace(from, along, f32::INFINITY);
+
+            assert_eq!(hit.map(|hit| hit.distance), nearest);
+            assert_eq!(bvh.is_blocked(from, along, |_| true), nearest.is_some());
+            // All that it met left out, one after the other
+            let met = |triangle: u32| meets_triangle(&triangles[triangle as usize], from, along).is_some();
+            assert!(!bvh.is_blocked(from, along, |triangle| !met(triangle)));
         }
     }
 
@@ -253,5 +292,6 @@ mod tests {
     #[test]
     fn takes_nothing_at_all() {
         assert_eq!(Bvh::new(&[]).trace(Vec3::ZERO, Vec3::X, f32::INFINITY), None);
+        assert!(!Bvh::new(&[]).is_blocked(Vec3::ZERO, Vec3::X, |_| true));
     }
 }

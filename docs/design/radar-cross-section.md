@@ -148,7 +148,7 @@ stopped gives the same bytes as one that was not. What is lost is the state in p
 
 ## On a page
 
-`packages/core/src/radar` reads the file in TypeScript. WebAssembly would need a build, a
+`packages/signatures/src/radar` reads the file in TypeScript. WebAssembly would need a build, a
 loader and a call across for each lookup, for some twenty operations and a file read in
 place. It rounds with `Math.fround` after each step: JavaScript's 64-bit addition,
 subtraction, multiplication, division and square root, rounded once more, are those of 32

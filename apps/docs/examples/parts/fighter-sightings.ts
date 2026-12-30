@@ -1,14 +1,20 @@
+import { type FlightValues } from "@aeronautic/core";
 import {
-  type FlightValues,
   type InfraredLook,
   type InfraredSource,
   infraredDetectionRangeMeters,
   infraredHeat,
   type RadarLook,
   radarDetectionRangeMeters,
-} from "@aeronautic/core";
+  visualDetectionRangeMeters,
+  visualLight,
+  type VisualLook,
+  type VisualSource,
+} from "@aeronautic/signatures";
 import type { Vector3Like } from "three";
 import type { FighterSignatures } from "../shared/fighter-signatures";
+import { DAYLIGHTS } from "./daylight";
+import type { SignatureSettings } from "./signature-controls";
 
 const METERS_PER_KILOMETER = 1000;
 
@@ -18,7 +24,10 @@ const RADAR = { meters: 20_000, squareMeters: 1 };
 /** The seeker finds a source of 100 W/sr at 5 km. */
 const SEEKER = { meters: 5000, wattsPerSteradian: 100 };
 
-/** The fighter as one radar and one infrared seeker see it, from any side. */
+/** Someone who looks straight at it, on a day with 40 km of visibility. */
+const EYE = { visibilityMeters: 40_000 };
+
+/** The fighter as a radar, an infrared seeker and the eye see it. */
 export class FighterSightings {
   readonly radarLook: RadarLook = { squareMeters: 0, fluctuation: 0 };
   readonly infraredLook: InfraredLook = {
@@ -28,27 +37,42 @@ export class FighterSightings {
     plumeWattsPerSteradian: 0,
   };
 
+  readonly visualLook: VisualLook = {
+    squareMeters: 0,
+    candelas: 0,
+    backgroundNits: 0,
+  };
+
   protected readonly signatures: FighterSignatures;
   protected readonly radarState: number;
   protected readonly radarBand: number;
   protected readonly source: InfraredSource;
+  protected readonly visualSource: VisualSource;
+  protected readonly skyNits: number;
+  protected readonly groundNits: number;
 
   constructor(
     signatures: FighterSignatures,
-    state: string,
-    infraredBand: string,
+    { state, seeker, daylight }: SignatureSettings,
     flight: Readonly<FlightValues>,
   ) {
-    const { radar, infrared } = signatures;
+    const { radar, infrared, visual } = signatures;
+    const { surroundings } = DAYLIGHTS[daylight];
 
     this.signatures = signatures;
     this.radarState = radar.state(state);
     this.radarBand = radar.band("X");
     this.source = {
       state: infrared.state(state),
-      band: infrared.band(infraredBand),
+      band: infrared.band(seeker),
       heat: infraredHeat(flight),
     };
+    this.visualSource = {
+      state: visual.state(state),
+      light: visualLight(surroundings),
+    };
+    this.skyNits = surroundings.skyNits;
+    this.groundNits = surroundings.groundNits;
   }
 
   /**
@@ -65,10 +89,15 @@ export class FighterSightings {
    * @hot
    */
   look(toward: Vector3Like) {
-    const { radar, infrared } = this.signatures;
+    const { radar, infrared, visual } = this.signatures;
+    const { light } = this.visualSource;
 
     radar.look(this.radarState, this.radarBand, toward, this.radarLook);
     infrared.look(this.source, toward, this.infraredLook);
+
+    // From above, the ground is behind it
+    light.backgroundNits = toward.y > 0 ? this.groundNits : this.skyNits;
+    visual.look(this.visualSource, toward, this.visualLook);
   }
 
   /** How far away the radar finds it from the side last looked from. */
@@ -90,6 +119,13 @@ export class FighterSightings {
         SEEKER.meters,
         SEEKER.wattsPerSteradian,
       ) / METERS_PER_KILOMETER
+    );
+  }
+
+  /** How far away the eye does. */
+  get visualKilometers(): number {
+    return (
+      visualDetectionRangeMeters(this.visualLook, EYE) / METERS_PER_KILOMETER
     );
   }
 }

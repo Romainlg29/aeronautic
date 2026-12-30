@@ -1,5 +1,6 @@
 //! From an aircraft's triangles to how it flies.
 use crate::additions::{self, Change, Drags};
+use crate::airflow;
 use crate::assumed;
 use crate::body::{Body, Inlet, drag_area, wave_drag, wetted_area};
 use crate::boom;
@@ -175,6 +176,7 @@ pub fn capture(
         ..reference
     };
     let boom = boom::measure(&aircraft.whole, settings.inlet, |mach| aircraft.flat().lift(mach));
+    let airflow = airflow::measure(&aircraft.planform, &aircraft.fins, own_parts, changes, &aircraft.whole);
     let drags = additions.iter().map(|(_, drags)| *drags).collect();
     let data = FlightData::new(
         reference,
@@ -183,7 +185,8 @@ pub fn capture(
         &rows,
     )
     .with_additions(additions.into_iter().map(|(addition, _)| addition).collect())
-    .with_boom(boom);
+    .with_boom(boom)
+    .with_airflow(airflow);
     let spread = airframe.spread(&aircraft.planform, &linears, &data);
     let data = data.with_lift_spread(spread);
 

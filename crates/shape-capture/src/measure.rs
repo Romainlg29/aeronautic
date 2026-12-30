@@ -1,5 +1,5 @@
 //! From six depth views to a wing and a body, as `measureAirframe` of
-//! `@aeronautic/wing-vapor` does it, for views many times as fine.
+//! `@aeronautic/core` does it, for views many times as fine.
 //!
 //! What that one counts in pixels is metres here: a gap between a wing and its flap is
 //! wider than a pixel once pixels are millimetres.

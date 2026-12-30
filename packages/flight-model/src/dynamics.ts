@@ -30,7 +30,8 @@ import { writeBlades } from "./step/blades";
 import { holdAttitude } from "./step/holdAttitude";
 import { runPropellers } from "./step/propellers";
 import { runRotors } from "./step/rotors";
-import type { Aircraft } from "./types";
+import { addScrapes } from "./step/scrape";
+import type { Aircraft, BodyContacts } from "./types";
 
 /**
  * Where one aircraft's numbers are. Every aircraft's are in the same arrays,
@@ -52,6 +53,9 @@ export type AircraftSlot = {
 
   /** What it carries, added up by `sumLoads` */
   carried: Float64Array | null;
+
+  /** What of its skin the ground can touch, or null */
+  contacts: BodyContacts | null;
 
   /** The rough air it is in */
   gusts: Gusts;
@@ -204,6 +208,7 @@ export const stepAircraft = (
   forces(aircraft, flow, state, at);
   airMoment.set(moment);
   addWheels(aircraft, slot, air.groundFriction);
+  addScrapes(slot.contacts, slot, air.groundFriction, deltaSeconds);
   keepLoads();
   writeResults(slot);
 

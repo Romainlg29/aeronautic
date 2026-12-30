@@ -1,7 +1,6 @@
-import type { Flight, SceneBackdrop } from "@aeronautic/core";
+import type { Flight, SceneBackdrop, MeasuredAirframe } from "@aeronautic/core";
 import type { Object3D } from "three";
 import type { SolvedLift } from "./solved/liftSpread";
-import type { MeasuredAirframe } from "./measure";
 import {
   defaultVaporAir,
   defaultVaporAirframe,

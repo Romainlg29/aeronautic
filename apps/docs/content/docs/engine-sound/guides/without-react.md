@@ -60,6 +60,17 @@ propeller.rotorSpeedRadiansPerSecond = 240;
 propeller.remove();
 ```
 
+`airflow` in the options, or `addAirflow`, puts on [the wind](../the-wind/). There is
+none by default. How much is out is the flight's, or yours to change:
+
+```ts
+const wind = sound.addAirflow({ shape: data.airflow });
+
+wind.gear = 1;
+wind.open = { "bay open": 0.5 };
+wind.remove();
+```
+
 `boom` in the options, or `setBoom` at any time, gives the aircraft its
 [sonic boom](../the-sonic-boom/). There is none by default:
 
