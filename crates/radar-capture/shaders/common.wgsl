@@ -9,6 +9,8 @@ const PI: f32 = 3.141592654;
 const SCALE: f32 = 0.5641895835;
 // How far a ray starts from the surface it leaves, metres
 const LIFT: f32 = 1e-4;
+// A rim that is sharper, in radii times the wave number, loses as much as this one
+const LEAST_ROUND: f32 = 3.0;
 const STACK: u32 = 48u;
 
 struct BvhNode {
@@ -23,9 +25,11 @@ struct Triangle {
   // How much of a wave's amplitude its material sends back
   reflection: f32,
   ab: vec3f,
-  spare: f32,
+  // What it is made of, from 1. 0 is metal, or what swallows as much from any angle
+  skin: u32,
   ac: vec3f,
-  spare2: f32,
+  // How often a ray goes through. 0 when nothing does
+  through: f32,
 }
 
 struct Edge {
@@ -37,10 +41,11 @@ struct Edge {
   outside: f32,
   // In the first face, square to the edge
   into: vec3f,
-  spare: f32,
+  // Those of its two faces
+  skin: u32,
   // Out of the first face, away from the second
   out: vec3f,
-  spare2: f32,
+  other_skin: u32,
 }
 
 struct View {
@@ -63,6 +68,12 @@ struct View {
   first: u32,
   count: u32,
   seed: u32,
+  // The first look to measure and the one after the last: those of a band, or all
+  first_look: u32,
+  end_look: u32,
+  // Wave numbers for which a ray's fields are kept: the least, and from one to the next
+  least_number: f32,
+  number_step: f32,
   spare: u32,
 }
 
@@ -73,6 +84,10 @@ struct View {
 @group(0) @binding(3) var<storage, read> looks: array<vec4f>;
 // Of each invocation, look, half and polarization: a complex number
 @group(0) @binding(4) var<storage, read_write> sums: array<vec2f>;
+
+// Of each skin, frequency and angle, what it sends back and lets through: complex numbers for
+// a field square to the plane of the wave's turn, then along it. The first entry is the layout
+@group(0) @binding(6) var<storage, read> responses: array<vec4f>;
 
 fn cis(phase: f32) -> vec2f {
   // GPUs are only sure of sines near 0
@@ -201,4 +216,8 @@ fn trace(start: vec3f, along: vec3f, is_any: bool) -> Hit {
 // Whether nothing is between a point just off a surface and the radar
 fn is_seen(point: vec3f, normal: vec3f) -> bool {
   return trace(point + (normal + view.toward) * LIFT, view.toward, true).triangle == 0xffffffffu;
+}
+
+fn normal_of(triangle: u32) -> vec3f {
+  return normalize(cross(triangles[triangle].ab, triangles[triangle].ac));
 }

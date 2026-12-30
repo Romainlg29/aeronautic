@@ -18,6 +18,10 @@ The command is in the repository, and needs [Rust](https://rustup.rs) and a GPU:
 cargo run --release --bin radar-capture -- jet.glb --output jet.rcs --band X
 ```
 
+Everything is bare metal unless you name it: `--absorb 'Paint=10'` for a coat that
+swallows 10 dB, `--glass 'Canopy=12'` for a pane of 12 mm that the radar sees
+through, or `--skins skins.json` for either, layer by layer.
+
 One file can have several bands, and several states of the aircraft, such as its
 bay open. The
 [tools' README](https://github.com/Romainlg29/aeronautic/blob/main/crates/README.md)

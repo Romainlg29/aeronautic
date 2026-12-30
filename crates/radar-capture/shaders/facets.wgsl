@@ -42,43 +42,30 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     if at >= view.count {
       return;
     }
-    let facet = facets[at];
-    let across = cross(facet.ab, facet.ac);
-    let twice_area = length(across);
-    let facing = dot(across, view.toward) / twice_area;
+    let across = cross(facets[at].ab, facets[at].ac);
+    let facing = dot(across, view.toward) / length(across);
 
-    if abs(facing) < 1e-4 {
-      continue;
-    }
-    let normal = across * sign(facing) / twice_area;
-    var is_lit = array<bool, 2>();
-
-    // At one point of it for each half: on average, as much as is seen of it
-    for (var half = 0u; half < 2u; half++) {
-      let place = random(vec3u(at, view.seed, half));
-      let u = sqrt(place.x);
-      let point = facet.a + facet.ab * (u * (1.0 - place.y)) + facet.ac * (u * place.y);
-
-      is_lit[half] = is_seen(point, normal);
-    }
-    if !is_lit[0] && !is_lit[1] {
-      continue;
-    }
-    let size = SCALE * facet.reflection * twice_area * abs(facing);
-
-    for (var look = 0u; look < view.looks; look++) {
-      let wave = looks[look].xyz * (-2.0 * looks[look].w);
-      let start = dot(wave, facet.a);
-      let phases = vec3f(start, start + dot(wave, facet.ab), start + dot(wave, facet.ac));
-      let whole = over_triangle(phases) * (size * looks[look].w);
-      // Times i
-      let amplitude = vec2f(-whole.y, whole.x);
-
-      for (var half = 0u; half < 2u; half++) {
-        if is_lit[half] {
-          add(id.x, look, half, amplitude, amplitude);
-        }
-      }
+    if abs(facing) >= 1e-4 {
+      light(id.x, at, normalize(across) * sign(facing));
     }
   }
+}
+
+// A point of a facet for each half: on average, as much as is seen of it.
+fn point_on(facet: Triangle, at: u32, half: u32) -> vec3f {
+  let place = random(vec3u(at, view.seed, half));
+  let u = sqrt(place.x);
+
+  return facet.a + facet.ab * (u * (1.0 - place.y)) + facet.ac * (u * place.y);
+}
+
+// What a facet sends back to a look, before what it is made of.
+fn whole_of(facet: Triangle, look: u32, size: f32) -> vec2f {
+  let wave = looks[look].xyz * (-2.0 * looks[look].w);
+  let start = dot(wave, facet.a);
+  let phases = vec3f(start, start + dot(wave, facet.ab), start + dot(wave, facet.ac));
+  let whole = over_triangle(phases) * (size * looks[look].w);
+
+  // Times i
+  return vec2f(-whole.y, whole.x);
 }

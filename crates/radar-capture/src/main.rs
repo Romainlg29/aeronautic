@@ -2,6 +2,7 @@ use aeronautic_airframe::{Attachment, Error, Frame, Gpu, Model, State, read_stat
 use aeronautic_radar_capture::bands::CaptureBand;
 use aeronautic_radar_capture::capture::{Settings, capture};
 use aeronautic_radar_capture::finished::Finished;
+use aeronautic_radar_capture::layers::{Skin, read_skins};
 use aeronautic_radar_capture::looks::Sampling;
 use aeronautic_radar_capture::states::{Absorber, Airframe};
 use clap::Parser;
@@ -49,6 +50,14 @@ struct Arguments {
     /// it everything is bare metal. May be repeated
     #[arg(long, value_parser = parse_absorber)]
     absorb: Vec<Absorber>,
+    /// A material that is a pane of glass or plastic, seen through, and its millimetres
+    /// [default: 10], as 'Canopy_*=12'. Without it glass is metal. May be repeated
+    #[arg(long, value_parser = parse_glass)]
+    glass: Vec<Skin>,
+    /// A JSON list of what materials are made of, layer by layer: what they send back then
+    /// follows from the angle, the frequency and the polarization. crates/README.md says how
+    #[arg(long)]
+    skins: Option<PathBuf>,
     /// A JSON list of states to capture into the one file, each with a name and, on top
     /// of the options here, its own play, without and attach
     #[arg(long)]
@@ -173,6 +182,12 @@ fn finished(output: &Path) -> Result<Finished, Error> {
 }
 
 fn airframe(arguments: Arguments) -> Result<Airframe, Error> {
+    let mut skins = arguments.glass;
+
+    if let Some(path) = &arguments.skins {
+        skins.extend(read_skins(path)?);
+    }
+
     Ok(Airframe {
         model: Model::open(&arguments.model)?,
         common: State {
@@ -183,6 +198,7 @@ fn airframe(arguments: Arguments) -> Result<Airframe, Error> {
         },
         without_materials: arguments.without_material,
         absorbers: arguments.absorb,
+        skins,
         keeps_hidden: arguments.keep_hidden,
         frame: Frame {
             forward: arguments.forward,
@@ -248,6 +264,15 @@ fn parse_absorber(text: &str) -> Result<Absorber, String> {
     }
 }
 
+fn parse_glass(text: &str) -> Result<Skin, String> {
+    let (material, millimeters) = text.rsplit_once('=').unwrap_or((text, "10"));
+
+    match millimeters.parse() {
+        Ok(millimeters) if millimeters > 0.0 => Ok(Skin::glass(material, millimeters)),
+        _ => Err("pass a material and the glass's millimetres, as 'Canopy_*=12'".into()),
+    }
+}
+
 fn parse_vector(text: &str) -> Result<glam::Vec3, String> {
     let numbers: Vec<f32> = text.split(',').filter_map(|number| number.trim().parse().ok()).collect();
 
@@ -273,5 +298,12 @@ mod tests {
         assert_eq!(arguments.bands.len(), 2);
         assert_eq!(arguments.play, [("ANIM_Gear_Retract".to_owned(), 1.0)]);
         assert_eq!(arguments.forward, glam::Vec3::NEG_X);
+    }
+
+    #[test]
+    fn takes_glass_with_and_without_its_thickness() {
+        assert_eq!(parse_glass("Canopy_*=12").unwrap(), Skin::glass("Canopy_*", 12.0));
+        assert_eq!(parse_glass("Canopy_*").unwrap(), Skin::glass("Canopy_*", 10.0));
+        assert!(parse_glass("Canopy_*=thick").is_err() && parse_glass("Canopy_*=-1").is_err());
     }
 }

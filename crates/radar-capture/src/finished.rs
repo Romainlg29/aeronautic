@@ -1,6 +1,7 @@
 //! The states that a capture has finished, on disk until its file is written.
 use crate::capture::Settings;
 use crate::facets::Surface;
+use crate::layers::Skin;
 use aeronautic_airframe::Error;
 use aeronautic_radar_cross_section::Look;
 use std::fs;
@@ -26,13 +27,13 @@ impl Finished {
     }
 
     /// The file of a state. Its name plays no part, so a state can be renamed.
-    pub(crate) fn path(&self, surfaces: &[Surface], settings: &Settings) -> PathBuf {
-        let settings = format!("{settings:?}");
+    pub(crate) fn path(&self, surfaces: &[Surface], skins: &[Skin], settings: &Settings) -> PathBuf {
+        let settings = format!("{settings:?}{skins:?}");
         let state = surfaces.iter().fold(hash(self.tool, settings.as_bytes()), |state, surface| {
             let corners = surface.corners.iter().flat_map(|corner| corner.to_array());
 
             corners
-                .chain([surface.reflection])
+                .chain([surface.reflection, surface.skin as f32])
                 .fold(state, |state, number| hash(state, &number.to_le_bytes()))
         });
 
@@ -122,11 +123,11 @@ mod tests {
     #[test]
     fn tells_apart_what_measures_differently() {
         let folder = std::env::temp_dir().join(format!("radar-capture-names-{}", std::process::id()));
-        let metal = Surface { corners: [Vec3::ZERO, Vec3::X, Vec3::Y], reflection: 1.0 };
+        let metal = Surface::metal([Vec3::ZERO, Vec3::X, Vec3::Y]);
         let path = |tool: &[u8], reflection, bounces| {
             let surface = Surface { reflection, ..metal };
 
-            Finished::new(&folder, tool).path(&[surface], &Settings { bounces, ..settings() })
+            Finished::new(&folder, tool).path(&[surface], &[], &Settings { bounces, ..settings() })
         };
         let first = path(b"tool", 1.0, 6);
 
@@ -140,7 +141,7 @@ mod tests {
     fn gives_back_what_it_was_given_and_nothing_cut_short() {
         let folder = std::env::temp_dir().join(format!("radar-capture-looks-{}", std::process::id()));
         let finished = Finished::new(&folder, b"tool");
-        let path = finished.path(&[], &settings());
+        let path = finished.path(&[], &[], &settings());
         let looks =
             [Look { square_meters: 0.1, fluctuation: 1.5 }, Look { square_meters: 3.0, fluctuation: 0.0 }];
 

@@ -106,6 +106,8 @@ dependencies = [
  "bytemuck",
  "clap",
  "glam",
+ "serde",
+ "serde_json",
  "wgpu",
 ]
 
