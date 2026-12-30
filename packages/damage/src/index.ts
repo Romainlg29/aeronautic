@@ -14,6 +14,14 @@ export {
   type ExplosionsSettings,
   type ExplosionsState,
 } from "./explosions/explosionsOptions";
+export { HitMap } from "./hitMap/HitMap";
+export type {
+  HitMapBurst,
+  HitMapContents,
+  HitMapHit,
+  HitMapShot,
+} from "./hitMap/hitMapTypes";
+export { readHitMap } from "./hitMap/readHitMap";
 export { Damage } from "./trail/Damage";
 export {
   DAMAGE_QUALITY,

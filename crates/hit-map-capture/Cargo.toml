@@ -1,0 +1,20 @@
+[package]
+name = "aeronautic-hit-map-capture"
+description = "Captures which part of an aircraft a round or a fragment reaches from its 3D model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hit-map-capture"
+path = "src/main.rs"
+
+[dependencies]
+aeronautic-airframe.workspace = true
+aeronautic-hit-map = { path = "../hit-map" }
+clap.workspace = true
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true

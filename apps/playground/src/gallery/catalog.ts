@@ -238,6 +238,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         description:
           "The fighter trailing smoke and fire from an engine, and smoke from a wing.",
       },
+      {
+        name: "hit-map",
+        title: "What is hit",
+        description:
+          "Click the fighter to shoot it: which part is hit and what is behind it, and what a burst's fragments reach.",
+      },
     ],
   },
   {

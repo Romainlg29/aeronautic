@@ -31,6 +31,22 @@ name = "aeronautic-flight-data"
 version = "0.1.0"
 
 [[package]]
+name = "aeronautic-hit-map"
+version = "0.1.0"
+
+[[package]]
+name = "aeronautic-hit-map-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-hit-map",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "aeronautic-infrared-capture"
 version = "0.1.0"
 dependencies = [
