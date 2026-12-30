@@ -18,7 +18,6 @@ strength from its size, a direction, a power of the speed and a pitch:
 | a leg               | its length, and its wheels' size | to the sides     | sixth              |
 
 So twice as fast is 15 to 18 dB louder.
-pass.
 
 The pitch goes as the speed over the size: wheels of 0.6 m at 80 m/s peak near 450 Hz,
 and the wing near 130 Hz.
