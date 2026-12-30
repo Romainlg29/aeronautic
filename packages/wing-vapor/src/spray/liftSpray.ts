@@ -1,6 +1,5 @@
-import { placeRigid } from "@aeronautic/core";
+import { placeRigid, SHAPE_STATIONS } from "@aeronautic/core";
 import { Object3D, Vector3 } from "three";
-import { SHAPE_STATIONS } from "../wingShape";
 import type { SeaSpray } from "./SeaSpray";
 import { SPRAY } from "./SprayPool";
 

@@ -23,17 +23,12 @@ export {
   type SeaSpraySettings,
   type SeaSprayState,
 } from "./spray/seaSprayOptions";
-export {
-  captureAirframe,
-  captureAirframeAsync,
-  measureAirframe,
-  type MeasuredAirframe,
-} from "./measure";
+export { captureAirframe, captureAirframeAsync } from "./measure";
 export {
   deserializeCapture,
   serializeCapture,
   type BakedAirframe,
-} from "./measure/bake";
+} from "./bake";
 export {
   defaultVaporAir,
   defaultVaporAirframe,

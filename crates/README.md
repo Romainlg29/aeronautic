@@ -8,9 +8,12 @@ depend on the readers by git.
 | --------------------- | --------------------------------------------------------------------------- |
 | `airframe`            | Shared: a `.glb` read, posed and turned into triangles, and a GPU to use    |
 | `radar-capture`       | The command `radar-capture`: a radar cross-section from a model, on the GPU |
-| `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
+| `radar-cross-section` | Reads its `.rcs` files. No copies, also as WebAssembly                      |
 | `infrared-capture`    | The command `infrared-capture`: how brightly a model shines in the infrared |
 | `infrared-signature`  | Reads its `.infrared` files. No copies, also as WebAssembly                 |
+| `signature`           | What the two readers share: the aircraft's frame and the map of directions  |
+| `blind-spot-capture`  | The command `blind-spot-capture`: what the airframe hides from who is in it |
+| `blind-spots`         | Reads its `.blind` files. No copies, also as WebAssembly                    |
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
 | `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
 | `hit-map-capture`     | The command `hit-map-capture`: which part a round or a fragment reaches     |
@@ -18,9 +21,9 @@ depend on the readers by git.
 | `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
 | `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
 
-A page needs no WebAssembly: `@aeronautic/core` reads `.rcs` files with
-`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
-with `readFlightData`, and `@aeronautic/damage` reads `.hitmap` files with `readHitMap`, all in TypeScript. The readers here compile for
+A page needs no WebAssembly: `@aeronautic/signatures` reads `.rcs` files with
+`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.blind` files with `readBlindSpots`, `@aeronautic/core` `.shape` files with `readCapture`, `@aeronautic/flight-model` `.flight` files
+with `readFlightData`, and `@aeronautic/damage` `.hitmap` files with `readHitMap`, all in TypeScript. The readers here compile for
 `wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
 The commands do not run in a page.
 
@@ -130,6 +133,73 @@ let meters = look.detection_range_meters(5_000.0, 100.0);
 `flying` is a `Flying`: the Mach number, the air's temperature and pressure, and the
 throttle. The physics, the checks and the limits are in
 [docs/design/infrared-signature.md](../docs/design/infrared-signature.md).
+
+## Blind spots
+
+```sh
+cargo run --release --bin blind-spot-capture -- jet.glb --output jet.blind \
+  --play ANIM_Gear_Retract=1 --sensors sensors.json
+cargo run -p aeronautic-blind-spots --example show_blind_spots -- jet.blind
+```
+
+What the pilot, the radar or the missile warning can't see because the airframe is in the
+way. It needs no GPU and takes about a second, and prints how much each sees and which parts
+are in its way. `--states` takes the same list as `radar-capture`'s, for the gear, open bays
+and stores. The second line draws what each sees, and `--help` has the rest.
+
+`--sensors` is a list of who looks:
+
+```json
+[
+  {
+    "name": "pilot",
+    "from": [
+      { "node": "EYE", "offsetMeters": [-0.03, 0, 0] },
+      { "node": "EYE", "offsetMeters": [0.03, 0, 0] }
+    ],
+    "through": ["Canopy_Glass*"]
+  },
+  {
+    "name": "missile warning",
+    "from": [
+      { "node": "WARN_L", "toward": [-1, 0, 0], "fieldOfViewDegrees": 110 },
+      { "node": "WARN_R", "toward": [1, 0, 0], "fieldOfViewDegrees": 110 }
+    ]
+  }
+]
+```
+
+- A sensor sees what any place of its `from` does: both eyes, or all of its apertures.
+- `node` is where it is, by default the model's origin. `offsetMeters` moves it, and `toward`
+  is the middle of its field of view, by default the node's own -z. Both are in the
+  aircraft's axes, whichever way the model faces: x right, y up, the nose to -z.
+- `fieldOfViewDegrees` is from edge to edge, by default all round.
+- `through` names the parts and materials it sees through: the canopy's glass, a radome.
+- A name has 16 bytes at most. A sensor whose nodes are in a store is blind in the states
+  that do not carry it.
+
+Without `--sensors`, the rig's extras say who looks. `vr_anchor: "seated_eye"` is `pilot`,
+with two eyes `ipd_default_m` apart, behind all blended or transmissive materials. The nodes
+with one `sensor_type` and a `fov_deg_hint` are together a sensor of that name, along their
+own -z. Each sees through its window, the part whose `anchor` names it, and through a radome
+whose `hide_to_reveal` names that part.
+
+```toml
+aeronautic-blind-spots = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_blind_spots::{BlindSpots, from_gltf};
+
+let jet = BlindSpots::parse(include_bytes!("jet.blind"))?;
+let (clean, pilot) = (jet.state("clean").unwrap(), jet.sensor("pilot").unwrap());
+
+// Whether the pilot can see the other aircraft
+let is_seen = jet.sees(clean, pilot, from_gltf(to_other_in_jet_frame));
+```
+
+How it works, the checks and the limits are in
+[docs/design/blind-spots.md](../docs/design/blind-spots.md).
 
 ## Shape
 

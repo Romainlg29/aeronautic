@@ -32,7 +32,7 @@ mass, where the engines are, and what the pilot does.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/flight-model@beta @aeronautic/core@beta three@~0.187
 ```
 
 ```tsx

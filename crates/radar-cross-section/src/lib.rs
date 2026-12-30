@@ -23,11 +23,10 @@
 
 mod encode;
 mod levels;
-mod map;
 mod parse;
 
+pub use aeronautic_signature::{direction, from_gltf, place};
 pub use encode::{Contents, encode};
-pub use map::{direction, place};
 pub use parse::{Band, ParseError, RadarCrossSection};
 
 /// What a radar gets back from one side of an aircraft.
@@ -58,10 +57,4 @@ impl Look {
 
         self.square_meters * root * root * root
     }
-}
-
-/// Turns a direction in the frame of a glTF aircraft, whose nose points to -z, into the
-/// file's: x aft, y up, z along the left wing.
-pub fn from_gltf([x, y, z]: [f32; 3]) -> [f32; 3] {
-    [z, y, -x]
 }

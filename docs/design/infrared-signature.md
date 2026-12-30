@@ -2,7 +2,7 @@
 
 `crates/infrared-capture` works out how brightly an aircraft shines in the infrared from its
 3D model. `crates/infrared-signature` is the file it writes and the lookup, and
-`packages/core/src/infrared` the same lookup on a page. It is there so that an app can tell
+`packages/signatures/src/infrared` the same lookup on a page. It is there so that an app can tell
 whether a seeker sees the aircraft or its flares: the seeker itself is the app's.
 
 ## Areas, and not brightness

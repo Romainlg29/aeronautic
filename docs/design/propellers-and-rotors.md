@@ -7,15 +7,15 @@ a page of its own.
 
 | part                                          | where                            | state |
 | --------------------------------------------- | -------------------------------- | ----- |
-| a propeller's and a rotor's thrust and torque | core, `src/blades`, `@internal`  | built |
+| a propeller's and a rotor's thrust and torque | flight-model, `src/blades`       | built |
 | a propeller's pitched blades, drawn           | rotor, `<RotorBlades>`           | built |
 | a propeller's and a rotor's sound             | engine-sound, in `EngineSound`   | built |
 | an engine that turns a propeller, flown       | flight-model, `propellers`       | built |
 | a helicopter, flown                           | flight-model, `createHelicopter` | built |
 | an example of each                            | `apps/docs`                      | built |
 
-The loads are in core because the flight model, the sound and the rotor's downwash all start from them, and no package may
-depend on another but core.
+The loads are in flight-model, their only user. The sound and the rotor's downwash have their own, simpler ones. Core keeps
+what the drawing of blades must agree on with them: the station a pitch is given at, and the most blades lift.
 
 ## The section
 

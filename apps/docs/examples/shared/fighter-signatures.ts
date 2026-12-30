@@ -1,4 +1,7 @@
-import { readInfraredSignature, readRadarCrossSection } from "@aeronautic/core";
+import {
+  readInfraredSignature,
+  readRadarCrossSection,
+} from "@aeronautic/signatures";
 import { useLoader } from "@react-three/fiber";
 import { useMemo } from "react";
 import { FileLoader } from "three";

@@ -1,4 +1,4 @@
-import { clampThrottle } from "@aeronautic/core";
+import { clampThrottle, UNIVERSAL_GAS_CONSTANT } from "@aeronautic/core";
 import { atmosphere, type AirState } from "../atmosphere";
 import {
   burnerLit,
@@ -6,7 +6,6 @@ import {
   smoothstep,
   PLUME_NOZZLE_MAX_MACH,
   clamp,
-  UNIVERSAL_GAS_CONSTANT,
 } from "../plumeProfile";
 import type { AfterburnerProfile, AfterburnerParams } from "../types";
 

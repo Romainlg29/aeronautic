@@ -23,28 +23,6 @@ export const SMOKE_PUFFS_PER_WIDTH = 1.5;
 export const SMOKE_FAINTEST = 0.02;
 
 /**
- * Henyey and Greenstein's phase function.
- * @param cosine The cosine of the angle the light is turned through
- * @param asymmetry The asymmetry
- * @returns Per steradian
- * @example
- * ```tsx
- * import { henyeyGreenstein } from "@aeronautic/countermeasures/physics";
- *
- * const result = henyeyGreenstein(0.5, 0.7);
- *
- * console.log(result);
- * ```
- */
-export const henyeyGreenstein = (cosine: number, asymmetry: number): number => {
-  const g2 = asymmetry * asymmetry;
-  const turned = Math.max(1 + g2 - 2 * asymmetry * cosine, 1e-6);
-
-  // To the 3/2, by the root: thousands a frame, and a power is far slower
-  return (1 - g2) / (4 * Math.PI * turned * Math.sqrt(turned));
-};
-
-/**
  * How wide the smoke has spread: stirred by the wake its flare left as the air
  * slowed it, then by the air's own turbulence.
  * @param sigma0Meters Its σ when laid

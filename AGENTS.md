@@ -6,17 +6,18 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 
 ## Layout
 
-- `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, the
-  camera shake, the depth capture, the volume pass, glare, the puffs trails are drawn as (`src/puffs`), and the hooks the components are built with (`src/react`).
+- `packages/core`: `@aeronautic/core`, what the others share: one aircraft's flight (`src/Flight.ts`), the atmosphere, a wing
+  measured from a model and what it lifts (`src/wing`), the camera shake, the depth capture, the volume pass, glare, the puffs trails are drawn as (`src/puffs`), and the hooks the components are built with (`src/react`).
 - `packages/afterburner`: jet and rocket plumes. `src/jet` works the jet out on the CPU, `src/nodes` is the same in TSL,
   `src/material` the march.
-- `packages/wing-vapor`: the vapor a wing pulls. `src/measure` reads a model's shape, `src/field` is the pressure field on
+- `packages/wing-vapor`: the vapor a wing pulls. `src/field` is the pressure field on
   the CPU, `src/nodes` the same field in TSL, node for node, `src/spray` what the wake lifts off the sea.
 - `packages/contrails`: the engines' trails, laid as puffs along the path flown, and in `src/missile` the smoke of
   missiles' motors, drawn as the same puffs.
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/damage`: explosions, and smoke and fire from a hit aircraft. Stylized: its numbers are chosen by eye. `src/hitMap` says which part is hit, from a captured file.
+- `packages/signatures`: how visible an aircraft is to radar and infrared, and what its own airframe hides from its crew: the readers of the capture tools' files.
 - `packages/engine-sound`: the engines, the propellers and the rotors, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
 - `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
   `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
@@ -39,11 +40,12 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `docs/design/<package>.md`: why each package is built as it is: the sources, the measurements, what was tried. Read it before
   changing one, and put long explanations there.
 - `crates`: capture tools in Rust, which measure a model ahead of time, and the readers of their files. `airframe` is shared:
-  the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, which has no
-  dependencies and gives the same bits as WebAssembly. Core's `src/radar` is that reader in TypeScript, bit for bit.
-  `infrared-capture` and `infrared-signature` are the pair for heat, and core's `src/infrared` its reader, bit for bit too;
-  what the two readers share is in core's `src/signature`. `hit-map-capture` and `hit-map` are the pair for what a round or a fragment
-  hits, and damage's `src/hitMap` its reader, bit for bit too. `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
+  the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, whose only
+  dependency is `signature`, what the two readers share, and gives the same bits as WebAssembly. `packages/signatures`' `src/radar` is that reader in TypeScript, bit for bit.
+  `infrared-capture` and `infrared-signature` are the pair for heat, and its `src/infrared` the reader, bit for bit too;
+  what the two readers share is in its `src/signature`. `blind-spot-capture` and `blind-spots` are the pair for what the pilot and sensors cannot see, and `src/blindSpots` the reader, bit for bit.
+  `hit-map-capture` and `hit-map` are the pair for what a round or a fragment hits, and damage's `src/hitMap` its reader, bit for bit too.
+  `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
   [crates/README.md](crates/README.md).
 - `tools/oxlint-aeronautic`: the lint rules no published plugin has. Rules in `rules/`, fixtures in `test/`.
 - `scripts/migrate`: the script that moves an app to the camelCase names, published with the docs.

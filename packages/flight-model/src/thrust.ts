@@ -1,4 +1,8 @@
 import {
+  IDLE_HEAT,
+  IDLE_WORK,
+  ROCKET_IDLE,
+  UNIVERSAL_GAS_CONSTANT,
   ramPressure,
   reheatShare,
   SEA_LEVEL_KELVIN,
@@ -9,22 +13,14 @@ import type { AircraftEngine, EngineSettings } from "./types";
 // What an engine pushes with, from what comes out of it
 // See docs/design/flight-model.md
 
-const UNIVERSAL_GAS_CONSTANT = 8314.46;
-
 // Heat for a kilogram of kerosene, and of exhaust per kelvin; the burners lose
 // a twentieth
 const KEROSENE_JOULES_PER_KILOGRAM = 43.2e6 * 0.95;
 const EXHAUST_CP = 1150;
 
-// At idle: the share of the full airflow, of the fan's work and of the dry
-// exhaust's temperature. About a fifteenth of military thrust, as fighters have
+// At idle the share of the full airflow. With core's work and heat, about a
+// fifteenth of military thrust, as fighters have
 const IDLE_FLOW = 0.35;
-const IDLE_WORK = 0.08;
-const IDLE_HEAT = 0.55;
-
-// A rocket throttled right down runs at this share of its chamber pressure, as
-// the afterburner's rockets do; at nothing it is out
-const ROCKET_IDLE = 0.45;
 
 /**
  * What an engine is doing.

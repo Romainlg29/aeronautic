@@ -3,7 +3,7 @@ import { clamped } from "../math";
 import type { VaporFlight } from "../types";
 import { MAX_BIAS } from "../vaporConstants";
 import type { CarriedLift, EdgePath } from "../vaporTypes";
-import { SHAPE_STATIONS, stationSpan, type WingShape } from "../wingShape";
+import { SHAPE_STATIONS, stationSpan, type WingShape } from "@aeronautic/core";
 import type { LiftSpread, SolvedLift } from "./liftSpread";
 import { StripTables } from "./stripTables";
 
