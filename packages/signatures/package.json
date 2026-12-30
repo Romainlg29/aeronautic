@@ -1,11 +1,13 @@
 {
   "name": "@aeronautic/signatures",
   "version": "1.0.0-beta.0",
-  "description": "How visible an aircraft is to a radar and to an infrared seeker, from any side: readers of the files that the radar-capture and infrared-capture commands write, bit for bit as their Rust readers",
+  "description": "How visible an aircraft is to a radar and to an infrared seeker, from any side, and what its own airframe hides from its pilot and sensors: readers of the files that the radar-capture, infrared-capture and blind-spot-capture commands write, bit for bit as their Rust readers",
   "keywords": [
     "aircraft",
+    "blind-spots",
     "detection",
     "infrared",
+    "line-of-sight",
     "radar",
     "radar-cross-section",
     "tanstack-intent",

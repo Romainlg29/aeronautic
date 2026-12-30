@@ -5,7 +5,7 @@ import type { SignatureContents } from "./SignatureSquare";
 
 const HEADER_BYTES = 16;
 const BAND_BYTES = 16;
-const BAND_NAME_BYTES = 8;
+const RANGE_NAME_BYTES = 8;
 const STATE_BYTES = 24;
 
 /** What tells one kind of file from another. */
@@ -20,7 +20,8 @@ export type SignatureKind<Band> = {
   /** Bytes to a band's table, and to an entry */
   tableBytes: number;
   entryBytes: number;
-  readBand: (name: string, least: number, greatest: number) => Band;
+  /** Reads the 16 bytes of a band, or of what the file has instead */
+  readBand: (view: DataView, at: number) => Band;
 };
 
 /** What was in it, and each band's table one after the other. */
@@ -77,12 +78,30 @@ const readHeader = <Band>(view: DataView, kind: SignatureKind<Band>) => {
   };
 };
 
-const readName = (view: DataView, at: number, length: number): string => {
+/**
+ * Reads a name that zeros fill up to its length.
+ * @internal
+ */
+export const readName = (
+  view: DataView,
+  at: number,
+  length: number,
+): string => {
   const bytes = new Uint8Array(view.buffer, view.byteOffset + at, length);
   const end = bytes.indexOf(0);
 
   return new TextDecoder().decode(end < 0 ? bytes : bytes.subarray(0, end));
 };
+
+/**
+ * Reads a band's name, and the two ends of what it covers.
+ * @internal
+ */
+export const readRange = (view: DataView, at: number) => ({
+  name: readName(view, at, RANGE_NAME_BYTES),
+  least: view.getFloat32(at + RANGE_NAME_BYTES, true),
+  greatest: view.getFloat32(at + RANGE_NAME_BYTES + 4, true),
+});
 
 /**
  * Reads a file of one kind, and leaves its entries where they are.
@@ -99,15 +118,9 @@ export const readSignatureFile = <Band>(
   return {
     side: header.side,
     isSymmetric: header.squares === 1,
-    bands: Array.from({ length: bandCount }, (_unused, band) => {
-      const at = HEADER_BYTES + band * BAND_BYTES;
-
-      return kind.readBand(
-        readName(view, at, BAND_NAME_BYTES),
-        view.getFloat32(at + BAND_NAME_BYTES, true),
-        view.getFloat32(at + BAND_NAME_BYTES + 4, true),
-      );
-    }),
+    bands: Array.from({ length: bandCount }, (_unused, band) =>
+      kind.readBand(view, HEADER_BYTES + band * BAND_BYTES),
+    ),
     states: Array.from({ length: stateCount }, (_unused, state) =>
       readName(view, statesAt + state * STATE_BYTES, STATE_BYTES),
     ),

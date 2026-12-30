@@ -16,6 +16,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeronautic-blind-spot-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-blind-spots",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "aeronautic-blind-spots"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
+]
+
+[[package]]
 name = "aeronautic-flight-capture"
 version = "0.1.0"
 dependencies = [
