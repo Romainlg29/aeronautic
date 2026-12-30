@@ -1,6 +1,6 @@
 // The vapour's TSL, for building a material of your own or changing this one
 
-export { hashCell, valueNoise, type WingShape } from "@aeronautic/core";
+export { hashCell, valueNoise } from "@aeronautic/core";
 export { patchiness } from "./noise";
 export { edgeVortex } from "./edgeVortices";
 export { SHAPE_ROWS, type VaporFieldNodes } from "./fieldShared";

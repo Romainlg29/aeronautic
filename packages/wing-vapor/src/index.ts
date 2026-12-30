@@ -23,7 +23,6 @@ export {
   type SeaSpraySettings,
   type SeaSprayState,
 } from "./spray/seaSprayOptions";
-export { measureAirframe, type MeasuredAirframe } from "@aeronautic/core";
 export { captureAirframe, captureAirframeAsync } from "./measure";
 export {
   deserializeCapture,

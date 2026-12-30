@@ -145,7 +145,8 @@ export const writeLoading = (
  * @param path The leading-edge vortex's path along it
  * @example
  * ```tsx
- * import { type WingShape, type EdgePath, writeShapeTexture, createShapeTexture } from "@aeronautic/wing-vapor/nodes";
+ * import type { WingShape } from "@aeronautic/core";
+ * import { type EdgePath, writeShapeTexture, createShapeTexture } from "@aeronautic/wing-vapor/nodes";
  *
  * declare const shape: WingShape;
  * declare const path: EdgePath;
