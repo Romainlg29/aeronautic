@@ -50,10 +50,10 @@ little thinner. In a turn it is thicker, and past the speed of sound much more s
 
 | the fighter's thrust at 10 km | `liftToDrag={9}` | from its file |
 | ----------------------------- | ---------------- | ------------- |
-| Mach 0.85, 1 g                | 21.8 kN          | 17.9 kN       |
-| Mach 0.85, 2 g                | 38.1 kN          | 40.8 kN       |
+| Mach 0.85, 1 g                | 21.8 kN          | 17.3 kN       |
+| Mach 0.85, 2 g                | 38.1 kN          | 40.0 kN       |
 | Mach 0.85, 3 g                | 59.1 kN          | 59.1 kN       |
-| Mach 1.2, 1 g                 | 21.8 kN          | 78.5 kN       |
+| Mach 1.2, 1 g                 | 21.8 kN          | 78.4 kN       |
 
 At 3 g both ask for more than the engines make dry up there, so
 `dryThrustNewtons` sets the trail. The
