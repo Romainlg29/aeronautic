@@ -73,7 +73,10 @@ The second prints the size level all round, to check it. For the first:
 
 - `--play CLIP=1` poses the model, such as its gear up. `--without NODE` and `--without-material NAME` leave parts out, such
   as a radome, which a radar sees through. `*` stands for anything.
-- `--absorb 'MATERIAL=10'` is the decibels a material swallows. Without it, everything is bare metal.
+- `--absorb 'MATERIAL=10'` is the decibels a material swallows, from any angle. Everything not named is bare metal.
+- `--glass 'MATERIAL=12'` is a pane of so many millimetres, which the radar sees through. Leave out a canopy with a metal
+  film. `--skins skins.json` gives a coat or pane layer by layer, so that its echo follows from the angle and the frequency:
+  `crates/README.md` has the format.
 - `--band` is `L`, `S`, `C`, `X`, `Ku`, `K`, `Ka`, or a name and gigahertz as `search:2.9-3.1`. Repeat it for more.
 - `--forward` and `--up` say which way the model faces, by default `0,0,-1` and `0,1,0`. A state whose two sides differ, as
   with a missile under one wing, is found and measured on both by itself, in twice the time. `--both-sides` does so for
@@ -151,7 +154,7 @@ that the page's `look` takes into them.
 - **Asking `band("X")` each frame.** It searches by name. Ask once.
 - **Averaging decibels.** `squareMeters` is a power: average it as it is.
 
-- **Trusting a tiny number.** Below about 0.01 m² read it as "very small": waves that creep along the surface are left out.
+- **Trusting a tiny number.** Below about 0.01 m² read it as "very small": gaps, rivets and what goes from edge to edge are left out.
 
 ## Completion
 

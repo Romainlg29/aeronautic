@@ -13,6 +13,8 @@ aeronautic-radar-cross-section.workspace = true
 bytemuck.workspace = true
 clap = { version = "4", features = ["derive"] }
 glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 wgpu.workspace = true
 
 [[bin]]

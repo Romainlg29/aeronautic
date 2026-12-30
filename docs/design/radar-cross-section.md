@@ -18,7 +18,7 @@ cases are members, and from which `Look::flicker` draws one pulse.
 
 ## What is added up
 
-An amplitude is a complex number whose square is in square metres. Three passes add to
+An amplitude is a complex number whose square is in square metres. Four passes add to
 it, for each direction and frequency:
 
 1. **Facets** (`facets.wgsl`): physical optics, the current that the wave makes on a
@@ -33,7 +33,11 @@ it, for each direction and frequency:
    `Y = sin(π/n) / n / (cos(π/n) − cos(2φ/n))`, an edge of length L adds
    `(L/√π)(X − Y − P)` to a field along it and `(L/√π)(−X − Y − P)` to one square to
    it. `P` is what the facets have already counted, ½ tan φ for each face that is lit.
-3. **Bounces** (`bounces.wgsl`): rays, 0.4 wavelengths apart, thrown from surface to
+   An edge that is past the horizon is still reached, by a wave that clings to the skin:
+   see below.
+3. **Creeping waves** (`creeping.wgsl`): what goes round behind a smooth body and comes
+   out on the other side. See below.
+4. **Bounces** (`bounces.wgsl`): rays, 0.4 wavelengths apart, thrown from surface to
    surface up to 16 times (shooting and bouncing rays). From the second bounce on, the
    current that a tube of the wave makes sends some of it back to the radar, when
    nothing is in between. It is what makes intakes, bays and pylons large.
@@ -41,6 +45,53 @@ it, for each direction and frequency:
 Many directions are read from one tracing of rays: 64, each with a frequency of its own,
 within half a degree or so. Only what is seen and where the rays go is taken from the
 view's middle, and the phases are each direction's own.
+
+Path tracing, as for light, would not do: a radar's wave is coherent, and what makes a
+shape stealthy is that echoes cancel. So rays carry a phase and a field, not a brightness.
+
+## Waves that follow the skin
+
+A field that is square to a conductor clings to it past the horizon, and one along it does
+not. With `ξ = (kρ/2)^(1/3) · turn`, for a skin of radius ρ that has turned away from the
+radar by so many radians, Fock's function leaves `0.915 e^(−0.8823ξ) (1 − 0.235 e^(−2ξ))` of
+the field that lies on a lit skin.
+
+- **To an edge.** A wing's rear edge, seen from ahead, is a degree or two past the horizon.
+  Rays go out from ever higher above the edge until one is free. How high that is and where
+  the last one struck give ρ and the turn, as of an arc. The edge's own fringe wave is then
+  scaled by the function twice, there and back. After a depth of ξ ≈ 2 it is given up.
+- **Round a body.** Where the horizon crosses a triangle a walk starts: it follows the skin,
+  a step at a time, until it faces the radar again. A strip of width w comes back as
+  `2w √(m₁m₂) · 0.965 e^(−0.8823ξ + 0.5094iξ − iπ/6) √|J|`, with `m = (kρ/2)^(1/3)/k` at both
+  ends and J what became of the strip's width, a quarter of a wave later once its rays have
+  crossed. The signs and phases are those of the exact series of a cylinder and a sphere.
+
+A model is flat between its corners, so ρ comes from smooth normals, averaged over the
+triangles around a corner that meet at less than 30°. A rim with kρ below 3 counts as if it
+had 3, which fits the measured almond best.
+
+Both cost some 10% of the time of the docs' fighter each.
+
+## What a skin is made of
+
+`--absorb` takes the same share of every echo. A real coat works at the frequency that it is
+made for, and a pane lets the radar see what is behind. So a material can be a stack of
+layers (`layers.rs`), each a slab with a permittivity and a permeability or a film with a
+resistance, on metal or on air. A product of a matrix a layer gives what goes back and what
+goes through, for a field in the plane of the turn and one across it. They are worked out
+once, on a table of angles and wave numbers, which the GPU blends (`skins.wgsl`).
+
+- A facet sends back its share, by the angle at which it is struck.
+- An edge does so by what its lit faces send back **head on**: that fitted the measured
+  plates better than the angle at which each is struck.
+- A ray at a pane goes back or through by chance, and counts as much more as its way was
+  unlikely. So it stays one ray. Up to four panes on the way back to the radar are counted.
+
+A pane has no thickness in the model: a triangle is all of it. Where both faces of the glass
+were modelled, each should be half. What is behind a pane is not shifted by refraction.
+
+A model without such materials runs programs that know nothing of them. On the docs' fighter
+those that do take 40% longer.
 
 ## Noise that averages to nothing
 
@@ -117,6 +168,14 @@ in Node, on the same kind of machine. One case is in both sets of tests.
 | Two walls at 45°, 35° and 25°, both fields | 0.20 dB or less |
 | Three walls along their diagonal           | 0.20 dB         |
 | Edge of a plate, edge on: L²/π             | 0.00 dB         |
+| Small spheres, 5 to 10 waves round: Mie    | 0.6 dB or less  |
+| Lens along its chord, far edge: Fock       | 1.0 dB or less  |
+| Corner behind half a wave of glass         | 0.6 dB or less  |
+| Salisbury screen, at its own wave          | below −40 dB    |
+
+## Checked against measurements
+
+MEASURED
 
 How fine the cuts have to be was found on the dogfight's jet, at seven entries in the X
 band. On its version of 29,000 triangles, rays and facets of half the size moved none by more
@@ -140,11 +199,33 @@ and over which directions they are averaged.
 ```sh
 cargo run --release --bin radar-capture -- apps/docs/public/fighter.glb \
   --output apps/docs/public/fighter.rcs --band X --play ANIM_Gear_Retract=1 \
-  --absorb 'Airframe_RAM*=10' --states states.json --side 33 --views 1
+  --absorb 'Airframe_RAM*=10' --skins skins.json --states states.json --side 33 --views 1
 ```
 
 with `[{ "name": "clean" }, { "name": "bay open", "play": { "ANIM_Bay_Open": 1 } }]` in
-`states.json`. That is half the default resolution, for a machine with no GPU: 30 minutes on 4
+`states.json`, and in `skins.json` a canopy with a film of gold and sensors behind sapphire:
+
+```json
+[
+  {
+    "material": "Canopy_Glass_Gold",
+    "behind": "air",
+    "layers": [
+      { "ohmsPerSquare": 15 },
+      { "millimeters": 12, "constants": [{ "permittivity": [2.7, 0.02] }] }
+    ]
+  },
+  {
+    "material": "Sensor_Window",
+    "behind": "air",
+    "layers": [
+      { "millimeters": 6, "constants": [{ "permittivity": [9.4, 0.001] }] }
+    ]
+  }
+]
+```
+
+That is half the default resolution, for a machine with no GPU: 30 minutes on 4
 cores. Only the paint absorbs. From the nose and 10° below it sends back 18 m², against 0.1 m² as the
 median within 30° of the nose. Without its sensors' windows, captured half as finely, that is
 1.5 m²: most of the glint is theirs. `fighter.infrared` beside it takes the same model, clip and
@@ -154,14 +235,14 @@ states.
 
 - It is a high-frequency method. Parts smaller than two or three wavelengths, and bands
   below about 1 GHz, are beyond it.
-- It leaves out waves that travel along a surface or creep round it, and gaps and rivets
-  that the model does not have. For a stealthy shape these can be the most of what is left,
-  so take what is below −20 dBsm or so as "very small", not as a number.
-- Everything is metal unless `--absorb` says otherwise, and then it swallows as much from
-  any angle and at any frequency. Glass counts as metal, as a coated canopy does. A radome
-  does too, unless `--without-material` or `--without` takes it away.
+- It leaves out what goes from edge to edge, what is guided along a thin rim, and gaps and
+  rivets that the model does not have. For a stealthy shape these can be the most of what is
+  left, so take what is below −20 dBsm or so as "very small", not as a number.
+- Everything is metal unless `--absorb`, `--glass` or `--skins` says otherwise. The layers of
+  a real coat are seldom published, so a capture is as good as the guess.
+- Cavities behind glass are only as real as what the model has in them.
 - The model is the aircraft: its panels are as flat, and its intakes as deep, as they were
-  drawn. It has not been compared with a measured aircraft.
+  drawn. No measurement of a full-size aircraft was found to compare it with.
 
 ## Sources
 
@@ -169,5 +250,9 @@ states.
   wedge's coefficients.
 - E. F. Knott, J. F. Shaeffer and M. T. Tuley, _Radar Cross Section_: physical optics,
   the shapes with a closed form, and Swerling's cases.
+- V. A. Fock, _Electromagnetic Diffraction and Propagation Problems_, Pergamon: the wave
+  past the horizon.
+- J. J. Bowman, T. B. A. Senior and P. L. E. Uslenghi, _Electromagnetic and Acoustic
+  Scattering by Simple Shapes_: the exact series of cylinders and spheres.
 - H. Ling, R.-C. Chou and S.-W. Lee, "Shooting and bouncing rays: calculating the RCS of an
   arbitrarily shaped cavity", IEEE Transactions on Antennas and Propagation, 1989.

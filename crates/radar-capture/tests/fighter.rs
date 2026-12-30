@@ -15,6 +15,7 @@ fn fighter(absorbers: Vec<Absorber>) -> Airframe {
         common: State { play: [("ANIM_Gear_Retract".into(), 1.0)].into(), ..State::default() },
         without_materials: Vec::new(),
         absorbers,
+        skins: Vec::new(),
         keeps_hidden: false,
         frame: Frame::default(),
     }

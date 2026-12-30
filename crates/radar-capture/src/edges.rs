@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::f32::consts::PI;
 
 /// Where faces turn by less, the facets of a curved surface meet.
-const LEAST_TURN_RADIANS: f32 = 30.0 * PI / 180.0;
+pub const LEAST_TURN_RADIANS: f32 = 30.0 * PI / 180.0;
 /// How far past an open edge to look for the surface going on.
 const SEAM_METERS: f32 = 3e-3;
 
@@ -21,9 +21,9 @@ pub struct GpuEdge {
     /// The angle outside of the wedge, over π: 2 for the edge of a sheet
     pub outside: f32,
     pub into: Vec3,
-    pub spare: f32,
+    pub skin: u32,
     pub out: Vec3,
-    pub spare2: f32,
+    pub other_skin: u32,
 }
 
 /// A face at an edge: which way it goes from there, and what it sends back.
@@ -32,6 +32,7 @@ struct Face {
     into: Vec3,
     normal: Vec3,
     reflection: f32,
+    skin: u32,
 }
 
 struct Shared {
@@ -67,9 +68,9 @@ pub fn find(surfaces: &[Surface], bvh: &Bvh, longest_meters: f32) -> Vec<GpuEdge
             along: whole / pieces,
             outside: 2.0 - inside / PI,
             into: first.into,
-            spare: 0.0,
+            skin: first.skin,
             out,
-            spare2: 0.0,
+            other_skin: second.skin,
         }));
     }
 
@@ -99,7 +100,12 @@ fn shared_edges(surfaces: &[Surface]) -> Vec<Shared> {
                 edges.len() - 1
             });
 
-            edges[place].faces.push(Face { into, normal, reflection: surface.reflection });
+            edges[place].faces.push(Face {
+                into,
+                normal,
+                reflection: surface.reflection,
+                skin: surface.skin,
+            });
         }
     }
 
@@ -119,7 +125,7 @@ mod tests {
     use super::*;
 
     fn quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3) -> [Surface; 2] {
-        [[a, b, c], [a, c, d]].map(|corners| Surface { corners, reflection: 1.0 })
+        [[a, b, c], [a, c, d]].map(Surface::metal)
     }
 
     fn edges_of(surfaces: &[Surface]) -> Vec<GpuEdge> {
@@ -148,8 +154,7 @@ mod tests {
 
             // Away from the other face
             assert!(corner.out.dot(corner.into) == 0.0 && (corner.out.x + corner.out.y + 1.0).abs() < 1e-5);
-            wall = wall
-                .map(|Surface { corners: [a, b, c], reflection }| Surface { corners: [a, c, b], reflection });
+            wall = wall.map(|Surface { corners: [a, b, c], .. }| Surface::metal([a, c, b]));
         }
     }
 

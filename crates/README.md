@@ -34,6 +34,56 @@ cargo run --example show -- jet.rcs
 how many decibels a material swallows. `--help` has the rest. The nose points to -z and up
 is +y, unless `--forward` and `--up` say otherwise.
 
+### What a skin is made of
+
+Everything is bare metal unless an option names its material:
+
+- `--absorb 'Airframe_RAM*=10'` swallows 10 dB from any angle and at any frequency. It is for a
+  coat of which only that is known.
+- `--glass 'Canopy_*=12'` is a pane of 12 mm of bare acrylic glass, and the radar sees what is
+  behind it. Leave it out for a canopy with a metal film, which is close to metal. Where the
+  model has both faces of a pane, give each half of its thickness.
+- `--skins skins.json` says what a material is made of, layer by layer from the outside in. What
+  it sends back then follows from the angle, the frequency and the polarization.
+
+```json
+[
+  {
+    "material": "Canopy_*",
+    "behind": "air",
+    "layers": [
+      { "ohmsPerSquare": 20 },
+      { "millimeters": 12, "constants": [{ "permittivity": [2.7, 0.02] }] }
+    ]
+  },
+  {
+    "material": "Airframe_RAM*",
+    "layers": [
+      {
+        "millimeters": 1.5,
+        "constants": [
+          {
+            "gigahertz": 7,
+            "permittivity": [16.9, 0.35],
+            "permeability": [1.99, 1.92]
+          },
+          {
+            "gigahertz": 10.24,
+            "permittivity": [16.9, 0.34],
+            "permeability": [1.45, 1.73]
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+A layer is a film, by its resistance, or a slab. A slab's `permittivity` and `permeability` are
+over a vacuum's, what stores the wave first and then what swallows it, at one frequency or more.
+Both are 1 and 0 when left out. `behind` is `metal` unless it is `air`. The coat above is a
+commercial absorber whose echo has been measured.
+
 One file can have several states of the aircraft. `--states states.json` takes a list,
 whose models are found from its own folder:
 
