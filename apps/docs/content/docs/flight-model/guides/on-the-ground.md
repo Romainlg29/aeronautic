@@ -68,8 +68,73 @@ aircraft on its wheels with its gear down, whatever the height of `position`.
 `model.read("wheelsOnGround")` says how many wheels carry something, and
 `model.read("height")` how high the centre of mass is above the ground.
 
-Only wheels touch. With the gear up, or upside down, the aircraft goes through the
-ground: read the height, and end the flight there.
+## Belly, tail and wing tips
+
+By default only the wheels touch. With the gear up, or upside down, the aircraft
+goes through the ground. To have the rest of it land, slide and scrape, capture
+its collision shape once, with the command in the repository
+([Rust](https://rustup.rs) needed):
+
+```sh
+cargo run --release --bin collision-capture -- jet.glb \
+  --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+```
+
+It takes 2 seconds and writes `jet.collision`, about 8 kB. Give it to the aircraft:
+
+```ts
+import { createAircraft, readCollisionShape } from "@aeronautic/flight-model";
+
+const file = await fetch("/jet.collision");
+const collision = readCollisionShape(await file.arrayBuffer());
+const aircraft = createAircraft(model, {
+  massKilograms: 20_000,
+  engines,
+  collision,
+});
+```
+
+It has the wheels too, so you can leave out `wheels`. `buildAircraft` and
+`createHelicopter` take it as well, and what it carries touches where
+`--states` has it.
+
+`writeBody` says what hits the ground the hardest, for sparks, damage and the end
+of the flight. Nothing breaks by itself:
+
+```tsx
+const contact = { part: "", impactMetersPerSecond: 0, position: new Vector3() };
+
+useFrame(() => {
+  model.current?.writeBody(contact);
+
+  // Slower than that it slides, and stops
+  if (contact.impactMetersPerSecond > 6) explode(contact.part);
+});
+```
+
+`position` is in the model's frame, and `part` is the model's own name for what
+is there. It costs next to nothing in the air.
+
+`collision.tailStrikeRadians` is how far the nose can come up on the main wheels
+before the tail strikes, and `wingStrikeRadians` how far it can bank. Both are
+null for an aircraft without a pair of wheels.
+
+### Buildings and other aircraft
+
+The flight model only knows the ground. For the rest, `collision.clean.hulls` are
+convex hulls for a physics engine, with Rapier for instance:
+
+```ts
+for (const { vertices } of collision.clean.hulls) {
+  const collider = RAPIER.ColliderDesc.convexHull(vertices);
+
+  if (collider) world.createCollider(collider, body);
+}
+```
+
+They are in the axes of the model, if its nose points to -z: x right, y up and z
+aft. The gear's are in `collision.additions`, named `gear`. A server in Rust reads
+the same file with the crate `aeronautic-collision-shape`.
 
 ## Smoke from the wheels
 

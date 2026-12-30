@@ -20,10 +20,12 @@ depend on the readers by git.
 | `hit-map`             | Reads its `.hitmap` files. No dependencies, no copies, also as WebAssembly  |
 | `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
 | `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
+| `collision-capture`   | The command `collision-capture`: what of a model touches and is hit         |
+| `collision-shape`     | Reads its `.collision` files. No dependencies nor `std`                     |
 
 A page needs no WebAssembly: `@aeronautic/signatures` reads `.rcs` files with
 `readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.blind` files with `readBlindSpots`, `@aeronautic/core` `.shape` files with `readCapture`, `@aeronautic/flight-model` `.flight` files
-with `readFlightData`, and `@aeronautic/damage` `.hitmap` files with `readHitMap`, all in TypeScript. The readers here compile for
+with `readFlightData` and `.collision` files with `readCollisionShape`, and `@aeronautic/damage` `.hitmap` files with `readHitMap`, all in TypeScript. The readers here compile for
 `wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
 The commands do not run in a page.
 
@@ -302,3 +304,36 @@ let push = jet.push(&air, &controls);
 
 The thrust and the weight are the app's to add; `carried.mass_kilograms()` and its two neighbours are what the stores add to it. On a page, `readFlightData` of `@aeronautic/flight-model` reads the same
 file. The physics, the checks and the limits are in [docs/design/flight-capture.md](../docs/design/flight-capture.md).
+
+## Collision shape
+
+```sh
+cargo run --release --bin collision-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+cargo run --release --bin collision-capture -- jet.collision
+```
+
+It needs no GPU and takes about 2 seconds. It finds the wheels, the points of the skin that flat ground can reach, each with
+the part it is on, how far the nose comes up and a wing goes down before they strike, and up to 16 convex hulls. `--states`
+takes the same list as `flight-capture`'s. Wheels are found by the names "tire" or "wheel" and their round shape: `--wheel`
+names them otherwise. `--hulls` is how many there may be, and `--help` has the rest. In an app:
+
+```toml
+aeronautic-collision-shape = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_collision_shape::CollisionShape;
+
+let jet = CollisionShape::from_bytes(include_bytes!("jet.collision"))?;
+
+// The ground: how high the jet's origin is over it, and its normal in the jet's own axes
+if let Some(touch) = jet.clean().touch(height_meters, normal) {
+    println!("{} hits, {} m deep", touch.point.part, touch.depth_meters);
+}
+
+// For a physics engine, a compound of convex hulls
+let hulls = jet.clean().hulls.iter().map(|hull| &hull.vertices);
+```
+
+On a page, `readCollisionShape` of `@aeronautic/flight-model` reads the same file, and an aircraft built with it lands on its
+belly. The method, the measurements and the limits are in [docs/design/collision-capture.md](../docs/design/collision-capture.md).

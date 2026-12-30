@@ -14,6 +14,7 @@ import type {
 } from "./aircraftOptions";
 import { resolveEngine } from "./build/engines";
 import { resolvePropeller } from "./build/propellers";
+import { capturedWheels, resolveContacts } from "./build/contacts";
 import { resolveWheels } from "./build/wheels";
 import { buildSurfaces, trapezoidArea } from "./build/liftingSurfaces";
 import {
@@ -134,7 +135,9 @@ const bodyDrag = (
 /** What only a measured shape says of the aircraft */
 type Airframe = Omit<
   Aircraft,
+  | "addedContacts"
   | "centreOfMass"
+  | "contacts"
   | "control"
   | "controlRate"
   | "engines"
@@ -285,11 +288,12 @@ export const buildAircraft = (
     propellers: resolvePropellers(options.propellers ?? [], object, intoBody),
     rotors: null,
     wheels: resolveWheels(
-      options.wheels ?? [],
+      options.wheels ?? capturedWheels(options.collision, frame),
       massKilograms,
       object,
       intoBody,
     ),
+    ...resolveContacts(options.collision, middleOfBody),
     limits: { ...defaultLimits(), ...options.limits },
     control: options.control ?? "fly-by-wire",
     spoolSeconds: options.spoolSeconds ?? 0.8,

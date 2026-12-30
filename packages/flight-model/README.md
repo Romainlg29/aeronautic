@@ -63,6 +63,8 @@ gear's drag, and the drag and weight of stores and open bays for `carry`.
 
 With `wheels` on the aircraft and `groundY` on the model, it also
 [takes off and lands](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/take-off-and-land/).
+With a `collision` captured from its model, it also
+[lands on its belly and strikes its tail](https://romainlg29.github.io/aeronautic/docs/flight-model/guides/on-the-ground/).
 
 `propellers` in place of `engines` fly a
 [propeller aircraft](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/fly-a-propeller-aircraft/),

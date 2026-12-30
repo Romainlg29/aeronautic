@@ -35,6 +35,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeronautic-collision-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-collision-shape",
+ "aeronautic-flight-capture",
+ "clap",
+ "glam",
+]
+
+[[package]]
+name = "aeronautic-collision-shape"
+version = "0.1.0"
+
+[[package]]
 name = "aeronautic-flight-capture"
 version = "0.1.0"
 dependencies = [

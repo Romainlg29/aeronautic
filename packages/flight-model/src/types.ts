@@ -248,6 +248,20 @@ export type AircraftWheel = {
 };
 
 /**
+ * What of an aircraft's skin the ground can touch.
+ */
+export type BodyContacts = {
+  /** Three numbers each, from the centre of mass in the body's axes */
+  places: Float64Array;
+
+  /** The model's name for what is at each */
+  parts: readonly string[];
+
+  /** How far the furthest is: higher than that none touches */
+  reachMeters: number;
+};
+
+/**
  * What the control system holds the aircraft within.
  */
 export type FlightLimits = {
@@ -315,6 +329,12 @@ export type Aircraft = {
 
   /** What it stands on with its gear down */
   wheels: AircraftWheel[];
+
+  /** What else of it touches the ground, or null if it goes through */
+  contacts: BodyContacts | null;
+
+  /** And of what it may carry, by name */
+  addedContacts: ReadonlyMap<string, BodyContacts>;
 
   /** Parasite drag area by Mach number: skin friction and wave drag, m² */
   dragAreaSquareMeters: Float64Array;
