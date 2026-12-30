@@ -175,7 +175,46 @@ in Node, on the same kind of machine. One case is in both sets of tests.
 
 ## Checked against measurements
 
-MEASURED
+The Austin RCS Benchmark Suite of the University of Texas has small models measured in a
+chamber, from all round, with the field level (H) or upright (V). Each figure is the mean, over
+18 means of 10°, of how many decibels the capture is off. "Before" is without the waves that
+follow the skin.
+
+| Model, and its length in waves | GHz   | H, before | H, now | V, before | V, now |
+| ------------------------------ | ----- | --------- | ------ | --------- | ------ |
+| NASA almond, 4                 | 5.12  | 7.2       | 7.1    | 4.4       | 4.7    |
+| NASA almond, 9                 | 10.25 | 4.5       | 4.5    | 3.3       | 2.5    |
+| Metal plate, 6                 | 7     | 2.1       | 1.6    | 0.7       | 0.6    |
+| Metal plate, 9                 | 10.24 | 2.1       | 1.8    | 0.3       | 0.3    |
+| Aircraft, intake closed, 5     | 7     | 2.4       | 2.3    | 3.5       | 3.9    |
+| Aircraft, intake closed, 8     | 10.25 | 3.3       | 3.3    | 4.7       | 4.5    |
+| Aircraft, intake open, 8       | 10.24 | 3.5       | 3.5    | 4.8       | 4.0    |
+
+So the waves that follow the skin help a little at X band, and at 5 waves or fewer they can
+do harm. What is left is mostly too small, and comes from what the method lacks: the almond's
+tip, along whose thin rim a wave is guided (some 20 dB), and waves that go from edge to edge.
+Such models are a hard case. A real fighter is 500 waves long at X band, where these count for
+less, but no measurement of one was found to show it.
+
+Two of the plates are not metal, and there the layers count for more than anything else.
+"As metal" is what the tool said before it knew them:
+
+| Plate                                       | GHz   | H, as metal | H, now | V, as metal | V, now |
+| ------------------------------------------- | ----- | ----------- | ------ | ----------- | ------ |
+| Clear, 1.5 mm, permittivity 2.6             | 5.12  | 19.4        | 2.9    | 18.9        | 2.0    |
+| The same                                    | 7     | 16.7        | 1.8    | 15.2        | 1.7    |
+| The same                                    | 10.24 | 14.3        | 1.3    | 12.7        | 1.9    |
+| Metal, one side under 1.5 mm of an absorber | 5.12  | 6.1         | 3.5    | 3.0         | 0.6    |
+| The same                                    | 7     | 7.0         | 3.9    | 3.7         | 1.0    |
+| The same                                    | 10.24 | 5.0         | 3.3    | 2.7         | 1.2    |
+
+The coated plate is too strong with the field level, by 5 to 9 dB at 30° to 80° from the coat:
+an edge under a coat sends back less than what its faces do. So a coated wing seen at a slant
+may be stealthier than the file says.
+
+`crates/radar-capture/examples/measured.rs` makes the comparison. The files are not in the
+repository: they are at <https://github.com/UTAustinCEMGroup/AustinCEMBenchmarks>, parts II.B,
+II.C, II.E, III.A, IV.A and IV.C, © University of Texas at Austin.
 
 How fine the cuts have to be was found on the dogfight's jet, at seven entries in the X
 band. On its version of 29,000 triangles, rays and facets of half the size moved none by more
@@ -225,10 +264,13 @@ with `[{ "name": "clean" }, { "name": "bay open", "play": { "ANIM_Bay_Open": 1 }
 ]
 ```
 
-That is half the default resolution, for a machine with no GPU: 30 minutes on 4
-cores. Only the paint absorbs. From the nose and 10° below it sends back 18 m², against 0.1 m² as the
-median within 30° of the nose. Without its sensors' windows, captured half as finely, that is
-1.5 m²: most of the glint is theirs. `fighter.infrared` beside it takes the same model, clip and
+That is half the default resolution, for a machine with no GPU: 45 minutes on 4 cores. Both
+layers are guesses, as is the 10 dB of the paint. From the nose and 10° below it sends back
+18 m², against 0.1 m² as the median within 30° of the nose. That glint is two bounces in the
+intakes, between `Intake_Interior` and `Metal_Dark`: with either of them absorbing it is gone.
+It is a degree wide, so half as fine a square misses it. The sensors' windows are 7 cm across
+and count for nothing there. The canopy sends back 0.8 dB less from 60° above the nose than one
+of metal, as its film is nearly as good. `fighter.infrared` beside it takes the same model, clip and
 states.
 
 ## How far to trust it
