@@ -3,7 +3,6 @@ import {
   createSceneFog,
   gaussianPuff,
   sceneFogFactor,
-  valueNoise,
   type FloatNode,
   type SceneBackdrop,
   type Vector3Node,
@@ -11,6 +10,8 @@ import {
 } from "@aeronautic/core";
 import { Vector3 } from "three";
 import {
+  Fn,
+  If,
   attribute,
   cameraWorldMatrix,
   dot,
@@ -25,9 +26,16 @@ import {
   vec4,
 } from "three/tsl";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
+import { latticeNoise } from "../nodes/noise";
 
 /** How far out a puff's square is drawn, in σ */
 const REACH_SIGMAS = 2.8;
+
+/** What a puff still has there, taken off it all so that its rim is nothing */
+const EDGE = Math.exp(-(REACH_SIGMAS ** 2) / 2);
+
+/** Torn twice as deep, it still stops less than a tenth of an 8 bit step */
+const FAINTEST = 2e-4;
 
 /** How far forward drops scatter, Henyey and Greenstein's g */
 const ASYMMETRY = 0.8;
@@ -89,6 +97,22 @@ const lightSpray = (
   return mix(lit, vec3(uniforms.fog.color as unknown as Vector3Node), fogged);
 };
 
+/** How ragged a puff is at one point, 0 to 2 */
+const tear = (miss: Vector3Node, seed: FloatNode): FloatNode => {
+  // Torn in the world's axes, so it holds still as the camera turns
+  const torn = cameraWorldMatrix
+    .mul(vec4(miss, 0))
+    .xyz.add(seed.mul(89)) as unknown as Vector3Node;
+  const coarse = latticeNoise(torn.mul(1.3) as unknown as Vector3Node);
+  const fine = latticeNoise(torn.mul(3.7) as unknown as Vector3Node);
+
+  return coarse
+    .mul(0.6)
+    .add(fine.mul(0.4))
+    .smoothstep(0.2, 0.8)
+    .mul(2) as unknown as FloatNode;
+};
+
 /**
  * What the spray is drawn with.
  * @param uniforms The light on it
@@ -118,23 +142,27 @@ export const createSprayMaterial = (
     ),
   );
   const depth = varying(optics.x);
-  const seed = varying(optics.y);
+  const seed = varying(optics.y) as unknown as FloatNode;
 
-  // Torn in the world's axes, so it holds still as the camera turns
-  const torn = cameraWorldMatrix.mul(vec4(puff.miss, 0)).xyz.add(seed.mul(89));
-  const coarse = valueNoise(torn.mul(1.3) as unknown as Vector3Node);
-  const fine = valueNoise(torn.mul(3.7) as unknown as Vector3Node);
-  const ragged = coarse.mul(0.6).add(fine.mul(0.4)).smoothstep(0.2, 0.8).mul(2);
-  const edge = Math.exp(-(REACH_SIGMAS ** 2) / 2);
-  const met = max(exp(puff.missSquare.mul(-0.5)).sub(edge), 0)
-    .mul(depth)
-    .mul(puff.shown)
-    .mul(ragged);
-  const stopped = exp(met.negate()).oneMinus();
+  const drawn = Fn(() => {
+    const whole = max(exp(puff.missSquare.mul(-0.5)).sub(EDGE), 0)
+      .mul(depth)
+      .mul(puff.shown)
+      .toVar();
+    const stopped = float(0).toVar();
+
+    // Most of what a square covers is its corners, its faint rim, or behind
+    // something: none of it is torn
+    If(whole.greaterThan(FAINTEST), () => {
+      stopped.assign(exp(whole.mul(tear(puff.miss, seed)).negate()).oneMinus());
+    });
+
+    return vec4(color.mul(stopped), stopped);
+  });
   const material = createPremultipliedMaterial("SeaSprayMaterial");
 
   material.vertexNode = puff.position;
-  material.fragmentNode = vec4(color.mul(stopped), stopped);
+  material.fragmentNode = drawn();
 
   return material;
 };

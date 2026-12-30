@@ -4,7 +4,7 @@ import { PlumeLightNode } from "./PlumeLightNode";
 
 /**
  * Three's light for one plume, or for several side by side: a line along the
- * flame rather than a point, for what a point light costs. The batch makes them and moves them.
+ * flame rather than a point. The batch makes them and moves them.
  * @example
  * ```tsx
  * import { AfterburnerBatch, type PlumeLight } from "@aeronautic/afterburner";

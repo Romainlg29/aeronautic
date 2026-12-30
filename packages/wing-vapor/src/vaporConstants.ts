@@ -93,6 +93,11 @@ export const BURST_SWELL = 0.3;
 /** @internal */
 export const BURST_LOSS = 0.45;
 
+// How much of what condenses it must make by itself for a ray to slow down for
+// it: over the wing and at the tips, the rest of the field makes up the rest
+/** @internal */
+export const EDGE_SHARE = 0.5;
+
 /** @internal */
 export const DEGREE = Math.PI / 180;
 

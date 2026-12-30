@@ -25,7 +25,7 @@ It casts no shadow: a wing between the flame and the sea does not darken it.
 ## How many lights
 
 While a burner is lit, its light costs every lit pixel of the scene about what
-two of three's point lights would, so there are few. Once it is out, the light
+five of three's point lights would, so there are few. Once it is out, the light
 costs next to nothing. The plumes side by side, such as both engines of a fighter, share
 one. With more aircraft than lights, the brightest from the camera have them.
 

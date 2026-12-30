@@ -1,6 +1,6 @@
 import type { Vector3, Vector4 } from "three";
 import { CONE_SHOCK_LEAN } from "./vaporConstants";
-import { type VaporState } from "./vaporTypes";
+import { EDGE_STRETCHES, type VaporState } from "./vaporTypes";
 import { pathBend, TRAIL_POINTS, type TrailPaths } from "./trails";
 import type { VaporEffects } from "./types";
 
@@ -15,12 +15,6 @@ const TRAIL_STRETCHES = 3;
 const TRAIL_STRETCH_POINTS = (TRAIL_POINTS - 1) / TRAIL_STRETCHES;
 
 /**
- * How far past the edge a leading-edge vortex fogs, as a share of the edge's
- * length, as the field has it.
- */
-const EDGE_RUN_ON = 0.6;
-
-/**
  * Vectors a tube takes in the shader's array
  * @internal
  */
@@ -31,7 +25,8 @@ export const TUBE_VECTORS = 3;
  * edge vortices over the wing and past it, and the cone.
  * @internal
  */
-export const MAX_TUBES = 2 * 2 * (1 + TRAIL_STRETCHES) + 2 * 2 + 1;
+export const MAX_TUBES =
+  2 * 2 * (1 + TRAIL_STRETCHES) + 2 * (EDGE_STRETCHES + 1) + 1;
 
 type Point = readonly [number, number, number];
 
@@ -152,30 +147,27 @@ const sideTubes = (state: VaporState, side: Side): VaporTube[] =>
 
 /** Along both leading edges, and past their ends along the stream */
 const edgeTubes = ({ field, edgeLine }: VaporState): VaporTube[] => {
-  const runOn = field.edgeLengthMeters * EDGE_RUN_ON;
-  const rise = (runOn * field.sinAlpha) / Math.max(field.cosAlpha, 0.1);
-  const radiusMeters = field.edgeBoundMeters + edgeLine.bendMeters;
-  const [startX, startY, startZ] = edgeLine.start;
-  const [endX, endY, endZ] = edgeLine.end;
+  const { stretches, runOnMeters, runOnRadiusMeters } = edgeLine;
+  const from = stretches.at(-1)?.to;
+  const rise = (runOnMeters * field.sinAlpha) / Math.max(field.cosAlpha, 0.1);
+  const lines = [...stretches];
 
-  return [1, -1].flatMap((side) => {
-    const end: Point = [endX, endY, endZ * side];
+  if (from && runOnMeters > 0) {
+    lines.push({
+      from,
+      to: [from[0] + runOnMeters, from[1] + rise, from[2]],
+      radiusMeters: runOnRadiusMeters,
+    });
+  }
 
-    return [
-      {
-        from: [startX, startY, startZ * side],
-        to: end,
-        radiusMeters,
-        pastMeters: radiusMeters,
-      },
-      {
-        from: end,
-        to: [endX + runOn, endY + rise, endZ * side],
-        radiusMeters: field.edgeBoundMeters,
-        pastMeters: field.edgeBoundMeters,
-      },
-    ];
-  });
+  return lines.flatMap(({ from, to, radiusMeters }) =>
+    [1, -1].map((side) => ({
+      from: [from[0], from[1], from[2] * side],
+      to: [to[0], to[1], to[2] * side],
+      radiusMeters,
+      pastMeters: radiusMeters,
+    })),
+  );
 };
 
 /** The shock leans back, so its furthest is at the tube's wall */
