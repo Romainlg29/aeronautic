@@ -145,6 +145,9 @@ station. One radius for all of it, once its wells were as deep as measured, had 
 round the apex, up to 90 steps a pixel there. Alone it is let fog at half the deficit that condenses: over the wing
 and at the tips the rest of the field adds to it, and with none of that the fog's rear edge lost some of its haze
 
+On an RTX 3050 Ti laptop at 1080p, slowed by its heat to 735 MHz, the tubes and the noise texture took a fighter's low
+pass over the sea, burners lit, from 13.8 to 10.0 ms, and the spray with the camera in it from 4.6 to 2.2 ms
+
 ## The dials split four ways, the way the physics does
 
 `VaporAirframe` is what the aircraft is: its wing's planform and its body,
