@@ -1,9 +1,5 @@
-import {
-  AIR_GAS_CONSTANT,
-  rotorLoads,
-  standardAtmosphere,
-  type RotorLoads,
-} from "@aeronautic/core";
+import { AIR_GAS_CONSTANT, standardAtmosphere } from "@aeronautic/core";
+import { rotorLoads, type RotorLoads } from "../blades/rotorLoads";
 import { clamp } from "../regime";
 import { BLADES, STATE } from "../stateLayout";
 import type { Aircraft, HelicopterRotor, HelicopterRotors } from "../types";

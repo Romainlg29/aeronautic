@@ -1,12 +1,12 @@
+import { type FlightValues } from "@aeronautic/core";
 import {
-  type FlightValues,
   type InfraredLook,
   type InfraredSource,
   infraredDetectionRangeMeters,
   infraredHeat,
   type RadarLook,
   radarDetectionRangeMeters,
-} from "@aeronautic/core";
+} from "@aeronautic/signatures";
 import type { Vector3Like } from "three";
 import type { FighterSignatures } from "../shared/fighter-signatures";
 

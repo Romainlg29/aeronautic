@@ -1,10 +1,7 @@
-import {
-  propellerLoads,
-  type BladeLoads,
-  type BladeShape,
-} from "@aeronautic/core";
 import type { Object3D, Vector3 } from "three";
 import type { PropellerInput } from "../aircraftOptions";
+import type { BladeLoads, BladeShape } from "../blades/bladeTypes";
+import { propellerLoads } from "../blades/propellerLoads";
 import type { AircraftPropeller, PropellerTable } from "../types";
 import { placeInModel } from "./placeInModel";
 

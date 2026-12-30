@@ -1,5 +1,5 @@
+import { linearRgb } from "@aeronautic/core";
 import type { Contrails } from "./Contrails";
-import { linearRgb } from "./linearRgb";
 
 /**
  * Hand the light to the shader.

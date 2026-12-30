@@ -44,7 +44,7 @@ dependencies = [
 name = "aeronautic-infrared-signature"
 version = "0.1.0"
 dependencies = [
- "aeronautic-radar-cross-section",
+ "aeronautic-signature",
 ]
 
 [[package]]
@@ -62,6 +62,9 @@ dependencies = [
 [[package]]
 name = "aeronautic-radar-cross-section"
 version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
+]
 
 [[package]]
 name = "aeronautic-shape"
@@ -77,6 +80,10 @@ dependencies = [
  "glam",
  "wgpu",
 ]
+
+[[package]]
+name = "aeronautic-signature"
+version = "0.1.0"
 
 [[package]]
 name = "allocator-api2"

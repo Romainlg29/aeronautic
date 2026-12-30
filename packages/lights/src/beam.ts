@@ -1,6 +1,7 @@
 import {
   AEROSOL_ALBEDO,
   AEROSOL_ASYMMETRY,
+  henyeyGreenstein,
   type Extinction,
 } from "@aeronautic/core";
 
@@ -124,24 +125,6 @@ export const beamHalfAngles = (lamp: Lamp, share: number): [number, number] => {
  */
 export const rayleighPhase = (cosTheta: number): number =>
   (3 / (16 * Math.PI)) * (1 + cosTheta * cosTheta);
-
-/**
- * Henyey and Greenstein's phase function.
- * @param cosTheta The scattering angle's cosine
- * @param asymmetry The asymmetry, -1 to 1
- * @returns Per steradian
- * @example
- * ```tsx
- * import { henyeyGreenstein } from "@aeronautic/lights/physics";
- *
- * const result = henyeyGreenstein(0.5, 0.7);
- *
- * console.log(result);
- * ```
- */
-export const henyeyGreenstein = (cosTheta: number, asymmetry: number): number =>
-  (1 - asymmetry * asymmetry) /
-  (4 * Math.PI * (1 + asymmetry * asymmetry - 2 * asymmetry * cosTheta) ** 1.5);
 
 /**
  * How far along a beam its light in the air is worth drawing. Looking back
