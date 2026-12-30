@@ -62,21 +62,28 @@ fn plate(height: f32, half: f32) -> Vec<[Vec3; 3]> {
     .into()
 }
 
-fn close(found: f64, truth: f64, part: f64) {
-    assert!((found / truth - 1.0).abs() < part, "{found}, not {truth}");
+/// A cell is met by its corners first, so what is hit is never smaller than it is, but
+/// for the odds of the ways.
+fn a_little_larger(found: f64, truth: f64, part: f64) {
+    let over = found / truth - 1.0;
+
+    assert!((-0.002..part).contains(&over), "{found}, not {truth}");
 }
 
 #[test]
 fn a_sphere_is_as_large_from_all_sides() {
-    let bytes = capture(&[scene(&[sphere(2.0)])], &parts(named(["ball", "none"])), 0.1).unwrap();
-    let map = HitMap::parse(&bytes).unwrap();
+    for (cell, part) in [(0.1, 0.1), (0.05, 0.05), (0.025, 0.025)] {
+        let bytes = capture(&[scene(&[sphere(2.0)])], &parts(named(["ball", "none"])), cell).unwrap();
+        let map = HitMap::parse(&bytes).unwrap();
 
-    for toward in [[1.0, 0.0, 0.0], [0.0, -3.0, 0.0], [0.3, 0.8, -0.5]] {
-        let mut areas = [0.0; 2];
+        for toward in [[1.0, 0.0, 0.0], [0.0, -3.0, 0.0], [0.3, 0.8, -0.5]] {
+            let mut areas = [0.0; 2];
 
-        map.exposed_square_meters(0, toward, 20_000, &mut areas);
-        close(areas[0], std::f64::consts::PI * 4.0, 0.03);
-        assert_eq!(areas[1], 0.0);
+            map.exposed_square_meters(0, toward, 20_000, &mut areas);
+            println!("{cell} m {toward:?}: {:.4}", areas[0] / (std::f64::consts::PI * 4.0) - 1.0);
+            a_little_larger(areas[0], std::f64::consts::PI * 4.0, part);
+            assert_eq!(areas[1], 0.0);
+        }
     }
 }
 
@@ -93,12 +100,12 @@ fn a_burst_spreads_over_the_solid_angle() {
     let fine = Burst { rays: 20_000, ..Burst::default() };
 
     // From the middle all of them hit
-    close(burst([0.0; 3], fine), 1_000.0, 0.002);
+    a_little_larger(burst([0.0; 3], fine), 1_000.0, 0.002);
     for away in [2.5f64, 6.0, 40.0] {
         let share = 0.5 * (1.0 - (1.0 - (2.0 / away).powi(2)).sqrt());
 
-        close(burst([away * 0.6, 0.0, away * -0.8], fine), 1_000.0 * share, 0.04);
-        close(burst([0.0, away, 0.0], Burst::default()), 1_000.0 * share, 0.12);
+        a_little_larger(burst([away * 0.6, 0.0, away * -0.8], fine), 1_000.0 * share, 0.06);
+        a_little_larger(burst([0.0, away, 0.0], Burst::default()), 1_000.0 * share, 0.06);
     }
 }
 

@@ -53,15 +53,17 @@ lookup can fail after that. The page's checks its lengths only.
 
 ## Checked
 
-`crates/hit-map-capture/tests`, with cells of 10 cm unless said otherwise:
+`crates/hit-map-capture/tests`. Every shape comes out a little larger than it is, and less so with smaller cells:
 
-| What                                                             | Off by        |
-| ---------------------------------------------------------------- | ------------- |
-| A sphere 4 m across, seen from three directions: π r²            | 3 % or less   |
-| A burst at its middle: every fragment hits                       | 0.2 % or less |
-| A burst 2.5 to 40 m away, 20,000 ways, cells of 5 cm             | 4 % or less   |
-| The same with the default's 256 ways                             | 12 % or less  |
-| 20,000 ways through a slanted sheet without thickness: none miss | 0             |
+| What                                                       | Too large by |
+| ---------------------------------------------------------- | ------------ |
+| A sphere 4 m across, from three directions, cells of 10 cm | 3 % to 9 %   |
+| The same, cells of 5 cm                                    | 2 % to 5 %   |
+| The same, cells of 2.5 cm                                  | 1 % to 2 %   |
+| A burst at its middle: every fragment hits                 | nothing      |
+| A burst 2.5 to 40 m away from it, cells of 5 cm            | 1 % to 6 %   |
+
+No way out of 20,000 got through a slanted sheet without thickness.
 
 The fighter against its own 221,000 triangles, on 40,000 random ways, of which 16,820 hit one:
 
@@ -72,7 +74,8 @@ The fighter against its own 221,000 triangles, on 40,000 random ways, of which 1
 | Hit on the map alone, over these       | 5.1 %  | 2.8 %  |
 | Where, along the way, within two cells | 87.3 % | 87.5 % |
 
-The aircraft is a little larger than it is: a way that grazes a surface meets the corner of a cell first. That is also where
+Both come from ways that graze a surface: they meet the corner of a cell first, most of all when they cross the cells
+aslant. That is also where
 the place is off by more than two cells along the way, though it is still within a cell of the surface.
 
 ## What it costs
