@@ -260,7 +260,8 @@ captured surface: smoke does not follow them.
 
 ### Every hit is on the skin, and no engine is ever hit
 
-`trace` gives the first part, which is the skin. Trace again from `hit.position` with `beyond: hit.part`. What the model does
+`trace` gives the first part, which is the skin. Trace again from `hit.position` with `beyond: hit.part`. A `burst` stops at
+the skin too, unless it has a `depthMeters`: how far its fragments go on behind what they hit. What the model does
 not have, as a fuel tank, has to be given to the capture as an `inside` box.
 
 ## Completion

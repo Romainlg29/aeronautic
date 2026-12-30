@@ -67,4 +67,10 @@ export type HitMapBurst = {
 
   /** From 0 to 1: another one spreads the ways otherwise. 0 by default */
   seed?: number;
+
+  /**
+   * How far a fragment goes on behind what it hits first, meters. It counts
+   * once for each part on that way. 0 by default: it stops at the first
+   */
+  depthMeters?: number;
 };

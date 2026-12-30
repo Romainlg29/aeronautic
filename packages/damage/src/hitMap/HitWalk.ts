@@ -50,6 +50,9 @@ export class HitWalk {
   readonly starts = createAxes();
   readonly ends = createAxes();
 
+  /** Parts to go through: 1 at the number of each */
+  readonly through = new Uint8Array(256);
+
   protected readonly map: HitMapContents;
 
   /** The way, in cells from the grid's least corner */
@@ -74,13 +77,13 @@ export class HitWalk {
   }
 
   /**
-   * Follow the way from `starts` to `ends` to the first part on it.
+   * Follow the way from `starts` to `ends` to the first part on it that
+   * is not one to go `through`.
    * @param state The aircraft's state
-   * @param beyond A part to go through, or -1
    * @returns Whether there is one: `part` and `fraction` are then its own
    * @hot
    */
-  walk(state: number, beyond: number) {
+  walk(state: number) {
     this.enter = 0;
     this.leave = 1;
 
@@ -90,7 +93,7 @@ export class HitWalk {
       this.start(2) &&
       this.enter <= this.leave;
 
-    return isInside && this.walkBricks(state, beyond);
+    return isInside && this.walkBricks(state);
   }
 
   /**
@@ -129,7 +132,7 @@ export class HitWalk {
   }
 
   /** @hot */
-  protected walkBricks(state: number, beyond: number) {
+  protected walkBricks(state: number) {
     const { brick, brickLeaves, step } = this;
     const { bricks, grids, size } = this.map;
     let time = this.enter;
@@ -145,7 +148,7 @@ export class HitWalk {
       const row = (state * size[2] + brick[2]) * size[1] + brick[1];
       const number = grids[row * size[0] + brick[0]];
 
-      if (number > 0 && this.walkCells(bricks, number * 3 - 3, time, beyond)) {
+      if (number > 0 && this.walkCells(bricks, number * 3 - 3, time)) {
         return true;
       }
 
@@ -161,13 +164,8 @@ export class HitWalk {
   }
 
   /** The same through one brick, whose words start at `at`. @hot */
-  protected walkCells(
-    bricks: Uint32Array,
-    at: number,
-    entered: number,
-    beyond: number,
-  ) {
-    const { brick, cell, cellLeaves, step } = this;
+  protected walkCells(bricks: Uint32Array, at: number, entered: number) {
+    const { brick, cell, cellLeaves, step, through } = this;
     let time = entered;
 
     for (let axis = 0; axis < 3; axis++) {
@@ -184,7 +182,7 @@ export class HitWalk {
     for (;;) {
       const part = this.partAt(bricks, at);
 
-      if (part >= 0 && part !== beyond) {
+      if (part >= 0 && through[part] === 0) {
         this.part = part;
         this.fraction = time;
 

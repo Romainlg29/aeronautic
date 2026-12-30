@@ -153,6 +153,26 @@ fn what_is_behind_is_found_in_turn() {
 }
 
 #[test]
+fn fragments_go_as_deep_as_they_are_let() {
+    let surfaces = [plate(1.0, 1.0), plate(0.0, 1.0)];
+    let bytes = capture(&[scene(&surfaces)], &parts(named(["top", "bottom"])), 0.1).unwrap();
+    let map = HitMap::parse(&bytes).unwrap();
+    let hits = |depth_meters| {
+        let mut tally = [0.0; 2];
+
+        map.burst(0, [0.0, 9.0, 0.0], &Burst { depth_meters, ..Burst::default() }, &mut tally);
+        tally
+    };
+    let [stopped, short, through, endless] = [0.0, 0.5, 1.5, f64::INFINITY].map(hits);
+
+    // The bottom one is behind the top one, and as much smaller as it is farther
+    assert!(stopped[1] < 0.02 * stopped[0], "{stopped:?}");
+    assert_eq!(short, stopped);
+    assert!((0.75..0.83).contains(&(through[1] / through[0])), "{through:?}");
+    assert_eq!((through[0], through), (stopped[0], endless));
+}
+
+#[test]
 fn a_mesh_is_cut_by_boxes() {
     let half = |name: &str, least, greatest| Part {
         within: Some(Extent { least: [least, -1.0, -9.0], greatest: [greatest, 1.0, 9.0] }),

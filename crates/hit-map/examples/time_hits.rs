@@ -43,6 +43,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         map.burst(0, at, &Burst::default(), black_box(&mut tally));
     }
     println!("{:.1} µs a burst", started.elapsed().as_secs_f64() * 1e6 / BURSTS as f64);
+    let started = Instant::now();
+
+    for [from, to] in &ways[..BURSTS] {
+        let at = std::array::from_fn(|axis| from[axis] * 0.6 + to[axis] * 0.4);
+
+        map.burst(0, at, &Burst { depth_meters: 1.0, ..Burst::default() }, black_box(&mut tally));
+    }
+    println!("{:.1} µs a burst 1 m deep", started.elapsed().as_secs_f64() * 1e6 / BURSTS as f64);
 
     Ok(())
 }

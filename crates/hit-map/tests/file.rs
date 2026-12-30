@@ -74,8 +74,18 @@ fn gives_the_bits_the_page_does() {
     let mut hits = [0.0; 3];
     let mut areas = [0.0; 3];
 
-    map.burst(1, [0.4, 0.9, -0.2], &Burst { fragments: 500.0, rays: 64, seed: 0.25 }, &mut hits);
+    map.burst(
+        1,
+        [0.4, 0.9, -0.2],
+        &Burst { fragments: 500.0, rays: 64, seed: 0.25, depth_meters: 0.0 },
+        &mut hits,
+    );
     assert_eq!(hits, [0.39691251485102447, 11.965553351555617, 7.532217895357986]);
+    let deep = Burst { fragments: 500.0, rays: 64, seed: 0.25, depth_meters: 0.5 };
+    let mut reached = [0.0; 3];
+
+    map.burst(1, [0.4, 0.9, -0.2], &deep, &mut reached);
+    assert_eq!(reached, [1.0735674014977261, 13.062472736130431, 9.589127637966923]);
     map.exposed_square_meters(0, [1.0, -2.0, 0.5], 100, &mut areas);
     assert_eq!(areas, [0.0671430643849522, 0.26857616409709534, 0.2282888281464283]);
 }

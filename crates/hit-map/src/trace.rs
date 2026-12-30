@@ -16,6 +16,24 @@ pub struct Hit {
     pub position: [f64; 3],
 }
 
+/// Parts to go through, a bit each: a file has at most 255.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Through([u64; 4]);
+
+impl Through {
+    #[inline]
+    pub fn add(&mut self, part: usize) {
+        if let Some(bits) = self.0.get_mut(part / 64) {
+            *bits |= 1 << (part % 64);
+        }
+    }
+
+    #[inline]
+    fn has(&self, part: usize) -> bool {
+        self.0[part / 64] >> (part % 64) & 1 != 0
+    }
+}
+
 /// A straight way, in cells from the grid's least corner.
 struct Way {
     from: [f64; 3],
@@ -108,7 +126,23 @@ impl HitMap<'_> {
     /// # Panics
     /// When there is no such state.
     pub fn trace(&self, state: usize, from: [f64; 3], to: [f64; 3], beyond: Option<usize>) -> Option<Hit> {
+        let mut through = Through::default();
+
         self.check_state(state);
+        if let Some(part) = beyond {
+            through.add(part);
+        }
+        self.trace_through(state, from, to, &through)
+    }
+
+    /// The first part on a way that is none of those to go through.
+    pub(crate) fn trace_through(
+        &self,
+        state: usize,
+        from: [f64; 3],
+        to: [f64; 3],
+        through: &Through,
+    ) -> Option<Hit> {
         if !from.iter().chain(&to).all(|at| at.is_finite()) {
             return None;
         }
@@ -120,7 +154,7 @@ impl HitMap<'_> {
 
         loop {
             if let Some((bits, parts)) = self.brick(state, at.map(|at| at as usize))
-                && let Some((part, fraction)) = search(&way, (bits, parts), at, time, beyond)
+                && let Some((part, fraction)) = search(&way, (bits, parts), at, time, through)
             {
                 let position = std::array::from_fn(|axis| from[axis] + (to[axis] - from[axis]) * fraction);
 
@@ -138,14 +172,14 @@ impl HitMap<'_> {
     }
 }
 
-/// The first cell of a brick on the way that is of another part than `beyond`.
+/// The first cell of a brick on the way that is of none of the parts to go through.
 #[inline]
 fn search(
     way: &Way,
     (bits, parts): (u64, &[u8]),
     brick: [i32; 3],
     mut time: f64,
-    beyond: Option<usize>,
+    through: &Through,
 ) -> Option<(usize, f64)> {
     let least = brick.map(|at| at * BRICK_CELLS as i32);
     let greatest = least.map(|at| at + BRICK_CELLS as i32 - 1);
@@ -158,7 +192,7 @@ fn search(
         if bits & bit != 0 {
             let part = usize::from(parts[(bits & (bit - 1)).count_ones() as usize]);
 
-            if Some(part) != beyond {
+            if !through.has(part) {
                 return Some((part, time));
             }
         }

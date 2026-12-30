@@ -33,7 +33,7 @@ Amanatides and Woo's, twice: from brick to brick of 4 × 4 × 4 cells, and in th
 added up, so they do not drift.
 
 It uses 64-bit numbers, and only adds, multiplies, divides, compares and takes square roots, which IEEE 754 has round alike
-everywhere. On 300,000 random ways through the fighter, a third of them `beyond` a part, and 3,000 bursts, none differed
+everywhere. On 300,000 random ways through the fighter, a third of them `beyond` a part, and 9,000 bursts, half of them with a depth, none differed
 in any bit between Rust and Node.
 
 ## A burst
@@ -41,6 +41,11 @@ in any bit between Rust and Node.
 The ways go through the sides of a cube around the burst, and only through the part of each side that has the grid behind it,
 so that few miss, from near or from far, or from between the wing and the fin. Each counts for the solid angle it stands for. They are scattered by
 Roberts's R2 sequence, which fills a square more evenly than random numbers and needs neither a table nor a sine.
+
+With a depth, a fragment goes on behind its first hit for so many metres, and counts once for each part on the way, however
+often it goes in and out of one: a cell of the skin can lie on both sides of an engine. Each further part is looked for from
+the first hit on, past all those found. Going on from the last one would find the skin again wherever two parts meet. So a
+burst 1 m deep costs about 1.4 times one that stops, and not a walk for every wall.
 
 `exposedSquareMeters` is a burst from 10,000 lengths away, where the ways are as good as parallel.
 
@@ -86,6 +91,7 @@ One core of a cloud machine, the fighter, on ways that all cross the box around 
 | -------------------- | ------- | ------- |
 | A way                | 0.32 µs | 0.50 µs |
 | A burst of 256 or so | 67 µs   | 81 µs   |
+| The same, 1 m deep   | 93 µs   | 115 µs  |
 
 A way that misses the box costs next to nothing. In Node a `trace` allocates nothing when it is given a target, and a burst about
 4 kB of numbers that V8 boxes. `cargo run --release -p aeronautic-hit-map --example time_hits -- jet.hitmap` times it.
@@ -95,7 +101,8 @@ A way that misses the box costs next to nothing. In Node a `trace` allocates not
 - **Parts stand still.** A rudder is hit where it was captured. Capture a state for what moves far, as the gear or a bay.
 - **What is thinner than a cell has a whole one.** An antenna or a pitot can be missing or a cell wide. `--cell 0.05` halves
   that, for five times the file.
-- **Nothing says how hard a part is to go through.** `beyond` goes on to the next part, and the app decides how deep.
+- **Nothing says how hard a part is to go through.** `beyond` goes on to the next part and a burst's depth is one
+  number for all of them. The app decides how deep.
 - **It has no way a surface faces.** For sparks that fly off it, take the round's own way back, or the captured shape's skin.
 
 ## Sources

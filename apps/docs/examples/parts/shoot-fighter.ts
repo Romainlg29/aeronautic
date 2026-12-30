@@ -1,7 +1,7 @@
 import type { HitMap, HitMapHit } from "@aeronautic/damage";
 import { type Ray, Vector3 } from "three";
 
-/** How far a round goes on into the aircraft, meters. */
+/** How far a round or a fragment goes on into the aircraft, meters. */
 const DEEP_METERS = 1.5;
 
 /** How far a round flies, meters. */
@@ -43,7 +43,10 @@ export const shoot = (jet: HitMap, ray: Ray): Shot | null => {
 
 /** The parts a burst's fragments reach most, and how many reach each. */
 export const burstOn = (jet: HitMap, at: Vector3): string[] => {
-  const hits = jet.burst({ state: jet.state("clean"), rays: 1000 }, at);
+  const hits = jet.burst(
+    { state: jet.state("clean"), rays: 1000, depthMeters: DEEP_METERS },
+    at,
+  );
 
   return [...hits.entries()]
     .filter(([, count]) => count >= 1)

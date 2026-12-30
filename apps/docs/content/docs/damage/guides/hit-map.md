@@ -104,7 +104,7 @@ export const partBehind = (
 
 ## A missile
 
-`burst` says how many of a warhead's fragments reach each part first, on
+`burst` says how many of a warhead's fragments reach each part, on
 average, when they fly off evenly to all sides:
 
 ```ts
@@ -112,16 +112,21 @@ import type { HitMap } from "@aeronautic/damage";
 import type { Vector3 } from "three";
 
 export const fragmentsOnLeftEngine = (jet: HitMap, burst: Vector3) => {
-  const hits = jet.burst({ state: 0, fragments: 2000 }, burst);
+  const hits = jet.burst({ state: 0, fragments: 2000, depthMeters: 1 }, burst);
 
   return hits[jet.part("left engine")];
 };
 ```
 
+`depthMeters` is how far a fragment goes on behind what it hits first. It counts
+once for each part on that way, so the parts' numbers can add up to more than
+the fragments that hit. Left out, a fragment stops at the first part, which is
+nearly always the skin.
+
 It follows some 256 ways rather than every fragment. Raise `rays` for steadier
 numbers, and give another `seed`, from 0 to 1, to have two bursts at one place
-differ. Fragments do not slow down, and stop at the first part: how much one
-does, and how far it goes in, are your game's.
+differ. Fragments do not slow down, and every part is as easy to go through: how
+much one does, and how deep it goes, are your game's.
 
 `exposedSquareMeters({ state }, toward)` is how much of each part is seen from
 far off in a direction. Over their sum, they are the odds of what a round from
@@ -130,7 +135,7 @@ there hits.
 ## What it costs
 
 On the docs' fighter, of 221,000 triangles, on one core of a cloud machine: a
-`trace` takes 0.5 µs and a `burst` 80 µs. Neither makes an object, given a
+`trace` takes 0.5 µs and a `burst` 80 µs, or 115 µs a meter deep. Neither makes an object, given a
 `target` or a `tally` of your own. The file is 101 kB for two states and 15 kB
 compressed, so have your server compress it.
 

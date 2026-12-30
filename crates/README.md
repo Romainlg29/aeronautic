@@ -198,9 +198,11 @@ if let Some(hit) = jet.trace(clean, from, to, None) {
     let behind = jet.trace(clean, hit.position, to, Some(hit.part));
 }
 
-// How many of a missile's fragments reach each part
+// How many of a missile's fragments reach each part, up to a metre behind what they hit first
 let mut hits = vec![0.0; jet.parts().len()];
-jet.burst(clean, burst_in_jet_frame, &Burst { fragments: 2_000.0, ..Burst::default() }, &mut hits);
+let burst = Burst { fragments: 2_000.0, depth_meters: 1.0, ..Burst::default() };
+
+jet.burst(clean, burst_in_jet_frame, &burst, &mut hits);
 ```
 
 The method, the checks and the limits are in [docs/design/hit-map.md](../docs/design/hit-map.md).

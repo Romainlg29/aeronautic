@@ -1,7 +1,8 @@
 //! Ways spread over the directions in which the aircraft can be, on the sides of a cube
 //! around the burst: near or far, ahead or beside, few of them miss the grid.
-//! `burstHitMap.ts` of `@aeronautic/damage` is the same, bit for bit.
+//! `HitMap.ts` of `@aeronautic/damage` is the same, bit for bit.
 use crate::HitMap;
+use crate::trace::{Hit, Through};
 use std::f64::consts::PI;
 
 /// Two steps that fill a square evenly, however many are taken (Roberts's R2).
@@ -20,11 +21,14 @@ pub struct Burst {
     pub rays: usize,
     /// From 0 to 1: another one spreads the ways otherwise
     pub seed: f64,
+    /// How far a fragment goes on behind what it hits first, in metres. It counts once for
+    /// each part on that way. 0 stops at the first
+    pub depth_meters: f64,
 }
 
 impl Default for Burst {
     fn default() -> Self {
-        Self { fragments: 1000.0, rays: 256, seed: 0.0 }
+        Self { fragments: 1000.0, rays: 256, seed: 0.0, depth_meters: 0.0 }
     }
 }
 
@@ -83,7 +87,7 @@ impl Side {
 }
 
 impl HitMap<'_> {
-    /// How many of a burst's fragments reach each part first, on average. It is added to
+    /// How many of a burst's fragments reach each part, on average. It is added to
     /// `tally`, which has a number for each part.
     ///
     /// # Panics
@@ -126,10 +130,39 @@ impl HitMap<'_> {
                 to[(side.axis + 2) % 3] += side.farthest * v;
                 if let Some(hit) = self.trace(state, at, to, None) {
                     let square = 1.0 + u * u + v * v;
+                    let each = share / (square * square.sqrt());
 
-                    tally[hit.part] += share / (square * square.sqrt());
+                    tally[hit.part] += each;
+                    if burst.depth_meters > 0.0 {
+                        self.go_on(state, (at, to), hit, burst.depth_meters, |part| tally[part] += each);
+                    }
                 }
             }
+        }
+    }
+
+    /// Every other part within a depth behind a hit, once each. Each is looked for from the
+    /// hit on: going on from the last one could turn back and forth where two parts meet.
+    fn go_on(
+        &self,
+        state: usize,
+        (from, to): ([f64; 3], [f64; 3]),
+        first: Hit,
+        depth_meters: f64,
+        mut reach: impl FnMut(usize),
+    ) {
+        let along: [f64; 3] = std::array::from_fn(|axis| to[axis] - from[axis]);
+        let end = (first.fraction + depth_meters / length(along)).min(1.0);
+        let end = std::array::from_fn(|axis| from[axis] + along[axis] * end);
+        let mut through = Through::default();
+        let mut part = first.part;
+
+        loop {
+            through.add(part);
+            let Some(hit) = self.trace_through(state, first.position, end, &through) else { return };
+
+            part = hit.part;
+            reach(part);
         }
     }
 
@@ -146,7 +179,7 @@ impl HitMap<'_> {
         let at = std::array::from_fn(|axis| least[axis] + size[axis] * 0.5 + toward[axis] * scale);
         let fragments = 4.0 * PI * away * away;
 
-        self.burst(state, at, &Burst { fragments, rays, seed: 0.0 }, tally);
+        self.burst(state, at, &Burst { fragments, rays, ..Burst::default() }, tally);
     }
 }
 

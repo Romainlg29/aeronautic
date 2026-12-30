@@ -126,6 +126,18 @@ fn finds_the_systems_behind_the_skin() {
     assert_eq!(from_below[part("fuel tank")], 0.0);
     assert!(gear_down[part("landing gear")] > from_below[part("landing gear")] + 0.2);
     assert!(above_left_wing[part("left wing")] > 10.0 * above_left_wing[part("right wing")]);
+
+    // The tank is a box within the body: only what goes through reaches it
+    let [skin, inside] = [0.0, 1.0].map(|depth_meters| {
+        let mut tally = vec![0.0; map.parts().len()];
+
+        map.burst(0, [0.0, 4.0, 0.0], &Burst { depth_meters, ..Burst::default() }, &mut tally);
+        tally
+    });
+
+    assert_eq!(skin[part("fuel tank")], 0.0);
+    assert!(inside[part("fuel tank")] > 5.0, "{}", inside[part("fuel tank")]);
+    assert!(skin.iter().zip(&inside).all(|(skin, inside)| inside >= skin));
 }
 
 #[test]

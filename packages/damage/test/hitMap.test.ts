@@ -174,6 +174,26 @@ describe("ways spread out give the bits Rust does", () => {
     ]);
   });
 
+  it("around a burst that goes through the skin", () => {
+    const burst = {
+      state: 1,
+      fragments: 500,
+      rays: 64,
+      seed: 0.25,
+      depthMeters: 0.5,
+    };
+    const jet = readHitMap(hitMapFile());
+    const at = new Vector3(0.4, 0.9, -0.2);
+
+    expect([...jet.burst(burst, at)]).toEqual([
+      1.073_567_401_497_726_1, 13.062_472_736_130_431, 9.589_127_637_966_923,
+    ]);
+    // Nothing is left to go through
+    expect([...jet.burst({ ...burst, depthMeters: 0 }, at)][0]).toBe(
+      0.396_912_514_851_024_47,
+    );
+  });
+
   it("from far off", () => {
     const areas = readHitMap(hitMapFile()).exposedSquareMeters(
       { state: 0, rays: 100 },

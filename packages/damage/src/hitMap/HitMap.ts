@@ -23,6 +23,9 @@ const away = new Vector3();
 /** Where a way goes through a side of the cube, along its two axes. */
 const through = new Float64Array(2);
 
+/** How many fragments the way at hand stands for. */
+const hits = new Float64Array(1);
+
 /** @hot */
 const past = (value: number) => value - Math.floor(value);
 
@@ -74,6 +77,7 @@ export class HitMap {
     fragments: 0,
     rays: 0,
     seed: 0,
+    depthMeters: 0,
   };
 
   constructor(contents: HitMapContents) {
@@ -121,12 +125,18 @@ export class HitMap {
     target: HitMapHit = createHit(),
   ): HitMapHit | null {
     const { walk } = this;
+    const beyond = shot.beyond ?? -1;
 
     this.startAt(from);
     walk.ends[0] = end.x;
     walk.ends[1] = end.y;
     walk.ends[2] = end.z;
-    if (!walk.walk(shot.state, shot.beyond ?? -1)) return null;
+    if (beyond >= 0) walk.through[beyond] = 1;
+
+    const isHit = walk.walk(shot.state);
+
+    if (beyond >= 0) walk.through[beyond] = 0;
+    if (!isHit) return null;
 
     const { fraction, part } = walk;
 
@@ -142,8 +152,8 @@ export class HitMap {
   }
 
   /**
-   * How many of a burst's fragments reach each part first, on average: more on
-   * what is near it, and none on what is behind something else.
+   * How many of a burst's fragments reach each part, on average: more on what
+   * is near it, and on what is behind something else only within `depthMeters`.
    * @param burst The aircraft's state, and how many fragments there are
    * @param at Where it bursts, in the model's own frame
    * @param tally What to add them to, a number for each part. Pass your own in
@@ -162,6 +172,7 @@ export class HitMap {
     bursting.fragments = burst.fragments ?? 1000;
     bursting.rays = burst.rays ?? RAYS;
     bursting.seed = burst.seed ?? 0;
+    bursting.depthMeters = burst.depthMeters ?? 0;
 
     return this.spread(at, tally);
   }
@@ -203,6 +214,7 @@ export class HitMap {
     bursting.fragments = 4 * Math.PI * far * far;
     bursting.rays = look.rays ?? RAYS;
     bursting.seed = 0;
+    bursting.depthMeters = 0;
 
     return this.spread(away, tally);
   }
@@ -213,19 +225,23 @@ export class HitMap {
     let ray = 0;
 
     bursting.rays = Math.max(Math.floor(bursting.rays), 1);
-    this.startAt(at);
     sides.place(at);
     for (const side of sides.sides) {
-      if (side.area > 0) ray = this.throwAt(side, ray, tally);
+      if (side.area > 0) ray = this.throwAt(side, at, ray, tally);
     }
 
     return tally;
   }
 
   /** Follow the ways through one side of the cube, from the `ray`th. @hot */
-  protected throwAt(side: BurstSide, ray: number, tally: Float64Array): number {
+  protected throwAt(
+    side: BurstSide,
+    at: Vector3Like,
+    ray: number,
+    tally: Float64Array,
+  ): number {
     const { bursting, sides, walk } = this;
-    const { fragments, seed, state } = bursting;
+    const { depthMeters, fragments, seed, state } = bursting;
     const rays = Math.ceil((bursting.rays * side.area) / sides.area);
     const wanted = Math.ceil(Math.sqrt((rays * side.sizeU) / side.sizeV));
     const columns = Math.min(Math.max(wanted, 1), rays);
@@ -241,15 +257,46 @@ export class HitMap {
 
       through[0] = side.leastU + side.sizeU * ((column + across) / columns);
       through[1] = side.leastV + side.sizeV * ((row + down) / rows);
+      this.startAt(at);
       this.aim(side);
-      if (walk.walk(state, -1)) {
+      if (walk.walk(state)) {
         const squared = 1 + through[0] * through[0] + through[1] * through[1];
 
-        tally[walk.part] += each / (squared * Math.sqrt(squared));
+        hits[0] = each / (squared * Math.sqrt(squared));
+        tally[walk.part] += hits[0];
+        if (depthMeters > 0) this.goOn(state, depthMeters, tally);
       }
     }
 
     return ray + count;
+  }
+
+  /**
+   * Count every other part within a depth behind the hit at hand, once each.
+   * Each is looked for from the hit on: going on from the last one could turn
+   * back and forth where two parts meet.
+   * @hot
+   */
+  protected goOn(state: number, depthMeters: number, tally: Float64Array) {
+    const { ends, fraction, starts, through: passed } = this.walk;
+    const alongX = ends[0] - starts[0];
+    const alongY = ends[1] - starts[1];
+    const alongZ = ends[2] - starts[2];
+    const share = depthMeters / lengthOf(alongX, alongY, alongZ);
+    const end = Math.min(fraction + share, 1);
+
+    ends[0] = starts[0] + alongX * end;
+    ends[1] = starts[1] + alongY * end;
+    ends[2] = starts[2] + alongZ * end;
+    starts[0] += alongX * fraction;
+    starts[1] += alongY * fraction;
+    starts[2] += alongZ * fraction;
+    passed[this.walk.part] = 1;
+    while (this.walk.walk(state)) {
+      tally[this.walk.part] += hits[0];
+      passed[this.walk.part] = 1;
+    }
+    passed.fill(0);
   }
 
   /** @hot */
