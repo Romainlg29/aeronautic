@@ -11,7 +11,9 @@ depend on the readers by git.
 | `radar-cross-section` | Reads its `.rcs` files. No copies, also as WebAssembly                      |
 | `infrared-capture`    | The command `infrared-capture`: how brightly a model shines in the infrared |
 | `infrared-signature`  | Reads its `.infrared` files. No copies, also as WebAssembly                 |
-| `signature`           | What the two readers share: the aircraft's frame and the map of directions  |
+| `signature`           | What these readers share: the aircraft's frame and the map of directions    |
+| `visual-capture`      | The command `visual-capture`: how a model looks to the eye, in any light    |
+| `visual-signature`    | Reads its `.visual` files. No copies, also as WebAssembly                   |
 | `blind-spot-capture`  | The command `blind-spot-capture`: what the airframe hides from who is in it |
 | `blind-spots`         | Reads its `.blind` files. No copies, also as WebAssembly                    |
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
@@ -24,7 +26,7 @@ depend on the readers by git.
 | `collision-shape`     | Reads its `.collision` files. No dependencies nor `std`                     |
 
 A page needs no WebAssembly: `@aeronautic/signatures` reads `.rcs` files with
-`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.blind` files with `readBlindSpots`, `@aeronautic/core` `.shape` files with `readCapture`, `@aeronautic/flight-model` `.flight` files
+`readRadarCrossSection`, `.infrared` files with `readInfraredSignature`, `.visual` files with `readVisualSignature` and `.blind` files with `readBlindSpots`, `@aeronautic/core` `.shape` files with `readCapture`, `@aeronautic/flight-model` `.flight` files
 with `readFlightData` and `.collision` files with `readCollisionShape`, and `@aeronautic/damage` `.hitmap` files with `readHitMap`, all in TypeScript. The readers here compile for
 `wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
 The commands do not run in a page.
@@ -135,6 +137,41 @@ let meters = look.detection_range_meters(5_000.0, 100.0);
 `flying` is a `Flying`: the Mach number, the air's temperature and pressure, and the
 throttle. The physics, the checks and the limits are in
 [docs/design/infrared-signature.md](../docs/design/infrared-signature.md).
+
+## Visual signature
+
+```sh
+cargo run --release --bin visual-capture -- jet.glb --output jet.visual \
+  --play ANIM_Gear_Retract=1 --paint 'Airframe_*=0.3'
+cargo run -p aeronautic-visual-signature --example show_visual -- jet.visual
+```
+
+It needs no GPU and takes about 7 seconds. `--paint` says how much light a material sends
+back, 0 for black to 1 for white: without it, its color's, and 0.25 where a texture has the
+color, as textures are not read. `--states` takes the same list as `radar-capture`'s, and
+`--help` has the rest. The file holds how light comes back and not how bright it is, so one
+serves any sun, sky and haze. In an app:
+
+```toml
+aeronautic-visual-signature = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_visual_signature::{Eye, Surroundings, VisualSignature, from_gltf};
+
+let jet = VisualSignature::parse(include_bytes!("jet.visual"))?;
+let clean = jet.state("clean").unwrap();
+let light = Surroundings { to_sun: from_gltf([0.3, 1.0, 0.2]), ..Surroundings::default() }.light();
+let look = jet.look(clean, from_gltf([0.0, 0.0, -1.0]), &light);
+let eye = Eye { visibility_meters: 30_000.0, ..Eye::default() };
+
+let is_seen = look.is_seen_from(&eye, 8_000.0);
+let meters = look.detection_range_meters(&eye);
+```
+
+`look.search_rate(&eye, meters)` is how often a pilot who scans the sky would find it, per
+second. The physics, the checks and the limits are in
+[docs/design/visual-signature.md](../docs/design/visual-signature.md).
 
 ## Blind spots
 

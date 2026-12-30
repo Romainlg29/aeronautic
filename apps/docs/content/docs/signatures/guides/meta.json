@@ -1,5 +1,10 @@
 {
   "title": "Guides",
   "icon": "BookOpen",
-  "pages": ["radar-cross-section", "infrared-signature", "blind-spots"]
+  "pages": [
+    "radar-cross-section",
+    "infrared-signature",
+    "visual-signature",
+    "blind-spots"
+  ]
 }

@@ -31,3 +31,21 @@ export {
   type RadarLook,
 } from "./radar/radarLook";
 export { readRadarCrossSection } from "./radar/readRadarCrossSection";
+export { readVisualSignature } from "./visual/readVisualSignature";
+export {
+  isVisible,
+  type VisualEye,
+  visualDetectionRangeMeters,
+  visualSearchRate,
+} from "./visual/visualEye";
+export {
+  visualLight,
+  type VisualLight,
+  type VisualSurroundings,
+} from "./visual/visualLight";
+export { visualContrast, type VisualLook } from "./visual/visualLook";
+export type {
+  VisualBand,
+  VisualSignature,
+  VisualSource,
+} from "./visual/VisualSignature";

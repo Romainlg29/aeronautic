@@ -1,12 +1,13 @@
 ---
-title: Radar and infrared
-description: "How far away a radar and an infrared seeker find the fighter, from every side."
+title: Radar, infrared and the eye
+description: "How far away a radar, an infrared seeker and the eye find the fighter, from every side."
 ---
 
 <Example name="signatures" />
 
 The blue outline is how far away a radar finds the fighter, all round it, and the
-orange one is an infrared seeker's. The rings are 10 km apart.
+orange one is an infrared seeker's. The green one is how far away someone who
+looks straight at it still sees it. The rings are 10 km apart.
 
 - **Orbit** to look as they do: the lines under the scene are what they get from
   where the camera is.
@@ -14,6 +15,10 @@ orange one is an infrared seeker's. The rings are 10 km apart.
   ahead at almost twice the range.
 - **Throttle up** and the exhaust grows brighter. Past 1 the burner lights, and
   the seeker finds the fighter from the side at over three times the range.
+- **The sun is on its left**, so the eye sees it from farther on the right, where its
+  dark side stands out against the sky.
+- **Change the light**: against a dull sky the fighter is a dark shape seen from
+  farther, and at dusk it is lost much sooner.
 - **Fly faster** and the skin warms. Between 8 and 12 µm, a seeker ahead finds it
   almost three times as far away at Mach 1.8 as at Mach 0.9.
 
@@ -22,6 +27,9 @@ finds 100 W/sr at 5 km, in clear air. Both are examples: yours are the numbers
 you give to `radarDetectionRangeMeters` and `infraredDetectionRangeMeters`. The
 fighter's paint is taken to swallow 10 dB of the radar's wave.
 
-Nothing is measured on the page. Both files were captured from the model ahead of
-time, as the guides say: [Radar cross-section](../../guides/radar-cross-section/)
-and [Infrared signature](../../guides/infrared-signature/).
+The eye looks through 40 km of visibility.
+
+Nothing is measured on the page. The files were captured from the model ahead of
+time, as the guides say: [Radar cross-section](../../guides/radar-cross-section/),
+[Infrared signature](../../guides/infrared-signature/) and
+[Visual signature](../../guides/visual-signature/).

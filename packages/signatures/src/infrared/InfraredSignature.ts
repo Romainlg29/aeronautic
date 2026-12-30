@@ -3,34 +3,17 @@ import {
   type SignatureContents,
   SignatureSquare,
 } from "../signature/SignatureSquare";
+import { SQUARE_METERS } from "../signature/squareMeters";
 import type { InfraredHeat } from "./infraredHeat";
 import type { InfraredLook } from "./infraredLook";
 
 const { fround, max, min, trunc } = Math;
 
-const LEVELS = 256;
-const LEAST_SQUARE_METERS = 1e-3;
-const QUARTER_DECIBEL = 1.059_253_725_177_288_9;
 const ENTRY_BYTES = 4;
 
 /** How many temperatures a band's table has, and how far apart they are. */
 export const RADIANCES = 513;
 const STEP_KELVIN = 8;
-
-/** The square meters that each byte stands for. 0 is nothing at all */
-const createLevels = (): Float32Array => {
-  const levels = new Float32Array(LEVELS);
-  let squareMeters = LEAST_SQUARE_METERS;
-
-  for (let level = 1; level < LEVELS; level++) {
-    levels[level] = squareMeters;
-    squareMeters *= QUARTER_DECIBEL;
-  }
-
-  return levels;
-};
-
-const SQUARE_METERS = /* @__PURE__ */ createLevels();
 
 const createLook = (): InfraredLook => ({
   wattsPerSteradian: 0,

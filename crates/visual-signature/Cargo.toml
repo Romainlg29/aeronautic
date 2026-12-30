@@ -1,0 +1,11 @@
+[package]
+name = "aeronautic-visual-signature"
+description = "How far away the eye can see an aircraft, from any side and in any light: the file, and a lookup that costs nanoseconds"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+aeronautic-signature.workspace = true

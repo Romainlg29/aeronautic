@@ -3,7 +3,7 @@ import {
   type DirectionSquareContents,
 } from "./DirectionSquare";
 
-/** What the files of `radar-capture` and `infrared-capture` have in common. */
+/** What the files of the signature commands have in common. */
 export type SignatureContents<Band> = DirectionSquareContents & {
   bands: readonly Band[];
 };

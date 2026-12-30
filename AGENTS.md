@@ -17,7 +17,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/damage`: explosions, and smoke and fire from a hit aircraft. Stylized: its numbers are chosen by eye. `src/hitMap` says which part is hit, from a captured file.
-- `packages/signatures`: how visible an aircraft is to radar and infrared, and what its own airframe hides from its crew: the readers of the capture tools' files.
+- `packages/signatures`: how visible an aircraft is to radar, infrared and the eye, and what its own airframe hides from its crew: the readers of the capture tools' files.
 - `packages/engine-sound`: the engines, the propellers and the rotors, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
 - `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
   `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
@@ -45,8 +45,8 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `crates`: capture tools in Rust, which measure a model ahead of time, and the readers of their files. `airframe` is shared:
   the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, whose only
   dependency is `signature`, what the two readers share, and gives the same bits as WebAssembly. `packages/signatures`' `src/radar` is that reader in TypeScript, bit for bit.
-  `infrared-capture` and `infrared-signature` are the pair for heat, and its `src/infrared` the reader, bit for bit too;
-  what the two readers share is in its `src/signature`. `blind-spot-capture` and `blind-spots` are the pair for what the pilot and sensors cannot see, and `src/blindSpots` the reader, bit for bit.
+  `infrared-capture` and `infrared-signature` are the pair for heat, and its `src/infrared` the reader, bit for bit too. `visual-capture` and `visual-signature` are the pair for the eye, and its `src/visual` the reader;
+  what the readers share is in its `src/signature`. `blind-spot-capture` and `blind-spots` are the pair for what the pilot and sensors cannot see, and `src/blindSpots` the reader, bit for bit.
   `hit-map-capture` and `hit-map` are the pair for what a round or a fragment hits, and damage's `src/hitMap` its reader, bit for bit too.
   `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
   [crates/README.md](crates/README.md).

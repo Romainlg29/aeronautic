@@ -42,7 +42,7 @@ React Three Fiber 10).
 They don't run on the classic `WebGLRenderer`.
 
 There are also command line tools in Rust that measure a model ahead of time, for an app to read
-while it runs: its **radar cross-section**, its **infrared signature**, its **blind spots**, its **shape** for the effects, and **how it flies**. The packages read the
+while it runs: its **radar cross-section**, its **infrared signature**, its **visibility to the eye**, its **blind spots**, its **shape** for the effects, and **how it flies**. The packages read the
 files on the page, with no WebAssembly: see [crates](crates/README.md).
 
 ## Afterburner
@@ -435,7 +435,7 @@ Without it, point your agent at
 
 | Package                                                          | Skills                                                                                              |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [`@aeronautic/signatures`](packages/signatures/skills)           | `read-radar-cross-section`, `read-infrared-signature`, `find-blind-spots`                           |
+| [`@aeronautic/signatures`](packages/signatures/skills)           | `read-radar-cross-section`, `read-infrared-signature`, `read-visual-signature`, `find-blind-spots`  |
 | [`@aeronautic/core`](packages/core/skills)                       | `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names`                             |
 | [`@aeronautic/afterburner`](packages/afterburner/skills)         | `add-engine-plumes`                                                                                 |
 | [`@aeronautic/wing-vapor`](packages/wing-vapor/skills)           | `add-wing-vapor`                                                                                    |
