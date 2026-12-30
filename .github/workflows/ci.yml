@@ -97,4 +97,4 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --release
       # An app reads the files in a page too
-      - run: cargo build --locked --target wasm32-unknown-unknown -p aeronautic-radar-cross-section -p aeronautic-infrared-signature -p aeronautic-blind-spots
+      - run: cargo build --locked --target wasm32-unknown-unknown -p aeronautic-radar-cross-section -p aeronautic-infrared-signature -p aeronautic-blind-spots -p aeronautic-hit-map

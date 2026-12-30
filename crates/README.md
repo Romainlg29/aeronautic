@@ -16,12 +16,14 @@ depend on the readers by git.
 | `blind-spots`         | Reads its `.blind` files. No copies, also as WebAssembly                    |
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
 | `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
+| `hit-map-capture`     | The command `hit-map-capture`: which part a round or a fragment reaches     |
+| `hit-map`             | Reads its `.hitmap` files. No dependencies, no copies, also as WebAssembly  |
 | `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
 | `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
 
 A page needs no WebAssembly: `@aeronautic/signatures` reads `.rcs` files with
-`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.blind` files with `readBlindSpots`, `@aeronautic/core` `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
-with `readFlightData`, all in TypeScript. The readers here compile for
+`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.blind` files with `readBlindSpots`, `@aeronautic/core` `.shape` files with `readCapture`, `@aeronautic/flight-model` `.flight` files
+with `readFlightData`, and `@aeronautic/damage` `.hitmap` files with `readHitMap`, all in TypeScript. The readers here compile for
 `wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
 The commands do not run in a page.
 
@@ -219,6 +221,61 @@ println!("{} m across", shape.dials.span_meters);
 
 The format, the measurements and their limits are in
 [docs/design/shape-capture.md](../docs/design/shape-capture.md).
+
+## Hit map
+
+```sh
+cargo run --release --bin hit-map-capture -- jet.glb --output jet.hitmap \
+  --parts jet-parts.json --play ANIM_Gear_Retract=1
+cargo run -p aeronautic-hit-map --example show_hits -- jet.hitmap
+```
+
+It needs no GPU and takes a fraction of a second. `jet-parts.json` names the parts that an app can damage, and the model's
+nodes in each. Without it, they are the model's first nodes that are side by side.
+
+```json
+[
+  { "name": "cockpit", "nodes": ["CKPT_*", "HINGE_Canopy_C"] },
+  { "name": "left wing", "nodes": ["AIRFRAME_Wing_L"] },
+  {
+    "name": "fuel tank",
+    "inside": [{ "least": [-0.6, 0.1, -1.6], "greatest": [0.6, 0.5, 1.4] }]
+  }
+]
+```
+
+- **`nodes`** are patterns, and hold for what is below a node too, up to the nodes of another part.
+- **`inside`** are solid boxes under the skin, in the model's own frame, for what is not modelled.
+- **`within`**, a box as well, keeps only what of the nodes is in it: for a model that is all one mesh.
+
+What no part names is the part `airframe`. `--states` takes the same list as `radar-capture`'s, and `--cell` is how fine it
+is, 10 cm by default. The docs' fighter's lists are in `hit-map-capture/tests`. In an app:
+
+```toml
+aeronautic-hit-map = { git = "https://github.com/Romainlg29/aeronautic" }
+```
+
+```rust
+use aeronautic_hit_map::{Burst, HitMap};
+
+let jet = HitMap::parse(include_bytes!("jet.hitmap"))?;
+let clean = jet.state("clean").unwrap();
+
+// A round's way through one tick, both ends in the model's own frame
+if let Some(hit) = jet.trace(clean, from, to, None) {
+    damage(hit.part, hit.position);
+    // What it reaches next, behind that part
+    let behind = jet.trace(clean, hit.position, to, Some(hit.part));
+}
+
+// How many of a missile's fragments reach each part, up to a metre behind what they hit first
+let mut hits = vec![0.0; jet.parts().len()];
+let burst = Burst { fragments: 2_000.0, depth_meters: 1.0, ..Burst::default() };
+
+jet.burst(clean, burst_in_jet_frame, &burst, &mut hits);
+```
+
+The method, the checks and the limits are in [docs/design/hit-map.md](../docs/design/hit-map.md).
 
 ## Flight
 
