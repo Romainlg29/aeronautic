@@ -1,6 +1,6 @@
+import { linearRgb } from "@aeronautic/core";
 import type { WingVapor } from "./WingVapor";
 import { condensationTable } from "./condensation";
-import { linearRgb } from "./linearRgb";
 import { clamped } from "./math";
 import { vaporConstants } from "./shaderConstants";
 import { vaporTubes } from "./tubes";

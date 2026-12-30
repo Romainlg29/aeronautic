@@ -67,3 +67,4 @@ export type {
   Vec3,
 } from "./types";
 export type { Placed } from "./placed";
+export type { BladeShape } from "./blades/bladeTypes";

@@ -8,16 +8,17 @@ depend on the readers by git.
 | --------------------- | --------------------------------------------------------------------------- |
 | `airframe`            | Shared: a `.glb` read, posed and turned into triangles, and a GPU to use    |
 | `radar-capture`       | The command `radar-capture`: a radar cross-section from a model, on the GPU |
-| `radar-cross-section` | Reads its `.rcs` files. No dependencies, no copies, also as WebAssembly     |
+| `radar-cross-section` | Reads its `.rcs` files. No copies, also as WebAssembly                      |
 | `infrared-capture`    | The command `infrared-capture`: how brightly a model shines in the infrared |
 | `infrared-signature`  | Reads its `.infrared` files. No copies, also as WebAssembly                 |
+| `signature`           | What the two readers share: the aircraft's frame and the map of directions  |
 | `shape-capture`       | The command `shape-capture`: the wing, body and engines, for the effects    |
 | `shape`               | Reads its `.shape` files in Rust. No dependencies                           |
 | `flight-capture`      | The command `flight-capture`: how an aircraft flies, from its model         |
 | `flight-data`         | Reads its `.flight` files. No dependencies nor `std`, also as WebAssembly   |
 
-A page needs no WebAssembly: `@aeronautic/core` reads `.rcs` files with
-`readRadarCrossSection`, `.infrared` files with `readInfraredSignature` and `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
+A page needs no WebAssembly: `@aeronautic/signatures` reads `.rcs` files with
+`readRadarCrossSection` and `.infrared` files with `readInfraredSignature`, `@aeronautic/core` `.shape` files with `readCapture`, and `@aeronautic/flight-model` reads `.flight` files
 with `readFlightData`, all in TypeScript. The readers here compile for
 `wasm32-unknown-unknown`, for an app whose own code is Rust, but have no JavaScript bindings.
 The commands do not run in a page.

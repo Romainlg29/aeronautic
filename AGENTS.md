@@ -17,6 +17,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/lights`: navigation, anti-collision and landing lights to the airworthiness rule.
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/damage`: explosions, and smoke and fire from a hit aircraft. Stylized: its numbers are chosen by eye.
+- `packages/signatures`: how visible an aircraft is to radar and infrared: the readers of the capture tools' files.
 - `packages/engine-sound`: the engines, the propellers and the rotors, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
 - `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
   `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
@@ -39,10 +40,10 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `docs/design/<package>.md`: why each package is built as it is: the sources, the measurements, what was tried. Read it before
   changing one, and put long explanations there.
 - `crates`: capture tools in Rust, which measure a model ahead of time, and the readers of their files. `airframe` is shared:
-  the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, which has no
-  dependencies and gives the same bits as WebAssembly. Core's `src/radar` is that reader in TypeScript, bit for bit.
-  `infrared-capture` and `infrared-signature` are the pair for heat, and core's `src/infrared` its reader, bit for bit too;
-  what the two readers share is in core's `src/signature`. `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
+  the model loaded and posed, and the GPU. A tool is a pair: `radar-capture`, and `radar-cross-section`, its reader, whose only
+  dependency is `signature`, what the two readers share, and gives the same bits as WebAssembly. `packages/signatures`' `src/radar` is that reader in TypeScript, bit for bit.
+  `infrared-capture` and `infrared-signature` are the pair for heat, and its `src/infrared` the reader, bit for bit too;
+  what the two readers share is in its `src/signature`. `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
   [crates/README.md](crates/README.md).
 - `tools/oxlint-aeronautic`: the lint rules no published plugin has. Rules in `rules/`, fixtures in `test/`.
 - `scripts/migrate`: the script that moves an app to the camelCase names, published with the docs.

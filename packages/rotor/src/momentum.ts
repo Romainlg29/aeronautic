@@ -1,13 +1,7 @@
-import { STANDARD_GRAVITY } from "@aeronautic/core";
+import { MOST_BLADE_LOADING, STANDARD_GRAVITY } from "@aeronautic/core";
 
 // The air a rotor pushes down to hold itself up: momentum theory
 // See docs/design/rotor.md
-
-/**
- * The most its blades can lift, as C_T over the solidity: past it they stall,
- * so a rotor running down stops lifting
- */
-const MOST_BLADE_LOADING = 0.15;
 
 /** A rotor's shape, as far as its lift goes. */
 export type RotorDisc = {
