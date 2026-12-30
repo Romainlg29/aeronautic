@@ -5,7 +5,7 @@ import type { Vector3Like } from "three";
 
 const { abs, fround, max, min, trunc } = Math;
 
-/** What the files of `radar-capture` and `infrared-capture` have in common. */
+/** What the files of the capture commands have in common. */
 export type SignatureContents<Band> = {
   bands: readonly Band[];
   states: readonly string[];

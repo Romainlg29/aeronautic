@@ -1,6 +1,6 @@
 {
   "title": "Signatures",
-  "description": "How visible an aircraft is to radar and infrared",
+  "description": "How visible an aircraft is to radar, to infrared and to the eye",
   "icon": "Radar",
   "root": true,
   "pages": [

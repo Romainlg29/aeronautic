@@ -28,7 +28,6 @@
 
 mod encode;
 mod heat;
-mod levels;
 mod parse;
 
 pub use aeronautic_signature::{direction, from_gltf, place};

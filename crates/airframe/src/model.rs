@@ -30,6 +30,9 @@ impl Node {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Material {
     pub name: String,
+    /// How much of the light its color sends back, 0 to 1, as the eye weighs it. Nothing
+    /// when a texture, which is not read, says it
+    pub reflectance: Option<f32>,
     /// Whether nothing of it shows, as a box that only catches the pointer
     pub is_invisible: bool,
 }

@@ -86,6 +86,23 @@ name = "aeronautic-signature"
 version = "0.1.0"
 
 [[package]]
+name = "aeronautic-visual-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-visual-signature",
+ "clap",
+ "glam",
+]
+
+[[package]]
+name = "aeronautic-visual-signature"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"

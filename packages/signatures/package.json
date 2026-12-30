@@ -1,7 +1,7 @@
 {
   "name": "@aeronautic/signatures",
   "version": "1.0.0-beta.0",
-  "description": "How visible an aircraft is to a radar and to an infrared seeker, from any side: readers of the files that the radar-capture and infrared-capture commands write, bit for bit as their Rust readers",
+  "description": "How visible an aircraft is to a radar, to an infrared seeker and to the eye, from any side: readers of the files that the radar-capture, infrared-capture and visual-capture commands write, bit for bit as their Rust readers",
   "keywords": [
     "aircraft",
     "detection",
@@ -11,7 +11,8 @@
     "tanstack-intent",
     "three",
     "three.js",
-    "threejs"
+    "threejs",
+    "visibility"
   ],
   "homepage": "https://romainlg29.github.io/aeronautic/docs/signatures/start/introduction/",
   "bugs": {

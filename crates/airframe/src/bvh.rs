@@ -125,6 +125,35 @@ impl Bvh {
 
         found
     }
+
+    /// Whether anything is in the way of a ray, however far. Cheaper than what is first.
+    pub fn is_blocked(&self, from: Vec3, along: Vec3) -> bool {
+        let inverse = along.recip();
+        let mut ahead = [0u32; DEEPEST + 1];
+        let mut waiting = usize::from(!self.triangles.is_empty());
+
+        while waiting > 0 {
+            waiting -= 1;
+            let node = &self.nodes[ahead[waiting] as usize];
+
+            if !meets_box(node, from, inverse, f32::INFINITY) {
+                continue;
+            }
+            if node.count == 0 {
+                ahead[waiting] = node.first;
+                ahead[waiting + 1] = node.first + 1;
+                waiting += 2;
+                continue;
+            }
+            let near = &self.triangles[node.first as usize..][..node.count as usize];
+
+            if near.iter().any(|triangle| meets_triangle(triangle, from, along).is_some()) {
+                return true;
+            }
+        }
+
+        false
+    }
 }
 
 fn leaf(items: &[Item], first: usize) -> BvhNode {
@@ -237,6 +266,7 @@ mod tests {
                 .min_by(f32::total_cmp);
 
             assert_eq!(bvh.trace(from, along, f32::INFINITY).map(|hit| hit.distance), nearest);
+            assert_eq!(bvh.is_blocked(from, along), nearest.is_some());
         }
     }
 
