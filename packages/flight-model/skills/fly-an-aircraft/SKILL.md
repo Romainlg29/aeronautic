@@ -160,7 +160,8 @@ export const Loaded = () => (
 );
 ```
 
-Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, not weight. A name that was not captured throws.
+Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, and weight if their
+state has a `massKilograms`: `buildAircraft`'s own is without them. A name that was not captured throws.
 
 ### Stand on the ground, take off and land
 

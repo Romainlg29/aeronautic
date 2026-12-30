@@ -22,6 +22,9 @@ pub struct Addition {
     /// How it is pushed up, for the sine of the angle of attack, and where
     pub up_square_meters: f32,
     pub up_at_meters: [f32; 3],
+    /// What it weighs besides the aircraft, or 0 if the capture was not told, and where
+    pub mass_kilograms: f32,
+    pub mass_at_meters: [f32; 3],
 }
 
 impl Addition {
@@ -50,6 +53,7 @@ impl Addition {
             side_at_meters: [d, e, f],
             up_square_meters: up,
             up_at_meters: [g, h, i],
+            ..Self::default()
         })
     }
 }
@@ -64,6 +68,10 @@ pub struct Carried {
     pub(crate) side: [f32; 3],
     /// The push up, and that times how far right and aft it is
     pub(crate) up: [f32; 3],
+    mass: f32,
+    /// The mass times where it is, right, up and aft
+    mass_at: [f32; 3],
+    inertia: [f32; 3],
 }
 
 impl Carried {
@@ -78,11 +86,37 @@ impl Carried {
         let ([right, up, _], [_, side_up, side_aft], [up_right, _, up_aft]) =
             (addition.drag_at_meters, addition.side_at_meters, addition.up_at_meters);
 
+        let mass = addition.mass_kilograms * amount;
+        let squares = addition.mass_at_meters.map(|at| at * at);
+
+        self.mass += mass;
+
+        for axis in 0..3 {
+            self.mass_at[axis] += mass * addition.mass_at_meters[axis];
+            self.inertia[axis] += mass * (squares[(axis + 1) % 3] + squares[(axis + 2) % 3]);
+        }
         for (sums, drag) in self.drag.iter_mut().zip(&addition.drag_square_meters) {
             grow(sums, *drag, [right, up]);
         }
         grow(&mut self.side, addition.side_square_meters, [side_up, side_aft]);
         grow(&mut self.up, addition.up_square_meters, [up_right, up_aft]);
+    }
+
+    /// What all of it weighs, to add to the aircraft's own.
+    pub fn mass_kilograms(&self) -> f32 {
+        self.mass
+    }
+
+    /// The middle of its mass: right, up and aft of the centre of mass that the aircraft was
+    /// captured with.
+    pub fn mass_at_meters(&self) -> [f32; 3] {
+        if self.mass > 0.0 { self.mass_at.map(|sum| sum / self.mass) } else { [0.0; 3] }
+    }
+
+    /// What it takes to turn it about that same centre, nose up, nose left and right wing
+    /// up, as if each store was all at one place.
+    pub fn inertia_kilogram_square_meters(&self) -> [f32; 3] {
+        self.inertia
     }
 
     /// What it pushes with and turns by over the dynamic pressure, `share` of the way

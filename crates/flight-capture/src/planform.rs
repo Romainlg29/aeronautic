@@ -2,6 +2,7 @@
 //! strip every stretch that is there: the body, the wing, a canard, a tailplane.
 //!
 //! Both sides are read together, as a model is rarely quite the same on both.
+use crate::camber::{self, Camber};
 use crate::linear::{fit_line, median};
 use crate::strips::{Seen, read_strip, tell_apart};
 use std::f64::consts::FRAC_PI_2;
@@ -43,6 +44,8 @@ pub struct Section {
     pub trailing: [f64; 2],
     pub height: [f64; 2],
     pub thickness_meters: f64,
+    /// What angle it stands at, and how it is curved
+    pub camber: Camber,
     /// Half as far as what is over or under it, or infinite for nothing
     pub clear_meters: f64,
     /// How much of its chord is behind the strip's longest, seen from above
@@ -59,6 +62,11 @@ impl Section {
 
     pub fn chord(&self) -> f64 {
         (self.trailing[0] + self.trailing[1] - self.leading[0] - self.leading[1]) / 2.0
+    }
+
+    /// Its thickness over its chord
+    pub fn ratio(&self) -> f64 {
+        self.thickness_meters / self.chord().max(1e-3)
     }
 
     pub fn middle_leading(&self) -> f64 {
@@ -154,12 +162,18 @@ impl Planform {
                 .into());
         }
 
-        let thickness = median(outer.iter().map(|(_, section)| ratio(section)).collect());
+        let thickness = median(outer.iter().map(|(_, section)| section.ratio()).collect());
         let wing = fit(&outer, semispan, thickness);
         let root = find_root(&strips, &sections, thickness);
 
         drop_strays(&strips, &mut sections, root);
         join(&mut sections);
+
+        let all = sections.clone();
+
+        camber::settle(&mut sections, root, thickness, |section| {
+            longest(&all, section.strip).is_some_and(|longest| longest.leading == section.leading)
+        });
 
         Ok(Self { strips, sections, root, wing })
     }
@@ -200,6 +214,16 @@ impl Planform {
         sections
     }
 
+    /// The angle that the wing is built with so far out and aft, nose up: of what is seen
+    /// there from above, or of what so many stretches hide.
+    pub fn built_at(&self, out: f64, aft: f64, layer: usize) -> f64 {
+        let strip = self.strips.iter().position(|strip| strip.outer > out);
+
+        strip.and_then(|strip| self.holding(strip, aft).get(layer).copied()).map_or(0.0, |section| {
+            section.camber.angle((aft - section.middle_leading()) / section.chord().max(1e-3))
+        })
+    }
+
     /// How high the longest stretch is so far out.
     pub fn height_at(&self, out: f64) -> f64 {
         self.strips
@@ -225,10 +249,6 @@ impl Planform {
 
         (area, moment / whole, lengths / whole)
     }
-}
-
-fn ratio(section: &Section) -> f64 {
-    section.thickness_meters / section.chord().max(1e-3)
 }
 
 /// The longest stretch of a strip, which past the body is its wing.
@@ -270,7 +290,7 @@ fn find_root(strips: &[Strip], sections: &[Section], thickness: f64) -> usize {
                 > BODY_LEAP
         });
 
-        if has_leapt || ratio(&section) > BODY_THICKNESS * thickness {
+        if has_leapt || section.ratio() > BODY_THICKNESS * thickness {
             return index + 1;
         }
 

@@ -47,11 +47,19 @@ export const found = {
  * @internal
  */
 export const mass = {
+  /** With what it carries */
   kilograms: 0,
   fuelKilograms: Infinity,
 
-  /** About the body's x, y and z, kg m² */
+  /** About the body's x, y and z through the middle of it all, kg m² */
   inertia: new Float64Array(3),
+
+  /**
+   * That middle, from where the clean aircraft's is: right, up and aft. The
+   * state follows the clean one's, so nothing jumps when a store leaves
+   */
+  offset: new Float64Array(3),
+  isOffset: false,
 };
 
 /**

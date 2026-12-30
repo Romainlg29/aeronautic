@@ -28,6 +28,11 @@ that. A server or CI without a GPU runs it.
 - **What is over or under what.** A biplane's wings, or a tail or a canard that overlaps the wing from above, are told apart by the
   air between them, which is open to a side, ahead or behind. A flap's track, an engine's cowl or an intake's ramp
   reaches less than a fifth of the half span out from the body, and is not a wing: the fighter's ramps had lifted 2 % of it. The air between is left out of the volume, so a T-tail makes no waves of its height.
+- **How the wing is built.** Each strip's middle line, halfway between its two skins, is fitted with a cubic over the chord: the
+  angle that it stands at, which twist changes from strip to strip, and its curve. Points three times as far off as the usual are a
+  pylon's and are dropped. Between the body's sides, where the skins are the body's, there is none. The solvers take it as a
+  slope of the plate, slower and faster than sound, so an untwisted wing set at 3° flies as a flat one held at 3°. The curve lifts 0.85 of what the theory
+  has it lift, as the air slowed by the skin fills some of it: that is fitted to the wing of RM A50A10, below. The angle is taken whole.
 - **The moving parts.** As `findSurfaces` finds them, by what the rig says and then by their names, each with its own
   outline and throw. A model with none gets elevons, or ailerons and a tail that turns whole, and rudders.
 - **Slower than sound**, to Mach 0.9: a vortex lattice, stretched by Prandtl and Glauert's rule. One half is solved, with its
@@ -35,7 +40,8 @@ that. A server or CI without a GPU runs it.
   that `--sharpness` takes away comes back as the lift of vortices (Polhamus). Half of it by default, as AGARD-B's lost. Past 12°
   a sharp edge is sucked forward no harder: the flow has parted all along it.
 - **Faster**, from Mach 1.2: Carlson and Middleton's grid (NASA TN D-2570) on the planform as it is seen, for the wing, its
-  controls and its pitching. What is behind something else from above, a biplane's other wing or a tail under the body, is marched on
+  controls and its pitching. A wing's root pushes the body beside it too: the body lifts by slender-body theory's share, and only
+  as far aft as the wing has started, where the plan alone gave it a flat plate's and AGARD-B 12 % too much. What is behind something else from above, a biplane's other wing or a tail under the body, is marched on
   a grid of its own, and turned by its own controls. What stands up scales by a fin's slope. Between the two the tables go smoothly from one to
   the other: neither theory holds there.
 - **Drag.** Raymer's equivalent friction over the wetted area, and the waves of the volume: von Kármán's integral over the
@@ -84,6 +90,11 @@ and by shape, over the area seen from ahead:
 The first three are 1.2 times that for the clutter, Raymer's too, and up to 1.5 times past Mach 1. A long piece makes waves past
 Mach 0.85, twice those of Sears and Haack's body. NASA's cavity tests ([a report of them](https://ntrs.nasa.gov/citations/19940019991))
 say where a hole goes from the air jumping over it to diving in, but its two drags, the 1.3 and the twice are guesses.
+
+The capture cannot see what a piece weighs, so `states.json` may say it: `"massKilograms": 230`. It weighs at the middle of its skin.
+What is on moves the middle of the mass and adds to what it takes to turn the aircraft, by the parallel axes. It
+needs no table and costs a step nothing that can be measured. A store's own inertia about its middle, and the products of inertia
+of an uneven load, are left out.
 
 Each piece is also a plate across the wind, by Helmbold's slope, which turns the aircraft from where it hangs.
 
@@ -135,28 +146,46 @@ measured. The numbers were read off graphs for the first and out of tables for t
 | 0.9, 10°    | 0.594          | 0.557    | 0.107          | 0.090    |
 | 0.9, 15°    | 0.80           | 0.82     | 0.219          | 0.200    |
 | 1.62, 0°    |                |          | 0.026 to 0.050 | 0.031    |
-| 1.62, 5°    | 0.21           | 0.236    |                |          |
-| 2.41, 5°    | 0.165          | 0.171    |                |          |
+| 1.4, 5°     | 0.23           | 0.247    |                |          |
+| 1.62, 5°    | 0.21           | 0.221    |                |          |
+| 2, 5°       | 0.19           | 0.185    |                |          |
+| 2.41, 5°    | 0.165          | 0.161    |                |          |
 
-It balances within 3 % of the chord slower than sound, and up to a tenth of it too far aft faster. The sharpness of 0.5 and the 12°
+It balances within 3 % of the chord slower than sound, and up to a twelfth of it too far aft faster. The sharpness of 0.5 and the 12°
 were set on this model and on the next one, so these two say how well one number fits, and not how well it was guessed. Sources: the
-[AEDC and Texas tunnels](https://link.springer.com/content/pdf/10.1186/s42774-025-00213-8.pdf) and
-[NACA TN 3300](https://ntrs.nasa.gov/citations/19930084038).
+[AEDC and Texas tunnels](https://link.springer.com/content/pdf/10.1186/s42774-025-00213-8.pdf),
+[NACA TN 3300](https://ntrs.nasa.gov/citations/19930084038) and, for Mach 1.4 and 2,
+[JAXA-RR-06-046](https://jaxa.repo.nii.ac.jp/records/2185).
 
-**The F-16**, plainly shaped, against [NASA TP-1538](https://ntrs.nasa.gov/citations/19800005879), its leading-edge flaps up to
+**A swept wing, cambered and twisted**, in `tests/cambered.rs`, against [NACA RM A50A10](https://ntrs.nasa.gov/citations/19930086123):
+45° of sweep, an aspect ratio of 6, NACA's 64A810 across the sweep and 10° of twist. Level, where only the two are felt:
+
+| number               | measured | captured |
+| -------------------- | -------- | -------- |
+| lift                 | 0.02     | 0.033    |
+| turn, over the chord | -0.015   | -0.02    |
+| drag                 | 0.0145   | 0.011    |
+
+Before, all of them but the drag were 0. Its lift by the angle is 0.069 a degree, where 0.059 was measured, as it was before camber:
+a wing this slender loses lift to its skin's slowed air, which is not in it.
+
+**The F-16**, plainly shaped, with NACA 64A204 sections and 3° of twist, nose down at the tip, against [NASA TP-1538](https://ntrs.nasa.gov/citations/19800005879), its leading-edge flaps up to
 45° and down past that:
 
 | Angle | lift, measured | captured | drag, measured | captured |
 | ----- | -------------- | -------- | -------------- | -------- |
-| 5°    | 0.43           | 0.32     | 0.041          | 0.036    |
-| 10°   | 0.76           | 0.65     | 0.125          | 0.100    |
-| 20°   | 1.28           | 1.20     | 0.440          | 0.410    |
-| 30°   | 1.65           | 1.71     | 0.920          | 0.998    |
-| 40°   | 1.71           | 1.59     | 1.390          | 1.353    |
+| 5°    | 0.43           | 0.33     | 0.041          | 0.035    |
+| 10°   | 0.76           | 0.66     | 0.125          | 0.094    |
+| 20°   | 1.28           | 1.21     | 0.440          | 0.381    |
+| 30°   | 1.65           | 1.73     | 0.920          | 0.999    |
+| 40°   | 1.71           | 1.60     | 1.390          | 1.355    |
 | 60°   | 1.20           | 1.15     | 1.860          | 2.002    |
 | 90°   | 0.09           | 0.00     | 2.140          | 2.040    |
 
-Of the lift missing up to 20°, 0.1 is its camber's, which is left out. Before the plate was Kirchhoff's it held 1.03 at 30° and
+Of the lift missing up to 20°, 0.1 is there level, and is not told. It was put down to the camber until that was captured:
+the camber lifts, and the twist takes it back, to 0.005 in all. The 3° is what is commonly said of the F-16 and has no
+source here, so it may be that, or the body and the strakes, which are plainer than the real ones. The drag missing up to 20°
+goes with that lift. Before the plate was Kirchhoff's it held 1.03 at 30° and
 0.98 at 40°, a third less than the aircraft. It balances within 5 % of the chord up to 30°, and between 40° and 70° it noses down
 more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 
@@ -167,7 +196,16 @@ more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 | 0°, 10°     | 0.216                | 0.235    | 0.043                   | 0.042    | 0.016          | 0.016    |
 | 0°, 30°     | 0.643                | 0.781    | 0.107                   | 0.114    | 0.023          | 0.027    |
 | 10°, 10°    | 0.215                | 0.242    | 0.043                   | 0.047    | 0.028          | 0.033    |
-| 10°, 30°    | 0.618                | 0.799    | 0.093                   | 0.128    | 0.050          | 0.057    |
+| 10°, 30°    | 0.618                | 0.797    | 0.093                   | 0.128    | 0.050          | 0.057    |
+| 20°, 10°    | 0.173                | 0.199    | 0.030                   | 0.035    | 0.044          | 0.046    |
+| 20°, 30°    | 0.570                | 0.677    | 0.067                   | 0.091    | 0.088          | 0.091    |
+| 25°, 10°    | 0.169                | 0.153    | 0.026                   | 0.018    | 0.040          | 0.044    |
+| 25°, 30°    | 0.503                | 0.544    | 0.055                   | 0.043    | 0.088          | 0.103    |
+| 30°, 10°    | 0.135                | 0.104    | 0.034                   | -0.001   | 0.025          | 0.034    |
+| 30°, 30°    | 0.419                | 0.404    | 0.037                   | -0.011   | 0.100          | 0.099    |
+| 40°, 10°    | 0.108                | 0.057    | -0.044                  | -0.017   | 0.015          | 0.022    |
+| 40°, 30°    | 0.224                | 0.268    | 0.020                   | -0.057   | 0.082          | 0.065    |
+| 60°, 30°    |                      |          |                         |          | 0.061          | 0.063    |
 
 **And how it damps and answers**, rates over the span or the chord in twice the speed. The stick is 25° of tail:
 
@@ -182,8 +220,10 @@ more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 
 The tables say that slip is as good as linear in its sine to 30°, and that the lift falls with the square of its cosine, both
 as the readers have it. So a table by slip would cost memory and time in every step for little. Only the roll levels off, to a half
-at 30°: the readers divide it by `1 + 3.3 sin² β`, fitted to 0° to 15° of angle of attack. From 20° up the aircraft turns into the
-wind less than the capture has it, and past 35° both turn away from it.
+at 30°: the readers divide it by `1 + 3.3 sin² β` up to 15° of angle of attack, and by less and less up to 30°. From there parted
+air rolls it, which grows with the slip. A plate that is parted is pushed hardest 0.025 of its span to the side the wind comes from, and
+the fin loses the wind behind it, or the F-16 rolled half as hard at 30° and turned into the wind twice as hard at 20°. Both were
+fitted to this table. From 30° up the turn is within 0.05 to 0.08, which is as much as it is: its sign is not to be relied on.
 
 **Other layouts** are in `tests/layouts.rs`: a T-tail, a V-tail, three fins, ventral fins, winglets, a canard with a tail, and what
 overlaps from above. A biplane a chord apart is held to Prandtl's 0.485 of shared downwash and a vortex each, and lifts within 5 % of it. At
@@ -201,11 +241,13 @@ Mach 2, a wing over the first adds Ackeret's lift, less its tips', within 8 %. T
 - **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test. A strake
   is part of the planform, and holds up no more than that.
 - **Slip is linear**, but for the body's crossflow and the roll, and so are the controls. It is checked to 30° aside. A steep angle
-  and a wide slip together are off by half or more, and how slip noses it down, up to 0.08 of the chord at 30°, is left out.
-- **Nothing lifts at no angle**: camber and twist are left out, as on the page.
+  and a wide slip together are held to 25° of angle; past that the roll is to two thirds and the turn is a guess. How slip noses it
+  down, up to 0.08 of the chord at 30°, is left out.
+- **A body lifts nothing level.** Camber and twist are the wing's and the tail's. A drooped nose or a lifting body adds none. The page's
+  `measureShape` leaves out the wing's too.
 - **Leading-edge flaps follow the angle and the flaps** as `leadingEdgeFlaps` of `@aeronautic/controls` moves them by default.
   Rust can set them by hand.
-- **Loads on or open have no weight**, and do not change where the wing stalls. A piece is known as a wheel or a strut only by
+- **Loads on or open weigh what they are said to**, and nothing by default. They do not change where the wing stalls. A piece is known as a wheel or a strut only by
   its name.
 - **Another centre of mass** than the captured one moves the moments, and leaves the damping as it was.
 
@@ -278,6 +320,9 @@ section `LIFT` says where along the wing it lifts:
 | 16-bit shares of each of the others: for each Mach number, one wing's strips from the root out, then the rest of that side |
 
 It takes 10 kB of the fighter's 64.
+
+`MASS` is there if anything was said to weigh something: 4 floats for each addition, in their order, the mass in kilograms and where it
+is, right, up and aft.
 
 `BOOM` has three 16-bit counts (Mach numbers, directions and
 places), the Mach numbers and the directions as floats, then for each direction of each Mach number its length as a float

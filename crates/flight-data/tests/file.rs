@@ -56,6 +56,8 @@ fn reads_what_it_wrote() {
 #[test]
 fn reads_what_may_be_added_to_it() {
     let bay = Addition {
+        mass_kilograms: 85.0,
+        mass_at_meters: [1.0, -0.5, 2.0],
         name: "bay open, à moitié".into(),
         drag_square_meters: vec![0.1, 0.2, 0.3],
         drag_at_meters: [1.0, 2.0, 3.0],
@@ -71,6 +73,13 @@ fn reads_what_may_be_added_to_it() {
     assert_eq!((read.gear(), read.additions()), (Some(&gear), [bay].as_slice()));
     assert_eq!(read.to_bytes(), bytes);
     assert_eq!(FlightData::from_bytes(&bytes[..bytes.len() - 1]).err(), Some(ReadError::Damaged));
+
+    // What weighs nothing takes no room, and is read as such
+    let light = Addition { mass_kilograms: 0.0, mass_at_meters: [0.0; 3], ..gear };
+    let lighter = data().with_additions(vec![light.clone()]).to_bytes();
+
+    assert!(!lighter.windows(4).any(|tag| tag == b"MASS"));
+    assert_eq!(FlightData::from_bytes(&lighter).unwrap().gear(), Some(&light));
 }
 
 #[test]

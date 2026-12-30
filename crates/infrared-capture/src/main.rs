@@ -150,10 +150,10 @@ fn airframe(arguments: Arguments) -> Result<Airframe, Error> {
     Ok(Airframe {
         model: Model::open(&arguments.model)?,
         common: State {
-            name: String::new(),
             play: BTreeMap::from_iter(arguments.play),
             without: arguments.without,
             attach: arguments.attach,
+            ..State::default()
         },
         without_materials: arguments.without_material,
         emitters: arguments.emissivity,

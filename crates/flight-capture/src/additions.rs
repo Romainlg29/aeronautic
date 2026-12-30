@@ -52,6 +52,8 @@ pub struct Change {
     pub pieces: Vec<Piece>,
     /// What stayed where it is on the clean aircraft, if not all of it did
     pub left: Option<Vec<Triangle>>,
+    /// What it weighs, which its shape does not say
+    pub mass_kilograms: f64,
 }
 
 /// A change's drag, in the parts that it was worked out from, square metres.
@@ -285,6 +287,19 @@ fn holes(clean: &View, left: &[Triangle], pushes: &mut Pushes) {
     }
 }
 
+/// All of the pieces' skin, out in the air or not: the mass is taken to be in its middle.
+fn skin(pieces: &[Piece]) -> Pushes {
+    let mut pushes = Pushes::default();
+
+    for [first, second, third] in pieces.iter().flat_map(|piece| &piece.triangles) {
+        let area = (*second - *first).cross(*third - *first).length() / 2.0;
+
+        pushes.add(area, (*first + *second + *third) / 3.0);
+    }
+
+    pushes
+}
+
 /// Works out what a change does to the air round the clean aircraft, `clean` from above.
 pub fn measure(
     change: &Change,
@@ -337,6 +352,8 @@ pub fn measure(
         side_at_meters: side.place(centre),
         up_square_meters: up.size as f32,
         up_at_meters: up.place(centre),
+        mass_kilograms: change.mass_kilograms as f32,
+        mass_at_meters: skin(&change.pieces).place(centre),
     };
 
     (addition, drags)

@@ -60,7 +60,8 @@ export type FlightModelProps = Omit<
 
     /**
      * What it carries or has open, by the names it was captured with, and how
-     * much of each: `{ "bay open": 1 }`. Its shape alone by default
+     * much of each: `{ "bay open": 1 }`. They drag, and weigh what they were
+     * captured with. Its shape alone by default
      */
     carried?: Carried;
 

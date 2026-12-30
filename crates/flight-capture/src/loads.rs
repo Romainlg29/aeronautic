@@ -74,6 +74,8 @@ pub enum Motion {
     Flaps,
     /// The leading-edge flaps all the way down
     Leading,
+    /// Nothing at all: what lifts is how the wing is built, its camber and its twist
+    Built,
     /// A radian of air from the right
     Beta,
     /// Turning about y, nose left, a radian for each metre flown
@@ -88,7 +90,8 @@ pub enum Motion {
 
 impl Motion {
     /// Those that both halves of the aircraft feel alike.
-    pub const ALIKE: [Self; 5] = [Self::Alpha, Self::PitchRate, Self::Pull, Self::Flaps, Self::Leading];
+    pub const ALIKE: [Self; 6] =
+        [Self::Alpha, Self::PitchRate, Self::Pull, Self::Flaps, Self::Leading, Self::Built];
     /// Those that they feel opposed.
     pub const OPPOSED: [Self; 5] = [Self::Beta, Self::YawRate, Self::RollRate, Self::Roll, Self::Yaw];
 
@@ -102,7 +105,7 @@ impl Motion {
             Self::Roll => Some(Lifting::Roll),
             Self::RollRate => Some(Lifting::RollRate),
             Self::Beta => Some(Lifting::Slip),
-            Self::PitchRate | Self::YawRate | Self::Yaw => None,
+            Self::PitchRate | Self::Built | Self::YawRate | Self::Yaw => None,
         }
     }
 
@@ -115,7 +118,7 @@ impl Motion {
             Self::PitchRate => -DVec3::X.cross(place),
             Self::YawRate => -DVec3::Y.cross(place),
             Self::RollRate => -DVec3::Z.cross(place),
-            Self::Pull | Self::Flaps | Self::Leading | Self::Roll | Self::Yaw => DVec3::ZERO,
+            Self::Pull | Self::Flaps | Self::Leading | Self::Built | Self::Roll | Self::Yaw => DVec3::ZERO,
         }
     }
 }
@@ -124,9 +127,9 @@ impl Motion {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Linear {
     /// By `Motion`
-    pub alone: [Load; 10],
+    pub alone: [Load; 11],
     /// What sideslip, yawing and rolling do besides, for each radian of angle of attack
-    pub with_alpha: [Load; 10],
+    pub with_alpha: [Load; 11],
     /// What the suction of the leading edges makes of an angle of attack squared, once
     /// it is turned into vortices over them
     pub vortex: Load,
@@ -136,21 +139,40 @@ pub struct Linear {
     /// own lift back, square metres
     pub pull_drag: f64,
     pub flap_drag: f64,
-    pub leading: Leading,
+    pub leading: Edge,
+    /// The same for how the wing is built
+    pub built: Edge,
+    /// How the lift of each leans forward on what the other turns, square metres
+    pub built_on_leading: f64,
+    /// How differently the leading edges along the wing are built to meet the air: the mean
+    /// square of what each feels off their mean, radians squared
+    pub built_uneven: f64,
     /// Where along the span all of these lift
     pub spread: Spread,
 }
 
-/// What leading-edge flaps do to the flow round the edge, all the way down.
+/// What something turned does to the flow round the leading edges.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Leading {
+pub struct Edge {
     /// The angle of attack that the edges, on the mean, then no longer feel: they are
     /// sucked, and shed vortices, as if it was that much less
     pub eased_radians: f64,
-    /// How the lift on them leans forward, for each radian of angle of attack, and by
+    /// How the lift on what is turned leans forward, for each radian of angle of attack, and by
     /// their own turn, square metres
     pub thrust_for_alpha: f64,
     pub thrust: f64,
+}
+
+impl Edge {
+    pub fn blend(&self, other: &Self, share: f64) -> Self {
+        let between = |one: f64, two: f64| one + (two - one) * share;
+
+        Self {
+            eased_radians: between(self.eased_radians, other.eased_radians),
+            thrust_for_alpha: between(self.thrust_for_alpha, other.thrust_for_alpha),
+            thrust: between(self.thrust, other.thrust),
+        }
+    }
 }
 
 impl Linear {
@@ -171,11 +193,10 @@ impl Linear {
             spread: self.spread.blend(&other.spread, share),
             pull_drag: between(self.pull_drag, other.pull_drag),
             flap_drag: between(self.flap_drag, other.flap_drag),
-            leading: Leading {
-                eased_radians: between(self.leading.eased_radians, other.leading.eased_radians),
-                thrust_for_alpha: between(self.leading.thrust_for_alpha, other.leading.thrust_for_alpha),
-                thrust: between(self.leading.thrust, other.leading.thrust),
-            },
+            leading: self.leading.blend(&other.leading, share),
+            built: self.built.blend(&other.built, share),
+            built_on_leading: between(self.built_on_leading, other.built_on_leading),
+            built_uneven: between(self.built_uneven, other.built_uneven),
         }
     }
 }

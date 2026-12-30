@@ -1,6 +1,7 @@
 //! The aircraft as a lattice of flat panels, its right half only: the left one mirrors
 //! it. Each holds a vortex across its first quarter, and lets no air through at three
 //! quarters.
+use crate::camber::Camber;
 use crate::controls::{Panels, Turned};
 use crate::fins::Fins;
 use crate::planform::{Planform, STRIPS, Section};
@@ -78,6 +79,7 @@ struct Sheet {
     outer: [DVec3; 2],
     /// How far from it a moving part may be, up or down
     reach: f64,
+    camber: Camber,
 }
 
 impl Sheet {
@@ -153,7 +155,10 @@ impl Lattice {
                 to,
                 control: sheet.at(along(0.75), 0.5),
                 normal: DVec3::Z.cross(to - from).normalize(),
-                turned: parts.over(side, &places, sheet.reach),
+                turned: Turned {
+                    built: sheet.camber.angle(along(0.75)),
+                    ..parts.over(side, &places, sheet.reach)
+                },
                 sidewash: 1.0,
             });
         }
@@ -193,6 +198,7 @@ fn sheet_of(planform: &Planform, section: &Section) -> Sheet {
         inner: chord(0, strip.inner),
         outer: chord(1, strip.outer),
         reach: section.clear_meters,
+        camber: section.camber,
     }
 }
 
@@ -224,5 +230,6 @@ fn upward(fins: &Fins, inner: [DVec3; 2], outer: [DVec3; 2]) -> Sheet {
         inner,
         outer,
         reach: f64::INFINITY,
+        camber: Camber::default(),
     }
 }

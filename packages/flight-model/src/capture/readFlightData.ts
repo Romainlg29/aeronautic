@@ -182,10 +182,33 @@ const readAdditions = (
       sideAtMeters: [places[4], places[5], places[6]] as const,
       upSquareMeters: places[7],
       upAtMeters: [places[8], places[9], places[10]] as const,
+      massKilograms: 0,
+      massAtMeters: [0, 0, 0] as const,
     };
   });
 
   return { additions, endsAt: at };
+};
+
+/** What each addition weighs and where that is, if the capture was told */
+const withMasses = (
+  additions: CapturedAddition[],
+  view: DataView | undefined,
+): CapturedAddition[] => {
+  if (!view) return additions;
+  if (view.byteLength !== additions.length * 16) refuseDamaged();
+
+  return additions.map((addition, index) => {
+    const [mass, right, up, aft] = readNumbers(view, index * 16, 4);
+
+    if (mass < 0) refuseDamaged();
+
+    return {
+      ...addition,
+      massKilograms: mass,
+      massAtMeters: [right, up, aft],
+    };
+  });
 };
 
 /**
@@ -216,12 +239,12 @@ export const readFlightData = (
   const reference = readNumbers(view, headerBytes, layout.numbers);
   const scales = readNumbers(view, anglesAt + angles * 4, channels);
   const added = readAdditions(view, endsAt, layout.additions, machs);
-  const { additions } = added;
 
   if (!layout.hasSections && added.endsAt !== view.byteLength) refuseDamaged();
 
   const sections = readSections(view, added.endsAt);
   const lift = sections.get("LIFT");
+  const additions = withMasses(added.additions, sections.get("MASS"));
 
   const data: FlightData = {
     wingAreaSquareMeters: reference[0],

@@ -38,6 +38,12 @@ const WING_SHARE: f64 = 0.15;
 const TAIL_SHARE: f64 = 0.5;
 const FIN_SHARE: f64 = 0.05;
 const VANE_SHARE: f64 = 0.1;
+/// Fins lose the wind from a side so far ahead of the wing's stall, radians, as what the
+/// wing sheds reaches them.
+const VANE_AHEAD: f64 = 0.15;
+/// Once the flow has parted, the push on the plate is this share of the span towards the
+/// wind, for the sine of the slip.
+const PLATE_ASIDE: f64 = 0.025;
 
 /// Where the wing stalls and its vortices burst, radians.
 #[derive(Clone, Copy, Debug)]
@@ -83,6 +89,7 @@ pub struct Airframe {
     pub plate_square_meters: f64,
     pub plate_at: DVec3,
     pub plate_length_meters: f64,
+    pub span_meters: f64,
     /// Whether its stick turns a tailplane, which stalls after the wing
     pub has_tailplane: bool,
     /// Rudders that open like jaws, both on one side
@@ -125,7 +132,7 @@ impl Holding {
             wing: 1.0 - (1.0 - WING_SHARE) * smooth_step(stall.start, stall.start + 0.6, steep),
             tail: 1.0 - (1.0 - TAIL_SHARE) * smooth_step(0.7, 1.05, steep),
             fins: 1.0 - (1.0 - FIN_SHARE) * smooth_step(0.58, 0.87, steep),
-            vane: 1.0 - (1.0 - VANE_SHARE) * smooth_step(stall.start, stall.start + 0.35, steep),
+            vane: 1.0 - (1.0 - VANE_SHARE) * smooth_step(stall.start - VANE_AHEAD, stall.start + 0.35, steep),
         }
     }
 
@@ -149,23 +156,32 @@ fn felt(alpha: f64, eased: f64) -> f64 {
 }
 
 impl Airframe {
+    /// The push on all of it as a plate, once the flow has parted.
+    fn parted(&self, holding: &Holding, sine: f64) -> f64 {
+        plate_push(sine) * self.plate_square_meters * (1.0 - holding.attached)
+    }
+
     /// What it is pushed up and aft with, and turned nose up by, with no stick and its
     /// leading-edge flaps `leading` of the way down.
     fn still(&self, linear: &Linear, drag: f64, alpha: f64, leading: f64) -> [f64; 3] {
-        let eased = leading * linear.leading.eased_radians;
+        let eased = leading * linear.leading.eased_radians + linear.built.eased_radians;
         let holding = Holding::at(&self.stall, alpha, eased);
         let (sine, cosine) = alpha.sin_cos();
         let along = cosine.abs();
-        let plate = DVec3::Y * plate_push(sine) * self.plate_square_meters * (1.0 - holding.attached);
+        let plate = DVec3::Y * self.parted(&holding, sine);
         // Ahead of its middle, until it is square to the wind (Rayleigh)
         let ahead = self.plate_length_meters * 0.75 * cosine / (4.0 + PI * sine.abs());
         let felt = felt(alpha, eased);
         let load = linear.of(Motion::Alpha) * (sine * along * holding.lift)
+            + linear.of(Motion::Built) * (along * holding.lift)
             + linear.of(Motion::Leading) * (leading * along * holding.wing)
             + linear.vortex * (felt * felt.abs() * holding.vortex())
             + Load::at(self.plate_at - DVec3::Z * ahead, plate);
-        let thrust = linear.suction * felt * felt * holding.sucked
-            + leading * (linear.leading.thrust_for_alpha * sine + leading * linear.leading.thrust);
+        let thrust = linear.suction * (felt * felt * holding.sucked + linear.built_uneven)
+            + leading * (linear.leading.thrust_for_alpha * sine + leading * linear.leading.thrust)
+            + linear.built.thrust_for_alpha * sine
+            + linear.built.thrust
+            + leading * linear.built_on_leading;
 
         [load.force.y + drag * sine, drag * cosine - thrust * holding.attached, load.moment.x]
     }
@@ -175,7 +191,7 @@ impl Airframe {
         let out = planform.strips.iter().map(|strip| strip.outer as f32);
         let vortex = |linear: &Linear, alpha: f32| {
             let leading = f64::from(data.leading_edge_flaps(alpha, 0.0));
-            let eased = leading * linear.leading.eased_radians;
+            let eased = leading * linear.leading.eased_radians + linear.built.eased_radians;
             let felt = felt(f64::from(alpha), eased);
             let holding = Holding::at(&self.stall, f64::from(alpha), eased);
 
@@ -206,10 +222,12 @@ impl Airframe {
 
     /// All the numbers of a file at one Mach number and angle of attack.
     pub fn row(&self, linear: &Linear, drag: f64, alpha: f64) -> [f32; Channel::COUNT] {
-        let holding = Holding::at(&self.stall, alpha, 0.0);
+        let holding = Holding::at(&self.stall, alpha, linear.built.eased_radians);
         let (sine, cosine) = alpha.sin_cos();
         let along = cosine.abs();
-        let potential = sine * along * holding.lift;
+        // What it lifts at no angle leans with a slip as well
+        let level = linear.of(Motion::Built).force.y / linear.of(Motion::Alpha).force.y;
+        let potential = (sine + level) * along * holding.lift;
         let [still, half, full] = [0.0, 0.5, 1.0].map(|leading| self.still(linear, drag, alpha, leading));
         // The curve through none, half and all of the leading-edge flaps
         let square = |index: usize| 2.0 * (full[index] - 2.0 * half[index] + still[index]);
@@ -240,7 +258,10 @@ impl Airframe {
         put(Channel::LeadingSquareNoseUp, square(2));
         put(Channel::SlipRight, slip.force.x);
         put(Channel::SlipNoseLeft, slip.moment.y);
-        put(Channel::SlipWingUp, slip.moment.z);
+        put(
+            Channel::SlipWingUp,
+            slip.moment.z + PLATE_ASIDE * self.span_meters * self.parted(&holding, sine),
+        );
         put(Channel::PitchRateUp, pitch_rate.force.y);
         put(Channel::PitchRateNoseUp, pitch_rate.moment.x);
         put(Channel::YawRateRight, yaw_rate.force.x);

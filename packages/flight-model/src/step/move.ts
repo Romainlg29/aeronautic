@@ -68,6 +68,33 @@ const turnAttitude = (
   state[from + 3] = nw / length;
 };
 
+/** How its clean middle is pulled along the body's axes, m/s² */
+const swing = new Float64Array(3);
+
+/**
+ * With stores on, the middle of its mass flies as it is pushed, and the clean
+ * aircraft's swings round it: what that adds, into `swing`.
+ * @hot
+ */
+const swingRound = () => {
+  const { inertia, offset } = mass;
+  const x = flow.turnX;
+  const y = flow.turnY;
+  const z = flow.turnZ;
+  const right = offset[0];
+  const up = offset[1];
+  const aft = offset[2];
+  const fasterX = (baseMoment[0] - gyroMoment[0]) / inertia[0];
+  const fasterY = (baseMoment[1] - gyroMoment[1]) / inertia[1];
+  const fasterZ = (baseMoment[2] - gyroMoment[2]) / inertia[2];
+  const along = x * right + y * up + z * aft;
+  const square = x * x + y * y + z * z;
+
+  swing[0] = square * right - along * x - (fasterY * aft - fasterZ * up);
+  swing[1] = square * up - along * y - (fasterZ * right - fasterX * aft);
+  swing[2] = square * aft - along * z - (fasterX * up - fasterY * right);
+};
+
 /**
  * Move an aircraft by what pushes and turns it. The turn first, then the
  * attitude by the new turn; the speed, then the place: energy neither creeps
@@ -84,7 +111,16 @@ export const moveAircraft = (
   deltaSeconds: number,
 ) => {
   const { inertia } = mass;
-  const perKilogram = deltaSeconds / mass.kilograms;
+  let right = pushed.right / mass.kilograms;
+  let up = pushed.up / mass.kilograms;
+  let aft = pushed.aft / mass.kilograms;
+
+  if (mass.isOffset) {
+    swingRound();
+    right += swing[0];
+    up += swing[1];
+    aft += swing[2];
+  }
 
   state[at + STATE.turn] = flow.turnX;
   state[at + STATE.turn + 1] = flow.turnY;
@@ -102,10 +138,8 @@ export const moveAircraft = (
     const velocity = at + STATE.velocity + axis;
 
     state[velocity] +=
-      (pushed.right * axes[axis] +
-        pushed.up * axes[3 + axis] +
-        pushed.aft * axes[6 + axis]) *
-      perKilogram;
+      (right * axes[axis] + up * axes[3 + axis] + aft * axes[6 + axis]) *
+      deltaSeconds;
     state[at + axis] += state[velocity] * deltaSeconds;
   }
 };

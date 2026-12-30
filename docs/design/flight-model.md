@@ -173,6 +173,20 @@ aircraft in its own axes, all of it at once, and the lift, the angle and the sli
 The model writes the gust that it flew through to the shared flight. A `CameraShake` that finds one there shakes by it, and by
 its own noise otherwise. It is read once a frame and held, where its own noise moves 240 times a second.
 
+## What it carries
+
+`carry` adds up the drag, the mass and the inertia of what is on, once, when it changes. A step reads the sums, so ten stores cost
+what one does.
+
+The state goes on following the clean aircraft's centre of mass, and the forces are turned to the middle of all of it. So the
+model does not jump when a store leaves: only what pushes it changes. What that leaves is that the clean centre swings
+round the other one, `ω̇ × r + ω × (ω × r)`, which `step/move.ts` adds. A test flies an aircraft with a store beside one
+built heavier, with its centre and its inertia moved by hand, and both end up in the same place.
+
+A store that hangs on one side also couples a roll with a pitching, by the products of inertia, which are left out: the
+inertia is three numbers. So is the inertia of a store about its own middle. For 900 kg three metres out on 15 tonnes, both are
+a few percent.
+
 ## Fuel
 
 What is burned is part of an aircraft's state, so two of one kind can have different tanks. The moments of inertia go down with

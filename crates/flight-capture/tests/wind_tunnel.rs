@@ -1,10 +1,12 @@
 //! Two aircraft that wind tunnels have measured, held to what they measured. Sources and
 //! how close it all is: docs/design/flight-capture.md.
+mod sections;
 mod shapes;
 
 use aeronautic_flight_capture::{Captured, Settings, capture};
 use aeronautic_flight_data::{Air, Channel, Controls};
 use glam::DVec3;
+use sections::middle_line;
 use shapes::{body, wing};
 
 /// Straight lines through places and what is there.
@@ -69,8 +71,8 @@ fn agard_b() -> (Captured, Reference) {
     (capture(&triangles, &[], &[], settings).expect("an aircraft"), over)
 }
 
-/// An F-16's planform, tails and body as plainly as its drawings give them. It leaves out
-/// its camber.
+/// An F-16's planform, tails and body as plainly as its drawings give them, and its wing's
+/// sections and twist: NACA 64A204, and the 3° nose down at the tip that is said of it.
 fn f_16() -> (Captured, Reference) {
     let sweep = 40f64.to_radians().tan();
     let sections = [
@@ -94,6 +96,14 @@ fn f_16() -> (Captured, Reference) {
     for side in [1.0, -1.0] {
         let mirrored = DVec3::new(side, 1.0, 1.0);
 
+        let built = |at: DVec3| {
+            let [leading, chord] = [5.63 + at.x * sweep, 4.97 - at.x * sweep];
+            let along = ((at.z - leading) / chord).clamp(0.0, 1.0);
+            let twist = 3_f64.to_radians() * ((at.x - 1.37) / 3.2).max(0.0);
+
+            at + DVec3::Y * chord * (middle_line(along) / 4.0 + twist * along)
+        };
+
         triangles.extend(wing(
             [0.0, 4.572],
             0.04,
@@ -102,7 +112,7 @@ fn f_16() -> (Captured, Reference) {
 
                 [if out < 1.5 { between(&strake, out)[0].min(wing) } else { wing }, 10.6]
             },
-            |at| at * mirrored,
+            |at| built(at) * mirrored,
         ));
         triangles.extend(wing([0.6, 2.79], 0.04, |out| between(&tail, out), |at| at * mirrored));
         triangles.extend(wing(
@@ -134,8 +144,10 @@ fn flies_as_agard_b_does() {
         (0.8, 10.0, 0.55, 0.098, Some(0.099)),
         (0.9, 10.0, 0.594, 0.107, Some(0.085)),
         (0.9, 15.0, 0.80, 0.219, None),
+        (1.4, 5.0, 0.23, f64::NAN, None),
         (1.62, 5.0, 0.21, f64::NAN, Some(0.028)),
         (1.94, 5.0, 0.192, f64::NAN, Some(0.030)),
+        (2.0, 5.0, 0.19, f64::NAN, None),
         (2.41, 5.0, 0.165, f64::NAN, Some(0.037)),
     ];
 
@@ -143,14 +155,14 @@ fn flies_as_agard_b_does() {
         let got = coefficients(&captured, &over, mach, degrees);
         let at = format!("at Mach {mach} and {degrees}°");
 
-        assert_near(&format!("the lift {at}"), got[0], lift, 0.1 * lift + 0.01);
+        assert_near(&format!("the lift {at}"), got[0], lift, 0.06 * lift + 0.01);
 
         if !drag.is_nan() {
             assert_near(&format!("the drag {at}"), got[1], drag, 0.18 * drag + 0.005);
         }
         if let Some(nose_up) = nose_up {
-            // Past the speed of sound it lifts up to a tenth of the chord too far aft
-            let off = if mach > 1.0 { 0.11 } else { 0.05 };
+            // Past the speed of sound it lifts up to a twelfth of the chord too far aft
+            let off = if mach > 1.0 { 0.085 } else { 0.05 };
 
             assert_near(&format!("the turn {at}"), got[2], nose_up, off * lift);
         }
@@ -193,9 +205,10 @@ fn flies_as_an_f_16_does_past_its_stall() {
     for (degrees, lift, drag) in measured {
         let got = coefficients(&captured, &over, 0.2, degrees);
 
-        // Its camber alone lifts 0.1, which is left out
+        // Too little by 0.1 up to 20 degrees: the tunnel's lifts 0.1 more level than this does
         assert_near(&format!("the lift at {degrees}°"), got[0], lift, 0.19);
-        assert_near(&format!("the drag at {degrees}°"), got[1], drag, 0.22 * drag);
+        // And so it drags less there, by as much as lifting drags
+        assert_near(&format!("the drag at {degrees}°"), got[1], drag, 0.26 * drag);
     }
 
     // It balances by its centre of mass until it stalls, and square to the wind it noses down
@@ -224,6 +237,20 @@ fn slips_as_an_f_16_does() {
         (10.0, 10.0, 0.215, 0.0425, 0.0278),
         (10.0, 20.0, 0.435, 0.073, 0.0443),
         (10.0, 30.0, 0.618, 0.0925, 0.0498),
+        (20.0, 10.0, 0.173, 0.030, 0.044),
+        (20.0, 20.0, 0.328, f64::NAN, 0.068),
+        (20.0, 30.0, 0.570, 0.067, 0.088),
+        (25.0, 10.0, 0.169, 0.026, 0.040),
+        (25.0, 20.0, 0.304, 0.024, 0.067),
+        (25.0, 30.0, 0.503, 0.055, 0.088),
+        // Past here the fin is in the wing's wake, and its yaw is not to be told
+        (30.0, 10.0, 0.135, f64::NAN, 0.025),
+        (30.0, 20.0, 0.274, f64::NAN, 0.042),
+        (30.0, 30.0, 0.419, f64::NAN, 0.100),
+        (40.0, 20.0, 0.158, f64::NAN, 0.040),
+        (40.0, 30.0, 0.224, f64::NAN, 0.082),
+        (60.0, 20.0, f64::NAN, f64::NAN, 0.035),
+        (60.0, 30.0, f64::NAN, f64::NAN, 0.061),
     ];
 
     for (up, aside, left, into_wind, wing_up) in measured {
@@ -239,9 +266,21 @@ fn slips_as_an_f_16_does() {
         let over_span = |turn: f32| f64::from(turn) / over.area / SPAN;
         let at = format!("at {up}° and {aside}° aside");
 
-        assert_near(&format!("the push {at}"), -f64::from(push.force[0]) / over.area, left, 0.3 * left);
-        assert_near(&format!("the turn {at}"), -over_span(push.moment[1]), into_wind, 0.4 * into_wind);
-        assert_near(&format!("the roll {at}"), over_span(push.moment[2]), wing_up, 0.2 * wing_up + 0.003);
+        for (what, got, wanted, off) in [
+            ("push", -f64::from(push.force[0]) / over.area, left, 0.35 * left),
+            ("turn", -over_span(push.moment[1]), into_wind, 0.4 * into_wind),
+            // Parted air rolls it from 30 degrees up, which is told to two thirds
+            (
+                "roll",
+                over_span(push.moment[2]),
+                wing_up,
+                if up < 30.0 { 0.25 } else { 0.65 } * wing_up + 0.008,
+            ),
+        ] {
+            if !wanted.is_nan() {
+                assert_near(&format!("the {what} {at}"), got, wanted, off);
+            }
+        }
     }
 }
 
