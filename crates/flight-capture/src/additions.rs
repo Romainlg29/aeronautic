@@ -5,6 +5,7 @@ use crate::view::{Triangle, View};
 use aeronautic_flight_data::Addition;
 use glam::DVec3;
 use std::f64::consts::PI;
+use std::ops::Range;
 
 /// How far apart the points are that a skin is measured by, and the cells they fall in.
 const SPACING_METERS: f64 = 0.006;
@@ -42,6 +43,18 @@ const STRUTS: [&str; 7] = ["strut", "oleo", "leg", "brace", "jack", "stay", "rod
 pub struct Piece {
     pub name: String,
     pub triangles: Vec<Triangle>,
+}
+
+impl Piece {
+    pub(crate) fn is_wheel(&self) -> bool {
+        self.is_named(&WHEELS)
+    }
+
+    fn is_named(&self, words: &[&str]) -> bool {
+        let name = self.name.to_lowercase();
+
+        words.iter().any(|word| name.contains(word))
+    }
 }
 
 /// What changes on the aircraft.
@@ -86,14 +99,14 @@ impl Pushes {
 }
 
 /// What shows of a piece outside of the clean aircraft.
-struct Shown {
-    points: Vec<DVec3>,
+pub(crate) struct Shown {
+    pub points: Vec<DVec3>,
     /// Its skin, square metres
     skin: f64,
 }
 
 impl Shown {
-    fn of(piece: &Piece, clean: &View) -> Self {
+    pub fn of(piece: &Piece, clean: &View) -> Self {
         let is_out = |point: &DVec3| {
             clean.frame.pixel(point.z, point.x).is_none_or(|pixel| {
                 !clean.is_hit(pixel)
@@ -114,15 +127,28 @@ impl Shown {
         shown
     }
 
-    fn middle(&self) -> DVec3 {
+    pub fn middle(&self) -> DVec3 {
         self.points.iter().sum::<DVec3>() / self.points.len().max(1) as f64
     }
 
-    fn size(&self) -> DVec3 {
+    fn corners(&self) -> [DVec3; 2] {
         let least = self.points.iter().copied().fold(DVec3::INFINITY, DVec3::min);
         let most = self.points.iter().copied().fold(DVec3::NEG_INFINITY, DVec3::max);
 
-        if self.points.is_empty() { DVec3::ZERO } else { most - least }
+        if self.points.is_empty() { [DVec3::ZERO; 2] } else { [least, most] }
+    }
+
+    /// The middle of the box round it, however its points are spread.
+    pub fn box_middle(&self) -> DVec3 {
+        let [least, most] = self.corners();
+
+        (least + most) / 2.0
+    }
+
+    pub fn size(&self) -> DVec3 {
+        let [least, most] = self.corners();
+
+        most - least
     }
 }
 
@@ -211,8 +237,6 @@ impl Drag {
 }
 
 fn drag_of(piece: &Piece, shown: &Shown, ahead: f64, friction: f64, drags: &mut Drags) -> Drag {
-    let name = piece.name.to_lowercase();
-    let is_one_of = |words: &[&str]| words.iter().any(|word| name.contains(word));
     let length = shown.size().z;
     let slenderness = length / (4.0 * ahead / PI).sqrt().max(1e-3);
     let bluff = |share: f64, total: &mut f64| {
@@ -223,10 +247,10 @@ fn drag_of(piece: &Piece, shown: &Shown, ahead: f64, friction: f64, drags: &mut 
         Drag { skin: 0.0, waves: 0.0, bluff }
     };
 
-    if is_one_of(&WHEELS) {
+    if piece.is_wheel() {
         return bluff(WHEEL_DRAG, &mut drags.wheels);
     }
-    if is_one_of(&STRUTS) {
+    if piece.is_named(&STRUTS) {
         return bluff(STRUT_DRAG, &mut drags.struts);
     }
     if slenderness < LEAST_SLENDER {
@@ -243,12 +267,19 @@ fn drag_of(piece: &Piece, shown: &Shown, ahead: f64, friction: f64, drags: &mut 
     Drag { skin, waves: WAVE_SHARE * 4.5 * PI * (ahead / length).powi(2), bluff: 0.0 }
 }
 
-/// Holes that a change leaves in the clean aircraft, from below or above.
-fn holes(clean: &View, left: &[Triangle], pushes: &mut Pushes) {
-    let open = View::draw(clean.frame, left);
-    let cell = clean.frame.cell_meters;
+/// A stretch of a hole along one row of the view from above.
+struct Gap {
+    row: usize,
+    columns: Range<usize>,
+    depth_meters: f64,
+}
 
-    for is_below in [true, false] {
+/// What a change leaves open in the clean aircraft, from below or from above: every
+/// stretch of it, row by row.
+fn gaps(clean: &View, left: &[Triangle]) -> [Vec<Gap>; 2] {
+    let open = View::draw(clean.frame, left);
+
+    [true, false].map(|is_below| {
         let skin = |view: &View, pixel: usize| if is_below { view.near[pixel] } else { -view.far[pixel] };
         let depth = |pixel: usize| {
             if !clean.is_hit(pixel) {
@@ -259,6 +290,7 @@ fn holes(clean: &View, left: &[Triangle], pushes: &mut Pushes) {
 
             if open.is_hit(pixel) { (skin(&open, pixel) - skin(clean, pixel)).min(most) } else { most }
         };
+        let mut gaps = Vec::new();
 
         for row in 0..clean.frame.rows {
             let start = row * clean.frame.columns;
@@ -266,25 +298,113 @@ fn holes(clean: &View, left: &[Triangle], pushes: &mut Pushes) {
             let mut column = 0;
 
             for run in depths.chunk_by(|one, two| (*one > DEEP_METERS) == (*two > DEEP_METERS)) {
-                let first = column;
+                let columns = column..column + run.len();
 
-                column += run.len();
-                if run[0] <= DEEP_METERS {
-                    continue;
+                column = columns.end;
+                if run[0] > DEEP_METERS {
+                    gaps.push(Gap { row, columns, depth_meters: run.iter().sum::<f64>() / run.len() as f64 });
                 }
+            }
+        }
 
-                let length = run.len() as f64 * cell;
-                let deep = run.iter().sum::<f64>() / run.len() as f64;
-                let dives = smooth_step(OPEN_BELOW, CLOSED_FROM, length / deep);
-                let share = OPEN_HOLE + (CLOSED_HOLE - OPEN_HOLE) * dives;
-                let middle = start + first + run.len() / 2;
-                let up = if is_below { clean.near[middle] } else { clean.far[middle] };
-                let place = DVec3::new(clean.frame.across(row), up, clean.frame.aft(first + run.len() / 2));
+        gaps
+    })
+}
 
-                pushes.add(share * length * cell, place);
+/// Holes that a change leaves in the clean aircraft, from below or above.
+fn holes(clean: &View, left: &[Triangle], pushes: &mut Pushes) {
+    let cell = clean.frame.cell_meters;
+
+    for (gaps, skin) in gaps(clean, left).iter().zip([&clean.near, &clean.far]) {
+        for Gap { row, columns, depth_meters } in gaps {
+            let length = columns.len() as f64 * cell;
+            let dives = smooth_step(OPEN_BELOW, CLOSED_FROM, length / depth_meters);
+            let share = OPEN_HOLE + (CLOSED_HOLE - OPEN_HOLE) * dives;
+            let middle = columns.start + columns.len() / 2;
+            let up = skin[row * clean.frame.columns + middle];
+
+            pushes.add(
+                share * length * cell,
+                DVec3::new(clean.frame.across(*row), up, clean.frame.aft(middle)),
+            );
+        }
+    }
+}
+
+/// One hole: how long it is along the wind, how wide across it and how deep, on average.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Opening {
+    pub length_meters: f64,
+    pub width_meters: f64,
+    pub depth_meters: f64,
+}
+
+impl Opening {
+    pub fn area(&self) -> f64 {
+        self.length_meters * self.width_meters
+    }
+}
+
+/// The holes that a change leaves, each whole.
+pub(crate) fn openings(clean: &View, left: &[Triangle]) -> Vec<Opening> {
+    gaps(clean, left).iter().flat_map(|gaps| join(gaps, clean.frame.cell_meters)).collect()
+}
+
+/// Puts together the stretches that touch from one row to the next.
+fn join(gaps: &[Gap], cell: f64) -> Vec<Opening> {
+    let mut holes: Vec<usize> = (0..gaps.len()).collect();
+    let mut before = 0;
+
+    // They are in the order of their rows, so those of the row before are just behind
+    for (index, gap) in gaps.iter().enumerate() {
+        while gaps[before].row + 1 < gap.row {
+            before += 1;
+        }
+        for (other, touching) in gaps.iter().enumerate().take(index).skip(before) {
+            let is_touching = touching.row < gap.row
+                && touching.columns.start < gap.columns.end
+                && gap.columns.start < touching.columns.end;
+
+            if is_touching {
+                let (one, two) = (root(&holes, other), root(&holes, index));
+
+                holes[one.max(two)] = one.min(two);
             }
         }
     }
+
+    (0..gaps.len())
+        .filter(|&hole| holes[hole] == hole)
+        .map(|hole| {
+            let mut rows = Vec::new();
+            let (mut cells, mut deep) = (0.0, 0.0);
+
+            for gap in (0..gaps.len()).filter(|&index| root(&holes, index) == hole).map(|index| &gaps[index])
+            {
+                rows.push(gap.row);
+                cells += gap.columns.len() as f64;
+                deep += gap.columns.len() as f64 * gap.depth_meters;
+            }
+            rows.dedup();
+
+            let width_meters = rows.len() as f64 * cell;
+
+            Opening {
+                length_meters: cells * cell * cell / width_meters,
+                width_meters,
+                depth_meters: deep / cells,
+            }
+        })
+        .collect()
+}
+
+/// The first stretch of the hole that one is of.
+fn root(holes: &[usize], mut index: usize) -> usize {
+    while holes[index] != index {
+        index = holes[index];
+    }
+
+    index
 }
 
 /// All of the pieces' skin, out in the air or not: the mass is taken to be in its middle.

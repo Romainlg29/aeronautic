@@ -2,6 +2,7 @@
 use aeronautic_airframe::Gpu;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
+use std::sync::OnceLock;
 use wgpu::{BindGroupLayoutEntry, BindingType, BufferBindingType, BufferSize, ShaderStages};
 
 const COMMON: &str = include_str!("../shaders/common.wgsl");
@@ -25,34 +26,79 @@ pub struct GpuView {
     pub first: u32,
     pub count: u32,
     pub seed: u32,
+    pub first_look: u32,
+    pub end_look: u32,
+    pub least_number: f32,
+    pub number_step: f32,
     pub spare: u32,
 }
 
-pub struct Passes {
+/// Each program but the one for sums, for a model that is all metal, or for one with skins.
+pub struct Programs {
     pub facets: wgpu::ComputePipeline,
     pub edges: wgpu::ComputePipeline,
+    pub creeping: wgpu::ComputePipeline,
     pub bounces: wgpu::ComputePipeline,
+}
+
+pub struct Passes {
+    /// Each only made for a model that needs it, as a software Vulkan takes seconds
+    metal: OnceLock<Programs>,
+    skins: OnceLock<Programs>,
     pub totals: wgpu::ComputePipeline,
-    /// The last binding, what a pass is about, is only read
+    /// The last binding but one, what a pass is about, is only read
     pub reading: wgpu::BindGroupLayout,
-    /// The last binding is written
+    /// The last binding but one is written
     pub writing: wgpu::BindGroupLayout,
 }
+
+/// Facets, edges, creeping waves and bounces.
+const METAL: [&str; 4] = [
+    concat!(include_str!("../shaders/facets.wgsl"), include_str!("../shaders/facets_metal.wgsl")),
+    concat!(include_str!("../shaders/metal.wgsl"), include_str!("../shaders/edges.wgsl")),
+    concat!(include_str!("../shaders/metal.wgsl"), include_str!("../shaders/creeping.wgsl")),
+    include_str!("../shaders/bounces.wgsl"),
+];
+const SKINS: [&str; 4] = [
+    concat!(
+        include_str!("../shaders/skins.wgsl"),
+        include_str!("../shaders/facets.wgsl"),
+        include_str!("../shaders/facets_skins.wgsl")
+    ),
+    concat!(include_str!("../shaders/skins.wgsl"), include_str!("../shaders/edges.wgsl")),
+    concat!(include_str!("../shaders/skins.wgsl"), include_str!("../shaders/creeping.wgsl")),
+    concat!(include_str!("../shaders/skins.wgsl"), include_str!("../shaders/bounces_skins.wgsl")),
+];
+const TOTALS: &str = include_str!("../shaders/totals.wgsl");
 
 impl Passes {
     pub fn new(gpu: &Gpu) -> Self {
         let reading = layout(&gpu.device, true);
         let writing = layout(&gpu.device, false);
-        let pipeline = |label, source: &str, layout| pipeline(&gpu.device, label, source, layout);
 
         Self {
-            facets: pipeline("facets", include_str!("../shaders/facets.wgsl"), &reading),
-            edges: pipeline("edges", include_str!("../shaders/edges.wgsl"), &reading),
-            bounces: pipeline("bounces", include_str!("../shaders/bounces.wgsl"), &reading),
-            totals: pipeline("totals", include_str!("../shaders/totals.wgsl"), &writing),
+            metal: OnceLock::new(),
+            skins: OnceLock::new(),
+            totals: pipeline(&gpu.device, "totals", TOTALS, &writing),
             reading,
             writing,
         }
+    }
+
+    pub fn programs(&self, gpu: &Gpu, has_skins: bool) -> &Programs {
+        let (programs, sources) = if has_skins { (&self.skins, SKINS) } else { (&self.metal, METAL) };
+
+        programs.get_or_init(|| {
+            let [facets, edges, creeping, bounces] = sources;
+            let program = |label, source| pipeline(&gpu.device, label, source, &self.reading);
+
+            Programs {
+                facets: program("facets", facets),
+                edges: program("edges", edges),
+                creeping: program("creeping", creeping),
+                bounces: program("bounces", bounces),
+            }
+        })
     }
 }
 
@@ -74,6 +120,7 @@ fn layout(device: &wgpu::Device, is_last_read: bool) -> wgpu::BindGroupLayout {
             storage(3, true),
             storage(4, false),
             storage(5, is_last_read),
+            storage(6, true),
         ],
     })
 }
@@ -112,12 +159,7 @@ mod tests {
     /// Says where a mistake is, which a device does not.
     #[test]
     fn shaders_are_valid() {
-        for source in [
-            include_str!("../shaders/facets.wgsl"),
-            include_str!("../shaders/edges.wgsl"),
-            include_str!("../shaders/bounces.wgsl"),
-            include_str!("../shaders/totals.wgsl"),
-        ] {
+        for source in METAL.into_iter().chain(SKINS).chain([TOTALS]) {
             let source = format!("{COMMON}\n{source}");
             let module = naga::front::wgsl::parse_str(&source)
                 .unwrap_or_else(|error| panic!("{}", error.emit_to_string(&source)));

@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { Choice, Controls, FlightRange } from "../shared/controls";
 import { flyAtMach } from "../shared/flights";
+import { type DaylightName, DAYLIGHTS } from "./daylight";
 
 /** By their names in the captured files. */
 const STATES = {
@@ -17,11 +18,13 @@ const SEEKERS = {
 export type SignatureSettings = {
   state: keyof typeof STATES;
   seeker: keyof typeof SEEKERS;
+  daylight: DaylightName;
 };
 
 export const START_SETTINGS: SignatureSettings = {
   state: "clean",
   seeker: "MWIR",
+  daylight: "clear",
 };
 
 const START_MACH = 0.9;
@@ -34,7 +37,7 @@ export const START_FLIGHT = {
   throttle: START_THROTTLE,
 };
 
-/** The bay, what the seeker sees, and how the fighter flies. */
+/** The bay, what the seeker sees, the light, and how the fighter flies. */
 export const SignatureControls: FC<{
   settings: SignatureSettings;
   change: (next: Partial<SignatureSettings>) => void;
@@ -51,6 +54,12 @@ export const SignatureControls: FC<{
       table={SEEKERS}
       value={settings.seeker}
       onChange={(seeker) => change({ seeker })}
+    />
+    <Choice
+      label="light"
+      table={DAYLIGHTS}
+      value={settings.daylight}
+      onChange={(daylight) => change({ daylight })}
     />
     <FlightRange
       label="throttle"

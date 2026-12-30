@@ -1,5 +1,6 @@
 //! How an aircraft stands: wheels up, a bay open, something under its wings.
 use crate::facets::Surface;
+use crate::layers::Skin;
 pub use aeronautic_airframe::State;
 use aeronautic_airframe::{Error, Frame, Model, Selection};
 
@@ -17,6 +18,8 @@ pub struct Airframe {
     pub common: State,
     pub without_materials: Vec<String>,
     pub absorbers: Vec<Absorber>,
+    /// What materials are made of. An absorber that names one of them takes its share as well
+    pub skins: Vec<Skin>,
     pub keeps_hidden: bool,
     pub frame: Frame,
 }
@@ -45,8 +48,11 @@ impl Airframe {
             selection = selection.without_hidden(&model);
         }
         self.check(&model, &selection)?;
-        let reflections: Vec<f32> =
-            model.materials.iter().map(|material| self.reflection(&material.name)).collect();
+        let made_of: Vec<_> = model
+            .materials
+            .iter()
+            .map(|material| (self.reflection(&material.name), self.skin(&material.name)))
+            .collect();
         let mesh = model.mesh(&pose, &selection, &self.frame);
 
         if mesh.triangles.is_empty() {
@@ -56,17 +62,17 @@ impl Airframe {
         Ok(mesh
             .triangles
             .into_iter()
-            .map(|triangle| Surface {
-                corners: triangle.corners,
-                reflection: reflections[triangle.material as usize],
+            .map(|triangle| {
+                let (reflection, skin) = made_of[triangle.material as usize];
+
+                Surface { corners: triangle.corners, reflection, skin }
             })
             .collect())
     }
 
     /// A misspelt name would change what is measured without a word.
     fn check(&self, model: &Model, selection: &Selection) -> Result<(), Error> {
-        let absorbing = Selection::everything()
-            .without_materials(self.absorbers.iter().map(|absorber| absorber.pattern.as_str()));
+        let absorbing = Selection::everything().without_materials(self.named());
         let unmatched = [selection.unmatched(model), absorbing.unmatched(model)].concat();
 
         if unmatched.is_empty() {
@@ -74,6 +80,22 @@ impl Airframe {
         }
 
         Err(Error::new(format!("no part or material of the model fits {unmatched:?}")))
+    }
+
+    /// The patterns of all materials that are not bare metal.
+    fn named(&self) -> impl Iterator<Item = &str> {
+        self.absorbers
+            .iter()
+            .map(|absorber| absorber.pattern.as_str())
+            .chain(self.skins.iter().map(|skin| skin.material.as_str()))
+    }
+
+    /// The place of a material's skin, from 1, or 0. The last to name it counts.
+    fn skin(&self, material: &str) -> u32 {
+        self.skins
+            .iter()
+            .rposition(|skin| aeronautic_airframe::matches(&skin.material, material))
+            .map_or(0, |place| place as u32 + 1)
     }
 
     fn reflection(&self, material: &str) -> f32 {
@@ -97,6 +119,7 @@ mod tests {
             common: State::default(),
             without_materials: Vec::new(),
             absorbers: vec![Absorber { pattern: "*RAM*".into(), decibels: 20.0 }],
+            skins: Vec::new(),
             keeps_hidden: false,
             frame: Frame::default(),
         }

@@ -1,0 +1,19 @@
+[package]
+name = "aeronautic-collision-capture"
+description = "Works out what of an aircraft touches the ground and what it runs into from its 3D model, and writes it to a small file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "collision-capture"
+path = "src/main.rs"
+
+[dependencies]
+aeronautic-airframe.workspace = true
+aeronautic-collision-shape.workspace = true
+aeronautic-flight-capture.workspace = true
+clap.workspace = true
+glam.workspace = true

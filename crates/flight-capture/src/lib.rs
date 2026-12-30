@@ -5,6 +5,7 @@
 //! Why each part is as it is, and what it was checked against, is in
 //! `docs/design/flight-capture.md`.
 mod additions;
+mod airflow;
 mod assumed;
 mod body;
 mod boom;

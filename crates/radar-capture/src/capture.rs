@@ -2,6 +2,7 @@
 use crate::bands::CaptureBand;
 use crate::facets::Surface;
 use crate::finished::Finished;
+use crate::layers::Skin;
 use crate::looks::{Random, Sampling};
 use crate::passes::Passes;
 use crate::scatterer::Scatterer;
@@ -27,6 +28,13 @@ pub struct Settings {
 impl Settings {
     fn square(&self) -> usize {
         self.sampling.side * self.sampling.side
+    }
+
+    /// The least and the greatest of all bands.
+    fn wave_numbers(&self) -> [f32; 2] {
+        self.bands.iter().fold([f32::INFINITY, 0.0], |[least, greatest], band| {
+            [least.min(band.wave_number(0.0)), greatest.max(band.wave_number(1.0))]
+        })
     }
 }
 
@@ -56,9 +64,9 @@ pub fn capture(
     let mut measured = Vec::new();
 
     for (index, surfaces) in surfaces.into_iter().enumerate() {
-        let is_even = !settings.both_sides && looks_even(&surfaces);
+        let is_even = !settings.both_sides && looks_even(&surfaces, &airframe.skins, settings);
         let entries = settings.square() * if is_even { 1 } else { 2 };
-        let path = finished.map(|finished| finished.path(&surfaces, settings));
+        let path = finished.map(|finished| finished.path(&surfaces, &airframe.skins, settings));
         let known = path.as_ref().and_then(|path| Finished::read(path, entries * settings.bands.len()));
 
         if !is_even && !settings.both_sides {
@@ -69,9 +77,10 @@ pub fn capture(
             measured.push(Measured { looks, is_even });
             continue;
         }
-        let looks = measure_state(gpu, &passes, surfaces, settings, entries, |done, all| {
-            progress(index, done, all);
-        })?;
+        let looks =
+            measure_state(gpu, &passes, (surfaces, &airframe.skins), settings, entries, |done, all| {
+                progress(index, done, all);
+            })?;
 
         // A full disk is no reason to give up what is measured
         if let Some((finished, path)) = finished.zip(path)
@@ -110,9 +119,16 @@ pub fn capture(
     }))
 }
 
-fn looks_even(surfaces: &[Surface]) -> bool {
-    let (corners, reflections): (Vec<_>, Vec<_>) =
-        surfaces.iter().map(|surface| (surface.corners, surface.reflection)).unzip();
+fn looks_even(surfaces: &[Surface], skins: &[Skin], settings: &Settings) -> bool {
+    let [least, greatest] = settings.wave_numbers();
+    // The first for what has no skin
+    let strengths: Vec<_> = std::iter::once(1.0)
+        .chain(skins.iter().map(|skin| skin.strength(f64::from(least + greatest) * 0.5)))
+        .collect();
+    let (corners, reflections): (Vec<_>, Vec<_>) = surfaces
+        .iter()
+        .map(|surface| (surface.corners, surface.reflection * strengths[surface.skin as usize]))
+        .unzip();
 
     is_even(&corners, &reflections)
 }
@@ -121,14 +137,15 @@ fn looks_even(surfaces: &[Surface]) -> bool {
 fn measure_state(
     gpu: &Gpu,
     passes: &Passes,
-    surfaces: Vec<Surface>,
+    (surfaces, skins): (Vec<Surface>, &[Skin]),
     settings: &Settings,
     entries: usize,
     mut progress: impl FnMut(usize, usize),
 ) -> Result<Vec<Look>, Error> {
     let Settings { bands, sampling, .. } = settings;
     let shortest = bands.iter().map(CaptureBand::shortest_wave_meters).fold(f32::INFINITY, f32::min);
-    let scatterer = Scatterer::new(surfaces, settings.facet_waves * shortest);
+    let scatterer =
+        Scatterer::new(surfaces, settings.facet_waves * shortest).with_skins(skins, settings.wave_numbers());
     let quality = Quality { ray_meters: settings.ray_waves * shortest, bounces: settings.bounces };
     let per_band = sampling.looks_per_band();
     let solver = Solver::new(gpu, passes, &scatterer, quality, per_band * bands.len())?;

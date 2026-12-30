@@ -30,6 +30,8 @@ pub struct View {
     pub toward: Vec3,
     /// Of each band in turn: a direction near `toward`, and a wave number
     pub looks: Vec<Vec4>,
+    /// How many bands the looks are of, as many looks each
+    pub bands: usize,
     pub seed: u32,
 }
 
@@ -97,6 +99,7 @@ impl Sampling {
                 View {
                     toward: turn(corner.map(|corner| corner + view_size * 0.5)),
                     looks,
+                    bands: bands.len(),
                     seed: random.whole(),
                 }
             })

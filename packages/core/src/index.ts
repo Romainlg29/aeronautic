@@ -34,6 +34,7 @@ export {
   type CaptureOptions,
   type DepthView,
 } from "./capture";
+export type { AirflowPart, AirflowShape } from "./airflowTypes";
 export {
   defaultFlightInput,
   Flight,
@@ -123,33 +124,6 @@ export {
   type Extinction,
 } from "./haze";
 export type {
-  InfraredBand,
-  InfraredSignature,
-  InfraredSignatureContents,
-  InfraredSource,
-} from "./infrared/InfraredSignature";
-export {
-  infraredHeat,
-  type InfraredEngine,
-  type InfraredHeat,
-} from "./infrared/infraredHeat";
-export {
-  infraredDetectionRangeMeters,
-  type InfraredLook,
-} from "./infrared/infraredLook";
-export { readInfraredSignature } from "./infrared/readInfraredSignature";
-export type {
-  RadarBand,
-  RadarCrossSection,
-  RadarCrossSectionContents,
-} from "./radar/RadarCrossSection";
-export {
-  radarDetectionRangeMeters,
-  radarFlickerSquareMeters,
-  type RadarLook,
-} from "./radar/radarLook";
-export { readRadarCrossSection } from "./radar/readRadarCrossSection";
-export type {
   FloatNode,
   Vector2Node,
   Vector3Node,
@@ -236,10 +210,11 @@ export {
   type WingShape,
   type WingStation,
 } from "./wing/wingShape";
-export { propellerLoads, type PropellerState } from "./blades/propellerLoads";
 export {
-  rotorLoads,
-  type RotorLoads,
-  type RotorState as RotorBladeState,
-} from "./blades/rotorLoads";
-export type { BladeAir, BladeLoads, BladeShape } from "./blades/bladeTypes";
+  IDLE_HEAT,
+  IDLE_WORK,
+  ROCKET_IDLE,
+  UNIVERSAL_GAS_CONSTANT,
+} from "./engineIdle";
+export { MOST_BLADE_LOADING, PITCH_STATION } from "./bladeConstants";
+export { linearRgb, type LinearColor } from "./linearRgb";

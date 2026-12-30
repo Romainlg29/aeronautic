@@ -1,0 +1,18 @@
+[package]
+name = "aeronautic-visual-capture"
+description = "Captures how an aircraft looks to the eye from its 3D model, for how far away it is seen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "visual-capture"
+path = "src/main.rs"
+
+[dependencies]
+aeronautic-airframe.workspace = true
+aeronautic-visual-signature.workspace = true
+clap.workspace = true
+glam.workspace = true

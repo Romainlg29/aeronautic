@@ -17,6 +17,7 @@ sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/additions.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedLift.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/spreadLift.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/readAirflow.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/readBoom.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedDrag.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
@@ -182,7 +183,7 @@ Give the aircraft `wheels` and the model `groundY`: see the skill `take-off-and-
 - **`createAircraft` on every render.** It measures the whole model: memoise it.
 - **A position on the `<FlightModel>`.** It writes its own each frame: use `initialPlacement` and `place()`.
 - **Full pedal turns a tailless aircraft round.** It has no fin: lower `limits.sideslipRadians`.
-- **Expecting the ground.** There is none without `groundY`, and only wheels touch it: with the gear up, end the flight at the
+- **Expecting the ground.** There is none without `groundY`, and without `collision` only wheels touch it: with the gear up, end the flight at the
   terrain yourself.
 
 ## Completion

@@ -16,6 +16,7 @@
     "incremental": true,
     "paths": {
       "@/*": ["./*"],
+      "@aeronautic/signatures": ["../../packages/signatures/src/index.ts"],
       "@aeronautic/core": ["../../packages/core/src/index.ts"],
       "@aeronautic/core/react": ["../../packages/core/src/react/index.tsx"],
       "@aeronautic/controls": ["../../packages/controls/src/index.ts"],

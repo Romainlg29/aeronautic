@@ -13,7 +13,7 @@
 //! | 24 each  | States: a name                                                   |
 //! | 2 each   | Entries, by state, band, square, row and column: mean, flicker   |
 use crate::levels::{FLUCTUATION_STEPS, SQUARE_METERS};
-use crate::{Look, map};
+use crate::{Look, place};
 use std::fmt;
 
 pub(crate) const MAGIC: [u8; 4] = *b"ARCS";
@@ -153,7 +153,7 @@ impl<'a> RadarCrossSection<'a> {
 
         let square = usize::from(toward[2] < 0.0 && !self.is_symmetric());
         let first = ((state * self.band_count() + band) * self.squares + square) * self.side * self.side;
-        let [u, v] = map::place(toward);
+        let [u, v] = place(toward);
         let (column, right) = self.between(u);
         let (row, below) = self.between(v);
         let at = first + row * self.side + column;

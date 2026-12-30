@@ -7,7 +7,8 @@ import {
 } from "./stateLayout";
 import { stepAircraft, type AircraftSlot } from "./dynamics";
 import { Gusts } from "./step/gusts";
-import type { Aircraft } from "./types";
+import { clearScrapes } from "./step/scrape";
+import type { Aircraft, BodyContacts } from "./types";
 
 // Many aircraft, stepped together, off any clock of their own
 // See docs/design/flight-model.md
@@ -28,7 +29,13 @@ export type Placement = { index: number; state: number[] };
  * What an aircraft carries from now on: which, then its loads added up
  * @internal
  */
-export type Loading = { index: number; loads: Float64Array | null };
+export type Loading = {
+  index: number;
+  loads: Float64Array | null;
+
+  /** What of it the ground can touch with all of that on */
+  contacts: BodyContacts | null;
+};
 
 /**
  * The aircraft and their states, wherever they are stepped.
@@ -44,6 +51,7 @@ export class Fleet {
   protected readonly _results: Float64Array;
   protected readonly _slot: AircraftSlot;
   protected readonly _carried: (Float64Array | null)[];
+  protected readonly _contacts: (BodyContacts | null)[];
   protected readonly _gusts: Gusts[];
   protected _leftSeconds = 0;
 
@@ -63,9 +71,11 @@ export class Fleet {
       results: this._results,
       to: 0,
       carried: null,
+      contacts: null,
       gusts: this._gusts[0],
     };
     this._carried = aircraft.map(() => null);
+    this._contacts = aircraft.map(({ contacts }) => contacts);
 
     for (let index = 0; index < aircraft.length; index++) {
       this._state[index * STATE_STRIDE + STATE.attitude + 3] = 1;
@@ -87,8 +97,9 @@ export class Fleet {
    * Load an aircraft, or unload it.
    * @param loading Which, and what it carries
    */
-  carry({ index, loads }: Loading) {
+  carry({ index, loads, contacts }: Loading) {
     this._carried[index] = loads;
+    this._contacts[index] = contacts;
   }
 
   /**
@@ -104,6 +115,12 @@ export class Fleet {
 
     this._leftSeconds += deltaSeconds;
 
+    if (this._leftSeconds >= stepSeconds) {
+      for (let index = 0; index < this.aircraft.length; index++) {
+        clearScrapes(this._results, index * RESULT_STRIDE);
+      }
+    }
+
     while (this._leftSeconds >= stepSeconds) {
       this._leftSeconds -= stepSeconds;
       this._before.set(this._state);
@@ -114,6 +131,7 @@ export class Fleet {
         this._slot.to = index * RESULT_STRIDE;
         this._slot.gusts = this._gusts[index];
         this._slot.carried = this._carried[index];
+        this._slot.contacts = this._contacts[index];
         stepAircraft(this.aircraft[index], this._slot, this.air, stepSeconds);
       }
     }

@@ -16,9 +16,6 @@ const summed = (blades: number, half: number): number => {
 /** Seen closer to edge on than this slope, a blade grows no wider */
 export const STEEPEST_LOOK = 4;
 
-/** A blade's pitch is given here, as a share of the radius */
-export const PITCH_STATION = 0.75;
-
 /**
  * How much of its chord a pitched blade covers of the disc, seen from a side:
  * the coming blades of a propeller look wide, and the going ones thin.

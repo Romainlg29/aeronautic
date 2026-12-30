@@ -1,6 +1,6 @@
 //! Measures views of a scatterer on the GPU.
 use crate::looks::{Random, View};
-use crate::passes::{GpuView, Passes};
+use crate::passes::{GpuView, Passes, Programs};
 use crate::scatterer::Scatterer;
 use aeronautic_airframe::{Error, Gpu};
 use bytemuck::Zeroable;
@@ -18,6 +18,8 @@ const MOST_SUM_BYTES: u64 = 256 << 20;
 const STEPS: u32 = 4;
 const DISPATCHES_PER_SUBMIT: usize = 8;
 const WORKGROUP: u32 = 64;
+/// As in `bounces_skins.wgsl`.
+const NUMBERS: u32 = 8;
 
 /// What a wave is followed with.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -74,9 +76,11 @@ struct Scene {
     nodes: wgpu::Buffer,
     triangles: wgpu::Buffer,
     /// In parts, as many as a GPU lets a buffer have
+    normals: wgpu::Buffer,
     facets: Vec<(wgpu::Buffer, u32)>,
     edges: Vec<(wgpu::Buffer, u32)>,
     sums: wgpu::Buffer,
+    responses: wgpu::Buffer,
 }
 
 /// One dispatch: a program, and what of it to do.
@@ -101,7 +105,7 @@ impl<'a> Solver<'a> {
         let invocations = (most.min(MOST_SUM_BYTES) / look_bytes).min(u64::from(MOST_INVOCATIONS)) as u32
             / WORKGROUP
             * WORKGROUP;
-        let largest = size_of_val(&scatterer.triangles[..]) as u64;
+        let largest = size_of_val(&scatterer.normals[..]) as u64;
 
         if invocations == 0 || largest > most {
             return Err(Error::new(format!(
@@ -135,8 +139,10 @@ impl<'a> Solver<'a> {
             scene: Scene {
                 nodes: filled(gpu, "nodes", &scatterer.bvh.nodes),
                 triangles: filled(gpu, "triangles", &scatterer.triangles),
+                normals: filled(gpu, "normals", &scatterer.normals),
                 facets: in_parts(gpu, "facets", &scatterer.facets, most),
                 edges: in_parts(gpu, "edges", &scatterer.edges, most),
+                responses: filled(gpu, "responses", &scatterer.responses),
                 sums: buffer("sums", look_bytes * u64::from(invocations), storage),
             },
         })
@@ -165,8 +171,11 @@ impl<'a> Solver<'a> {
             looks: self.looks,
             bounces: self.quality.bounces,
             seed: view.seed,
+            end_look: self.looks,
             ..GpuView::zeroed()
         };
+        let programs = self.programs();
+        let bands = of_bands(view, whole);
         let mut jobs = Vec::new();
         let mut add = |pipeline, subject, view: GpuView| {
             jobs.extend((0..view.count).step_by((self.invocations * STEPS) as usize).map(|first| Job {
@@ -179,20 +188,38 @@ impl<'a> Solver<'a> {
             // Each part at other random places
             let seed = random.whole();
 
-            add(&self.passes.facets, facets, GpuView { count: *count, seed, ..whole });
+            add(&programs.facets, facets, GpuView { count: *count, seed, ..whole });
         }
         for (edges, count) in &self.scene.edges {
-            add(&self.passes.edges, edges, GpuView { count: *count, ..whole });
+            add(&programs.edges, edges, GpuView { count: *count, ..whole });
+        }
+        let count = self.scatterer.triangles.len() as u32;
+
+        for band in &bands {
+            add(&programs.creeping, &self.scene.normals, GpuView { count, ..*band });
         }
         if self.quality.bounces > 1 {
             for half in 0..2 {
                 let grid = GpuView { half, ..self.grid(whole, &mut random) };
 
-                add(&self.passes.bounces, &self.scene.triangles, grid);
+                // Rays off metal serve all bands at once
+                if self.scatterer.responses.is_empty() {
+                    add(&programs.bounces, &self.scene.triangles, grid);
+                    continue;
+                }
+                for GpuView { first_look, end_look, least_number, number_step, .. } in bands.iter().copied() {
+                    let grid = GpuView { first_look, end_look, least_number, number_step, ..grid };
+
+                    add(&programs.bounces, &self.scene.triangles, grid);
+                }
             }
         }
 
         jobs
+    }
+
+    fn programs(&self) -> &Programs {
+        self.passes.programs(self.gpu, !self.scatterer.responses.is_empty())
     }
 
     /// Lays a grid of rays over the scatterer, turned and moved at random: what its
@@ -290,8 +317,14 @@ impl<'a> Solver<'a> {
             offset: 0,
             size: wgpu::BufferSize::new(size_of::<GpuView>() as u64),
         };
-        let buffers =
-            [&self.scene.nodes, &self.scene.triangles, &self.look_buffer, &self.scene.sums, subject];
+        let buffers = [
+            &self.scene.nodes,
+            &self.scene.triangles,
+            &self.look_buffer,
+            &self.scene.sums,
+            subject,
+            &self.scene.responses,
+        ];
         let entries: Vec<_> = std::iter::once(wgpu::BindingResource::Buffer(view))
             .chain(buffers.map(|buffer| buffer.as_entire_binding()))
             .enumerate()
@@ -304,6 +337,29 @@ impl<'a> Solver<'a> {
             entries: &entries,
         })
     }
+}
+
+/// The same view for each band's looks alone, with the wave numbers that a ray keeps fields for.
+fn of_bands(view: &View, whole: GpuView) -> Vec<GpuView> {
+    let per_band = view.looks.len() / view.bands;
+
+    (0..view.bands)
+        .map(|band| {
+            let first = band * per_band;
+            let numbers = view.looks[first..first + per_band].iter().map(|look| look.w);
+            let (least, greatest) = numbers.fold((f32::INFINITY, 0f32), |(least, greatest), number| {
+                (least.min(number), greatest.max(number))
+            });
+
+            GpuView {
+                first_look: first as u32,
+                end_look: (first + per_band) as u32,
+                least_number: least,
+                number_step: ((greatest - least) / (NUMBERS - 1) as f32).max(1e-3),
+                ..whole
+            }
+        })
+        .collect()
 }
 
 /// The horizontal of a radar that looks at a level aircraft: square to the beam and to up.

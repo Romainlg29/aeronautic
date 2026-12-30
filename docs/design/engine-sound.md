@@ -114,6 +114,57 @@ set the level all of it plays at, and moved the speakers for nothing.
 Left out: the thickness and the compressibility of the blades, blade slap, the rush's swish with the blades, and the
 engine that turns them.
 
+## The wind on the airframe
+
+**The wing, the flaps and the gear** are Fink's method as ANOPP has it (Zorumski, NASA TM-83199 part 2, section 8.8, 1982, NTRS
+19820012073; the same constants are in Burley, AIAA 2007-3459, NTRS 20070021696). For each part, a metre away,
+
+p² = (ρc²)² P D F(S) / (4π (1 - M cos θ)⁴), with the span taken out of ANOPP's `Π b²`.
+
+| part          | P                          | D                               | S at the peak, and here |
+| ------------- | -------------------------- | ------------------------------- | ----------------------- |
+| wing, tail    | 4.464e-5 M⁵ 0.37 A Re^-0.2 | 4 cos²φ cos²(θ/2)               | 0.1 fδ/U; 0.098         |
+| fins          | the same                   | the same, from the side         | the same                |
+| flaps         | 2.787e-4 M⁶ A sin²δ        | 3 (sinδ cosθ + cosδ sinθ cosφ)² | 2 fc/U; 3.3             |
+| 1 or 2 wheels | 4.349e-4 M⁶ n d²           | 1.5 sin²θ                       | 3.16 fd/U; 3.34         |
+| more wheels   | 3.414e-4 M⁶ n d²           | 1.5 sin²θ                       | 2.83 fd/U; 3            |
+| leg           | 2.753e-4 M⁶ d l            | 3 sin²θ sin²φ                   | 1.33 fd/U; 1.17         |
+
+θ is from the way it flies and φ from straight down. The directions are written with the cosines to the aircraft's axes, which
+needs no angle and no arc: `2 y² / (1 - cos θ)` for the wing. A surface that leans shares its strength between lying and upright
+by cos² and sin², an estimate. The convection is held off its pole by `(1 - M cos θ)² + 0.04 M²`, and M stops at one in the
+powers: no measurement goes past it. `isClean` is ANOPP's other constant for a wing, 7.075e-6, a sailplane's.
+
+**An opening** is CR-2714 (Bliss and Hayden, 1976, NTRS 19760021873). Its rear edge in the shear layer radiates 13.3 + 10 log(δ W
+U⁶) dB, δ being 0.2 of the length: P = 6.9e-4 M⁶ 0.2 L W, peaking near U/L, with a lying edge's direction. Its howl is the report's
+equation 7 less 12 dB, the mean of its measurements under that formula: P = 2.15e-5 M⁴ W², the same all round. The modes are at
+U/L (m - 1/4) / (M / √(1 + 0.2 M²) + 1/0.57), the constants of Block (TN D-8351, NTRS 19770007874). That makes them the harmonics 3,
+7, 11 and 15 of one tone, so one oscillator has them all. How they share the power, 1, 1, 0.5 and 0.25, is an estimate. It fades out from 8 to
+14 times as long as deep, and a gear's well has none: the report says clutter breaks it up.
+
+**No new loop.** At the pitches in the table's last column the jet's two loops follow the formulas' spectra: over third octaves the
+root mean square and the worst are 1.0 and 1.6 dB for the edge, 1.1 and 2.2 for the wheels, 1.5 and 3.5 for the flaps, 1.1 and 2.1
+for a leg, 1.4 and 2.4 for an opening. A loop of their own would each take 45 to 80 ms to make and a megabyte to keep. Each starts
+at a place of its own in the loop, or two parts would add up as one.
+
+**One source for the airframe.** Its parts are some metres apart, and it is heard from tens or hundreds: a source each would be a
+panner and two filters each. Parts of a kind that come together are added up as they are mounted, at their mean pitch by strength.
+
+**Under 20 Hz** a noise is taken down by its square, as it reaches over its peak, and the howl by its fourth power, at its second
+mode.
+
+**What it costs.** In Node, a frame of the fighter's two engines took 22 µs, 25 with its wing alone and 25 to 27 with everything out. A part that
+is under a hundred thousandth of full scale is stopped and taken out of the graph, and one starts at twice that, or it would
+flicker. The filters' and the panner's parameters are read once a block for every voice, engines' too: it took 13 to 15 % off the
+audio thread's time for two engines. Against reading them each sample, the worst 50 ms of a pass at 200 m/s, 45 m off, moved by 0.2 dB, and
+the difference is 32 dB under the sound.
+
+**Checked** with the fighter at idle going by at 120 m/s, 56 m off: 88.9 dB at most when clean, 97.2 with its gear down and 95.2
+with its bay open.
+
+**Left out:** slats and leading-edge flaps, as a model doesn't say whether they are slotted, which is what makes them loud; spoilers,
+air brakes and stores; the airframe's shadow, so the gear is as loud from above; depth modes, tones of wells and of gaps.
+
 ## The sonic boom
 
 **When.** For a sound left at time s, `spare(s) = c (t - s) - r(s)` is how much further it has run than it had to. It is what the

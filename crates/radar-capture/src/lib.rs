@@ -5,6 +5,7 @@ pub mod capture;
 pub mod edges;
 pub mod facets;
 pub mod finished;
+pub mod layers;
 pub mod looks;
 pub mod passes;
 pub mod scatterer;

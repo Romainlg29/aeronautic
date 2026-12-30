@@ -1,0 +1,4 @@
+[
+  { "name": "clean", "play": { "ANIM_Gear_Retract": 1 } },
+  { "name": "gear down" }
+]
