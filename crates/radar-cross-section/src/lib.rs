@@ -58,3 +58,8 @@ impl Look {
         self.square_meters * root * root * root
     }
 }
+
+/// Compiles the README's example with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

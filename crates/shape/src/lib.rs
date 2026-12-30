@@ -3,7 +3,17 @@
 //!
 //! `aeronautic-shape-capture` writes it, and `readCapture` of `@aeronautic/core` reads
 //! it on a page. Lengths are metres in the airframe's canonical frame: x aft, y up and
-//! z along the span. The layout is in `docs/design/shape-capture.md`.
+//! z along the span. The layout is in the
+//! [design notes](https://github.com/Romainlg29/aeronautic/blob/main/docs/design/shape-capture.md).
+//!
+//! ```no_run
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! let jet = aeronautic_shape::Shape::from_bytes(&std::fs::read("jet.shape")?)?;
+//!
+//! println!("{} m across, {} engines", jet.dials.span_meters, jet.engines.len());
+//! # Ok(())
+//! # }
+//! ```
 #![no_std]
 
 extern crate alloc;
@@ -152,3 +162,8 @@ impl core::error::Error for ReadError {}
 pub fn fingerprint(bytes: &[u8]) -> u32 {
     bytes.iter().fold(0x811c_9dc5, |hash, byte| (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193))
 }
+
+/// Compiles the README's example with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
