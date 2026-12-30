@@ -97,4 +97,9 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --release
       # An app reads the files in a page too
-      - run: cargo build --locked --target wasm32-unknown-unknown -p aeronautic-radar-cross-section -p aeronautic-infrared-signature
+      - run: cargo build --locked --target wasm32-unknown-unknown -p aeronautic-radar-cross-section -p aeronautic-infrared-signature -p aeronautic-shape -p aeronautic-flight-data
+      # What crates.io would get, each built alone from its own archive, with the
+      # oldest Rust that the crates say they need
+      - run: |
+          rustup toolchain install 1.91.0 --profile minimal
+          cargo +1.91.0 package --locked -p aeronautic-signature -p aeronautic-radar-cross-section -p aeronautic-infrared-signature -p aeronautic-shape -p aeronautic-flight-data

@@ -21,6 +21,7 @@ and is marked as a prerelease. A run stops at once if the changelog doesn't have
 - [The 1.0 beta](#the-10-beta)
 - [When a release run fails](#when-a-release-run-fails)
 - [A new package](#a-new-package)
+- [The Rust crates](#the-rust-crates)
 - [One-time setup](#one-time-setup)
 
 ## A new version
@@ -186,6 +187,41 @@ up from your machine, with your 2FA code.
 
 From the next version on, it releases like the others: see
 [A new version](#a-new-version).
+
+## The Rust crates
+
+Five of the crates in `crates/` can go on crates.io: `aeronautic-flight-data`,
+`aeronautic-radar-cross-section`, `aeronautic-infrared-signature`,
+`aeronautic-shape`, and `aeronautic-signature`, which the radar and infrared
+ones depend on. The capture tools have `publish = false` and stay in the repo.
+The crates share one version, the workspace's, and no workflow publishes them.
+
+A published version is there for good: it can be yanked, not replaced.
+
+1. For the first release, log in to [crates.io](https://crates.io) with GitHub,
+   verify your email in its settings, create an API token that can publish new
+   crates and updates, and give it to `cargo login`.
+2. For a later release, bump `version` in the root `Cargo.toml`, and beside
+   `aeronautic-signature` in the same file. Run `cargo check`, which updates
+   `Cargo.lock`, and merge it through a pull request. Before 1.0, a change that
+   breaks an app bumps the second number.
+3. From the merged `main`, look at what would go up, then publish. Cargo skips
+   the crates that stay, and uploads `aeronautic-signature` before the two that
+   need it:
+
+   ```bash
+   git checkout main
+   git pull
+   cargo publish --workspace --dry-run
+   cargo publish --workspace
+   ```
+
+4. After the first release, replace the `git = "…"` dependencies in
+   `crates/README.md` and in the skills of `packages/signatures` with versions
+   (`git grep 'git = "https'`), and revoke the token if you won't use it again.
+
+If it stops partway, publish the rest by name with `cargo publish -p <crate>`:
+the versions already up are refused.
 
 ## One-time setup
 

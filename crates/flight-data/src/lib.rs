@@ -40,3 +40,8 @@ pub use channel::Channel;
 pub use file::{FlightData, ReadError, Reference, VERSION};
 pub use lift::{LiftSpread, Lifting};
 pub use push::{Air, Controls, Push};
+
+/// Compiles the README's example with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

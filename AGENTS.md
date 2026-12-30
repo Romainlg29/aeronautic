@@ -44,7 +44,8 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   dependency is `signature`, what the two readers share, and gives the same bits as WebAssembly. `packages/signatures`' `src/radar` is that reader in TypeScript, bit for bit.
   `infrared-capture` and `infrared-signature` are the pair for heat, and its `src/infrared` the reader, bit for bit too;
   what the two readers share is in its `src/signature`. `shape-capture` and `shape` are the pair for the effects, read on a page by core's `readCapture`. Usage:
-  [crates/README.md](crates/README.md).
+  [crates/README.md](crates/README.md). The readers and `signature` are the crates made for crates.io: they take no other
+  dependency, and each has a README of its own.
 - `tools/oxlint-aeronautic`: the lint rules no published plugin has. Rules in `rules/`, fixtures in `test/`.
 - `scripts/migrate`: the script that moves an app to the camelCase names, published with the docs.
 

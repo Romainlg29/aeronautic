@@ -6,6 +6,8 @@ resolver = "3"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+# The readers alone, which other software builds. CI checks it
+rust-version = "1.91"
 repository = "https://github.com/Romainlg29/aeronautic"
 publish = false
 
@@ -14,7 +16,9 @@ aeronautic-airframe = { path = "crates/airframe" }
 aeronautic-flight-data = { path = "crates/flight-data" }
 aeronautic-infrared-signature = { path = "crates/infrared-signature" }
 aeronautic-radar-cross-section = { path = "crates/radar-cross-section" }
-aeronautic-signature = { path = "crates/signature" }
+aeronautic-shape = { path = "crates/shape" }
+# With a version, as crates.io has no paths: bump it with the workspace's
+aeronautic-signature = { path = "crates/signature", version = "0.1.0" }
 bytemuck = { version = "1", features = ["derive"] }
 clap = { version = "4.6", features = ["derive"] }
 glam = { version = "0.34", features = ["bytemuck"] }

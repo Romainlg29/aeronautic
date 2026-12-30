@@ -5,7 +5,16 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["infrared", "aircraft", "simulation", "seeker", "heat"]
+categories = [
+  "aerospace::simulation",
+  "game-development",
+  "parser-implementations",
+]
+# The tests read files of the repository, so they stay in it
+include = ["src", "examples", "README.md", "LICENSE"]
 
 [dependencies]
 aeronautic-signature.workspace = true

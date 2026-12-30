@@ -71,3 +71,8 @@ impl Look {
         reference_meters * (self.watts_per_steradian / reference_watts_per_steradian).sqrt()
     }
 }
+
+/// Compiles the README's example with the tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

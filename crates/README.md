@@ -1,8 +1,10 @@
 # The capture tools
 
 Programs in Rust that measure an aircraft's 3D model once, ahead of time, and write a small
-file that an app reads while it runs. They are not on crates.io: build them here, or
-depend on the readers by git.
+file that an app reads while it runs. Build the commands here. The readers, `radar-cross-section`,
+`infrared-signature`, `shape` and `flight-data`, are made for other software to depend on, such as
+an API, and build with Rust 1.91 or later. Until they are
+[on crates.io](../RELEASING.md#the-rust-crates), depend on them by git, as below.
 
 | Crate                 | What it is                                                                  |
 | --------------------- | --------------------------------------------------------------------------- |
