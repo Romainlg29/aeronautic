@@ -112,9 +112,10 @@ covers both wings
 
 ## The noise the moisture is patchy with, as TSL
 
-A hash rather than a texture, so the package carries no assets, and value
-noise because it is eight hashes and a few mixes: the march samples it tens
-of times a fragment, and nothing about a patch of moist air needs better
+Value noise, for nothing about a patch of moist air needs better. It was eight hashes and seven mixes, twice a sample. It is
+now one look at a texture of 32³ random bytes (`src/latticeVolume.ts`), made on the page so the package carries no assets:
+the texture unit does the mixes, at a place already eased as the noise eases it. It repeats every 32 cells, further than
+the fog over a wing reaches. The spray is torn with the same texture
 
 ## Where the tip vortices are, laid in the air the aircraft flew through
 
@@ -137,6 +138,15 @@ vortex, or a stretch of one, as much wider as it bends, and the cone. The
 shader finds where a ray is in each, and marches only there. Everything
 about a tube that the ray does not change is worked out here, once a
 camera rather than once a pixel
+
+The leading-edge vortex is thin at the apex and wide at the tip, so it has three tubes a side, each as wide as its own
+stretch fogs, and a fourth as far past the edge as it still does. In the march it is as wide as it fogs at that very
+station. One radius for all of it, once its wells were as deep as measured, had rays stepping through metres of clear air
+round the apex, up to 90 steps a pixel there. Alone it is let fog at half the deficit that condenses: over the wing
+and at the tips the rest of the field adds to it, and with none of that the fog's rear edge lost some of its haze
+
+On an RTX 3050 Ti laptop at 1080p, slowed by its heat to 735 MHz, the tubes and the noise texture took a fighter's low
+pass over the sea, burners lit, from 13.8 to 10.0 ms, and the spray with the camera in it from 4.6 to 2.2 ms
 
 ## The dials split four ways, the way the physics does
 

@@ -220,6 +220,23 @@ export type VaporBox = {
 };
 
 /**
+ * How many straight stretches the edge vortex is bounded by: it is thin at the
+ * apex and wide at the tip
+ * @internal
+ */
+export const EDGE_STRETCHES = 3;
+
+/**
+ * One straight stretch of the edge vortex, and how far from it that fogs.
+ * @internal
+ */
+export type EdgeStretch = {
+  from: [number, number, number];
+  to: [number, number, number];
+  radiusMeters: number;
+};
+
+/**
  * Everything the vapour is drawn from, at one moment.
  */
 export type VaporState = VaporGeometry & {
@@ -233,13 +250,13 @@ export type VaporState = VaporGeometry & {
   bounds: VaporBox;
 
   /**
-   * Where the edge vortex runs over the +z wing: the straight line from its
-   * start to the edge's end, and how far it bends off it
+   * Where the edge vortex runs over the +z wing, and then how far past the
+   * edge's end it fogs, and how wide it is there
    */
   edgeLine: {
-    start: [number, number, number];
-    end: [number, number, number];
-    bendMeters: number;
+    stretches: EdgeStretch[];
+    runOnMeters: number;
+    runOnRadiusMeters: number;
   };
 
   /**

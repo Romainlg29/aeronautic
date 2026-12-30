@@ -389,9 +389,10 @@ to the engine the surface faces, at `1 - t/2` of its strength, gives exactly tha
 Rendered against two separate lights, a fighter's fin gets the same light to three digits, the sea 5 m below 3 % more and
 a wing's trailing edge 9 % less.
 
-**What it costs the GPU.** A frame full of a lit material, on a software renderer: 5.5 ms unlit, 25 with one of three's
-point lights, 35 with two, 44 with the plume's. So a lit burner costs about two point lights, half of it for the streaks. A
-burner that is out costs one comparison a pixel, 5.5 ms again: the whole light is behind a branch on its colour.
+**What it costs the GPU.** A 1080p frame full of a lit material, on an RTX 3050 Ti Laptop, burners out of view: 0.75 ms with no
+light of theirs, 1.18 with it, and 0.72 with the burners out, the whole light being behind a branch on its colour. One of
+three's point lights is 0.09 ms there, so a lit burner costs about five. A software renderer had said two. Time it round the
+whole frame: three's timestamps start again when an effect copies the frame, and then leave out all that was drawn before.
 
 **Placed as the frame is drawn.** The other effects set their lights before the next frame, and predict where they will
 be. Here three asks the light's node for its uniforms once every matrix of the frame is final, so the light is where its
