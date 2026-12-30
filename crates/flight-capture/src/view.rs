@@ -1,4 +1,4 @@
-//! An aircraft seen straight on from above or from the side: the nearest and the
+//! An aircraft seen straight on from above, the side or ahead: the nearest and the
 //! furthest of it at every pixel. Drawn on the CPU, as it takes milliseconds and has to
 //! come out the same on every machine.
 use glam::DVec3;
@@ -8,13 +8,15 @@ pub type Triangle = [DVec3; 3];
 /// Pixels along the longest side of the aircraft: some 1.5 cm each on a fighter.
 pub const RESOLUTION: f64 = 1024.0;
 
-/// Which two axes a view is laid out on. Its columns always run aft.
+/// Which two axes a view is laid out on.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Side {
-    /// Its rows run out along the right wing, and it looks down
+    /// Its columns run aft and its rows out along the right wing, and it looks down
     Above,
-    /// Its rows run up, and it looks across
+    /// Its columns run aft and its rows up, and it looks across
     Beside,
+    /// Its columns run up and its rows out along the right wing, and it looks aft
+    Ahead,
 }
 
 impl Side {
@@ -23,6 +25,7 @@ impl Side {
         match self {
             Self::Above => DVec3::new(point.z, point.x, point.y),
             Self::Beside => DVec3::new(point.z, point.y, point.x),
+            Self::Ahead => DVec3::new(point.y, point.x, point.z),
         }
     }
 }
@@ -72,6 +75,47 @@ impl Frame {
         self.origin[1] + (row as f64 + 0.5) * self.cell_meters
     }
 
+    /// A point as column, row and depth, the first two in pixels.
+    pub fn lay(&self, point: DVec3) -> DVec3 {
+        let laid = self.side.lay(point);
+
+        DVec3::new(
+            (laid.x - self.origin[0]) / self.cell_meters,
+            (laid.y - self.origin[1]) / self.cell_meters,
+            laid.z,
+        )
+    }
+
+    /// Every pixel whose middle a triangle laid out on it covers, and how deep it is there.
+    pub fn cover(&self, [first, second, third]: [DVec3; 3], mut write: impl FnMut(usize, f64)) {
+        let area =
+            |from: DVec3, to: DVec3, x: f64, y: f64| (from.x - x) * (to.y - y) - (from.y - y) * (to.x - x);
+        let whole = area(second, third, first.x, first.y);
+
+        if whole.abs() < 1e-12 {
+            return;
+        }
+
+        let last = DVec3::new(self.columns as f64 - 1.0, self.rows as f64 - 1.0, f64::INFINITY);
+        let low = first.min(second).min(third).floor().max(DVec3::ZERO);
+        let high = first.max(second).max(third).ceil().min(last);
+
+        for row in low.y as usize..=high.y.max(0.0) as usize {
+            for column in low.x as usize..=high.x.max(0.0) as usize {
+                let (x, y) = (column as f64 + 0.5, row as f64 + 0.5);
+                let of_first = area(second, third, x, y) / whole;
+                let of_second = area(third, first, x, y) / whole;
+                let of_third = 1.0 - of_first - of_second;
+
+                if of_first >= 0.0 && of_second >= 0.0 && of_third >= 0.0 {
+                    let depth = of_first * first.z + of_second * second.z + of_third * third.z;
+
+                    write(row * self.columns + column, depth);
+                }
+            }
+        }
+    }
+
     /// The pixel that holds a place, if any does.
     pub fn pixel(&self, aft: f64, across: f64) -> Option<usize> {
         let column = ((aft - self.origin[0]) / self.cell_meters).floor();
@@ -88,22 +132,37 @@ pub struct View {
     /// Infinite and minus infinite where there is nothing
     pub near: Vec<f64>,
     pub far: Vec<f64>,
+    /// The air between two things behind a pixel, in the pixels' order. Drawing leaves it
+    /// empty: `air_between` finds it
+    pub air: Vec<(usize, [f64; 2])>,
 }
 
 impl View {
-    pub fn draw(frame: Frame, triangles: &[Triangle]) -> Self {
+    pub fn empty(frame: Frame) -> Self {
         let pixels = frame.columns * frame.rows;
-        let mut view =
-            Self { frame, near: vec![f64::INFINITY; pixels], far: vec![f64::NEG_INFINITY; pixels] };
+
+        Self {
+            frame,
+            near: vec![f64::INFINITY; pixels],
+            far: vec![f64::NEG_INFINITY; pixels],
+            air: Vec::new(),
+        }
+    }
+
+    pub fn draw(frame: Frame, triangles: &[Triangle]) -> Self {
+        let mut view = Self::empty(frame);
 
         for triangle in triangles {
-            let corners = triangle.map(|corner| view.on_view(corner));
+            let corners = triangle.map(|corner| frame.lay(corner));
 
             // One seen edge on covers no pixel's middle, so its sides are drawn too
             for index in 0..3 {
                 view.draw_side(corners[index], corners[(index + 1) % 3]);
             }
-            view.fill(corners);
+            frame.cover(corners, |pixel, depth| {
+                view.near[pixel] = view.near[pixel].min(depth);
+                view.far[pixel] = view.far[pixel].max(depth);
+            });
         }
 
         view
@@ -117,6 +176,15 @@ impl View {
         (self.far[pixel] - self.near[pixel]).max(0.0)
     }
 
+    /// The nearer and the further skin of everything behind a pixel.
+    pub fn solids(&self, pixel: usize) -> impl Iterator<Item = [f64; 2]> {
+        let first = self.air.partition_point(|(at, _)| *at < pixel);
+        let air = self.air[first..].iter().take_while(move |(at, _)| *at == pixel).map(|(_, air)| *air);
+        let ends = air.clone().map(|air| air[0]).chain([self.far[pixel]]);
+
+        [self.near[pixel]].into_iter().chain(air.map(|air| air[1])).zip(ends).map(|(near, far)| [near, far])
+    }
+
     pub fn middle(&self, pixel: usize) -> f64 {
         (self.far[pixel] + self.near[pixel]) / 2.0
     }
@@ -126,16 +194,6 @@ impl View {
         let hit = (0..self.near.len()).filter(|&pixel| self.is_hit(pixel)).count();
 
         hit as f64 * self.frame.cell_meters * self.frame.cell_meters
-    }
-
-    fn on_view(&self, point: DVec3) -> DVec3 {
-        let laid = self.frame.side.lay(point);
-
-        DVec3::new(
-            (laid.x - self.frame.origin[0]) / self.frame.cell_meters,
-            (laid.y - self.frame.origin[1]) / self.frame.cell_meters,
-            laid.z,
-        )
     }
 
     fn write(&mut self, column: f64, row: f64, depth: f64) {
@@ -158,32 +216,6 @@ impl View {
             let at = start + along * (step as f64 / steps);
 
             self.write(at.x, at.y, at.z);
-        }
-    }
-
-    fn fill(&mut self, [first, second, third]: [DVec3; 3]) {
-        let area =
-            |from: DVec3, to: DVec3, x: f64, y: f64| (from.x - x) * (to.y - y) - (from.y - y) * (to.x - x);
-        let whole = area(second, third, first.x, first.y);
-
-        if whole.abs() < 1e-12 {
-            return;
-        }
-
-        let low = first.min(second).min(third).floor().max(DVec3::ZERO);
-        let high = first.max(second).max(third).ceil();
-
-        for row in low.y as usize..=high.y as usize {
-            for column in low.x as usize..=high.x as usize {
-                let (x, y) = (column as f64 + 0.5, row as f64 + 0.5);
-                let of_first = area(second, third, x, y) / whole;
-                let of_second = area(third, first, x, y) / whole;
-                let of_third = 1.0 - of_first - of_second;
-
-                if of_first >= 0.0 && of_second >= 0.0 && of_third >= 0.0 {
-                    self.write(x, y, of_first * first.z + of_second * second.z + of_third * third.z);
-                }
-            }
         }
     }
 }

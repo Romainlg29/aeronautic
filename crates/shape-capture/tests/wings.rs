@@ -125,6 +125,21 @@ fn tells_the_body_from_the_wing() {
 }
 
 #[test]
+fn takes_the_canard_of_an_aircraft_with_a_longer_tail_too() {
+    let mut triangles = wing(6.0, 0.05, 0.0, TAPERED);
+
+    triangles.extend(wing(2.0, 0.05, 0.3, |span| [-6.0 + span * 0.5, -4.8 + span * 0.3]));
+    triangles.extend(wing(3.0, 0.05, 0.0, |span| [6.0 + span * 0.5, 8.5 + span * 0.2]));
+    triangles.extend(round_body(-9.0, 18.0, 0.6, 0.0));
+
+    let secondary = measure(&triangles).secondary.expect("a second surface");
+
+    assert_eq!(secondary.kind, SecondaryKind::Canard);
+    assert_near(secondary.semispan_meters, 2.0, 0.12);
+    assert_near(secondary.tip_leading_meters, -5.0, 0.12);
+}
+
+#[test]
 fn finds_a_tailplane_and_a_canard() {
     let tail = |span: f32| [6.0 + span * 0.5, 7.5 + span * 0.2];
     let canard = |span: f32| [-7.0 + span * 0.5, -5.5 + span * 0.2];

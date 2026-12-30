@@ -19,9 +19,15 @@ that. A server or CI without a GPU runs it.
 ## From the model to the flow
 
 - **The shape.** The aircraft from above and from beside, as its nearest and furthest surfaces. The planform is cut into 28
-  strips out to the tip, each with where its chords start and end, and at what height. Fins are what stands over the aft
-  body, a fitted trapezoid. A piece of the model that stands where they do is kept out of the planform: a fin that leans out
-  would look like wing.
+  strips out to the tip, each with where its chords start and end, and at what height. A piece of the
+  model that stands where a fin does is kept out of the planform: a fin that leans out would look like wing.
+- **Every fin**, whichever way it goes: up, down, under a T-tail, across a tailplane, on a wing's tips. Cut level by level, a
+  fin is what is thin across the aircraft, long along it, and has the air on both faces. A duct's wall has it on one. Straight
+  edges are fitted through its cuts, so each is a trapezoid, by itself or a pair. Six are kept, the largest first. One that leans
+  out by more than 60° is read as a tailplane instead.
+- **What is over or under what.** A biplane's wings, or a tail or a canard that overlaps the wing from above, are told apart by the
+  air between them, which is open to a side, ahead or behind. A flap's track or an engine's cowl reaches less than a fifth of the
+  half span along the wing, and is not a wing. The air between is left out of the volume, so a T-tail makes no waves of its height.
 - **The moving parts.** As `findSurfaces` finds them, by what the rig says and then by their names, each with its own
   outline and throw. A model with none gets elevons, or ailerons and a tail that turns whole, and rudders.
 - **Slower than sound**, to Mach 0.9: a vortex lattice, stretched by Prandtl and Glauert's rule. One half is solved, with its
@@ -101,14 +107,14 @@ And the docs' fighter beside `buildAircraft(measureShape(…))` of the same mode
 
 | number                          | measured on the page | captured |
 | ------------------------------- | -------------------- | -------- |
-| lift a radian, Mach 0.4         | 3.06                 | 3.04     |
-| lift a radian, Mach 0.9         | 3.42                 | 3.59     |
-| lift a radian, Mach 2           | 2.35                 | 2.61     |
-| drag with no lift, Mach 0.4     | 0.0099               | 0.0097   |
-| drag with no lift, Mach 1.2     | 0.0510               | 0.0373   |
-| drag with no lift, Mach 2       | 0.0451               | 0.0293   |
+| lift a radian, Mach 0.4         | 3.06                 | 3.15     |
+| lift a radian, Mach 0.9         | 3.42                 | 3.73     |
+| lift a radian, Mach 2           | 2.35                 | 2.60     |
+| drag with no lift, Mach 0.4     | 0.0099               | 0.0098   |
+| drag with no lift, Mach 1.2     | 0.0510               | 0.0371   |
+| drag with no lift, Mach 2       | 0.0451               | 0.0292   |
 | damping of a roll, Mach 0.4     | -0.37                | -0.23    |
-| damping of a pitching, Mach 0.4 | -0.69                | -1.58    |
+| damping of a pitching, Mach 0.4 | -0.69                | -1.65    |
 
 The damping differs the most. Strips each on their own do not feel each other's wake, which costs a roll much of its
 damping, and they leave out the part that the wing's own curved path adds to a pitching.
@@ -142,46 +148,53 @@ were set on this model and on the next one, so these two say how well one number
 | Angle | lift, measured | captured | drag, measured | captured |
 | ----- | -------------- | -------- | -------------- | -------- |
 | 5°    | 0.43           | 0.32     | 0.041          | 0.036    |
-| 10°   | 0.76           | 0.64     | 0.125          | 0.096    |
-| 20°   | 1.28           | 1.18     | 0.44           | 0.40     |
-| 30°   | 1.65           | 1.69     | 0.92           | 0.99     |
-| 40°   | 1.71           | 1.58     | 1.39           | 1.34     |
-| 60°   | 1.20           | 1.14     | 1.86           | 1.99     |
-| 90°   | 0.09           | 0        | 2.14           | 2.03     |
+| 10°   | 0.76           | 0.65     | 0.125          | 0.100    |
+| 20°   | 1.28           | 1.20     | 0.440          | 0.410    |
+| 30°   | 1.65           | 1.71     | 0.920          | 0.998    |
+| 40°   | 1.71           | 1.59     | 1.390          | 1.353    |
+| 60°   | 1.20           | 1.15     | 1.860          | 2.002    |
+| 90°   | 0.09           | 0.00     | 2.140          | 2.040    |
 
 Of the lift missing up to 20°, 0.1 is its camber's, which is left out. Before the plate was Kirchhoff's it held 1.03 at 30° and
 0.98 at 40°, a third less than the aircraft. It balances within 5 % of the chord up to 30°, and between 40° and 70° it noses down
 more than the aircraft, whose strakes' vortices are ahead of what a plate has.
 
-**The same F-16 to the side**, a turn over its span. Its fin is the drawings', and its ventral fins are left out:
+**The same F-16 to the side**, a turn over its span. Its inlet and its ventral fins are on it:
 
 | Angle, slip | side force, measured | captured | into the wind, measured | captured | roll, measured | captured |
 | ----------- | -------------------- | -------- | ----------------------- | -------- | -------------- | -------- |
-| 0°, 10°     | 0.216                | 0.183    | 0.043                   | 0.034    | 0.016          | 0.011    |
-| 0°, 30°     | 0.643                | 0.618    | 0.107                   | 0.093    | 0.023          | 0.019    |
-| 10°, 10°    | 0.215                | 0.195    | 0.043                   | 0.042    | 0.028          | 0.028    |
-| 10°, 30°    | 0.618                | 0.655    | 0.093                   | 0.113    | 0.050          | 0.049    |
+| 0°, 10°     | 0.216                | 0.235    | 0.043                   | 0.042    | 0.016          | 0.016    |
+| 0°, 30°     | 0.643                | 0.781    | 0.107                   | 0.114    | 0.023          | 0.027    |
+| 10°, 10°    | 0.215                | 0.242    | 0.043                   | 0.047    | 0.028          | 0.033    |
+| 10°, 30°    | 0.618                | 0.799    | 0.093                   | 0.128    | 0.050          | 0.057    |
 
 **And how it damps and answers**, rates over the span or the chord in twice the speed. The stick is 25° of tail:
 
 | Angle | pitching, measured | captured | roll, measured | captured | yaw, measured | captured | stick aft, measured | captured |
 | ----- | ------------------ | -------- | -------------- | -------- | ------------- | -------- | ------------------- | -------- |
-| 0°    | -5.5               | -4.91    | -0.35          | -0.28    | -0.41         | -0.41    | 0.2                 | 0.23     |
-| 10°   | -6.0               | -4.91    | -0.41          | -0.28    | -0.37         | -0.46    | 0.23                | 0.23     |
-| 20°   | -5.7               | -4.91    | -0.33          | -0.28    | -0.55         | -0.49    | 0.25                | 0.23     |
-| 30°   | -6.2               | -4.91    | -0.23          | -0.21    | -0.6          | -0.46    | 0.25                | 0.23     |
-| 40°   | -6.6               | -4.91    | -0.12          | -0.11    | -1.02         | -0.30    | 0.23                | 0.23     |
-| 50°   | -5.5               | -3.70    | -0.1           | -0.05    | -0.54         | -0.05    | 0.16                | 0.17     |
+| 0°    | -5.50              | -4.91    | -0.35          | -0.29    | -0.41         | -0.49    | 0.20                | 0.22     |
+| 10°   | -6.00              | -4.91    | -0.41          | -0.29    | -0.37         | -0.51    | 0.23                | 0.22     |
+| 20°   | -5.70              | -4.91    | -0.33          | -0.29    | -0.55         | -0.53    | 0.25                | 0.22     |
+| 30°   | -6.20              | -4.91    | -0.23          | -0.22    | -0.60         | -0.52    | 0.25                | 0.22     |
+| 40°   | -6.60              | -4.91    | -0.12          | -0.12    | -1.02         | -0.34    | 0.23                | 0.22     |
+| 50°   | -5.50              | -3.70    | -0.10          | -0.05    | -0.54         | -0.04    | 0.16                | 0.17     |
 
 The tables say that slip is as good as linear in its sine to 30°, and that the lift falls with the square of its cosine, both
 as the readers have it. So a table by slip would cost memory and time in every step for little. Only the roll levels off, to a half
 at 30°: the readers divide it by `1 + 3.3 sin² β`, fitted to 0° to 15° of angle of attack. From 20° up the aircraft turns into the
 wind less than the capture has it, and past 35° both turn away from it.
 
+**Other layouts** are in `tests/layouts.rs`: a T-tail, a V-tail, three fins, ventral fins, winglets, a canard with a tail, and what
+overlaps from above. A biplane a chord apart is held to Prandtl's 0.485 of shared downwash and a vortex each, and lifts within 5 % of it. The
+others are only checked to find each part, and to answer the right way beside a plainer aircraft.
+
 ## What it leaves out
 
 - **The waves' drag is calibrated.** The areas' slopes are taken as 12 harmonics. With more, the steps of a model count as
   waves and the drag grows without end: 48 give two and a half times as much. 12 puts the fighter where the page's model has it.
+- **Faster than sound the aircraft is flat**, seen from above. What overlaps there lifts as one, so a biplane lifts as a single wing.
+- **The vapor's file has one second surface.** With a canard and a tailplane it is the canard, whose vortices show: a tailplane
+  carries a few per cent. What overlaps the wing from above is read as part of it there.
 - **Between Mach 0.9 and 1.2** it is a curve from one theory to the other.
 - **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test. A strake
   is part of the planform, and holds up no more than that.

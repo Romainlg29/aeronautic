@@ -2,6 +2,7 @@
 use crate::controls::Panels;
 use crate::lattice::Lattice;
 use crate::planform::Planform;
+use crate::strips::Seen;
 use crate::view::{Frame, Side, Triangle, View};
 use glam::DVec3;
 
@@ -33,9 +34,9 @@ pub fn above(triangles: &[Triangle]) -> View {
 
 pub fn lattice(triangles: &[Triangle]) -> (Planform, Lattice) {
     let above = above(triangles);
-    let planform = Planform::read(&above).expect("a wing");
+    let planform = Planform::read(Seen { above: &above, deep: None }).expect("a wing");
     let panels = Panels::new(&[], above.frame, above.frame);
-    let lattice = Lattice::cut(&planform, None, &panels);
+    let lattice = Lattice::cut(&planform, &[], &panels);
 
     (planform, lattice)
 }

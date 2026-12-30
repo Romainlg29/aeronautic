@@ -277,6 +277,44 @@ describe("measureAirframe, a second surface", () => {
   });
 });
 
+describe("measureAirframe, a canard and a tail", () => {
+  it("takes the canard of an aircraft with a longer tail too", () => {
+    const model = new Group().add(
+      new Mesh(
+        planformWing(
+          5,
+          (span) => -3 + span * 1.2,
+          () => 4,
+        ),
+      ),
+      new Mesh(
+        planformWing(
+          2,
+          (span) => -7 + span * 0.8,
+          (span) => -5.5 + span * 0.3,
+        ),
+      ),
+      new Mesh(
+        planformWing(
+          3,
+          (span) => 5 + span * 0.4,
+          () => 7.5,
+        ),
+      ),
+      roundBody(-10, 18, 0.7),
+    );
+
+    const { shape } = measureAirframe(
+      captureViews(model, { forward: [-1, 0, 0] }),
+    );
+
+    expect(shape.secondary?.kind).toBe("canard");
+    expect(Math.abs((shape.secondary?.semispanMeters ?? 0) - 2)).toBeLessThan(
+      0.25,
+    );
+  });
+});
+
 describe("measureAirframe, wings that are not plain", () => {
   it("follows a cranked leading edge station by station", () => {
     // A double delta: 70 degrees to 2.5 m out, 45 beyond

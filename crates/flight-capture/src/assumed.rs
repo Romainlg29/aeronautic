@@ -1,5 +1,6 @@
 //! Moving parts for a model that has none to find: elevons on a wing alone, or ailerons
-//! and a tailplane or canard that turns whole, and a rudder on every fin.
+//! and a tailplane or canard that turns whole, and a rudder on the
+//! largest fins.
 use crate::controls::{Hand, Kind, MovingPart};
 use crate::fins::Fins;
 use crate::planform::{Planform, longest};
@@ -12,16 +13,16 @@ const DEPTH: f64 = 0.25;
 const AILERON_FROM: f64 = 0.55;
 const OUT_TO: f64 = 0.95;
 
-pub fn parts(planform: &Planform, fins: Option<&Fins>) -> Vec<MovingPart> {
+pub fn parts(planform: &Planform, fins: &[Fins]) -> Vec<MovingPart> {
     let semispan = planform.wing.span_meters / 2.0;
     let mut wing = Vec::new();
-    let mut small = Vec::new();
-    let mut is_ahead = false;
+    let (mut canards, mut tails) = (Vec::new(), Vec::new());
 
     for section in planform.sections.iter().filter(|section| section.strip >= planform.root) {
         let strip = planform.strips[section.strip];
         let Some(main) = longest(&planform.sections, section.strip) else { continue };
-        let is_wing = main.middle_leading() == section.middle_leading();
+        // One about over another is a biplane's, and no tail
+        let is_wing = section.shared_with(&main) > section.chord() / 2.0;
         let from = |end: usize| {
             let share = if is_wing { 1.0 - DEPTH } else { 0.0 };
 
@@ -37,13 +38,14 @@ pub fn parts(planform: &Planform, fins: Option<&Fins>) -> Vec<MovingPart> {
 
         if is_wing {
             wing.push((strip.middle() / semispan, quad));
+        } else if section.middle_leading() < main.middle_leading() {
+            canards.push(quad);
         } else {
-            is_ahead |= section.middle_leading() < main.middle_leading();
-            small.push(quad);
+            tails.push(quad);
         }
     }
 
-    let is_alone = small.is_empty();
+    let is_alone = canards.is_empty() && tails.is_empty();
     let trailing: Vec<_> = wing
         .into_iter()
         .filter(|(share, _)| *share < OUT_TO && (is_alone || *share > AILERON_FROM))
@@ -52,9 +54,10 @@ pub fn parts(planform: &Planform, fins: Option<&Fins>) -> Vec<MovingPart> {
     let mut parts = Vec::new();
 
     pair(&mut parts, if is_alone { Kind::Elevon } else { Kind::Aileron }, &trailing);
-    pair(&mut parts, if is_ahead { Kind::Canard } else { Kind::Stabilator }, &small);
+    pair(&mut parts, Kind::Canard, &canards);
+    pair(&mut parts, Kind::Stabilator, &tails);
 
-    if let Some(fins) = fins {
+    if let Some(fins) = fins.first() {
         pair(&mut parts, Kind::Rudder, &[rudder(fins)]);
     }
 
@@ -79,16 +82,5 @@ fn pair(parts: &mut Vec<MovingPart>, kind: Kind, quads: &[[DVec3; 4]]) {
 }
 
 fn rudder(fins: &Fins) -> [DVec3; 4] {
-    let corner = |up: f64, along: f64| {
-        let height = up * fins.height_meters;
-        let long = fins.root_chord_meters + (fins.tip_chord_meters - fins.root_chord_meters) * up;
-
-        DVec3::new(
-            fins.offset_meters + fins.cant_radians.tan() * height,
-            fins.root_meters + height,
-            fins.leading_meters + fins.sweep_radians.tan() * height + long * along,
-        )
-    };
-
-    [corner(0.0, 1.0 - DEPTH), corner(1.0, 1.0 - DEPTH), corner(1.0, 1.0), corner(0.0, 1.0)]
+    [(0.0, 1.0 - DEPTH), (1.0, 1.0 - DEPTH), (1.0, 1.0), (0.0, 1.0)].map(|(up, along)| fins.at(up, along))
 }

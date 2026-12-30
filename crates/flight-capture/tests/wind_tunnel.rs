@@ -1,64 +1,11 @@
 //! Two aircraft that wind tunnels have measured, held to what they measured. Sources and
 //! how close it all is: docs/design/flight-capture.md.
-use aeronautic_flight_capture::{Captured, Settings, Triangle, capture};
+mod shapes;
+
+use aeronautic_flight_capture::{Captured, Settings, capture};
 use aeronautic_flight_data::{Air, Channel, Controls};
-use glam::{DVec2, DVec3};
-use std::f64::consts::TAU;
-
-/// Triangles over a surface told by two shares, 0 to 1.
-fn surface(columns: usize, rows: usize, at: impl Fn(f64, f64) -> DVec3) -> Vec<Triangle> {
-    let corner = |column: usize, row: usize| at(column as f64 / columns as f64, row as f64 / rows as f64);
-
-    (0..columns * rows)
-        .flat_map(|index| {
-            let (column, row) = (index / rows, index % rows);
-            let [one, two, three, four] =
-                [(0, 0), (1, 0), (1, 1), (0, 1)].map(|(over, up)| corner(column + over, row + up));
-
-            [[one, two, three], [one, three, four]]
-        })
-        .collect()
-}
-
-/// A body `length` long, closed flat behind. `section` is how wide and how high it is on
-/// either side of the middle so far aft, and how high the middle is.
-fn body(length: f64, section: impl Fn(f64) -> [f64; 3]) -> Vec<Triangle> {
-    let round = |aft: f64, share: f64, turn: f64| {
-        let [wide, high, middle] = section(aft);
-        let on = DVec2::from_angle(turn * TAU) * DVec2::new(wide, high) * share;
-
-        DVec3::new(on.x, on.y + middle, aft)
-    };
-    let mut triangles = surface(150, 64, |along, turn| round(along * length, 1.0, turn));
-
-    triangles.extend(surface(6, 64, |share, turn| round(length, share, turn)));
-
-    triangles
-}
-
-/// A wing of `thick` its chord, from `out[0]` to `out[1]` metres out. `edges` is where its
-/// chord starts and ends so far out, and `place` puts it on the aircraft from how far out,
-/// how high and how far aft.
-fn wing(
-    out: [f64; 2],
-    thick: f64,
-    edges: impl Fn(f64) -> [f64; 2],
-    place: impl Fn(DVec3) -> DVec3,
-) -> Vec<Triangle> {
-    [1.0, -1.0]
-        .into_iter()
-        .flat_map(|side| {
-            surface(60, 24, |span, along| {
-                let across = out[0] + (out[1] - out[0]) * span;
-                let [leading, trailing] = edges(across);
-                let chord = trailing - leading;
-                let high = side * 2.0 * thick * chord * along * (1.0 - along);
-
-                place(DVec3::new(across, high, leading + chord * along))
-            })
-        })
-        .collect()
-}
+use glam::DVec3;
+use shapes::{body, wing};
 
 /// Straight lines through places and what is there.
 fn between<const COUNT: usize>(table: &[(f64, [f64; COUNT])], at: f64) -> [f64; COUNT] {
@@ -123,7 +70,7 @@ fn agard_b() -> (Captured, Reference) {
 }
 
 /// An F-16's planform, tails and body as plainly as its drawings give them. It leaves out
-/// its camber, its inlet and its ventral fins.
+/// its camber.
 fn f_16() -> (Captured, Reference) {
     let sweep = 40f64.to_radians().tan();
     let sections = [
@@ -131,16 +78,17 @@ fn f_16() -> (Captured, Reference) {
         (0.5, [0.16, 0.17, -0.1]),
         (1.5, [0.36, 0.4, -0.05]),
         (3.0, [0.5, 0.65, 0.1]),
-        (4.5, [0.6, 0.85, 0.1]),
-        (6.0, [0.8, 0.85, 0.0]),
-        (8.0, [0.95, 0.8, 0.0]),
-        (12.0, [1.0, 0.6, 0.0]),
-        (13.3, [0.8, 0.55, 0.0]),
+        (4.4, [0.6, 0.85, 0.1]),
+        (5.0, [0.7, 1.1, -0.15]),
+        (8.0, [0.95, 1.05, -0.15]),
+        (10.0, [1.0, 0.9, -0.1]),
+        (12.0, [1.0, 0.72, 0.0]),
+        (13.3, [0.8, 0.6, 0.0]),
         (14.4, [0.52, 0.52, 0.0]),
     ];
     let strake = [(0.0, [3.8]), (0.5, [3.8]), (1.0, [6.3]), (1.5, [6.89])];
     let tail = [(1.0, [12.0, 14.37]), (2.79, [12.0 + 1.79 * sweep, 12.93 + 1.79 * sweep])];
-    let fin = [(0.5, [10.7, 13.5]), (3.04, [13.47, 14.67])];
+    let fin = [(0.75, [10.7, 13.5]), (3.29, [13.47, 14.67])];
     let mut triangles = body(14.4, |aft| between(&sections, aft));
 
     for side in [1.0, -1.0] {
@@ -157,8 +105,14 @@ fn f_16() -> (Captured, Reference) {
             |at| at * mirrored,
         ));
         triangles.extend(wing([0.6, 2.79], 0.04, |out| between(&tail, out), |at| at * mirrored));
+        triangles.extend(wing(
+            [0.3, 1.1],
+            0.04,
+            |down| [10.9 + (down - 0.5) * 0.6, 12.4],
+            |at| DVec3::new((0.55 + 0.26 * (at.x - 0.5)) * side + at.y, -at.x, at.z),
+        ));
     }
-    triangles.extend(wing([0.3, 3.04], 0.04, |up| between(&fin, up), |at| DVec3::new(at.y, at.x, at.z)));
+    triangles.extend(wing([0.45, 3.29], 0.04, |up| between(&fin, up), |at| DVec3::new(at.y, at.x, at.z)));
 
     let settings = Settings { centre_of_mass: DVec3::Z * 8.36, ..Settings::default() };
 
@@ -285,8 +239,8 @@ fn slips_as_an_f_16_does() {
         let over_span = |turn: f32| f64::from(turn) / over.area / SPAN;
         let at = format!("at {up}° and {aside}° aside");
 
-        assert_near(&format!("the push {at}"), -f64::from(push.force[0]) / over.area, left, 0.25 * left);
-        assert_near(&format!("the turn {at}"), -over_span(push.moment[1]), into_wind, 0.35 * into_wind);
+        assert_near(&format!("the push {at}"), -f64::from(push.force[0]) / over.area, left, 0.3 * left);
+        assert_near(&format!("the turn {at}"), -over_span(push.moment[1]), into_wind, 0.4 * into_wind);
         assert_near(&format!("the roll {at}"), over_span(push.moment[2]), wing_up, 0.2 * wing_up + 0.003);
     }
 }

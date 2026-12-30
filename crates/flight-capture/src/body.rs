@@ -61,7 +61,8 @@ fn skin(view: &View) -> f64 {
         }
     }
 
-    total
+    // And what faces the air between two things, about flat
+    total + view.air.len() as f64 * 2.0 * cell * cell
 }
 
 /// Areas across the aircraft, one behind the other.
@@ -96,12 +97,15 @@ impl Sections {
         let mut areas = vec![0.0; STATIONS];
 
         for (index, &pixel) in hit.iter().enumerate() {
-            let thickness = above.thickness(pixel);
-            let across = thickness * frame.cell_meters / DEEP as f64;
             let is_last = hit.get(index + 1).is_none_or(|next| next / frame.columns > pixel / frame.columns);
 
-            for piece in 0..DEEP {
-                let up = above.near[pixel] + thickness * (piece as f64 + 0.5) / DEEP as f64;
+            let pieces = above.solids(pixel).flat_map(|[near, far]| {
+                (0..DEEP).map(move |piece| (near, (far - near) / DEEP as f64, piece))
+            });
+
+            for (near, thickness, piece) in pieces {
+                let across = thickness * frame.cell_meters;
+                let up = near + thickness * (piece as f64 + 0.5);
                 let at = (place(pixel, up) - start) / step;
                 let station = (at as usize).min(STATIONS - 1);
 
@@ -279,10 +283,13 @@ impl Swept {
     fn read(beside: &View) -> Self {
         let frame = &beside.frame;
         let area = |column: usize| {
-            let hit = |row: &usize| beside.is_hit(row * frame.columns + column);
-            let lowest = (0..frame.rows).find(hit);
-            let highest = (0..frame.rows).rev().find(hit);
-            let height = highest.zip(lowest).map_or(0.0, |(high, low)| (high - low + 1) as f64);
+            // A tailplane high over the body is not of it
+            let (_, height) = (0..frame.rows).fold((0, 0), |(run, longest), row| {
+                let run = if beside.is_hit(row * frame.columns + column) { run + 1 } else { 0 };
+
+                (run, longest.max(run))
+            });
+            let height = height as f64;
 
             PI / 4.0 * (height * frame.cell_meters).powi(2)
         };

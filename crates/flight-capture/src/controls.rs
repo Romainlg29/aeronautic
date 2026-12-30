@@ -111,8 +111,9 @@ impl Panels {
     }
 
     /// How far each full control turns the aircraft at some places, which are on its
-    /// right side. The left one's parts count as much.
-    pub fn over(&self, side: Side, places: &[DVec3]) -> Turned {
+    /// right side. The left one's parts count as much. What is further than `reach` over or
+    /// under them is of another wing.
+    pub fn over(&self, side: Side, places: &[DVec3], reach: f64) -> Turned {
         let mut turned = Turned::default();
 
         for (full, hand, view) in self.parts.iter().filter(|(.., view)| view.frame.side == side) {
@@ -122,7 +123,9 @@ impl Panels {
                     .filter(|place| {
                         let across = if side == Side::Above { place.x * mirror } else { place.y };
 
-                        view.frame.pixel(place.z, across).is_some_and(|pixel| view.is_hit(pixel))
+                        view.frame.pixel(place.z, across).is_some_and(|pixel| {
+                            view.is_hit(pixel) && (view.middle(pixel) - place.y).abs() <= reach
+                        })
                     })
                     .count() as f64
                     / places.len().max(1) as f64
@@ -130,8 +133,8 @@ impl Panels {
             // From the side the right fin hides the left, so each has only its own half
             let covered = match (side, hand) {
                 (Side::Above, _) => (hit(1.0) + hit(-1.0)) / 2.0,
-                (Side::Beside, Hand::Centre) => hit(1.0),
-                (Side::Beside, _) => hit(1.0) / 2.0,
+                (Side::Beside | Side::Ahead, Hand::Centre) => hit(1.0),
+                (Side::Beside | Side::Ahead, _) => hit(1.0) / 2.0,
             };
 
             turned.pull += full.pull * covered;

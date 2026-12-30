@@ -12,6 +12,7 @@ mod capture;
 mod controls;
 mod fins;
 mod lattice;
+mod layers;
 mod linear;
 mod loads;
 mod planform;
@@ -20,6 +21,7 @@ mod rig;
 #[cfg(test)]
 mod shapes;
 mod spread;
+mod strips;
 mod subsonic;
 mod supersonic;
 mod view;

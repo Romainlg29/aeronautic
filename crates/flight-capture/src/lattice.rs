@@ -76,6 +76,8 @@ struct Sheet {
     strip: usize,
     inner: [DVec3; 2],
     outer: [DVec3; 2],
+    /// How far from it a moving part may be, up or down
+    reach: f64,
 }
 
 impl Sheet {
@@ -88,7 +90,7 @@ impl Sheet {
 }
 
 impl Lattice {
-    pub fn cut(planform: &Planform, fins: Option<&Fins>, parts: &Panels) -> Self {
+    pub fn cut(planform: &Planform, fins: &[Fins], parts: &Panels) -> Self {
         let mut lattice = Self::default();
         let length = length_of(planform);
 
@@ -98,34 +100,38 @@ impl Lattice {
             lattice.lay(&sheet_of(planform, section), count.max(LEAST_ALONG), parts, Side::Above);
         }
 
-        for row in 0..fins.map_or(0, |_| FIN_ROWS) {
-            if let Some(fins) = fins {
-                lattice.lay(&fin_sheet(fins, row), FIN_COLUMNS, parts, Side::Beside);
-            }
-        }
-        if let Some(fins) = fins {
-            let depth = fins.root_meters - planform.height_at(fins.offset_meters);
-
-            if depth > LEAST_BURIED_METERS {
-                (0..BURIED_ROWS).for_each(|row| {
-                    lattice.lay(&buried_sheet(fins, depth, row), FIN_COLUMNS, parts, Side::Beside);
-                });
-                lattice.squeeze(fins, depth);
-            }
+        // Those on the centre line go last, for the solver to leave them out
+        for fins in fins.iter().filter(|fins| fins.count > 1).chain(fins.iter().filter(|fins| fins.count < 2))
+        {
+            lattice.stand(fins, planform.height_at(fins.offset_meters), parts);
         }
 
         lattice
     }
 
+    fn stand(&mut self, fins: &Fins, body_height: f64, parts: &Panels) {
+        let first = self.panels.len();
+        let depth = (fins.root_meters - body_height) * fins.up;
+
+        for row in 0..FIN_ROWS {
+            self.lay(&fin_sheet(fins, row), FIN_COLUMNS, parts, Side::Beside);
+        }
+        if depth > LEAST_BURIED_METERS {
+            self.squeeze(first, fins, depth);
+
+            for row in 0..BURIED_ROWS {
+                self.lay(&buried_sheet(fins, depth, row), FIN_COLUMNS, parts, Side::Beside);
+            }
+        }
+    }
+
     /// Over the top of a round body the wind across it is twice as fast, and falls off with
     /// the square of the distance: a fin there meets more of it.
-    fn squeeze(&mut self, fins: &Fins, depth: f64) {
-        for panel in self.panels.iter_mut().filter(|panel| panel.surface == Surface::CentreFin) {
-            let above = panel.control.y - fins.root_meters;
+    fn squeeze(&mut self, first: usize, fins: &Fins, depth: f64) {
+        for panel in self.panels[first..].iter_mut().filter(|panel| panel.surface == Surface::CentreFin) {
+            let above = (panel.control.y - fins.root_meters) * fins.up;
 
-            if above > 0.0 {
-                panel.sidewash = 1.0 + (depth / (depth + above)).powi(2);
-            }
+            panel.sidewash = 1.0 + (depth / (depth + above)).powi(2);
         }
     }
 
@@ -147,7 +153,7 @@ impl Lattice {
                 to,
                 control: sheet.at(along(0.75), 0.5),
                 normal: DVec3::Z.cross(to - from).normalize(),
-                turned: parts.over(side, &places),
+                turned: parts.over(side, &places, sheet.reach),
                 sidewash: 1.0,
             });
         }
@@ -186,40 +192,37 @@ fn sheet_of(planform: &Planform, section: &Section) -> Sheet {
         strip: if planform.is_longest(section) { section.strip } else { STRIPS },
         inner: chord(0, strip.inner),
         outer: chord(1, strip.outer),
+        reach: section.clear_meters,
     }
 }
 
 /// As long as the root all the way down to the middle of the body.
 fn buried_sheet(fins: &Fins, depth: f64, row: usize) -> Sheet {
     let chord = |row: usize| {
-        let up = fins.root_meters - depth * (1.0 - row as f64 / BURIED_ROWS as f64);
+        let up = fins.root_meters - fins.up * depth * (1.0 - row as f64 / BURIED_ROWS as f64);
 
         [fins.leading_meters, fins.leading_meters + fins.root_chord_meters]
             .map(|aft| DVec3::new(fins.offset_meters, up, aft))
     };
 
-    Sheet {
-        surface: if fins.count > 1 { Surface::Fin } else { Surface::CentreFin },
-        strip: STRIPS,
-        inner: chord(row),
-        outer: chord(row + 1),
-    }
+    upward(fins, chord(row), chord(row + 1))
 }
 
 fn fin_sheet(fins: &Fins, row: usize) -> Sheet {
-    let chord = |up: f64| {
-        let height = up * fins.height_meters;
-        let long = fins.root_chord_meters + (fins.tip_chord_meters - fins.root_chord_meters) * up;
-        let leading = fins.leading_meters + fins.sweep_radians.tan() * height;
-        let out = fins.offset_meters + fins.cant_radians.tan() * height;
+    let chord = |row: usize| [0.0, 1.0].map(|along| fins.at(row as f64 / FIN_ROWS as f64, along));
 
-        [leading, leading + long].map(|aft| DVec3::new(out, fins.root_meters + height, aft))
-    };
+    upward(fins, chord(row), chord(row + 1))
+}
+
+/// From its lower chord to its higher one, so that a rudder turns every fin alike.
+fn upward(fins: &Fins, inner: [DVec3; 2], outer: [DVec3; 2]) -> Sheet {
+    let (inner, outer) = if fins.up > 0.0 { (inner, outer) } else { (outer, inner) };
 
     Sheet {
         surface: if fins.count > 1 { Surface::Fin } else { Surface::CentreFin },
         strip: STRIPS,
-        inner: chord(row as f64 / FIN_ROWS as f64),
-        outer: chord((row + 1) as f64 / FIN_ROWS as f64),
+        inner,
+        outer,
+        reach: f64::INFINITY,
     }
 }
