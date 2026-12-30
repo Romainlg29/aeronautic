@@ -1,5 +1,11 @@
 # @aeronautic/engine-sound
 
+## 1.0.0-beta.2
+
+### Minor Changes
+
+- An aircraft's sonic boom can be worked out from its real shape: `readFlightData` gives it as `data.boom` from a `.flight` file captured again with `flight-capture`, and `<EngineSoundBoom shape>`, the `boom` option or `setBoom` take it. Up close each of its shocks is heard, and far off they merge into two. Without a shape, `lengthMeters` and `crossSectionSquareMeters` give much the same boom as before. ([#108](https://github.com/Romainlg29/aeronautic/pull/108))
+
 ## 1.0.0-beta.1
 
 ### Minor Changes
