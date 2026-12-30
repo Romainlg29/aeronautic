@@ -7,6 +7,9 @@ The `radar-capture` command measures how large an aircraft looks to a radar
 from its 3D model, once, and writes it to a `.rcs` file of a few kilobytes.
 `readRadarCrossSection` reads that file on the page, in plain TypeScript.
 
+See it on the docs' fighter, from every side, in the
+[live example](../../examples/signatures/).
+
 ## Capture
 
 The command is in the repository, and needs [Rust](https://rustup.rs) and a GPU:

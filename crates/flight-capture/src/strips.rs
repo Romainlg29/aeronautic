@@ -1,5 +1,6 @@
 //! What is in one strip of an aircraft from above: each stretch with air ahead of it and
 //! behind it, and over or under it.
+use crate::camber::Camber;
 use crate::layers::{Layers, Outside};
 use crate::linear::{fit_line, median};
 use crate::planform::{Section, Strip};
@@ -241,6 +242,7 @@ fn read_section(
     let slot = (SLOT * frame.columns as f64) as usize;
     let (mut leading, mut trailing, mut height) = (Vec::new(), Vec::new(), Vec::new());
     let mut depths = Vec::new();
+    let mut line = Vec::new();
 
     for &(row, out) in rows {
         let pixel = |column: usize| row * frame.columns + column;
@@ -265,7 +267,15 @@ fn read_section(
             continue;
         }
 
-        leading.push((out, frame.aft(first) - half));
+        let start = frame.aft(first) - half;
+        let chord = frame.aft(last) + half - start;
+
+        line.extend(
+            (first..=last)
+                .filter(|&column| above.is_hit(pixel(column)))
+                .map(|column| ((frame.aft(column) - start) / chord, above.middle(pixel(column)) / chord)),
+        );
+        leading.push((out, start));
         trailing.push((out, frame.aft(last) + half));
         height.push((out, median(hit.iter().map(|&at| above.middle(at)).collect())));
         depths.push(median(hit.iter().map(|&at| above.thickness(at)).collect()));
@@ -277,6 +287,7 @@ fn read_section(
         trailing: ends(&trailing, strip),
         height: ends(&height, strip),
         thickness_meters: median(depths) / MEDIAN_THICKNESS,
+        camber: Camber::through(&line),
         clear_meters: f64::INFINITY,
         hidden_meters: 0.0,
     }

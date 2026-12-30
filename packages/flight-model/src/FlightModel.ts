@@ -333,13 +333,14 @@ export class FlightModel {
 
   /**
    * Say what an aircraft carries or has open, from the next step: what it was
-   * captured with, by name. It replaces what it carried. Their drag and where
-   * it pulls are added; their weight is not.
+   * captured with, by name. It replaces what it carried. Their drag is added
+   * where it pulls, and their weight, if `flight-capture` was told it.
    * @param carried How much of each, 0 to 1: `{ "bay open": 1 }`
    * @param index Which aircraft
    */
   carry(carried: Carried, index = 0) {
-    const captured = this.aircraft[index].captured?.data.additions ?? [];
+    const airframe = this.aircraft[index].captured;
+    const captured = airframe?.data.additions ?? [];
     const additions = Object.entries(carried).map(([name, amount]) => {
       const addition = captured.find((each) => each.name === name);
 
@@ -355,7 +356,10 @@ export class FlightModel {
     });
     const loading = {
       index,
-      loads: additions.length > 0 ? sumLoads(additions) : null,
+      loads:
+        additions.length > 0
+          ? sumLoads(additions, airframe?.fromCaptured)
+          : null,
     };
 
     if (this._fleet) this._fleet.carry(loading);

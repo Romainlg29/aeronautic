@@ -1,4 +1,5 @@
 import { STANDARD_GRAVITY } from "@aeronautic/core";
+import { LOAD } from "./capture/additions";
 import { forces } from "./forces";
 import { clamp } from "./regime";
 import { CONTROL, RESULT, STATE, type Air } from "./stateLayout";
@@ -69,18 +70,56 @@ const keepLoads = () => {
   pushed.aft = force[2];
   pushed.loadFactor = force[1] / (mass.kilograms * STANDARD_GRAVITY);
   baseMoment.set(moment);
+
+  // About the middle of all its mass, and not of the clean aircraft's
+  if (mass.isOffset) {
+    const { offset } = mass;
+
+    baseMoment[0] -= offset[1] * force[2] - offset[2] * force[1];
+    baseMoment[1] -= offset[2] * force[0] - offset[0] * force[2];
+    baseMoment[2] -= offset[0] * force[1] - offset[1] * force[0];
+  }
+
   gyroMoment[0] = (inertia[2] - inertia[1]) * turnY * turnZ;
   gyroMoment[1] = (inertia[0] - inertia[2]) * turnZ * turnX;
   gyroMoment[2] = (inertia[1] - inertia[0]) * turnX * turnY;
 };
 
 /**
+ * Add what it carries to `mass`, and find the middle of both.
+ * @param loads What it carries, added up
+ * @hot
+ */
+const weighLoads = (loads: Float64Array) => {
+  const { inertia, offset } = mass;
+
+  mass.kilograms += loads[LOAD.mass];
+
+  for (let axis = 0; axis < 3; axis++) {
+    offset[axis] = loads[LOAD.massAt + axis] / mass.kilograms;
+  }
+
+  for (let axis = 0; axis < 3; axis++) {
+    const one = offset[(axis + 1) % 3];
+    const two = offset[(axis + 2) % 3];
+
+    inertia[axis] +=
+      loads[LOAD.inertia + axis] - mass.kilograms * (one * one + two * two);
+  }
+};
+
+/**
  * Weigh an aircraft, into `mass`.
  * @param aircraft The aircraft
  * @param burned The fuel it has burned, kilograms
+ * @param loads What it carries, added up
  * @hot
  */
-const weigh = (aircraft: Aircraft, burned: number) => {
+const weigh = (
+  aircraft: Aircraft,
+  burned: number,
+  loads: Float64Array | null,
+) => {
   const { fuelKilograms, massKilograms } = aircraft;
 
   mass.fuelKilograms =
@@ -95,6 +134,9 @@ const weigh = (aircraft: Aircraft, burned: number) => {
       (aircraft.inertiaKilogramSquareMeters[axis] * mass.kilograms) /
       massKilograms;
   }
+
+  mass.isOffset = loads !== null && loads[LOAD.mass] > 0;
+  if (loads !== null && mass.isOffset) weighLoads(loads);
 };
 
 /**
@@ -141,7 +183,7 @@ export const stepAircraft = (
 ) => {
   const { state, at, controls, from } = slot;
 
-  weigh(aircraft, state[at + STATE.burned]);
+  weigh(aircraft, state[at + STATE.burned], slot.carried);
   readFlow(state, at, air, slot.gusts.velocity);
   readGround(slot);
   slot.gusts.step(

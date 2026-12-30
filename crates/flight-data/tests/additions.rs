@@ -35,7 +35,7 @@ fn is_pushed_as_in_the_browser() {
     // The same numbers are in packages/flight-model/test/captured.test.ts
     assert_eq!(
         rounded(data.push_carrying(&air(), &controls, &carried)),
-        [-18300, 221714, -375, -22659, -55333, 73150]
+        [-18380, 225705, -681, -31609, -55561, 74080]
     );
 }
 
@@ -80,4 +80,24 @@ fn droops_its_leading_edge_by_itself() {
     assert_eq!(data.leading_edge_flaps(0.0, 0.0), 0.0);
     assert_eq!(data.leading_edge_flaps(0.0, 1.0), 1.0);
     assert!(along(data.push(&up, &Controls::default())) < along(data.push(&up, &held)));
+}
+
+#[test]
+fn weighs_what_it_carries() {
+    let tank = Addition {
+        name: "tank".into(),
+        drag_square_meters: vec![0.0; 16],
+        mass_kilograms: 500.0,
+        mass_at_meters: [2.0, -1.0, 3.0],
+        ..Addition::default()
+    };
+    let other = Addition { name: "other".into(), mass_at_meters: [-2.0, -1.0, 3.0], ..tank.clone() };
+    let data = FlightData::from_bytes(FIGHTER).unwrap().with_additions(vec![tank, other]);
+    let data = FlightData::from_bytes(&data.to_bytes()).unwrap();
+    let one = data.carrying([("tank", 0.5)]).unwrap();
+    let both = data.carrying([("tank", 1.0), ("other", 1.0)]).unwrap();
+
+    assert_eq!((one.mass_kilograms(), one.mass_at_meters()), (250.0, [2.0, -1.0, 3.0]));
+    assert_eq!(one.inertia_kilogram_square_meters(), [2500.0, 3250.0, 1250.0]);
+    assert_eq!((both.mass_kilograms(), both.mass_at_meters()), (1000.0, [0.0, -1.0, 3.0]));
 }

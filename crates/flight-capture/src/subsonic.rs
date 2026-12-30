@@ -111,6 +111,7 @@ fn turned(panel: &Panel, motion: Motion) -> f64 {
         Motion::Pull => panel.turned.pull,
         Motion::Flaps => panel.turned.flaps,
         Motion::Leading => panel.turned.leading,
+        Motion::Built => panel.turned.built,
         Motion::Roll => panel.turned.roll,
         Motion::Yaw => panel.turned.yaw,
         _ => 0.0,
@@ -186,16 +187,21 @@ pub fn solve(lattice: &Lattice, mach: f64, centre: DVec3, sharpness: f64) -> Lin
     }
 
     // What lifts a nose that is turned down pulls it forward
-    let forward = |strengths: &[f64]| -> f64 {
+    let forward = |strengths: &[f64], motion: Motion| -> f64 {
         let each = |(panel, strength): (&Panel, &f64)| {
-            -2.0 * push(panel, *strength, DVec3::Z, centre).force.y * panel.turned.leading
+            -2.0 * push(panel, *strength, DVec3::Z, centre).force.y * turned(panel, motion)
         };
 
         beside.iter().zip(strengths).map(each).sum()
     };
 
-    linear.leading.thrust_for_alpha = forward(by_alpha);
-    linear.leading.thrust = forward(&alike_strengths[4]);
+    let [.., by_leading, by_built] = &alike_strengths[..] else { unreachable!("one for each motion") };
+
+    linear.leading.thrust_for_alpha = forward(by_alpha, Motion::Leading);
+    linear.leading.thrust = forward(by_leading, Motion::Leading);
+    linear.built.thrust_for_alpha = forward(by_alpha, Motion::Built);
+    linear.built.thrust = forward(by_built, Motion::Built);
+    linear.built_on_leading = forward(by_built, Motion::Leading) + forward(by_leading, Motion::Built);
     add_suction(&mut linear, lattice, &alike, by_alpha, centre, sharpness);
 
     linear
@@ -229,7 +235,7 @@ fn add_suction(
     sharpness: f64,
 ) {
     let mut vortex = Load::default();
-    let (mut all, mut eased) = (0.0, 0.0);
+    let (mut all, mut eased, mut built, mut square) = (0.0, 0.0, 0.0, 0.0);
 
     for row in lattice.rows.iter().filter(|row| row.surface == Surface::Wing) {
         let forward: f64 = (row.first..row.first + row.count)
@@ -249,8 +255,12 @@ fn add_suction(
         let forward = forward.max(0.0);
         let up = forward * sharpness / row.sweep_radians.cos().max(LEAST_COSINE);
 
+        let angle = built_angle(&lattice.panels[row.first..row.first + row.count]);
+
         all += forward;
         eased += forward * eased_by(&lattice.panels[row.first..row.first + row.count]);
+        built += forward * angle;
+        square += forward * angle * angle;
         linear.spread[Lifting::Vortex][row.strip] += up;
         vortex += Load::at(row.leading - centre, DVec3::Y * up);
         linear.suction += 2.0 * forward * (1.0 - sharpness);
@@ -259,6 +269,11 @@ fn add_suction(
     linear.spread.even_out(Lifting::Vortex);
     linear.vortex = vortex.both_alike();
     linear.leading.eased_radians = if all > 0.0 { eased / all } else { 0.0 };
+
+    if all > 0.0 {
+        linear.built.eased_radians = -built / all;
+        linear.built_uneven = square / all - (built / all).powi(2);
+    }
 }
 
 /// How much less of an angle of attack the leading edge of one row feels with its flap
@@ -274,6 +289,18 @@ fn eased_by(row: &[Panel]) -> f64 {
     let share = turned as f64 / row.len() as f64;
 
     down * (1.0 - 2.0 * share).acos() / PI
+}
+
+/// How much more of one it feels by how the wing is built: the same A₀ of any curve, its
+/// mean over the angle that a circle round the chord is told by.
+fn built_angle(row: &[Panel]) -> f64 {
+    let turn = |index: usize| (1.0 - 2.0 * index as f64 / row.len() as f64).acos();
+
+    row.iter()
+        .enumerate()
+        .map(|(index, panel)| panel.turned.built * (turn(index + 1) - turn(index)))
+        .sum::<f64>()
+        / PI
 }
 
 #[cfg(test)]

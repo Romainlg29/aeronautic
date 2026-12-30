@@ -39,7 +39,7 @@ struct Arguments {
     attach: Vec<Attachment>,
 
     /// A JSON list of what may be open or carried, each with a name and its own play and
-    /// attach, as radar-capture reads. The gear is measured without it, if --play raises it
+    /// attach, as radar-capture reads, and its massKilograms. The gear is measured without it, if --play raises it
     #[arg(long, value_name = "FILE")]
     states: Option<PathBuf>,
 
@@ -176,6 +176,7 @@ fn main() -> Result<(), Failure> {
         play: arguments.play.iter().cloned().collect(),
         without: arguments.without.clone(),
         attach: arguments.attach.clone(),
+        ..State::default()
     };
     let (clean_model, clean) = read_mesh(&model, &common, &State::default(), &arguments)?;
     let parts = find_parts(&clean_model, &clean);
@@ -183,10 +184,12 @@ fn main() -> Result<(), Failure> {
         let named = |error: &dyn std::fmt::Display| format!("state {:?}: {error}", state.name);
         let (model, mesh) = read_mesh(&model, &common, state, &arguments).map_err(|error| named(&error))?;
 
-        change(&state.name, &model, &clean, &mesh).map_err(|error| named(&error))
+        let change = change(&state.name, &model, &clean, &mesh).map_err(|error| named(&error))?;
+
+        Ok(Change { mass_kilograms: f64::from(state.mass_kilograms), ..change })
     })
     .into_iter()
-    .collect::<Result<Vec<_>, _>>()?;
+    .collect::<Result<Vec<_>, String>>()?;
     let captured = capture(&own_axes(&clean), &parts, &changes, arguments.settings())?;
     let output = arguments.output.unwrap_or_else(|| arguments.model.with_extension("flight"));
     let file = captured.data.to_bytes();

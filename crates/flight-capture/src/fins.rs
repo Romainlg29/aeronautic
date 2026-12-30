@@ -11,6 +11,9 @@ const LEAST_HEIGHT_METERS: f64 = 0.25;
 const LEAST_CHORD: f64 = 0.02;
 /// And at least so many times what it is across. A wheel or a pod is less.
 const LEAST_SLIMNESS: f64 = 6.0;
+/// It rises at least this share of its chord: a wing's camber and its twist, cut level by
+/// level, look like something that rises less.
+const LEAST_RISE: f64 = 0.15;
 /// No fin is thicker than this share of the length.
 const MOST_THICKNESS: f64 = 0.03;
 /// Up a fin its chord changes little by little. Where it leaps by this much of itself, or
@@ -265,7 +268,9 @@ impl Search<'_> {
         let is_pair = at(out, (root + tip) / 2.0) > PAIR_METERS;
         let chord = |height: f64| (at(trailing, height) - at(leading, height)).max(cell);
 
-        if (chord(root) + chord(tip)) / 2.0 < LEAST_CHORD * self.length {
+        let mean_chord = (chord(root) + chord(tip)) / 2.0;
+
+        if mean_chord < LEAST_CHORD * self.length || tip - root < LEAST_RISE * mean_chord {
             return None;
         }
 

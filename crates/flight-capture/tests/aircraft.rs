@@ -229,7 +229,7 @@ fn cuboid(least: DVec3, most: DVec3) -> Vec<Triangle> {
 
 fn captured_with(name: &str, least: DVec3, most: DVec3) -> Captured {
     let pieces = vec![Piece { name: name.into(), triangles: cuboid(least, most) }];
-    let change = Change { name: "added".into(), pieces, left: None };
+    let change = Change { name: "added".into(), pieces, ..Change::default() };
 
     capture(&aircraft(), &[], &[change], Settings::default()).expect("an aircraft")
 }
@@ -273,7 +273,7 @@ fn drags_by_the_hole_it_leaves() {
         .into_iter()
         .filter(|triangle| !triangle.iter().all(|corner| (corner.y + 0.6).abs() < 0.02))
         .collect();
-    let change = Change { name: "added".into(), pieces: Vec::new(), left: Some(left) };
+    let change = Change { name: "added".into(), left: Some(left), ..Change::default() };
     let captured = capture(&aircraft(), &[], &[change], Settings::default()).expect("an aircraft");
     let drag = captured.data.additions()[0].drag_square_meters[0];
 

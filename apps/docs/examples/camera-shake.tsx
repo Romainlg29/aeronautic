@@ -1,9 +1,14 @@
 import { type CameraShake as Shake } from "@aeronautic/core";
-import { CameraShake } from "@aeronautic/core/react";
-import { type FC, useRef, useState } from "react";
+import { type FC, useRef } from "react";
 import type { Vector3Tuple } from "three";
-import { ShakeControls } from "./parts/shake-controls";
+import { FighterShake } from "./parts/fighter-shake";
+import {
+  ShakeControls,
+  START_AIRSPEED,
+  START_SETTINGS,
+} from "./parts/shake-controls";
 import { Cockpit, PassingGround } from "./parts/shaken-cockpit";
+import { useSettings } from "./shared/controls";
 import { FlightStage } from "./shared/flight-stage";
 import { useNewFlight } from "./shared/flights";
 
@@ -16,13 +21,12 @@ const AHEAD: Vector3Tuple = [0, 0.98, -4];
 /** From the seat, in air as rough as you set it. */
 const CameraShakeExample: FC = () => {
   const flight = useNewFlight({
-    airspeedMetersPerSecond: 200,
+    airspeedMetersPerSecond: START_AIRSPEED,
     altitudeMeters: 300,
     throttle: 0.9,
   });
   const shake = useRef<Shake>(null);
-  const [gusts, setGusts] = useState(1.5);
-  const [strength, setStrength] = useState(1);
+  const [settings, change] = useSettings(START_SETTINGS);
 
   return (
     <FlightStage
@@ -34,22 +38,12 @@ const CameraShakeExample: FC = () => {
       reflections
       daylight
       overlay={
-        <ShakeControls
-          shake={shake}
-          gusts={gusts}
-          onGusts={setGusts}
-          strength={strength}
-          onStrength={setStrength}
-        />
+        <ShakeControls shake={shake} settings={settings} change={change} />
       }
     >
       <Cockpit />
       <PassingGround />
-      <CameraShake
-        ref={shake}
-        gustMetersPerSecond={gusts}
-        strength={strength}
-      />
+      <FighterShake shake={shake} settings={settings} />
     </FlightStage>
   );
 };

@@ -5,8 +5,12 @@ use crate::{Carried, Channel, FlightData};
 const LEADING_FROM_RADIANS: f32 = 2.0 * core::f32::consts::PI / 180.0;
 const LEADING_FOR_ALPHA: f32 = 1.4;
 
-/// How soon the roll that a sideslip makes levels off, as measured on the F-16.
+/// How soon the roll that a sideslip makes levels off, as measured on the F-16: up to the
+/// first of these angles of attack, and less and less until the second, where it is parted
+/// air that rolls it and that does not level off.
 const SLIP_ROLL_LEVELS: f32 = 3.3;
+const LEVELS_TO_RADIANS: f32 = core::f32::consts::PI / 12.0;
+const LEVELS_UNTIL_RADIANS: f32 = core::f32::consts::PI / 6.0;
 
 /// The air that comes past an aircraft, and how it turns in it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -68,6 +72,14 @@ fn magnitude(value: f32) -> f32 {
     if value < 0.0 { -value } else { value }
 }
 
+/// How much of a sideslip rolls the aircraft at an angle of attack.
+fn rolling_slip(slip: f32, angle_of_attack_radians: f32) -> f32 {
+    let past = LEVELS_UNTIL_RADIANS - magnitude(angle_of_attack_radians);
+    let share = (past / (LEVELS_UNTIL_RADIANS - LEVELS_TO_RADIANS)).clamp(0.0, 1.0);
+
+    slip / (1.0 + SLIP_ROLL_LEVELS * share * slip * slip)
+}
+
 impl FlightData {
     /// What the air pushes the aircraft with and turns it by. The engines and the weight
     /// are yours to add.
@@ -76,7 +88,7 @@ impl FlightData {
     }
 
     /// The same with stores on or a bay open, which `carrying` adds up. Their weight is
-    /// yours to add too.
+    /// yours to add too: `Carried::mass_kilograms` and the two after it have it.
     pub fn push_carrying(&self, air: &Air, controls: &Controls, carried: &Carried) -> Push {
         let mut push = self.push_clean(air, controls);
         let on_machs = self.on_machs(air.mach);
@@ -157,7 +169,7 @@ impl FlightData {
                 + across * reference.crossflow_at_meters
                 + roll * of(Channel::RollNoseLeft)
                 + yaw * of(Channel::YawNoseLeft),
-            slip / (1.0 + SLIP_ROLL_LEVELS * slip * slip) * of(Channel::SlipWingUp)
+            rolling_slip(slip, air.angle_of_attack_radians) * of(Channel::SlipWingUp)
                 + roll * of(Channel::RollWingUp)
                 + yaw * of(Channel::YawWingUp),
         ];

@@ -158,7 +158,7 @@ cargo run --release --bin flight-capture -- jet.flight
 ```
 
 It needs no GPU and takes about 3 seconds. The gear is measured too, and `--states` takes the same list as
-`radar-capture`'s, for stores and open bays: `jet.carrying` adds up what is on. The second line prints what the file holds, and `--help` has the rest. In an app:
+`radar-capture`'s, for stores and open bays: `jet.carrying` adds up what is on, and a state's `"massKilograms": 230` is what it weighs. The second line prints what the file holds, and `--help` has the rest. In an app:
 
 ```toml
 aeronautic-flight-data = { git = "https://github.com/Romainlg29/aeronautic" }
@@ -173,5 +173,5 @@ let jet = FlightData::from_bytes(include_bytes!("jet.flight"))?;
 let push = jet.push(&air, &controls);
 ```
 
-The thrust and the weight are the app's to add. On a page, `readFlightData` of `@aeronautic/flight-model` reads the same
+The thrust and the weight are the app's to add; `carried.mass_kilograms()` and its two neighbours are what the stores add to it. On a page, `readFlightData` of `@aeronautic/flight-model` reads the same
 file. The physics, the checks and the limits are in [docs/design/flight-capture.md](../docs/design/flight-capture.md).

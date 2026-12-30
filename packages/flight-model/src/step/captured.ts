@@ -139,8 +139,31 @@ const addLoads = (
   moment[2] += sine * loads[LOAD.upRight] + across * loads[LOAD.sideUp];
 };
 
-/** How soon the roll that a sideslip makes levels off, as measured on the F-16 */
+/**
+ * How soon the roll that a sideslip makes levels off, as measured on the F-16:
+ * up to the first of these angles of attack, and less and less until the
+ * second, past which it is parted air that rolls it
+ */
 const SLIP_ROLL_LEVELS = 3.3;
+const LEVELS_TO_RADIANS = Math.PI / 12;
+const LEVELS_UNTIL_RADIANS = Math.PI / 6;
+
+/**
+ * How much of the roll of a small sideslip is left at a wider one.
+ * @param slip The sine of its sideslip
+ * @param angleOfAttackRadians Its angle of attack
+ * @returns The share, 0 to 1
+ * @hot
+ */
+const rollLeft = (slip: number, angleOfAttackRadians: number): number => {
+  const share =
+    (LEVELS_UNTIL_RADIANS - Math.abs(angleOfAttackRadians)) /
+    (LEVELS_UNTIL_RADIANS - LEVELS_TO_RADIANS);
+
+  return (
+    1 / (1 + SLIP_ROLL_LEVELS * Math.min(Math.max(share, 0), 1) * slip * slip)
+  );
+};
 
 /**
  * Add what the air does to it however it turns, for the stick and the slip.
@@ -192,7 +215,7 @@ const addSteady = (
       yaw * row[CHANNEL.yawNoseLeft]);
   moment[2] +=
     pressure *
-    ((slip / (1 + SLIP_ROLL_LEVELS * slip * slip)) * row[CHANNEL.slipWingUp] +
+    (slip * row[CHANNEL.slipWingUp] +
       roll * row[CHANNEL.rollWingUp] +
       yaw * row[CHANNEL.yawWingUp]);
 };
@@ -243,6 +266,7 @@ export const addCaptured = (
 
   readRow(data, flow.mach, flow.angleOfAttackRadians);
   addLeadingEdge(data, flow.angleOfAttackRadians);
+  row[CHANNEL.slipWingUp] *= rollLeft(slip, flow.angleOfAttackRadians);
   addSteady(data, slip, mass * speed, dirtySquareMeters);
   addTurning(flow, mass);
   placeOnAxis(data.machs, flow.mach, place);
