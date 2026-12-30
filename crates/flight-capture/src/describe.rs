@@ -1,6 +1,6 @@
 //! What a capture found, in words and tables.
 use aeronautic_flight_capture::{Captured, Change, Drags, MovingPart};
-use aeronautic_flight_data::{Addition, Channel, FlightData};
+use aeronautic_flight_data::{Addition, AirflowShape, Channel, FlightData};
 
 pub fn parts(found: &[MovingPart]) {
     for part in found {
@@ -94,6 +94,8 @@ pub fn data(data: &FlightData) {
         println!("{degrees:5.0}°  {:5.2}  {:6.3}", up * cosine - aft * sine, up * sine + aft * cosine);
     }
 
+    airflow(data);
+
     let additions: Vec<&Addition> = data.gear().into_iter().chain(data.additions()).collect();
 
     if additions.is_empty() {
@@ -124,6 +126,35 @@ pub fn data(data: &FlightData) {
             addition.up_square_meters,
             addition.mass_kilograms
         );
+    }
+}
+
+/// What the wind makes noise on.
+fn airflow(data: &FlightData) {
+    let Some(airflow) = data.airflow() else { return };
+
+    println!("\n The wind is heard on");
+
+    for part in &airflow.parts {
+        let shape = match part.shape {
+            AirflowShape::Surface { area_square_meters, chord_meters, lean_radians } => format!(
+                "a surface of {area_square_meters:.1} m², chord {chord_meters:.2} m, leaning {:.0}°",
+                lean_radians.to_degrees()
+            ),
+            AirflowShape::Flaps { area_square_meters, chord_meters, throw_radians } => format!(
+                "flaps of {area_square_meters:.1} m², chord {chord_meters:.2} m, down {:.0}°",
+                throw_radians.to_degrees()
+            ),
+            AirflowShape::Wheels { count, diameter_meters } => {
+                format!("a leg's wheels, {count:.0} of {diameter_meters:.2} m")
+            }
+            AirflowShape::Leg { length_meters, .. } => format!("a leg, {length_meters:.2} m of it out"),
+            AirflowShape::Opening { length_meters, width_meters, depth_meters } => format!(
+                "an opening {length_meters:.2} m long, {width_meters:.2} m wide and {depth_meters:.2} m deep"
+            ),
+        };
+
+        println!(" {:10}  {shape}", part.with.as_deref().unwrap_or("always"));
     }
 }
 

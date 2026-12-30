@@ -40,6 +40,7 @@ const EngineSoundExample: FC = () => {
         key={settings.view}
         view={settings.view}
         volume={settings.volume}
+        isBayOpen={settings.isBayOpen}
         line={line}
       />
     </FlightStage>

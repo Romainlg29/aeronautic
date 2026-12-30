@@ -1,5 +1,6 @@
 use crate::Channel;
 use crate::addition::{Addition, Carried, GEAR, Unknown};
+use crate::airflow::Airflow;
 use crate::boom::Boom;
 use crate::lift::{LIFT, LiftSpread, nearest};
 use crate::sections::{Tag, sections, write_section};
@@ -15,6 +16,8 @@ const MAGIC: [u8; 4] = *b"AFLT";
 pub const VERSION: u32 = 3;
 /// What the aircraft's sonic boom is worked out from.
 const BOOM: Tag = *b"BOOM";
+/// What the wind makes noise on.
+const AIRFLOW: Tag = *b"FLOW";
 /// What each addition weighs and where that is, four numbers each.
 const MASS: Tag = *b"MASS";
 /// How many channels version 1 had. They are the first of today's.
@@ -133,6 +136,7 @@ pub struct FlightData {
     additions: Vec<Addition>,
     pub(crate) lift_spread: Option<LiftSpread>,
     boom: Option<Boom>,
+    airflow: Option<Airflow>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -290,6 +294,7 @@ impl FlightData {
             additions: Vec::new(),
             lift_spread: None,
             boom: None,
+            airflow: None,
         };
 
         for section in sections(bytes) {
@@ -299,6 +304,11 @@ impl FlightData {
                 LIFT => data.lift_spread = Some(LiftSpread::read(held, mach_count, alpha_count)?),
                 MASS => read_masses(Bytes::new(held), &mut additions)?,
                 BOOM => data.boom = Some(Boom::read(Bytes::new(held))?),
+                AIRFLOW => {
+                    let names: Vec<&str> = additions.iter().map(|addition| addition.name.as_str()).collect();
+
+                    data.airflow = Some(Airflow::read(Bytes::new(held), &names)?);
+                }
                 _ => {}
             }
         }
@@ -330,6 +340,7 @@ impl FlightData {
             additions: Vec::new(),
             lift_spread: None,
             boom: None,
+            airflow: None,
         }
     }
 
@@ -369,6 +380,18 @@ impl FlightData {
     /// What its sonic boom is worked out from. Files before version 3 have none.
     pub fn boom(&self) -> Option<&Boom> {
         self.boom.as_ref()
+    }
+
+    /// The same with what the wind makes noise on. Give it the additions first.
+    pub fn with_airflow(mut self, airflow: Airflow) -> Self {
+        self.airflow = Some(airflow);
+
+        self
+    }
+
+    /// What the wind makes noise on. Files from before that was measured have none.
+    pub fn airflow(&self) -> Option<&Airflow> {
+        self.airflow.as_ref()
     }
 
     /// The landing gear, if the model had one to measure. `Controls::gear` lowers it.
@@ -453,6 +476,11 @@ impl FlightData {
         }
         if let Some(boom) = &self.boom {
             write_section(&mut bytes, BOOM, &boom.write());
+        }
+        if let Some(airflow) = &self.airflow {
+            let names = self.gear.iter().chain(&self.additions).map(|addition| addition.name.as_str());
+
+            write_section(&mut bytes, AIRFLOW, &airflow.write(names));
         }
 
         bytes

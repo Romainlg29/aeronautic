@@ -102,6 +102,18 @@ const WHINE = [0, 1, 0.36, 0.25, 0.18, 0.13];
 export const createWhine = (context: BaseAudioContext): PeriodicWave =>
   createWave(context, WHINE);
 
+/** A hole's modes, as harmonics of a quarter of an eddy's crossing of it. */
+const HOWL = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.7, 0, 0, 0, 0.5];
+
+/**
+ * The tones of a hole in the skin, which are no harmonics of one another.
+ * @param context The audio context
+ * @returns The wave, its first harmonic a third of the lowest tone
+ * @internal
+ */
+export const createHowl = (context: BaseAudioContext): PeriodicWave =>
+  createWave(context, HOWL);
+
 /**
  * The buzz-saw: a harmonic of every turn of the fan, each blade's shock a
  * little unlike the next, strongest at an eighth to a half of the blades'

@@ -282,6 +282,23 @@ The air that goes through the engines is taken off over a length, `2 (1 + β) �
 dent in the areas that was heard as a shock, as an oblique cut meets an inlet's near lip before its far one. The waves' drag
 still takes it off at once, to stay as it was calibrated.
 
+## What the wind makes noise on
+
+`src/airflow.rs` lists it for `@aeronautic/engine-sound`, which works out the noise. It takes what the other steps have found:
+
+- **The wing and what is behind or ahead of it**: areas and mean chords of the sections seen from above, the longest of each strip
+  being the wing's, out from where the body ends. The fins are the fins', with their lean. One that is under 0.2 m² is an aerial.
+- **The flaps**: the parts of that kind that move, added up, with their mean throw. None is found on the docs' fighter.
+- **The gear**: the pieces named for a wheel or a tyre. Seen from the ground up, over a fifth of their height, two wheels side by
+  side are apart even when they are one mesh. The rim is another piece than its tyre, and is dropped by being at the same place.
+  Wheels within two diameters are of one leg, whose length is from the axle up to the highest visible point of what is nearest to
+  it. A hidden point is in its well.
+- **What a state opens**: the gaps in the skin that the drag of a hole is worked out from (`gaps`), but joined up into openings, as the noise
+  goes by the length along the wind of each. Under 0.05 m² it is a gap in the panels.
+
+Checked against the fighter's own nodes: tyres of 0.55 and 0.58 m, and bay doors 6.15 m long by twice 0.45 m, for an opening of 5.97
+by 0.89.
+
 ## The drag, for the contrails, and the lift, for the shake
 
 `capturedDrag` adds the drag along the wind to it, from the same entries (`restingAir`). `@aeronautic/contrails` looks up the drag
@@ -328,6 +345,17 @@ is, right, up and aft.
 places), the Mach numbers and the directions as floats, then for each direction of each Mach number its length as a float
 and two curves, the areas and the lift's shares. A curve is its greatest as a float, then a 16-bit share of it for each place.
 It takes 5.1 kB.
+
+`FLOW` says what the wind makes noise on, 16 bytes each, to its end: 16 bits of what it is, 16 bits of what it comes with (0 for
+always, else one more than the addition's place), and three floats, 0 where it has fewer:
+
+| what it is | floats                                             |
+| ---------- | -------------------------------------------------- |
+| 0, surface | area, chord, lean in radians: 0 lying, π/2 upright |
+| 1, flaps   | area, chord, how far down in radians               |
+| 2, wheels  | how many on the leg, diameter                      |
+| 3, leg     | how much of it is out, its wheels' diameter        |
+| 4, opening | length along the wind, width, depth                |
 
 A change of layout raises the version. Both readers still read version 2, which has no sections, and version 1, which has no
 leading-edge flaps and no additions either: its counts are two, its floats 16 and 27. Both fly as they did. They refuse any other. The Rust reader has no dependency and only adds,
