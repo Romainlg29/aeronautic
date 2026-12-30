@@ -1,4 +1,4 @@
-use super::columns::{Column, average_columns, median_column, read_column};
+use super::columns::{Column, Run, average_columns, median_column, read_column};
 use crate::Error;
 use crate::views::AirframeViews;
 use aeronautic_shape::WING_STATIONS;
@@ -7,6 +7,10 @@ use aeronautic_shape::WING_STATIONS;
 /// the body, and of whatever the tip carries.
 pub(super) const OUTER_FROM: f64 = 0.5;
 const OUTER_TO: f64 = 0.92;
+
+/// What is over or under the wing is a surface if it reaches this share of the semispan
+/// along it, and otherwise a flap's track or the lip of an intake.
+const LEAST_SPAN: f64 = 0.2;
 
 /// Rows read for each station, over the middle of its share of the span.
 const ROWS: i32 = 5;
@@ -33,7 +37,7 @@ pub(super) fn read_stations(views: &AirframeViews, semispan_meters: f64) -> Stat
     let step_meters = semispan_meters / (WING_STATIONS - 1) as f64;
     let top = &views.top;
     let longest = (0..3).map(|axis| views.max[axis] - views.min[axis]).fold(0.0, f64::max);
-    let side_column = |span: f64, side: f64| {
+    let side_column = |span: f64, side: f64, is_flat: bool| {
         let rows: Vec<_> = (0..ROWS)
             .filter_map(|row| {
                 let apart = f64::from(row * 2 - (ROWS - 1)) / f64::from(ROWS - 1);
@@ -41,25 +45,47 @@ pub(super) fn read_stations(views: &AirframeViews, semispan_meters: f64) -> Stat
                 let out = (span + apart * ROWS_REACH * step_meters)
                     .clamp(0.0, semispan_meters - top.cell_meters / 2.0);
 
-                read_column(top, out * side, longest)
+                read_column(top, out * side, longest, is_flat)
             })
             .collect();
 
         median_column(&rows)
     };
 
-    Stations {
-        columns: (0..WING_STATIONS)
-            .map(|station| {
-                let span = station as f64 * step_meters;
+    let read = |station: usize, is_flat: bool| {
+        let span = station as f64 * step_meters;
 
-                average_columns(side_column(span, 1.0), side_column(span, -1.0))
+        average_columns(side_column(span, 1.0, is_flat), side_column(span, -1.0, is_flat))
+    };
+    let columns: Vec<_> = (0..WING_STATIONS).map(|station| read(station, false)).collect();
+    let is_stray = |station: usize| {
+        let inboard = goes_on(columns[..=station].iter().rev());
+        let outboard = goes_on(columns[station..].iter());
+
+        ((inboard + outboard + 1) as f64) < LEAST_SPAN * WING_STATIONS as f64
+    };
+
+    Stations {
+        columns: columns
+            .iter()
+            .enumerate()
+            .map(|(station, column)| {
+                let is_layered = column.is_some_and(|column| column.is_layered);
+
+                if is_layered && is_stray(station) { read(station, true) } else { *column }
             })
             .collect(),
         semispan_meters,
         step_meters,
         cell_meters: top.cell_meters,
     }
+}
+
+/// How many stations on the first one's second surface goes.
+fn goes_on<'columns>(columns: impl Iterator<Item = &'columns Option<Column>>) -> usize {
+    let seconds: Vec<Run> = columns.map_while(|column| column.and_then(|column| column.second)).collect();
+
+    seconds.windows(2).take_while(|pair| pair[0].is_beside(&pair[1])).count()
 }
 
 impl Stations {

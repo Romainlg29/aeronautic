@@ -1,3 +1,4 @@
+use super::layers::thickest_at;
 use crate::views::DepthView;
 use aeronautic_shape::{BODY_STATIONS, Body};
 
@@ -29,8 +30,7 @@ fn read_slice(top: &DepthView, column: usize, band: f64) -> Option<Slice> {
     for row in 0..top.height {
         let span = top.origin[1] + (row as f64 + 0.5) * top.cell_meters;
         let pixel = row * top.width + column;
-        let near = f64::from(top.near[pixel]);
-        let far = f64::from(top.far[pixel]);
+        let [near, far] = thickest_at(top, pixel);
 
         if span.abs() > band || near.is_nan() {
             continue;

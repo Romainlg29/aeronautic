@@ -162,7 +162,7 @@ describe("a captured aircraft in the air", () => {
 
     expect(
       [...got.force, ...got.moment].map((value) => Math.round(value)),
-    ).toEqual([-18828, 227228, -466, -41649, -54812, 77802]);
+    ).toEqual([-18300, 221714, -375, -22659, -55333, 73150]);
   });
 
   it("still reads and flies a file of version 1", () => {

@@ -3,7 +3,7 @@
 //!
 //! Both sides are read together, as a model is rarely quite the same on both.
 use crate::linear::{fit_line, median};
-use crate::strips::{Seen, read_strip};
+use crate::strips::{Seen, read_strip, tell_apart};
 use std::f64::consts::FRAC_PI_2;
 
 /// Strips from the middle to the tip.
@@ -137,9 +137,6 @@ impl Planform {
         let mut sections: Vec<Section> =
             strips.iter().enumerate().flat_map(|(index, strip)| read_strip(seen, index, strip)).collect();
 
-        drop_strays(&strips, &mut sections);
-        join(&mut sections);
-
         let chords: Vec<(Strip, Section)> = strips
             .iter()
             .enumerate()
@@ -161,6 +158,9 @@ impl Planform {
         let wing = fit(&outer, semispan, thickness);
         let root = find_root(&strips, &sections, thickness);
 
+        drop_strays(&strips, &mut sections, root);
+        join(&mut sections);
+
         Ok(Self { strips, sections, root, wing })
     }
 
@@ -172,15 +172,32 @@ impl Planform {
     /// Whether a place so far aft in a strip is on a canard or a tailplane, and not on the
     /// strip's longest stretch.
     pub fn is_apart(&self, strip: usize, aft: f64) -> bool {
-        let holds = |section: &&Section| {
-            (section.middle_leading()..section.middle_leading() + section.chord()).contains(&aft)
-        };
+        self.holding(strip, aft).first().is_some_and(|section| !self.is_longest(section))
+    }
 
-        self.sections
+    /// The stretches one over the other so far out and aft, the longest first. None where
+    /// there are not two.
+    pub fn stacked(&self, out: f64, aft: f64) -> Vec<&Section> {
+        let strip = self.strips.iter().position(|strip| strip.outer > out);
+        let sections = strip.map_or_else(Vec::new, |strip| self.holding(strip, aft));
+
+        if sections.len() > 1 { sections } else { Vec::new() }
+    }
+
+    /// The stretches of a strip that reach a place so far aft, the longest first.
+    fn holding(&self, strip: usize, aft: f64) -> Vec<&Section> {
+        let mut sections: Vec<&Section> = self
+            .sections
             .iter()
             .filter(|section| section.strip == strip)
-            .find(holds)
-            .is_some_and(|section| !self.is_longest(section))
+            .filter(|section| {
+                (section.middle_leading()..section.middle_leading() + section.chord()).contains(&aft)
+            })
+            .collect();
+
+        sections.sort_by(|one, two| two.chord().total_cmp(&one.chord()));
+
+        sections
     }
 
     /// How high the longest stretch is so far out.
@@ -291,15 +308,24 @@ fn beside<'a>(sections: &'a [Section], section: &Section, strip: Option<usize>) 
         .max_by(|one, two| near(one).total_cmp(&near(two)))
 }
 
-/// Takes out what is over or under a wing and does not reach along it: a flap's track, or
-/// the skins of an engine.
-fn drop_strays(strips: &[Strip], sections: &mut Vec<Section>) {
+fn is_same(one: &Section, two: &Section) -> bool {
+    one.strip == two.strip && one.leading == two.leading && one.height == two.height
+}
+
+/// Takes out what is over or under a wing and does not reach along it, out from the body: a
+/// flap's track, the skins of an engine, or the ramp of an intake.
+fn drop_strays(strips: &[Strip], sections: &mut Vec<Section>, root: usize) {
     let all = sections.clone();
     let least = LEAST_SPAN * strips[strips.len() - 1].outer;
     let reach = |section: &Section, step: isize| {
         let mut last = *section;
 
         while let Some(next) = beside(&all, &last, last.strip.checked_add_signed(step)) {
+            // Where it ends the wing may be the nearest, and goes on in the wing
+            if !beside(&all, next, Some(last.strip)).is_some_and(|back| is_same(back, &last)) {
+                break;
+            }
+
             last = *next;
         }
 
@@ -309,6 +335,10 @@ fn drop_strays(strips: &[Strip], sections: &mut Vec<Section>) {
     sections.retain(|section| {
         section.clear_meters.is_infinite()
             || longest(&all, section.strip).is_some_and(|longest| longest.leading == section.leading)
-            || reach(section, 1).outer - reach(section, -1).inner >= least
+            || reach(section, 1).outer - reach(section, -1).inner.max(strips[root].inner) >= least
     });
+
+    for strip in sections.chunk_by_mut(|one, two| one.strip == two.strip) {
+        tell_apart(strip);
+    }
 }

@@ -1,9 +1,11 @@
 //! The nearest and the furthest surface of a model, seen down its three axes.
 
 mod draw;
+mod gap;
 
 use crate::Error;
 use draw::Drawing;
+pub use gap::Gap;
 
 /// A triangle's corners in the canonical frame, metres.
 pub type Triangle = [[f32; 3]; 3];
@@ -24,6 +26,8 @@ pub struct DepthView {
     /// there is nothing
     pub near: Vec<f32>,
     pub far: Vec<f32>,
+    /// On the view from above, the air between two things one over the other
+    pub gap: Option<Gap>,
 }
 
 /// The six views, and the box they were taken in.
@@ -87,11 +91,15 @@ pub fn depth_views(
     let drawing = Drawing::new(device, queue, triangles)?;
     let view = |axis, across| drawing.view(&bounds, axis, across, cell_meters);
 
-    Ok(AirframeViews {
+    let mut views = AirframeViews {
         front: view(0, [1, 2])?,
         top: view(1, [0, 2])?,
         side: view(2, [0, 1])?,
         min: bounds.min,
         max: bounds.max,
-    })
+    };
+
+    views.top.gap = gap::find(&views, triangles);
+
+    Ok(views)
 }

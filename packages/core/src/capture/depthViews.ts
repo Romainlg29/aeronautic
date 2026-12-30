@@ -1,3 +1,4 @@
+import { airGapSteps } from "./airGap";
 import type { AirframeViews, DepthView } from "./captureTypes";
 import { rasterise } from "./rasterise";
 import { SLICE_TRIANGLES, run } from "./steps";
@@ -57,10 +58,11 @@ const viewSteps = function* viewSteps(
     near,
     far,
   };
+  const drawn = { ...view, dividers: null };
   const count = triangles.length / 9;
 
   for (let from = 0; from < count; from += SLICE_TRIANGLES) {
-    rasterise(view, triangles, from, Math.min(from + SLICE_TRIANGLES, count));
+    rasterise(drawn, triangles, from, Math.min(from + SLICE_TRIANGLES, count));
 
     yield;
   }
@@ -103,7 +105,10 @@ export const depthViewSteps = function* depthViewSteps(
   const top = yield* viewSteps(triangles, box, 1, [0, 2]);
   const side = yield* viewSteps(triangles, box, 2, [0, 1]);
 
-  return { front, top, side, min: box.min, max: box.max };
+  const views = { front, top, side, min: box.min, max: box.max };
+  const gap = yield* airGapSteps(triangles, views);
+
+  return gap ? { ...views, top: { ...top, gap } } : views;
 };
 
 /**

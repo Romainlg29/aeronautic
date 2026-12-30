@@ -25,6 +25,13 @@ export type DepthView = {
    */
   near: Float32Array;
   far: Float32Array;
+
+  /**
+   * On the view from above, the open air between two things one over the other,
+   * a tail over a wing: from the lower one's top to the higher one's bottom,
+   * NaN where there is none
+   */
+  gap?: { bottom: Float32Array; top: Float32Array };
 };
 
 /**

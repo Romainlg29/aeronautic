@@ -1,7 +1,8 @@
 //! Faster than sound: Carlson and Middleton's grid (NASA TN D-2570), marched aft. Each
 //! box of the aircraft seen from above feels only those in the cone ahead of it.
 //!
-//! It is flat, so of a fin it says how much its lift changes, and no more.
+//! It is flat, so of a fin it says how much its lift changes, and no more. What is behind
+//! something else from above has a grid of its own: see docs/design/flight-capture.md.
 use crate::controls::{Panels, Turned};
 use crate::fins::Fins;
 use crate::loads::{Load, Motion};
@@ -47,8 +48,10 @@ struct Grid {
 }
 
 impl Grid {
-    /// The right half of an aircraft, turned by its parts.
-    fn over(above: &View, parts: &Panels, mach: f64, centre: DVec3) -> Self {
+    /// The right half of an aircraft, turned by its parts. Its first layer is all that is
+    /// seen from above, and each further one what that many stretches hide.
+    fn over(flat: &Flat, layer: usize, mach: f64, centre: DVec3) -> Self {
+        let above = flat.above;
         let frame = &above.frame;
         let beta = (mach * mach - 1.0).sqrt();
         let semispan = frame.origin[1].abs().max(frame.rows as f64 * frame.cell_meters + frame.origin[1]);
@@ -64,10 +67,21 @@ impl Grid {
                 let place = grid.place(&each);
                 let is_hit = |out: f64| frame.pixel(place.z, out).is_some_and(|pixel| above.is_hit(pixel));
 
-                if is_hit(place.x) || is_hit(-place.x) {
-                    each.upwash = upwash(place - centre, parts.over(Side::Above, &[place], f64::INFINITY));
-                    grid.boxes.push(each);
+                if !is_hit(place.x) && !is_hit(-place.x) {
+                    continue;
                 }
+
+                let stacked = flat.planform.stacked(place.x, place.z);
+                // Where nothing is over anything, whatever turns there is what is seen
+                let (height, reach) = match stacked.get(layer) {
+                    Some(section) => (section.middle_height(), section.clear_meters),
+                    None if layer == 0 => (0.0, f64::INFINITY),
+                    None => continue,
+                };
+                let turned = flat.parts.over(Side::Above, &[place + DVec3::Y * height], reach);
+
+                each.upwash = upwash(place - centre, turned);
+                grid.boxes.push(each);
             }
         }
 
@@ -115,6 +129,19 @@ impl Grid {
         }
 
         answers
+    }
+
+    /// Where it is pushed up at a small angle of attack, on both sides.
+    fn lift(&self) -> Vec<Pushed> {
+        self.boxes
+            .iter()
+            .zip(self.march())
+            .flat_map(|(each, answer)| {
+                let place = self.place(each);
+
+                [place.x, -place.x].map(|right| Pushed { at: [place.z, right], up: answer[0] })
+            })
+            .collect()
     }
 
     /// What a box would hold in some column, by all that is ahead of there.
@@ -177,9 +204,41 @@ pub struct Felt {
     pub strips: Strips,
 }
 
-/// What a flat aircraft feels of each motion that it does feel.
-pub fn solve(above: &View, parts: &Panels, planform: &Planform, mach: f64, centre: DVec3) -> Vec<Felt> {
-    sum(&Grid::over(above, parts, mach, centre), planform, centre)
+/// An aircraft as flat as it is faster than sound.
+#[derive(Clone, Copy)]
+pub struct Flat<'a> {
+    pub above: &'a View,
+    pub parts: &'a Panels,
+    pub planform: &'a Planform,
+}
+
+impl Flat<'_> {
+    /// What is seen from above, and then what that hides, layer after layer.
+    fn grids(&self, mach: f64, centre: DVec3) -> impl Iterator<Item = Grid> {
+        (0..)
+            .map(move |layer| Grid::over(self, layer, mach, centre))
+            .take_while(|grid| !grid.boxes.is_empty())
+    }
+
+    /// What it feels of each motion that it does feel.
+    pub fn solve(&self, mach: f64, centre: DVec3) -> Vec<Felt> {
+        let mut felt = FELT.map(|motion| Felt { motion, load: Load::default(), strips: Strips::default() });
+
+        for (layer, grid) in self.grids(mach, centre).enumerate() {
+            add(&mut felt, &grid, centre, self.planform, layer > 0);
+        }
+
+        for (index, each) in felt.iter_mut().enumerate() {
+            each.load = if index < ALIKE { each.load.both_alike() } else { each.load.both_opposed() };
+        }
+
+        felt.into()
+    }
+
+    /// Where it carries its lift at a small angle of attack, on both sides.
+    pub fn lift(&self, mach: f64) -> Vec<Pushed> {
+        self.grids(mach, DVec3::ZERO).flat_map(|grid| grid.lift()).collect()
+    }
 }
 
 /// A push up somewhere on the aircraft.
@@ -187,21 +246,6 @@ pub struct Pushed {
     /// How far aft and right, metres
     pub at: [f64; 2],
     pub up: f64,
-}
-
-/// Where a flat aircraft carries its lift at a small angle of attack, on both sides.
-pub fn lift(above: &View, parts: &Panels, mach: f64) -> Vec<Pushed> {
-    let grid = Grid::over(above, parts, mach, DVec3::ZERO);
-
-    grid.boxes
-        .iter()
-        .zip(grid.march())
-        .flat_map(|(each, answer)| {
-            let place = grid.place(each);
-
-            [place.x, -place.x].map(|right| Pushed { at: [place.z, right], up: answer[0] })
-        })
-        .collect()
 }
 
 fn upwash(place: DVec3, turned: Turned) -> Each {
@@ -214,9 +258,9 @@ fn upwash(place: DVec3, turned: Turned) -> Each {
     })
 }
 
-fn sum(grid: &Grid, planform: &Planform, centre: DVec3) -> Vec<Felt> {
-    let mut felt = FELT.map(|motion| Felt { motion, load: Load::default(), strips: Strips::default() });
-
+/// Adds what one grid's right half feels. A strip has only its longest stretch, and what
+/// else is over it goes with the rest of the side.
+fn add(felt: &mut [Felt], grid: &Grid, centre: DVec3, planform: &Planform, is_hidden: bool) {
     for (each_box, answer) in grid.boxes.iter().zip(grid.march()) {
         let inner = each_box.row as f64 * grid.width_meters;
         let place = grid.place(each_box);
@@ -231,7 +275,7 @@ fn sum(grid: &Grid, planform: &Planform, centre: DVec3) -> Vec<Felt> {
             let over = strip.outer.min(inner + grid.width_meters) - strip.inner.max(inner);
 
             if over > 0.0 {
-                let entry = if planform.is_apart(index, place.z) { STRIPS } else { index };
+                let entry = if is_hidden || planform.is_apart(index, place.z) { STRIPS } else { index };
 
                 for (each, push) in felt.iter_mut().zip(answer) {
                     each.strips[entry] += push * over * grid.length_meters;
@@ -239,12 +283,6 @@ fn sum(grid: &Grid, planform: &Planform, centre: DVec3) -> Vec<Felt> {
             }
         }
     }
-
-    for (index, each) in felt.iter_mut().enumerate() {
-        each.load = if index < ALIKE { each.load.both_alike() } else { each.load.both_opposed() };
-    }
-
-    felt.into()
 }
 
 /// How much a fin lifts for each radian, over its area. What it stands on mirrors it.

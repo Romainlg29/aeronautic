@@ -159,6 +159,7 @@ impl<'gpu> Drawing<'gpu> {
             cell_meters,
             near: near?,
             far: far?,
+            gap: None,
         })
     }
 

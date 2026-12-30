@@ -1,14 +1,25 @@
 import { type SecondarySurface, SHAPE_STATIONS } from "../wingShape";
-import type { Column } from "./columns";
+import { isBeside, type Column } from "./columns";
 
 // The fewest stations out from the body a canard or a tailplane needs, to be
 // one rather than a stray: a few tenths of a metre on a fighter
 const MIN_SECOND_STATIONS = 4;
 
-// The fewest pixels along the chord a canard's or a tailplane's section
-// needs, to be one rather than a stray edge
-/** @internal */
-export const MIN_SECOND_PIXELS = 3;
+// A second surface with this share of the wing's area is another wing, a
+// biplane's or a tandem's, and lifts as a canard does wherever it is
+const WING_SHARE = 0.5;
+
+/** The chords of every station's wing outboard of the body, together */
+const wingChords = (
+  columns: readonly (Column | null)[],
+  rootStation: number,
+): number =>
+  columns
+    .slice(rootStation)
+    .reduce(
+      (sum, column) => sum + (column ? column.trailing - column.leading : 0),
+      0,
+    );
 
 /**
  * A canard or a tailplane: the second run along the chord, station after
@@ -28,25 +39,17 @@ export const measureSecondary = (
 
   let tip = -1;
   let area = 0;
-  let isCanard: boolean | null = null;
+  let inboard: Column["second"] = null;
 
   for (let station = rootStation; station < SHAPE_STATIONS; station++) {
     const second = columns[station]?.second;
-    const wing = columns[station];
-
-    if (!second || !wing) {
-      break;
-    }
-
-    const isAhead = second.leading < wing.leading;
 
     // Past a canard's tip the next one is a tailplane's
-    isCanard ??= isAhead;
-
-    if (isAhead !== isCanard) {
+    if (!second || (inboard && !isBeside(inboard, second))) {
       break;
     }
 
+    inboard = second;
     tip = station;
     area += (second.trailing - second.leading) * step;
   }
@@ -61,12 +64,16 @@ export const measureSecondary = (
   const semispanMeters = (tip + 0.5) * step;
 
   // Carried on through the body, as the wing's area is
-  const rootChord = columns[rootStation]!.second!;
+  const root = columns[rootStation]!;
+  const rootChord = root.second!;
+  const lifts =
+    rootChord.leading < root.leading ||
+    area >= WING_SHARE * wingChords(columns, rootStation) * step;
 
   area += (rootChord.trailing - rootChord.leading) * rootStation * step;
 
   return {
-    kind: isCanard === true ? "canard" : "tail",
+    kind: lifts ? "canard" : "tail",
     semispanMeters,
     tipLeadingMeters: (outer.leading + inner.leading) / 2,
     tipChordMeters: Math.max(

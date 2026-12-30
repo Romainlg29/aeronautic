@@ -33,6 +33,33 @@ the page's and 25 in only the GPU's, all on outlines.
 
 2048 is the default: twice as many move the edges by 3 mm. No real GPU was at hand to time.
 
+## One thing over another
+
+Two surfaces a pixel cannot tell a wing with a tail under it from a thick wing. So each deep pixel of the view from above is
+looked for in the view from the side, height by height, and then in the one from ahead: a height where either sees past it is
+out in the air. Its tallest stretch, of at least 1.5 % of the aircraft's length, is a gap. Only then are the triangles there drawn once more, for
+what is nearest to the gap from under and from over. `airGap.ts` and `gap.rs` do the same.
+
+- **Ahead is the second choice, and has to lead out.** A duct open at both ends is seen through from ahead. The air has to go on at the same
+  height, out along the span, until nothing is over it. So the two wings of a box wing, closed at the tips, are read as one.
+- **A pod is no wing**: what is over the wing or under it counts if it is thinner than a fifth of its chord.
+- **Nor is a track or an intake's lip**: it has to go on for a fifth of the half span.
+- **Of two wings as long as each other the higher is the wing**, to 5 % of the chord. Else a pixel would pick another at each station.
+- **A second surface with half the wing's area is another wing**, wherever it is. It is written as a canard, which lifts as hard
+  for its area. As a tailplane it would lift an eighth of that.
+
+The fighter has 84 such pixels of 5 700 at 128, at its canopy, its intakes' lips and its ailerons. None is a surface, so its
+wing is the same to the bit, and three stations of its body lose the air under a lip. Looking for them takes a page 1 to 2 ms and
+drawing them about 20 ms, over several frames. The file is no larger, and an effect does no more work.
+
+### Why only one second surface
+
+A canard and a tailplane are both seen, and only the canard is kept. The tailplane's vortices were tried in its place, over 48
+moments of flight for each of two sizes, from 90 to 220 m/s, 1 to 9 g and 70 to 99 % of humidity, with its lift estimated. None fogged, where the canard did in 21
+and 24. With the lift of a captured aircraft it did in one of 36: at 220 m/s, 95 %, 0.25 rad and the stick all the way back, for 3.6 m behind a tube
+17 cm wide. A third pair of vortices would cost its uniforms and a branch at every step of the march, and a new version of the file,
+to draw that.
+
 ## The measurements
 
 They are those of `packages/wing-vapor/src/measure`, which [wing-vapor.md](wing-vapor.md) explains, with four differences

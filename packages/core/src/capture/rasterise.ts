@@ -10,19 +10,30 @@ const second = new Vector3();
 const third = new Vector3();
 const between = new Vector3();
 
-const write = (view: DepthView, across: number, up: number, depth: number) => {
-  const { width, height, near, far } = view;
+/**
+ * A view being written. With `dividers`, a height a pixel, it keeps instead what
+ * is nearest to each: over it in `near` and under it in `far`
+ * @internal
+ */
+export type DrawnView = DepthView & { dividers: Float32Array | null };
+
+const write = (view: DrawnView, across: number, up: number, depth: number) => {
+  const { width, height, near, far, dividers } = view;
 
   if (across < 0 || up < 0 || across >= width || up >= height) return;
 
   const pixel = up * width + across;
 
-  if (depth < near[pixel]) near[pixel] = depth;
-  if (depth > far[pixel]) far[pixel] = depth;
+  // Of no height, NaN, nothing is over or under it
+  const isOver = dividers === null || depth > dividers[pixel];
+  const isUnder = dividers === null || depth <= dividers[pixel];
+
+  if (isOver && depth < near[pixel]) near[pixel] = depth;
+  if (isUnder && depth > far[pixel]) far[pixel] = depth;
 };
 
 /** Every pixel a side passes through, its depth interpolated along it */
-const drawSide = (view: DepthView, start: Vector3, end: Vector3) => {
+const drawSide = (view: DrawnView, start: Vector3, end: Vector3) => {
   const steps =
     Math.ceil(Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y))) *
     2;
@@ -38,7 +49,7 @@ const area = (from: Vector3, to: Vector3, across: number, up: number) =>
   (from.x - across) * (to.y - up) - (from.y - up) * (to.x - across);
 
 /** Every pixel whose centre is inside, at its depth by barycentric weights */
-const fill = (view: DepthView) => {
+const fill = (view: DrawnView) => {
   const whole =
     (second.x - first.x) * (third.y - first.y) -
     (second.y - first.y) * (third.x - first.x);
@@ -86,7 +97,7 @@ const fill = (view: DepthView) => {
  * @internal
  */
 export const rasterise = (
-  view: DepthView,
+  view: DrawnView,
   triangles: Float32Array,
   from: number,
   to: number,

@@ -1,5 +1,6 @@
 import type { DepthView } from "@aeronautic/core";
 import type { VaporAirframe } from "../types";
+import { thickestAt } from "./layers";
 
 /**
  * The body inboard of the wing's root: where its nose is, how long it is, and
@@ -40,16 +41,16 @@ export const measureBody = (
       }
 
       const pixel = row * top.width + column;
-      const near = top.near[pixel];
+      const [near, far] = thickestAt(top, pixel);
 
       if (Number.isNaN(near)) {
         continue;
       }
 
-      const depth = top.far[pixel] - near;
+      const depth = far - near;
 
       area += depth * top.cellMeters;
-      moment += depth * top.cellMeters * ((top.far[pixel] + near) / 2);
+      moment += depth * top.cellMeters * ((far + near) / 2);
     }
 
     if (area <= 0) {
