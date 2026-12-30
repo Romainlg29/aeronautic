@@ -1,4 +1,4 @@
-import type { PilotInput } from "@aeronautic/flight-model";
+import type { BodyContact, PilotInput } from "@aeronautic/flight-model";
 import type { FlightModelHandle } from "@aeronautic/flight-model/react";
 import { type FC, useRef } from "react";
 import { RUNWAY_CHOICES, RunwayControls } from "./parts/runway-controls";
@@ -10,9 +10,22 @@ import { useReadout } from "./shared/readout";
 
 const KNOTS_PER_METER_PER_SECOND = 3600 / 1852;
 
+const contact = { isOnGround: false, part: "" } satisfies BodyContact;
+
+/** What it stands on, or slides on. */
+const describeContact = (model: FlightModelHandle) => {
+  const wheels = model.read("wheelsOnGround");
+
+  model.writeBody(contact);
+  if (contact.isOnGround && contact.part !== "") {
+    return `${contact.part} scrapes`;
+  }
+
+  return wheels > 0 ? `${wheels} of 3 wheels on the ground` : "flying";
+};
+
 /** How fast and how high it is, and what it stands on. */
 const describe = (model: FlightModelHandle) => {
-  const wheels = model.read("wheelsOnGround");
   const knots = model.read("airspeed") * KNOTS_PER_METER_PER_SECOND;
   // Its mass is 2.4 m up as it stands
   const height = Math.max(model.read("height") - 2.4, 0);
@@ -20,7 +33,7 @@ const describe = (model: FlightModelHandle) => {
   return [
     `${Math.round(knots)} kt`,
     `${height.toFixed(height < 20 ? 1 : 0)} m`,
-    wheels > 0 ? `${wheels} of 3 wheels on the ground` : "flying",
+    describeContact(model),
   ].join(" · ");
 };
 

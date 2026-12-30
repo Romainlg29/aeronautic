@@ -9,6 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import { type FC, type RefObject, useRef } from "react";
 import { Exhaust } from "../shared/exhaust";
 import { useFighter } from "../shared/fighter";
+import { useFighterCollision } from "../shared/fighter-collision";
 import { useAircraft } from "../shared/flown-aircraft";
 import { type FlownProps, FlownOnRunway } from "./flown-on-runway";
 import { RUNWAY_STARTS, type RunwayStartName } from "./runway-starts";
@@ -35,8 +36,8 @@ const WHEEL_INERTIA = wheelInertia(0.38, 0.25);
 
 const SUN_DIRECTION = [-5, 10, 5] as const;
 
-/** Its origin lower than this over the runway, it is not on its wheels. */
-const CRASHED_METERS = 1;
+/** It slides on its belly with its origin 0.9 m up: only a wreck is lower. */
+const CRASHED_METERS = 0.3;
 
 /** Its tires, on the runway when the flight model has them there. */
 const PressedTires: FC<{
@@ -76,7 +77,8 @@ export const RunwayFighter: FC<
   FlownProps & { start: RunwayStartName; isWet: boolean }
 > = ({ pilot, model, start, isWet }) => {
   const { scene, animations } = useFighter();
-  const { aircraft } = useAircraft(scene, true, WHEELS);
+  const collision = useFighterCollision();
+  const { aircraft } = useAircraft(scene, true, WHEELS, collision);
 
   return (
     <FlownOnRunway

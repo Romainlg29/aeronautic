@@ -1,4 +1,4 @@
-import { STANDARD_GRAVITY } from "@aeronautic/core";
+import { SEA_LEVEL_PASCALS, STANDARD_GRAVITY } from "@aeronautic/core";
 import { bandRadiance, blackbodyLuminance } from "./graybody";
 
 // A decoy flare: a grain of magnesium, Teflon and Viton (MTV) that burns as
@@ -94,11 +94,6 @@ export type Flare = {
    */
   smokeAsymmetry: number;
 };
-
-/**
- * Sea level's pressure, Pa
- */
-export const SEA_LEVEL_PASCALS = 101_325;
 
 /**
  * Sea level's density, kg/m³

@@ -34,6 +34,7 @@ const config: NextConfig = {
     // Served from the library's source rather than its build, so the live
     // examples are always the code in the tree
     resolveAlias: {
+      "@aeronautic/signatures": "../../packages/signatures/src/index.ts",
       "@aeronautic/core/react": "../../packages/core/src/react/index.tsx",
       "@aeronautic/core": "../../packages/core/src/index.ts",
       "@aeronautic/flight-model/react":

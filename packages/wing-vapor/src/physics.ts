@@ -1,16 +1,7 @@
 // The aerodynamics and the condensation behind the vapour, for tools, tests
-// and anyone curious. The air itself is `@aeronautic/core`'s
+// and anyone curious. The air, the wing's shape and its lift are
+// `@aeronautic/core`'s
 
-export {
-  latticeLoading,
-  SHAPE_STATIONS,
-  shapePlanform,
-  shapeStation,
-  stationSpan,
-  trapezoidShape,
-  type WingShape,
-  type WingStation,
-} from "./wingShape";
 export {
   cloudExtinction,
   condensate,
@@ -22,19 +13,11 @@ export {
 } from "./condensation";
 export {
   angleOfAttackForLoad,
-  breakdownAngles,
-  breakdownFraction,
   criticalPressure,
   flightState,
   karmanTsien,
-  liftCoefficient,
-  liftSlope,
-  planform,
-  polhamus,
   pressureRatio,
-  sweepAt,
   type FlightState,
-  type Planform,
 } from "./aerodynamics";
 export { coneDeficit } from "./field/cone";
 export { edgeAt, edgeDeficit, edgePath } from "./field/edgeVortices";

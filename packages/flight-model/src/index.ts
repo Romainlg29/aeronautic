@@ -17,6 +17,14 @@ export {
   type PropellerInput,
   type WheelInput,
 } from "./aircraftOptions";
+export {
+  type CollisionHull,
+  type CollisionPoint,
+  type CollisionShape,
+  type CollisionState,
+  type CollisionWheel,
+  readCollisionShape,
+} from "./collision/readCollisionShape";
 export type { CapturedAddition, Carried } from "./capture/additions";
 export { type CapturedDrag, capturedDrag } from "./capture/capturedDrag";
 export { type CapturedLift, capturedLift } from "./capture/capturedLift";
@@ -32,10 +40,8 @@ export {
   FlightModel,
   type GroundY,
   type PilotInput,
-  type BladeState,
   type FlightModelOptions,
   type FlightModelSettings,
-  type WheelContact,
 } from "./FlightModel";
 export type { Air } from "./stateLayout";
 export type {
@@ -56,6 +62,7 @@ export type {
   AircraftEngine,
   AircraftPropeller,
   AircraftWheel,
+  BodyContacts,
   CapturedAirframe,
   EngineSettings,
   FlightLimits,
@@ -67,3 +74,5 @@ export type {
   Vec3,
 } from "./types";
 export type { Placed } from "./placed";
+export type { BladeShape } from "./blades/bladeTypes";
+export type { BladeState, BodyContact, WheelContact } from "./writtenTypes";

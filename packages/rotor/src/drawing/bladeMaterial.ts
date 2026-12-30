@@ -1,4 +1,9 @@
-import type { FloatNode, Vector2Node, Vector3Node } from "@aeronautic/core";
+import {
+  PITCH_STATION,
+  type FloatNode,
+  type Vector2Node,
+  type Vector3Node,
+} from "@aeronautic/core";
 import {
   BufferGeometry,
   Color,
@@ -28,7 +33,7 @@ import {
   vec4,
 } from "three/tsl";
 import { MeshStandardNodeMaterial, type UniformNode } from "three/webgpu";
-import { PITCH_STATION, STEEPEST_LOOK } from "../bladeBlur";
+import { STEEPEST_LOOK } from "../bladeBlur";
 
 // The disc the blades sweep, each point as opaque as the share of the
 // shutter a blade covered it. See docs/design/rotor.md

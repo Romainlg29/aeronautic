@@ -1,4 +1,4 @@
-import { shapeStation } from "@aeronautic/wing-vapor/physics";
+import { shapeStation } from "@aeronautic/core";
 import type { AircraftShape } from "../aircraftOptions";
 import type { ControlPanel } from "../measure";
 import { STRIP } from "../types";

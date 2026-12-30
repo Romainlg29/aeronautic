@@ -1,0 +1,8 @@
+[package]
+name = "aeronautic-collision-shape"
+description = "What of an aircraft touches the ground and what it runs into, read from the small file that aeronautic-collision-capture writes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true

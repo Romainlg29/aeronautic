@@ -70,6 +70,9 @@ they add up in any combination, so capture each store once on each hardpoint.
 `massKilograms` is what it weighs, which the model can't say: leave it out and it
 weighs nothing. The drag of a piece depends on its name: call wheels and struts what they are.
 
+To have it land on its belly and scrape its tail, capture its
+[collision shape](../on-the-ground/#belly-tail-and-wing-tips) with the same options.
+
 Give it a `.flight` instead of a model, and it prints what the file holds.
 
 ## Fly it

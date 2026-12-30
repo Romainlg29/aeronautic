@@ -1,6 +1,6 @@
-use crate::levels::encode_square_meters;
 use crate::parse::{BAND_NAME_BYTES, HEADER_BYTES, MAGIC, RADIANCES, STATE_BYTES, VERSION};
 use crate::{Areas, Band};
+use aeronautic_signature::encode_square_meters;
 
 /// What a `.infrared` file is made of.
 pub struct Contents<'a> {

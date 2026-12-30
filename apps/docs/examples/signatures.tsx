@@ -12,6 +12,7 @@ import {
   RADAR_COLOR,
   type SignatureLines,
   SignatureRanges,
+  VISUAL_COLOR,
 } from "./parts/signature-ranges";
 import { useSettings } from "./shared/controls";
 import { Exhaust } from "./shared/exhaust";
@@ -52,10 +53,12 @@ const Readout: FC<{ lines: SignatureLines }> = ({ lines }) => (
     <span ref={lines.radar} style={{ color: RADAR_COLOR }} />
     <br />
     <span ref={lines.infrared} style={{ color: INFRARED_COLOR }} />
+    <br />
+    <span ref={lines.visual} style={{ color: VISUAL_COLOR }} />
   </span>
 );
 
-/** From how far a radar and an infrared seeker find the fighter, all round. */
+/** From how far a radar, a seeker and the eye find the fighter, all round. */
 const Signatures: FC = () => {
   const flight = useNewFlight(START_FLIGHT);
   const [settings, change] = useSettings<SignatureSettings>(START_SETTINGS);
@@ -63,6 +66,7 @@ const Signatures: FC = () => {
     side: useRef<HTMLSpanElement>(null),
     radar: useRef<HTMLSpanElement>(null),
     infrared: useRef<HTMLSpanElement>(null),
+    visual: useRef<HTMLSpanElement>(null),
   };
 
   return (

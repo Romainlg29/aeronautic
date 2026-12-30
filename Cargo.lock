@@ -16,6 +16,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeronautic-blind-spot-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-blind-spots",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "aeronautic-blind-spots"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
+]
+
+[[package]]
+name = "aeronautic-collision-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-collision-shape",
+ "aeronautic-flight-capture",
+ "clap",
+ "glam",
+]
+
+[[package]]
+name = "aeronautic-collision-shape"
+version = "0.1.0"
+
+[[package]]
 name = "aeronautic-flight-capture"
 version = "0.1.0"
 dependencies = [
@@ -31,6 +65,22 @@ name = "aeronautic-flight-data"
 version = "0.1.0"
 
 [[package]]
+name = "aeronautic-hit-map"
+version = "0.1.0"
+
+[[package]]
+name = "aeronautic-hit-map-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-hit-map",
+ "clap",
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "aeronautic-infrared-capture"
 version = "0.1.0"
 dependencies = [
@@ -44,7 +94,7 @@ dependencies = [
 name = "aeronautic-infrared-signature"
 version = "0.1.0"
 dependencies = [
- "aeronautic-radar-cross-section",
+ "aeronautic-signature",
 ]
 
 [[package]]
@@ -62,6 +112,9 @@ dependencies = [
 [[package]]
 name = "aeronautic-radar-cross-section"
 version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
+]
 
 [[package]]
 name = "aeronautic-shape"
@@ -76,6 +129,27 @@ dependencies = [
  "clap",
  "glam",
  "wgpu",
+]
+
+[[package]]
+name = "aeronautic-signature"
+version = "0.1.0"
+
+[[package]]
+name = "aeronautic-visual-capture"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-airframe",
+ "aeronautic-visual-signature",
+ "clap",
+ "glam",
+]
+
+[[package]]
+name = "aeronautic-visual-signature"
+version = "0.1.0"
+dependencies = [
+ "aeronautic-signature",
 ]
 
 [[package]]

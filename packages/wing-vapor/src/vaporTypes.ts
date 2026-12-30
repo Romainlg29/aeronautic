@@ -1,7 +1,6 @@
-import type { MoistAir } from "@aeronautic/core";
+import type { MoistAir, WingShape } from "@aeronautic/core";
 import type { FlightState } from "./aerodynamics";
 import type { TrailPaths } from "./trails";
-import type { WingShape } from "./wingShape";
 
 /**
  * Every number the shader needs to rebuild the field, worked out on the CPU.

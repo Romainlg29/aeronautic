@@ -1,5 +1,4 @@
-import type { CaptureOptions } from "@aeronautic/core";
-import type { MeasuredAirframe } from "@aeronautic/wing-vapor";
+import type { CaptureOptions, MeasuredAirframe } from "@aeronautic/core";
 import type { Object3D } from "three";
 import type {
   BodyShape,
@@ -7,6 +6,7 @@ import type {
   ControlPanel,
   MovingSurface,
 } from "./measure";
+import type { CollisionShape } from "./collision/readCollisionShape";
 import type { EngineSettings, Vec3, FlightLimits } from "./types";
 
 // From a model and its engines to an aircraft that can be flown
@@ -136,6 +136,13 @@ export type AircraftOptions = {
 
   /** What it rolls on, at most 8. Without any it can't stand on the ground */
   wheels?: readonly WheelInput[];
+
+  /**
+   * What of it touches the ground besides, from `readCollisionShape`: it then
+   * lands on its belly and scrapes its tail and its wing tips. Its wheels are
+   * used if `wheels` are left out. Without it, only the wheels touch
+   */
+  collision?: CollisionShape;
 
   /**
    * The centre of mass in the model's frame, metres. By default its origin,

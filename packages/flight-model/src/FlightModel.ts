@@ -16,11 +16,13 @@ import {
   WHEEL,
   type Air,
 } from "./stateLayout";
-import { type Carried, sumLoads } from "./capture/additions";
+import { loadingOf } from "./build/loading";
+import type { Carried } from "./capture/additions";
 import { Fleet, type Loading, OUTPUT_STRIDE, type Placement } from "./Fleet";
 import type { FromWorker, ToWorker } from "./protocol";
 import { type Placed, startOf } from "./placed";
-import type { Aircraft, Vec3 } from "./types";
+import type { Aircraft, BodyContacts, Vec3 } from "./types";
+import type { BladeState, BodyContact, WheelContact } from "./writtenTypes";
 
 // The aircraft from the page: told what to do, flown on, and read
 // See docs/design/flight-model.md
@@ -47,30 +49,6 @@ export type FlightModelSettings = Partial<Air & { groundY: GroundY | null }>;
  * terrain has at a point, asked three times a frame for each aircraft.
  */
 export type GroundY = number | ((x: number, z: number) => number);
-
-/**
- * Where to write how a wheel stands, as a `<Tire>`'s ref has it.
- */
-export type WheelContact = {
-  isOnGround?: boolean;
-
-  /** What it carries: the last, once it is off the ground */
-  loadNewtons?: number;
-
-  /** How far up its leg is from where the model has it: down if negative */
-  travelMeters?: number;
-};
-
-/**
- * Where to write what a propeller or a rotor does, by the names `<Rotor>` of
- * `@aeronautic/rotor` and the sounds of `@aeronautic/engine-sound` take.
- */
-export type BladeState = {
-  rotorSpeedRadiansPerSecond?: number;
-  bladePitchRadians?: number;
-  thrustNewtons?: number;
-  shaftPowerWatts?: number;
-};
 
 /**
  * How to fly them.
@@ -171,6 +149,9 @@ export class FlightModel {
   protected readonly _worker: Worker | null;
   protected _placements: Placement[] = [];
   protected _loadings: Loading[] = [];
+
+  /** What of each the ground can touch, with what it carries */
+  protected readonly _contacts: (BodyContacts | null)[];
   protected _waitingSeconds = 0;
 
   // The buffers that go across, or null while the worker has them
@@ -186,6 +167,7 @@ export class FlightModel {
     const stepHertz = Math.max(options.stepHertz ?? 240, 30);
 
     this.aircraft = list;
+    this._contacts = list.map(({ contacts }) => contacts);
 
     const defaults = defaultFlightModelSettings();
     const { groundY, ...air } = takeSettings(defaults, options);
@@ -339,28 +321,9 @@ export class FlightModel {
    * @param index Which aircraft
    */
   carry(carried: Carried, index = 0) {
-    const airframe = this.aircraft[index].captured;
-    const captured = airframe?.data.additions ?? [];
-    const additions = Object.entries(carried).map(([name, amount]) => {
-      const addition = captured.find((each) => each.name === name);
+    const loading = loadingOf(this.aircraft[index], carried, index);
 
-      if (!addition) {
-        const names = captured.map((each) => JSON.stringify(each.name));
-
-        throw new Error(
-          `@aeronautic/flight-model: nothing was captured as "${name}". Name one of [${names.join(", ")}], or capture the model again with it in \`flight-capture --states\`.`,
-        );
-      }
-
-      return [addition, amount] as const;
-    });
-    const loading = {
-      index,
-      loads:
-        additions.length > 0
-          ? sumLoads(additions, airframe?.fromCaptured)
-          : null,
-    };
+    this._contacts[index] = loading.contacts;
 
     if (this._fleet) this._fleet.carry(loading);
     else this._loadings.push(loading);
@@ -502,6 +465,32 @@ export class FlightModel {
     target.isOnGround = load > 0;
     target.travelMeters = this._output[at + WHEEL.travel];
     if (load > 0) target.loadNewtons = load;
+  }
+
+  /**
+   * Write what of an aircraft's skin hits the ground, wherever that is the
+   * hardest: a belly, a tail, a wing's tip. It needs the aircraft's `collision`.
+   * @param target Written
+   * @param index Which aircraft
+   */
+  writeBody(target: BodyContact, index = 0) {
+    const at = index * OUTPUT_STRIDE + STATE_STRIDE;
+    const point = this._output[at + RESULT.scrapePoint];
+
+    target.isOnGround = this._output[at + RESULT.pointsOnGround] > 0;
+    target.loadNewtons = this._output[at + RESULT.scrapeLoad];
+    target.part = this._contacts[index]?.parts[point] ?? "";
+    target.impactMetersPerSecond = this._output[at + RESULT.impact];
+
+    const places = this._contacts[index]?.places;
+    const { centreOfMass, frame } = this.aircraft[index];
+
+    if (places && point >= 0) {
+      target.position
+        ?.fromArray(places, point * 3)
+        .applyQuaternion(scratchFrame.fromArray(frame))
+        .add(scratchOffset.fromArray(centreOfMass));
+    }
   }
 
   /**

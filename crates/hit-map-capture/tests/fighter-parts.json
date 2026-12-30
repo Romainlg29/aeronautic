@@ -1,0 +1,49 @@
+[
+  { "name": "radar", "nodes": ["SNS_Radar_Array_C"] },
+  { "name": "nose", "nodes": ["AIRFRAME_Radome_C"] },
+  { "name": "cockpit", "nodes": ["CKPT_*", "HINGE_Canopy_C"] },
+  {
+    "name": "body",
+    "nodes": [
+      "AIRFRAME_FwdFuselage_C",
+      "AIRFRAME_CenterBody_C",
+      "AIRFRAME_Duct_*",
+      "AIRFRAME_AftBody_C",
+      "AIRFRAME_AftShelf_C",
+      "AIRFRAME_BeaverTail_C",
+      "AIRFRAME_TailWeb_C"
+    ]
+  },
+  {
+    "name": "fuel tank",
+    "inside": [{ "least": [-0.6, 0.1, -1.6], "greatest": [0.6, 0.5, 1.4] }]
+  },
+  { "name": "weapon bay", "nodes": ["BAY_*", "HP_Bay_*", "HINGE_Door_Bay_*"] },
+  {
+    "name": "left engine",
+    "nodes": [
+      "ENG_Face_L",
+      "NOZ_*_L",
+      "AIRFRAME_Nozzle*_L",
+      "HINGE_Nozzle_L_*"
+    ],
+    "inside": [{ "least": [-1.15, -0.35, 1.8], "greatest": [-0.35, 0.4, 5.6] }]
+  },
+  {
+    "name": "right engine",
+    "nodes": [
+      "ENG_Face_R",
+      "NOZ_*_R",
+      "AIRFRAME_Nozzle*_R",
+      "HINGE_Nozzle_R_*"
+    ],
+    "inside": [{ "least": [0.35, -0.35, 1.8], "greatest": [1.15, 0.4, 5.6] }]
+  },
+  { "name": "left wing", "nodes": ["AIRFRAME_Wing_L"] },
+  { "name": "right wing", "nodes": ["AIRFRAME_Wing_R"] },
+  { "name": "left elevons", "nodes": ["HINGE_Elevon_*_L"] },
+  { "name": "right elevons", "nodes": ["HINGE_Elevon_*_R"] },
+  { "name": "left fin", "nodes": ["AIRFRAME_Fin_L"] },
+  { "name": "right fin", "nodes": ["AIRFRAME_Fin_R"] },
+  { "name": "landing gear", "nodes": ["GEAR_*", "HINGE_Gear_*"] }
+]
