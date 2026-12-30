@@ -1,8 +1,6 @@
-import { captureViews } from "@aeronautic/core";
+import { captureViews, measureAirframe, shapeStation } from "@aeronautic/core";
 import { Group, Mesh } from "three";
 import { describe, expect, it } from "vitest";
-import { measureAirframe } from "../src/measure";
-import { shapeStation } from "../src/wingShape";
 import { planformWing, roundBody } from "./shapes";
 
 /**

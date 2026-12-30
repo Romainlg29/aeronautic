@@ -1,5 +1,4 @@
-import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
-import { liftCoefficient, planform } from "@aeronautic/wing-vapor/physics";
+import { liftCoefficient, planform, type WingAirframe } from "@aeronautic/core";
 import { describe, expect, it } from "vitest";
 import {
   dragTable,
@@ -12,7 +11,26 @@ import { atMach, normalForce } from "../src/step/strips";
 import type { LiftingSurface } from "../src/types";
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
-const wing = defaultVaporAirframe();
+
+/**
+ * The docs' fighter's wing, measured by hand: a low aspect ratio delta.
+ */
+const wing: WingAirframe = {
+  spanMeters: 14,
+  rootChordMeters: 9.2,
+  tipChordMeters: 1.6,
+  leadingEdgeSweepRadians: (55 * Math.PI) / 180,
+  apexMeters: -5.66,
+  wingHeightMeters: 0.08,
+  dihedralRadians: (-3 * Math.PI) / 180,
+  thickness: 0.06,
+  rootSpanMeters: 1.6,
+  noseMeters: 9.9,
+  fuselageLengthMeters: 18.5,
+  fuselageRadiusMeters: 1.4,
+  fuselageHeightMeters: 0,
+  leadingEdgeSharpness: 0.5,
+};
 
 /** A delta: a trapezoid with no tip */
 const delta = (sweepDegrees: number) => ({
@@ -69,7 +87,7 @@ describe("liftTables", () => {
     vortex: atMach(tables.vortex, mach),
   });
 
-  it("lifts as wing-vapor's wing does below its stall", () => {
+  it("lifts as core's wing does below its stall", () => {
     for (const mach of [0.3, 0.6, 0.85]) {
       for (const degrees of [-6, 2, 8, 14, 20]) {
         const alpha = degrees * RADIANS_PER_DEGREE;

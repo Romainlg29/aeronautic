@@ -13,7 +13,7 @@ import {
   type WingShape,
   stationSpan,
   shapeStation,
-} from "../wingShape";
+} from "@aeronautic/core";
 import { sideLoading } from "./tipVortices";
 
 /**
@@ -220,7 +220,7 @@ const edgeReachAt = (shape: WingShape, x: number): number => {
  * @example
  * ```tsx
  * import { edgePath } from "@aeronautic/wing-vapor/physics";
- * import type { WingShape } from "@aeronautic/wing-vapor/nodes";
+ * import type { WingShape } from "@aeronautic/core";
  *
  * declare const shape: WingShape;
  *

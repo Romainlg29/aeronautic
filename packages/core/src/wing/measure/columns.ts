@@ -1,4 +1,4 @@
-import type { DepthView } from "@aeronautic/core";
+import type { DepthView } from "../../capture";
 import { median, MEDIAN_THICKNESS } from "./fitting";
 import { layeredRuns, type SectionPixel } from "./layers";
 

@@ -1,3 +1,4 @@
+import type { WingAirframe } from "../src";
 import {
   BufferGeometry,
   CylinderGeometry,
@@ -80,4 +81,24 @@ export const roundBody = (
   body.position.set(nose + length / 2, 0, 0);
 
   return body;
+};
+
+/**
+ * The docs' fighter's wing, measured by hand: a low aspect ratio delta.
+ */
+export const fighterWing: WingAirframe = {
+  spanMeters: 14,
+  rootChordMeters: 9.2,
+  tipChordMeters: 1.6,
+  leadingEdgeSweepRadians: (55 * Math.PI) / 180,
+  apexMeters: -5.66,
+  wingHeightMeters: 0.08,
+  dihedralRadians: (-3 * Math.PI) / 180,
+  thickness: 0.06,
+  rootSpanMeters: 1.6,
+  noseMeters: 9.9,
+  fuselageLengthMeters: 18.5,
+  fuselageRadiusMeters: 1.4,
+  fuselageHeightMeters: 0,
+  leadingEdgeSharpness: 0.5,
 };

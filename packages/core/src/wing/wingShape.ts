@@ -1,8 +1,8 @@
 import { solve } from "./solve";
-import type { VaporAirframe } from "./types";
+import type { WingAirframe } from "./wingAirframe";
 
 // The wing as a table, station by station out along the span
-// See docs/design/wing-vapor.md
+// See docs/design/core.md
 
 /**
  * Stations from the centreline to the tip.
@@ -54,7 +54,7 @@ export type WingShape = {
 };
 
 /**
- * A second lifting surface, as the vapour sees it: where its tips are and
+ * A second lifting surface: where its tips are and
  * how big it is.
  * @internal
  */
@@ -98,8 +98,7 @@ export type WingStation = {
  * @returns The station
  * @example
  * ```tsx
- * import { shapeStation } from "@aeronautic/wing-vapor/physics";
- * import type { WingShape } from "@aeronautic/wing-vapor/nodes";
+ * import { shapeStation, type WingShape } from "@aeronautic/core";
  *
  * declare const shape: WingShape;
  *
@@ -142,8 +141,7 @@ export const shapeStation = (shape: WingShape, span: number): WingStation => {
  * @returns Metres from the centreline
  * @example
  * ```tsx
- * import { stationSpan } from "@aeronautic/wing-vapor/physics";
- * import type { WingShape } from "@aeronautic/wing-vapor/nodes";
+ * import { stationSpan, type WingShape } from "@aeronautic/core";
  *
  * declare const shape: WingShape;
  *
@@ -161,15 +159,16 @@ export const stationSpan = (shape: WingShape, station: number): number =>
  * @returns The wing
  * @example
  * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { trapezoidShape } from "@aeronautic/wing-vapor/physics";
+ * import { trapezoidShape, type WingAirframe } from "@aeronautic/core";
  *
- * const result = trapezoidShape(defaultVaporAirframe());
+ * declare const airframe: WingAirframe;
+ *
+ * const result = trapezoidShape(airframe);
  *
  * console.log(result);
  * ```
  */
-export const trapezoidShape = (airframe: VaporAirframe): WingShape => {
+export const trapezoidShape = (airframe: WingAirframe): WingShape => {
   const semispanMeters = Math.max(airframe.spanMeters / 2, 1e-3);
   const tanSweep = Math.tan(airframe.leadingEdgeSweepRadians);
   const tanDihedral = Math.tan(airframe.dihedralRadians);
@@ -211,8 +210,7 @@ export const trapezoidShape = (airframe: VaporAirframe): WingShape => {
  *   chords at the centreline and the tip
  * @example
  * ```tsx
- * import { shapePlanform } from "@aeronautic/wing-vapor/physics";
- * import type { WingShape } from "@aeronautic/wing-vapor/nodes";
+ * import { shapePlanform, type WingShape } from "@aeronautic/core";
  *
  * declare const shape: WingShape;
  *
@@ -268,8 +266,7 @@ export const shapePlanform = (
  * @returns The loading at each station, over its mean
  * @example
  * ```tsx
- * import { latticeLoading } from "@aeronautic/wing-vapor/physics";
- * import type { WingShape } from "@aeronautic/wing-vapor/nodes";
+ * import { latticeLoading, type WingShape } from "@aeronautic/core";
  *
  * declare const shape: WingShape;
  *
@@ -408,36 +405,4 @@ const interpolate = (at: number[], values: Float64Array, x: number): number => {
   const share = (x - at[index - 1]) / (at[index] - at[index - 1]);
 
   return values[index - 1] + (values[index] - values[index - 1]) * share;
-};
-
-// Stations a sweep is measured across: a captured edge is stepped by its
-// views' pixels, and one station to the next would read the steps
-const SWEEP_STATIONS = 4;
-
-// The least the cosine is taken as, for an edge that jumps
-const LEAST_EDGE_COS = 0.2;
-
-/**
- * The cosine of the sweep of a wing's edges where they are swept the most.
- * @param shape The wing
- * @returns The least cosine, along the leading and the trailing edge
- * @internal
- */
-export const leastEdgeCos = ({
-  semispanMeters,
-  leadingMeters,
-  chordMeters,
-}: WingShape): number => {
-  const runMeters = (semispanMeters * SWEEP_STATIONS) / (SHAPE_STATIONS - 1);
-  let steepest = 0;
-
-  for (let k = SWEEP_STATIONS; k < SHAPE_STATIONS; k++) {
-    const from = k - SWEEP_STATIONS;
-    const leading = leadingMeters[k] - leadingMeters[from];
-    const trailing = leading + chordMeters[k] - chordMeters[from];
-
-    steepest = Math.max(steepest, Math.abs(leading), Math.abs(trailing));
-  }
-
-  return Math.max(runMeters / Math.hypot(runMeters, steepest), LEAST_EDGE_COS);
 };

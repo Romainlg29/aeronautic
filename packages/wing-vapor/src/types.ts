@@ -1,82 +1,23 @@
+import type { WingAirframe } from "@aeronautic/core";
 import type { ColorRepresentation } from "three";
+
 // The dials split four ways, the way the physics does
 // See docs/design/wing-vapor.md
 
 /**
- * The aircraft, in metres and radians.
+ * The aircraft, in metres and radians: core's `WingAirframe`, its wing and its
+ * body, with what the vapour alone needs.
  *
  * In the airframe's own frame: it flies along `forward` (by default -Z, as
  * three's cameras look) with `up` up, and every station is measured from the
  * component's origin, usually the model's.
  */
-export type VaporAirframe = {
-  /** Tip to tip */
-  spanMeters: number;
-
-  /**
-   * The wing's chord where its leading and trailing edges, carried inboard,
-   * meet the centreline: the theoretical root of a trapezoidal planform
-   */
-  rootChordMeters: number;
-
-  /** And at the tip */
-  tipChordMeters: number;
-
-  /**
-   * How far the leading edge is swept back
-   *
-   * Past about 45 degrees the flow separates off it at any useful angle of
-   * attack and rolls into a vortex lying over the wing: the vapour tubes over
-   * a delta or a strake. And the more swept, the later that vortex bursts
-   */
-  leadingEdgeSweepRadians: number;
-
-  /**
-   * Where the leading edge meets the centreline, how far aft of the origin
-   * Negative is ahead of it
-   */
-  apexMeters: number;
-
-  /** How high the wing's mid-plane is above the origin, at the centreline */
-  wingHeightMeters: number;
-
-  /** The wing's dihedral; negative is anhedral */
-  dihedralRadians: number;
-
-  /** Thickness over chord: a fighter's is 4 to 6 per cent, an airliner's 10 */
-  thickness: number;
-
-  /**
-   * How far out the wing leaves the body, from the centreline
-   * The leading-edge vortex starts here, and there is no wing inboard of it
-   */
-  rootSpanMeters: number;
-
-  /**
-   * The fuselage, as a body of revolution of the same volume, for the vapour
-   * cone. How far ahead of the origin the nose is, how long and how fat
-   */
-  noseMeters: number;
-  fuselageLengthMeters: number;
-  fuselageRadiusMeters: number;
-
-  /** How high the fuselage's axis is above the origin */
-  fuselageHeightMeters: number;
-
+export type VaporAirframe = WingAirframe & {
   /**
    * The mass, in kilograms. Only for the load factor the state reports and
    * for `angleOfAttackForLoad`: the vapour follows lift, not weight
    */
   massKilograms: number;
-
-  /**
-   * How sharp the leading edge is, 0 to 1
-   *
-   * How much of its suction the edge sheds as a vortex, which the Polhamus
-   * analogy turns into lift. 1 for a knife's edge, 0 for a round one that
-   * holds the flow. 0.5 by default: what thin wings lost in wind tunnels
-   */
-  leadingEdgeSharpness: number;
 
   /**
    * The tip vortex's core just behind the wing, as a share of the span
