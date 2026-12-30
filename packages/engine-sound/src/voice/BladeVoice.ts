@@ -1,5 +1,5 @@
 import { BLADE_HARMONICS } from "../blades/bladeNoiseTypes";
-import { PANNED } from "./hearing";
+import { FAINTEST_GAIN, PANNED } from "./hearing";
 import { GLIDE_SECONDS, SourceVoice, TRIM } from "./SourceVoice";
 
 // Turning blades in the audio graph: the rush, and a sine a harmonic
@@ -7,9 +7,6 @@ import { GLIDE_SECONDS, SourceVoice, TRIM } from "./SourceVoice";
 
 /** The passing the sines have when nothing bends them */
 const PASSING_HERTZ = 20;
-
-/** Fainter than this, under full scale, is not played */
-const FAINTEST_GAIN = 1e-5;
 
 /** Long enough for one start to reach the audio thread before it is due */
 const START_SECONDS = 0.05;
@@ -28,7 +25,7 @@ export class BladeVoice extends SourceVoice<"rush"> {
   protected _bend: ConstantSourceNode | null = null;
 
   addPart(): boolean {
-    if (!this._players.has("rush")) this.playLoop("rush");
+    if (!this._players.has("rush")) this.playLoop("rush", "rush");
     else if (this._bend !== null) return false;
     else this.playHarmonics();
 

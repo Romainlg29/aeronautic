@@ -18,7 +18,7 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
 - `packages/countermeasures`: decoy flares and chaff.
 - `packages/damage`: explosions, and smoke and fire from a hit aircraft. Stylized: its numbers are chosen by eye. `src/hitMap` says which part is hit, from a captured file.
 - `packages/signatures`: how visible an aircraft is to radar, infrared and the eye, and what its own airframe hides from its crew: the readers of the capture tools' files.
-- `packages/engine-sound`: the engines, the propellers and the rotors, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
+- `packages/engine-sound`: the engines, the propellers, the rotors and the wind on the airframe, heard: noise made in Web Audio, from where the aircraft was when it left. No files.
 - `packages/rotor`: a helicopter's rotor: the blades' blur, the tips' vortices, and the dust or spray the downwash lifts.
   `src/outwash.ts` is the air it moves, `src/dust` the puffs, on the CPU, `src/drawing` the TSL.
 - `packages/tires`: the smoke of a touchdown and the spray of a wet runway.

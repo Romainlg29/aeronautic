@@ -1,9 +1,7 @@
 import { Flight } from "@aeronautic/core";
 import { ThrustContext, type Thrust } from "@aeronautic/core/react";
-import { createRoot } from "@react-three/fiber";
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { Object3D } from "three";
-import { WebGPURenderer } from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EngineSound,
@@ -17,54 +15,7 @@ import {
 import type { MountedBlades } from "../../src/sources/MountedBlades";
 import type { MountedEngine } from "../../src/sources/MountedEngine";
 import { createFakeListener } from "../createFakeListener";
-
-/** A React Three Fiber root on a canvas that draws nothing. */
-const createTestRoot = async () => {
-  const canvas = {
-    style: {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  } as unknown as HTMLCanvasElement;
-  const renderer = new WebGPURenderer({ canvas });
-
-  vi.spyOn(renderer, "init").mockResolvedValue(renderer);
-
-  const root = createRoot(canvas);
-
-  await root.configure({
-    renderer: () => renderer,
-    frameloop: "never",
-    size: { width: 64, height: 64, top: 0, left: 0 },
-  } as never);
-
-  return root;
-};
-
-const render = async (
-  create: (sound: { current: EngineSoundHandle | null }) => ReactNode,
-) => {
-  const root = await createTestRoot();
-  const sound: { current: EngineSoundHandle | null } = { current: null };
-
-  await act(async () => {
-    root.render(create(sound));
-    await Promise.resolve();
-  });
-
-  return {
-    sound: sound.current!,
-    again: (next: ReactNode) =>
-      act(async () => {
-        root.render(next);
-        await Promise.resolve();
-      }),
-    unmount: () =>
-      act(async () => {
-        root.unmount();
-        await Promise.resolve();
-      }),
-  };
-};
+import { render } from "./render";
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

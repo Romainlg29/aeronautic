@@ -1,14 +1,16 @@
+import type { Airframe as AirframeRig } from "@aeronautic/controls";
 import { Airframe, AirframeDefaults } from "@aeronautic/controls/react";
 import type { HeardBoom } from "@aeronautic/engine-sound";
 import {
   EngineSound,
+  EngineSoundAirflow,
   EngineSoundBoom,
   EngineSoundNozzle,
   type EngineSoundHandle,
 } from "@aeronautic/engine-sound/react";
-import { type FC, type RefObject, useRef } from "react";
+import { type FC, type RefObject, useEffect, useRef } from "react";
 import { Exhaust } from "../shared/exhaust";
-import { useFlyingFighter } from "../shared/fighter";
+import { useFighter } from "../shared/fighter";
 import { useFighterFlightData } from "../shared/fighter-flight-data";
 import { useReadout } from "../shared/readout";
 import { describeSound, PassBy, type View } from "./pass-by";
@@ -29,12 +31,18 @@ const describe = (sound: EngineSoundHandle, boom: HeardBoom | null) => {
 export const PassingFighter: FC<{
   view: View;
   volume: number;
+  isBayOpen: boolean;
   line: RefObject<HTMLSpanElement | null>;
-}> = ({ view, volume, line }) => {
-  const { scene, animations } = useFlyingFighter();
+}> = ({ view, volume, isBayOpen, line }) => {
+  const { scene, animations } = useFighter();
   const flightData = useFighterFlightData();
+  const rig = useRef<AirframeRig>(null);
   const sound = useRef<EngineSoundHandle>(null);
   const boom = useRef<HeardBoom>(null);
+
+  useEffect(() => {
+    rig.current?.setClip("ANIM_Bay_Open", isBayOpen ? 1 : 0);
+  }, [isBayOpen]);
 
   useReadout(line, () =>
     sound.current ? describe(sound.current, boom.current) : undefined,
@@ -52,12 +60,17 @@ export const PassingFighter: FC<{
       <primitive object={scene} />
       {/* The model's own two exhausts, at each engine's throttle */}
       <EngineSound ref={sound} volume={volume}>
-        <Airframe object={scene} animations={animations}>
+        <Airframe ref={rig} object={scene} animations={animations}>
           <AirframeDefaults>
             <Exhaust />
             <EngineSoundNozzle />
           </AirframeDefaults>
         </Airframe>
+        {/* The wind on it: the flight's gear, and the bay by its captured name */}
+        <EngineSoundAirflow
+          shape={flightData.airflow}
+          open={{ "bay open": isBayOpen ? 1 : 0 }}
+        />
         {/* Its own boom, from the shape the flight-capture command found */}
         <EngineSoundBoom
           shape={flightData.boom}

@@ -17,6 +17,7 @@ sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/additions.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedLift.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/spreadLift.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/readAirflow.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/readBoom.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedDrag.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"

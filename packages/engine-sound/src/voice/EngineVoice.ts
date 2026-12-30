@@ -35,7 +35,10 @@ export class EngineVoice extends SourceVoice<VoicePart> {
     if (part === "whine") this.playTone(part, createWhine(this._context));
     else if (part === "buzz") {
       this.playTone(part, createBuzz(this._context, this._blades, this._place));
-    } else this.playLoop(part);
+    } else {
+      // The crackle is made from the large eddies' loop, so half of it on
+      this.playLoop(part, part, part === "crackle" ? 0.5 : 0);
+    }
 
     return true;
   }

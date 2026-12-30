@@ -34,6 +34,7 @@ export {
   type CaptureOptions,
   type DepthView,
 } from "./capture";
+export type { AirflowPart, AirflowShape } from "./airflowTypes";
 export {
   defaultFlightInput,
   Flight,

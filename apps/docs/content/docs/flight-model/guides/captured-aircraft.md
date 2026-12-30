@@ -149,6 +149,19 @@ capture the model again for that.
 
 It is `null` for a file captured before version 3.
 
+## The wind on it
+
+`data.airflow` is what the wind makes noise on: the wing and the fins, the flaps, each
+leg of the gear with its wheels, and what each state opens. It is for
+[the wind's noise](../../../engine-sound/guides/the-wind/#from-its-real-shape) in a
+flyby:
+
+```tsx
+<EngineSoundAirflow shape={data.airflow} open={{ "bay open": 1 }} />
+```
+
+It is `null` for a file from before that was measured: capture the model again.
+
 ## Its shake and its contrails
 
 The same file tells the [camera's shake](../../../core/guides/camera-shake/) how

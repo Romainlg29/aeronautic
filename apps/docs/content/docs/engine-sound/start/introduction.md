@@ -18,6 +18,8 @@ out from the engine.
   tips are supersonic, mostly ahead of the aircraft.
 - **Propellers and rotors**: the beat of the blades, by their size, their speed and
   their thrust, and the rush of the air off them.
+- **The wind on the airframe**: its wing, its flaps, its gear and its open bays,
+  heard as an aircraft goes by with its engines at idle.
 - **The way to the listener**: sound takes its time. It is heard from where the
   aircraft was when it left, its pitch up as it comes and down as it goes, its
   highs lost to the air. Ahead of a supersonic aircraft there is nothing.
@@ -36,6 +38,8 @@ are is read from the scene, in metres.
   starts from, and its throttle.
 - **`<EngineSoundPropeller>`** and **`<EngineSoundRotor>`** are a propeller and a
   helicopter's rotor: where the hub is, the blades, and what they do.
+- **`<EngineSoundAirflow>`** is the wind on the airframe: what it makes noise on,
+  and how much of the gear, the flaps and the bays is out.
 - **`<EngineSoundBoom>`** is the airframe's sonic boom: its length, its
   cross-section and its mass.
 
