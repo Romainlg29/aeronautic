@@ -44,8 +44,9 @@ export type Column = {
   mid: number;
 
   /**
-   * The next longest run along the chord, if any: a canard's or a
-   * tailplane's section at the same station
+   * The longest run ahead of it at the same station, a canard's, or else the
+   * next longest, a tailplane's. With both, it is the canard's vortices that
+   * show
    */
   second: { leading: number; trailing: number; mid: number } | null;
 };
@@ -110,7 +111,8 @@ export const readColumn = (top: DepthView, span: number): Column | null => {
   runs.sort((first, second) => second.length - first.length);
 
   const longest = runs[0];
-  const next = runs.at(1);
+  const others = runs.slice(1).filter((run) => run.length >= MIN_SECOND_PIXELS);
+  const next = others.find((run) => run[0].x < longest[0].x) ?? others.at(0);
 
   const leading = longest[0].x;
   const trailing = longest.at(-1)!.x + top.cellMeters;
@@ -122,14 +124,13 @@ export const readColumn = (top: DepthView, span: number): Column | null => {
     trailing,
     thickness: median(depths) / MEDIAN_THICKNESS,
     mid: median(mids),
-    second:
-      next && next.length >= MIN_SECOND_PIXELS
-        ? {
-            leading: next[0].x,
-            trailing: next.at(-1)!.x + top.cellMeters,
-            mid: median(next.map(({ mid }) => mid)),
-          }
-        : null,
+    second: next
+      ? {
+          leading: next[0].x,
+          trailing: next.at(-1)!.x + top.cellMeters,
+          mid: median(next.map(({ mid }) => mid)),
+        }
+      : null,
   };
 };
 

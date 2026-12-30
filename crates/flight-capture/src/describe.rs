@@ -28,14 +28,17 @@ pub fn shape(captured: &Captured) {
         "body    length {:.2} m, largest section {:.2} m²",
         captured.body.length_meters, captured.body.cross_section_square_meters
     );
-    match captured.fins {
-        Some(fins) => println!(
-            "fins    {}, {:.2} m² each, leaning {:.0}°",
+    for fins in &captured.fins {
+        println!(
+            "fins    {}, {:.2} m² each, {} and leaning {:.0}°",
             fins.count,
             fins.area(),
+            if fins.up > 0.0 { "standing" } else { "hanging" },
             fins.cant_radians.to_degrees()
-        ),
-        None => println!("fins    none"),
+        );
+    }
+    if captured.fins.is_empty() {
+        println!("fins    none");
     }
     if !captured.has_own_parts {
         println!("part    none found: elevons, ailerons or a rudder were assumed");

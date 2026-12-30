@@ -91,7 +91,7 @@ fn push(captured: &Captured, mach: f32, change: impl Fn(&mut Air, &mut Controls)
 #[test]
 fn measures_what_is_there() {
     let captured = captured();
-    let fins = captured.fins.expect("a fin");
+    let fins = captured.fins[0];
 
     assert!((captured.wing.span_meters - 12.0).abs() < 0.05, "{:?}", captured.wing);
     assert!((captured.wing.sweep_radians.to_degrees() - 56.3).abs() < 1.0, "{:?}", captured.wing);

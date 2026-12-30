@@ -26,7 +26,8 @@ pub(super) struct Run {
 pub(super) struct Column {
     pub wing: Run,
     pub thickness: f64,
-    /// The next longest run, if any: a canard's or a tailplane's section
+    /// The longest run ahead of it, a canard's section, or else the next longest, a
+    /// tailplane's. With both, the canard is the one whose vortices show
     pub second: Option<Run>,
 }
 
@@ -80,14 +81,17 @@ pub(super) fn read_column(top: &DepthView, span: f64, longest: f64) -> Option<Co
     runs.sort_by_key(|run| std::cmp::Reverse(run.len()));
 
     let longest_run = runs.first()?;
+    let wing = run_of(longest_run, top.cell_meters);
+    let others: Vec<Run> = runs[1..]
+        .iter()
+        .map(|run| run_of(run, top.cell_meters))
+        .filter(|run| run.trailing - run.leading >= LEAST_CHORD * longest)
+        .collect();
 
     Some(Column {
-        wing: run_of(longest_run, top.cell_meters),
+        wing,
         thickness: median_depth(longest_run) / MEDIAN_THICKNESS,
-        second: runs
-            .get(1)
-            .map(|run| run_of(run, top.cell_meters))
-            .filter(|run| run.trailing - run.leading >= LEAST_CHORD * longest),
+        second: others.iter().find(|run| run.leading < wing.leading).or(others.first()).copied(),
     })
 }
 

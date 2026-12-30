@@ -65,7 +65,7 @@ impl Grid {
                 let is_hit = |out: f64| frame.pixel(place.z, out).is_some_and(|pixel| above.is_hit(pixel));
 
                 if is_hit(place.x) || is_hit(-place.x) {
-                    each.upwash = upwash(place - centre, parts.over(Side::Above, &[place]));
+                    each.upwash = upwash(place - centre, parts.over(Side::Above, &[place], f64::INFINITY));
                     grid.boxes.push(each);
                 }
             }
@@ -283,6 +283,7 @@ mod tests {
     fn delta(sweep_radians: f64) -> Fins {
         Fins {
             count: 1,
+            up: 1.0,
             offset_meters: 0.0,
             cant_radians: 0.0,
             root_meters: 0.0,

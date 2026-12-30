@@ -6,10 +6,12 @@ use crate::boom;
 use crate::controls::{Hand, Kind, MovingPart, Panels};
 use crate::fins::{self, Fins};
 use crate::lattice::Lattice;
+use crate::layers::{Layers, Outside, air_between};
 use crate::linear::smooth_step;
 use crate::loads::{Linear, Load, Motion};
 use crate::planform::{Planform, Trapezoid};
 use crate::polar::{Airframe, Stall};
+use crate::strips::Seen;
 use crate::view::{Frame, Side, Triangle, View};
 use crate::{subsonic, supersonic};
 use aeronautic_flight_data::{Channel, FlightData, Lifting, Reference};
@@ -67,7 +69,8 @@ pub struct Captured {
     pub data: FlightData,
     pub wing: Trapezoid,
     pub body: Body,
-    pub fins: Option<Fins>,
+    /// The largest first
+    pub fins: Vec<Fins>,
     pub has_own_parts: bool,
     /// Where the drag of each change comes from, in their order
     pub drags: Vec<Drags>,
@@ -81,7 +84,7 @@ struct Aircraft {
     panels: Panels,
     lattice: Lattice,
     planform: Planform,
-    fins: Option<Fins>,
+    fins: Vec<Fins>,
     settings: Settings,
 }
 
@@ -96,18 +99,25 @@ pub fn capture(
     changes: &[Change],
     settings: Settings,
 ) -> Result<Captured, String> {
-    let whole = View::draw(Frame::round(Side::Above, triangles), triangles);
+    let mut whole = View::draw(Frame::round(Side::Above, triangles), triangles);
     let beside = View::draw(Frame::round(Side::Beside, triangles), triangles);
-    let with_fins = Planform::read(&whole)?;
-    let fins = fins::find(&beside, |out| with_fins.skin(out));
+    whole.air = air_between(&Layers::draw(whole.frame, triangles), &beside);
+
+    let ahead = View::draw(Frame::round(Side::Ahead, triangles), triangles);
+    let body_height = Planform::read(Seen { above: &whole, deep: None })?.height_at(0.0);
+    let outside = Outside { above: &whole, beside: &beside, ahead: &ahead };
+    let fins = fins::find(&Layers::draw(beside.frame, triangles), &outside, body_height);
     let lying: Vec<Triangle> =
-        triangles.iter().filter(|triangle| !fins.is_some_and(|fins| fins.hold(triangle))).copied().collect();
+        triangles.iter().filter(|triangle| !fins.iter().any(|fins| fins.hold(triangle))).copied().collect();
     let above = View::draw(whole.frame, &lying);
-    let planform = Planform::read(&above)?;
+    let beside_lying = View::draw(beside.frame, &lying);
+    let outside = Outside { above: &above, beside: &beside_lying, ahead: &View::draw(ahead.frame, &lying) };
+    let layers = Layers::draw(above.frame, &lying);
+    let planform = Planform::read(Seen { above: &above, deep: Some((&layers, &outside)) })?;
     let has_own_parts = own_parts
         .iter()
         .any(|part| !matches!(part.kind, Kind::Airbrake | Kind::DragRudder | Kind::LeadingEdge));
-    let assumed = if has_own_parts { Vec::new() } else { assumed::parts(&planform, fins.as_ref()) };
+    let assumed = if has_own_parts { Vec::new() } else { assumed::parts(&planform, &fins) };
     let mut parts = [own_parts, &assumed].concat();
 
     // Hinged along a swept edge, it turns less of the air that comes straight at it
@@ -116,8 +126,8 @@ pub fn capture(
     }
 
     let panels = Panels::new(&parts, above.frame, beside.frame);
-    let lattice = Lattice::cut(&planform, fins.as_ref(), &panels);
-    let body = Body::measure(&whole, &View::draw(beside.frame, &lying));
+    let lattice = Lattice::cut(&planform, &fins, &panels);
+    let body = Body::measure(&whole, &beside_lying);
     let wetted = wetted_area(&whole, &beside);
     let wing = planform.wing;
     let centre = settings.centre_of_mass;
@@ -177,7 +187,7 @@ pub fn capture(
     let spread = airframe.spread(&aircraft.planform, &linears, &data);
     let data = data.with_lift_spread(spread);
 
-    Ok(Captured { data, wing, body, fins, has_own_parts, drags })
+    Ok(Captured { data, wing, body, fins: aircraft.fins, has_own_parts, drags })
 }
 
 fn reference(wing: &Trapezoid, body: &Body, centre: DVec3) -> Reference {
@@ -289,9 +299,11 @@ impl Aircraft {
         let up = |linear: &Linear, motion: Motion| linear.of(motion).force.y;
         let slopes = [slow, &linear].map(|each| up(each, Motion::Alpha) / wing.area());
         let lift = slopes[1] / slopes[0];
-        let fin = self
-            .fins
-            .map_or(lift, |fins| supersonic::fin_slope(&fins, mach) / subsonic_fin_slope(&fins, SUBSONIC));
+        let areas: f64 = self.fins.iter().map(Fins::area).sum();
+        let grown = |fins: &Fins| {
+            supersonic::fin_slope(fins, mach) / subsonic_fin_slope(fins, SUBSONIC) * fins.area()
+        };
+        let fin = if areas > 0.0 { self.fins.iter().map(grown).sum::<f64>() / areas } else { lift };
 
         for motion in [Motion::Beta, Motion::YawRate, Motion::Yaw] {
             linear.alone[motion as usize] = slow.of(motion) * fin;

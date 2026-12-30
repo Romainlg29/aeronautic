@@ -3,26 +3,20 @@
 //!
 //! Both sides are read together, as a model is rarely quite the same on both.
 use crate::linear::{fit_line, median};
-use crate::view::View;
+use crate::strips::{Seen, read_strip};
 use std::f64::consts::FRAC_PI_2;
 
 /// Strips from the middle to the tip.
 pub const STRIPS: usize = 28;
-/// A gap along the chord shorter than this, of the whole length, is a slot and no gap.
-const SLOT: f64 = 0.015;
-/// A stretch shorter than this, of the whole length, is a probe or a stray edge.
-const LEAST_LENGTH: f64 = 0.012;
-/// The most that an edge runs aft for each metre out within a strip.
-const STEEPEST: f64 = 6.0;
 /// The part of the half span that is certainly wing: clear of the body, and of whatever
 /// the tip carries.
 const OUTER: std::ops::Range<f64> = 0.5..0.92;
 /// So many times as thick for its chord as the outer wing, a stretch is body.
 const BODY_THICKNESS: f64 = 2.5;
+/// What is over or under the wing reaches at least this share of the half span along it.
+const LEAST_SPAN: f64 = 0.2;
 /// A leading edge that leaps forward by this many metres a metre is a body's nose.
 const BODY_LEAP: f64 = 9.5;
-/// Half of a section's pixels are thicker than this share of its thickest.
-const MEDIAN_THICKNESS: f64 = 0.75;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Strip {
@@ -49,9 +43,20 @@ pub struct Section {
     pub trailing: [f64; 2],
     pub height: [f64; 2],
     pub thickness_meters: f64,
+    /// Half as far as what is over or under it, or infinite for nothing
+    pub clear_meters: f64,
+    /// How much of its chord is behind the strip's longest, seen from above
+    pub hidden_meters: f64,
 }
 
 impl Section {
+    /// How much of its chord another has over or under it, less than zero for a gap.
+    pub fn shared_with(&self, other: &Self) -> f64 {
+        let end = |of: &Self| of.middle_leading() + of.chord();
+
+        end(self).min(end(other)) - self.middle_leading().max(other.middle_leading())
+    }
+
     pub fn chord(&self) -> f64 {
         (self.trailing[0] + self.trailing[1] - self.leading[0] - self.leading[1]) / 2.0
     }
@@ -114,7 +119,8 @@ impl Planform {
     /// # Errors
     ///
     /// If there is no wing to be seen.
-    pub fn read(above: &View) -> Result<Self, String> {
+    pub fn read(seen: Seen) -> Result<Self, String> {
+        let above = seen.above;
         let frame = &above.frame;
         let semispan = (0..frame.rows)
             .filter(|&row| (0..frame.columns).any(|column| above.is_hit(row * frame.columns + column)))
@@ -129,8 +135,9 @@ impl Planform {
         let strips: Vec<Strip> =
             (0..STRIPS).map(|index| Strip { inner: edge(index), outer: edge(index + 1) }).collect();
         let mut sections: Vec<Section> =
-            strips.iter().enumerate().flat_map(|(index, strip)| read_strip(above, index, strip)).collect();
+            strips.iter().enumerate().flat_map(|(index, strip)| read_strip(seen, index, strip)).collect();
 
+        drop_strays(&strips, &mut sections);
         join(&mut sections);
 
         let chords: Vec<(Strip, Section)> = strips
@@ -155,15 +162,6 @@ impl Planform {
         let root = find_root(&strips, &sections, thickness);
 
         Ok(Self { strips, sections, root, wing })
-    }
-
-    /// How high the upper skin of the wing is, this far out.
-    pub fn skin(&self, out: f64) -> f64 {
-        let last = self.strips.len() - 1;
-        let index = self.strips.iter().position(|strip| out < strip.outer).unwrap_or(last);
-
-        longest(&self.sections, index)
-            .map_or(0.0, |section| section.middle_height() + section.thickness_meters / 2.0)
     }
 
     /// Whether a stretch is its strip's longest: past the body, the wing's.
@@ -199,7 +197,7 @@ impl Planform {
         let (mut area, mut moment, mut lengths) = (0.0, 0.0, 0.0);
 
         for section in &self.sections {
-            let share = 2.0 * section.chord() * self.strips[section.strip].width();
+            let share = 2.0 * (section.chord() - section.hidden_meters) * self.strips[section.strip].width();
 
             area += share;
             moment += share * (section.middle_leading() + section.chord() / 2.0);
@@ -269,18 +267,7 @@ fn find_root(strips: &[Strip], sections: &[Section], thickness: f64) -> usize {
 /// lattice would let air, which a skin does not, and lose a quarter of the lift.
 fn join(sections: &mut [Section]) {
     let before = sections.to_vec();
-    let neighbour = |section: &Section, strip: Option<usize>| {
-        let shared = |other: &Section| {
-            let end = |of: &Section| of.middle_leading() + of.chord();
-
-            end(section).min(end(other)) - section.middle_leading().max(other.middle_leading())
-        };
-
-        before
-            .iter()
-            .filter(|other| Some(other.strip) == strip && shared(other) > 0.0)
-            .max_by(|one, two| shared(one).total_cmp(&shared(two)))
-    };
+    let neighbour = |section: &Section, strip: Option<usize>| beside(&before, section, strip);
 
     for section in sections {
         let inner = neighbour(section, section.strip.checked_sub(1));
@@ -293,97 +280,35 @@ fn join(sections: &mut [Section]) {
     }
 }
 
-/// The rows of pixels in a strip, on both sides, by how far out they are.
-fn rows_of(above: &View, strip: &Strip) -> Vec<(usize, f64)> {
-    (0..above.frame.rows)
-        .map(|row| (row, above.frame.across(row).abs()))
-        .filter(|(_, out)| (strip.inner..strip.outer).contains(out))
-        .collect()
+/// The stretch of another strip that one goes on in: what is over or under that is not it.
+fn beside<'a>(sections: &'a [Section], section: &Section, strip: Option<usize>) -> Option<&'a Section> {
+    let shared = |other: &Section| section.shared_with(other);
+    let near = |other: &Section| shared(other) - (section.middle_height() - other.middle_height()).abs();
+
+    sections
+        .iter()
+        .filter(|other| Some(other.strip) == strip && shared(other) > 0.0)
+        .max_by(|one, two| near(one).total_cmp(&near(two)))
 }
 
-fn read_strip(above: &View, index: usize, strip: &Strip) -> Vec<Section> {
-    let columns = above.frame.columns;
-    let rows = rows_of(above, strip);
-    let is_there = |column: usize| {
-        let hit = rows.iter().filter(|(row, _)| above.is_hit(row * columns + column)).count();
+/// Takes out what is over or under a wing and does not reach along it: a flap's track, or
+/// the skins of an engine.
+fn drop_strays(strips: &[Strip], sections: &mut Vec<Section>) {
+    let all = sections.clone();
+    let least = LEAST_SPAN * strips[strips.len() - 1].outer;
+    let reach = |section: &Section, step: isize| {
+        let mut last = *section;
 
-        hit * 2 >= rows.len().max(1)
+        while let Some(next) = beside(&all, &last, last.strip.checked_add_signed(step)) {
+            last = *next;
+        }
+
+        strips[last.strip]
     };
-    let slot = (SLOT * columns as f64) as usize;
-    let mut stretches: Vec<(usize, usize)> = Vec::new();
 
-    for column in (0..columns).filter(|&column| is_there(column)) {
-        match stretches.last_mut() {
-            Some((_, end)) if column - *end <= slot => *end = column,
-            _ => stretches.push((column, column)),
-        }
-    }
-
-    stretches
-        .into_iter()
-        .filter(|(start, end)| (end - start) as f64 > LEAST_LENGTH * columns as f64)
-        .map(|stretch| read_section(above, index, strip, &rows, stretch))
-        .collect()
-}
-
-/// One stretch, its edges fitted through where each row of pixels begins and ends.
-fn read_section(
-    above: &View,
-    index: usize,
-    strip: &Strip,
-    rows: &[(usize, f64)],
-    (start, end): (usize, usize),
-) -> Section {
-    let frame = &above.frame;
-    let middle = (start + end) / 2;
-    let half = frame.cell_meters / 2.0;
-    let slot = (SLOT * frame.columns as f64) as usize;
-    let (mut leading, mut trailing, mut height) = (Vec::new(), Vec::new(), Vec::new());
-    let mut depths = Vec::new();
-
-    for &(row, out) in rows {
-        let pixel = |column: usize| row * frame.columns + column;
-        let walk = |columns: &mut dyn Iterator<Item = usize>| {
-            let mut last = middle;
-
-            for column in columns {
-                if above.is_hit(pixel(column)) {
-                    last = column;
-                } else if column.abs_diff(last) > slot {
-                    break;
-                }
-            }
-
-            last
-        };
-        let first = walk(&mut (0..middle).rev());
-        let last = walk(&mut (middle..frame.columns));
-        let hit: Vec<usize> = (first..=last).map(pixel).filter(|&at| above.is_hit(at)).collect();
-
-        if hit.is_empty() {
-            continue;
-        }
-
-        leading.push((out, frame.aft(first) - half));
-        trailing.push((out, frame.aft(last) + half));
-        height.push((out, median(hit.iter().map(|&at| above.middle(at)).collect())));
-        depths.push(median(hit.iter().map(|&at| above.thickness(at)).collect()));
-    }
-
-    Section {
-        strip: index,
-        leading: ends(&leading, strip),
-        trailing: ends(&trailing, strip),
-        height: ends(&height, strip),
-        thickness_meters: median(depths) / MEDIAN_THICKNESS,
-    }
-}
-
-/// A straight line through a strip's rows, at both of its ends.
-fn ends(points: &[(f64, f64)], strip: &Strip) -> [f64; 2] {
-    let (_, slope) = fit_line(points);
-    let slope = slope.clamp(-STEEPEST, STEEPEST);
-    let middle = points.iter().map(|point| point.1).sum::<f64>() / points.len().max(1) as f64;
-
-    [middle - slope * strip.width() / 2.0, middle + slope * strip.width() / 2.0]
+    sections.retain(|section| {
+        section.clear_meters.is_infinite()
+            || longest(&all, section.strip).is_some_and(|longest| longest.leading == section.leading)
+            || reach(section, 1).outer - reach(section, -1).inner >= least
+    });
 }

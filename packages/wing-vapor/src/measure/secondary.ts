@@ -28,7 +28,7 @@ export const measureSecondary = (
 
   let tip = -1;
   let area = 0;
-  let ahead = 0;
+  let isCanard: boolean | null = null;
 
   for (let station = rootStation; station < SHAPE_STATIONS; station++) {
     const second = columns[station]?.second;
@@ -38,9 +38,17 @@ export const measureSecondary = (
       break;
     }
 
+    const isAhead = second.leading < wing.leading;
+
+    // Past a canard's tip the next one is a tailplane's
+    isCanard ??= isAhead;
+
+    if (isAhead !== isCanard) {
+      break;
+    }
+
     tip = station;
     area += (second.trailing - second.leading) * step;
-    ahead += second.leading < wing.leading ? 1 : -1;
   }
 
   if (tip < rootStation + MIN_SECOND_STATIONS - 1) {
@@ -58,7 +66,7 @@ export const measureSecondary = (
   area += (rootChord.trailing - rootChord.leading) * rootStation * step;
 
   return {
-    kind: ahead > 0 ? "canard" : "tail",
+    kind: isCanard === true ? "canard" : "tail",
     semispanMeters,
     tipLeadingMeters: (outer.leading + inner.leading) / 2,
     tipChordMeters: Math.max(
