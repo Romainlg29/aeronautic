@@ -1,7 +1,8 @@
 import { Vector4 } from "three";
 import { describe, expect, it } from "vitest";
 import { TUBE_VECTORS, type VaporTube, writeTube } from "../src/tubes";
-import { leastEdgeCos, SHAPE_STATIONS, type WingShape } from "../src/wingShape";
+import { SHAPE_STATIONS, type WingShape } from "@aeronautic/core";
+import { leastEdgeCos } from "../src/leastEdgeCos";
 
 const tube: VaporTube = {
   from: [2, 1, -3],

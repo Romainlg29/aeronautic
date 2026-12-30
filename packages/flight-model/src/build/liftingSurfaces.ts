@@ -1,5 +1,8 @@
-import type { VaporAirframe } from "@aeronautic/wing-vapor";
-import { trapezoidShape, type WingShape } from "@aeronautic/wing-vapor/physics";
+import {
+  type WingAirframe,
+  trapezoidShape,
+  type WingShape,
+} from "@aeronautic/core";
 import type { AircraftShape } from "../aircraftOptions";
 import type { FinShape } from "../measure";
 import type { LiftingSurface, Vec3 } from "../types";
@@ -28,7 +31,7 @@ export const trapezoidArea = ({
   spanMeters,
   rootChordMeters,
   tipChordMeters,
-}: VaporAirframe): number =>
+}: WingAirframe): number =>
   (spanMeters * (rootChordMeters + tipChordMeters)) / 2;
 
 /**
@@ -37,7 +40,7 @@ export const trapezoidArea = ({
  */
 const secondarySurface = (
   secondary: SecondarySurface,
-  airframe: VaporAirframe,
+  airframe: WingAirframe,
   mount: Mount,
 ): LiftingSurface => {
   const { semispanMeters, tipChordMeters, areaSquareMeters } = secondary;
@@ -45,7 +48,7 @@ const secondarySurface = (
     areaSquareMeters / semispanMeters - tipChordMeters,
     tipChordMeters,
   );
-  const small: VaporAirframe = {
+  const small: WingAirframe = {
     ...airframe,
     spanMeters: semispanMeters * 2,
     rootChordMeters,
@@ -84,10 +87,10 @@ const secondarySurface = (
 /** The body under a fin mirrors it: twice the span for what it lifts */
 const finSurface = (
   fins: FinShape,
-  airframe: VaporAirframe,
+  airframe: WingAirframe,
   mount: Mount,
 ): LiftingSurface => {
-  const mirrored: VaporAirframe = {
+  const mirrored: WingAirframe = {
     ...airframe,
     spanMeters: fins.heightMeters * 2,
     rootChordMeters: fins.rootChordMeters,
@@ -113,7 +116,7 @@ const finSurface = (
  */
 export const buildSurfaces = (
   shape: AircraftShape,
-  airframe: VaporAirframe,
+  airframe: WingAirframe,
   centre: Vec3,
 ): LiftingSurface[] => {
   const panels =

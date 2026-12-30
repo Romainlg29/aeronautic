@@ -10,7 +10,15 @@ export {
   trapezoidShape,
   type WingShape,
   type WingStation,
-} from "./wingShape";
+  breakdownAngles,
+  breakdownFraction,
+  liftCoefficient,
+  liftSlope,
+  planform,
+  polhamus,
+  sweepAt,
+  type Planform,
+} from "@aeronautic/core";
 export {
   cloudExtinction,
   condensate,
@@ -22,19 +30,11 @@ export {
 } from "./condensation";
 export {
   angleOfAttackForLoad,
-  breakdownAngles,
-  breakdownFraction,
   criticalPressure,
   flightState,
   karmanTsien,
-  liftCoefficient,
-  liftSlope,
-  planform,
-  polhamus,
   pressureRatio,
-  sweepAt,
   type FlightState,
-  type Planform,
 } from "./aerodynamics";
 export { coneDeficit } from "./field/cone";
 export { edgeAt, edgeDeficit, edgePath } from "./field/edgeVortices";

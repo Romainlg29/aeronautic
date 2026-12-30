@@ -16,7 +16,7 @@ and the page's thread does nothing but copy a few numbers
 
 ## A lifting surface's lift and drag at every Mach number, as tables
 
-Slower than sound it is wing-vapor's own: DATCOM's lift slope and
+Slower than sound it is core's, which the vapour is drawn from too: DATCOM's lift slope and
 Polhamus's suction analogy, so the vapour and the flight agree. Past Mach
 1.2 it is linear supersonic theory. While the leading edge is swept behind
 its Mach line the flow still knows it is coming, and the slope is the

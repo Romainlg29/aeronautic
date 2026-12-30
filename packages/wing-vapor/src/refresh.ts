@@ -14,7 +14,7 @@ import {
 } from "./vaporTextures";
 import type { VaporState } from "./vaporTypes";
 import { writeVaporField } from "./vaporUniforms";
-import { trapezoidShape } from "./wingShape";
+import { trapezoidShape } from "@aeronautic/core";
 
 /**
  * Hand the light and the droplets to the shader.

@@ -1,11 +1,16 @@
-import { AIR_GAMMA, type MoistAir } from "@aeronautic/core";
+import {
+  AIR_GAMMA,
+  type MoistAir,
+  planform,
+  sweepAt,
+  vortexLiftLeft,
+  SHAPE_STATIONS,
+  type WingShape,
+} from "@aeronautic/core";
 import {
   VORTEX_SPACING,
   flightState,
-  planform,
   solvedFlightState,
-  sweepAt,
-  vortexLiftLeft,
   type FlightState,
 } from "../aerodynamics";
 import { moistest } from "../condensation";
@@ -34,7 +39,7 @@ import {
 } from "../vaporConstants";
 import { type VaporField } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
-import { SHAPE_STATIONS, leastEdgeCos, type WingShape } from "../wingShape";
+import { leastEdgeCos } from "../leastEdgeCos";
 import { condensingDeficit } from "./condensing";
 import { expansionDeficit } from "./wingSheet";
 import { edgeExtent } from "./edgeVortices";

@@ -493,9 +493,6 @@ importers:
       '@aeronautic/core':
         specifier: workspace:^
         version: link:../core
-      '@aeronautic/wing-vapor':
-        specifier: workspace:^
-        version: link:../wing-vapor
       '@react-three/fiber':
         specifier: 10.0.0-beta.1
         version: 10.0.0-beta.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)

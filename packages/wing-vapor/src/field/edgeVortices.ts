@@ -13,7 +13,7 @@ import {
   type WingShape,
   stationSpan,
   shapeStation,
-} from "../wingShape";
+} from "@aeronautic/core";
 import { sideLoading } from "./tipVortices";
 
 /**
