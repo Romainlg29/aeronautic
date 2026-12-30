@@ -108,7 +108,8 @@ const lift = capturedLift(readFlightData(flightFile));
 
 A gust then shakes it as much as that wing takes from it, at its speed and angle
 of attack: more near the speed of sound, less as it stalls. The docs' fighter
-shakes a quarter harder than the default at 130 m/s, and 40 % harder at 300.
+shakes a tenth harder than the default at 130 m/s, and a third harder at 300. The
+[live example](../../examples/camera-shake/) switches between the two.
 `wingLoadingKilogramsPerSquareMeter` is not read. Where the buffet starts and how
 hard it shakes stay the settings above.
 

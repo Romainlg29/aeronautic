@@ -133,6 +133,23 @@ What absorbs matters more than any setting above. With 10 dB on the intakes' wal
 strike its walls many times. Say which materials absorb whenever you compare two figures,
 and over which directions they are averaged.
 
+## The docs' fighter
+
+`apps/docs/public/fighter.rcs`, for the live example, is from
+
+```sh
+cargo run --release --bin radar-capture -- apps/docs/public/fighter.glb \
+  --output apps/docs/public/fighter.rcs --band X --play ANIM_Gear_Retract=1 \
+  --absorb 'Airframe_RAM*=10' --states states.json --side 33 --views 1
+```
+
+with `[{ "name": "clean" }, { "name": "bay open", "play": { "ANIM_Bay_Open": 1 } }]` in
+`states.json`. That is half the default resolution, for a machine with no GPU: 30 minutes on 4
+cores. Only the paint absorbs. From the nose and 10° below it sends back 18 m², against 0.1 m² as the
+median within 30° of the nose. Without its sensors' windows, captured half as finely, that is
+1.5 m²: most of the glint is theirs. `fighter.infrared` beside it takes the same model, clip and
+states.
+
 ## How far to trust it
 
 - It is a high-frequency method. Parts smaller than two or three wavelengths, and bands
