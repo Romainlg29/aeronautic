@@ -1,4 +1,4 @@
-import type { DepthView } from "@aeronautic/core";
+import type { DepthView } from "../../capture";
 import { SHAPE_STATIONS } from "../wingShape";
 import { averageColumns, isBeside, readColumn, type Column } from "./columns";
 
@@ -128,7 +128,7 @@ export const outerWing = (stations: SeenStations): SeenColumn[] => {
 
   if (outer.length < 2) {
     throw new Error(
-      "@aeronautic/wing-vapor: no wing in the capture. Check that `forward` " +
+      "@aeronautic/core: no wing in the capture. Check that `forward` " +
         "and `up` match the model, and that `filter` keeps its wings.",
     );
   }

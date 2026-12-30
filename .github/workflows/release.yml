@@ -6,8 +6,7 @@ name: Release
 # lights-vX.Y.Z, countermeasures-vX.Y.Z, gunfire-vX.Y.Z, controls-vX.Y.Z,
 # flight-model-vX.Y.Z, hud-vX.Y.Z, tires-vX.Y.Z, rotor-vX.Y.Z,
 # engine-sound-vX.Y.Z, damage-vX.Y.Z and signatures-vX.Y.Z the same.
-# The others depend on core, so a core they need is released before them, and
-# flight-model depends on wing-vapor too
+# The others depend on core, so a core they need is released before them
 #
 # Only the maintainer releases. The guards, from GitHub's side to npm's:
 # - a tag ruleset lets only the maintainer create release tags

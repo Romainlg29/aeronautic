@@ -14,7 +14,7 @@ import {
   type VaporGeometry,
   type VaporState,
 } from "../vaporTypes";
-import { SHAPE_STATIONS } from "../wingShape";
+import { SHAPE_STATIONS } from "@aeronautic/core";
 
 const TIP = SHAPE_STATIONS - 1;
 

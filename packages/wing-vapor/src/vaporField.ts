@@ -1,4 +1,4 @@
-import { moistAir } from "@aeronautic/core";
+import { moistAir, trapezoidShape } from "@aeronautic/core";
 import { boundCone } from "./bounds/cone";
 import { boundEdges } from "./bounds/edges";
 import { boundTips } from "./bounds/tips";
@@ -12,7 +12,6 @@ import { straightTrails } from "./trails";
 import { solvedLoading } from "./solved/SolvedLoading";
 import { BOUND_FLOOR } from "./vaporConstants";
 import type { VaporBox, VaporGeometry, VaporState } from "./vaporTypes";
-import { trapezoidShape } from "./wingShape";
 
 /**
  * A box nothing is in.

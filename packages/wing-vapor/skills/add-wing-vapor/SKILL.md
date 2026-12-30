@@ -14,6 +14,7 @@ sources:
   - "Romainlg29/aeronautic:packages/wing-vapor/src/WingVapor.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/wingVaporOptions.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/measure.ts"
+  - "Romainlg29/aeronautic:packages/core/src/wing/measureAirframe.ts"
   - "Romainlg29/aeronautic:packages/core/src/capture/readCapture.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/liftTable.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/solved/liftSpread.ts"

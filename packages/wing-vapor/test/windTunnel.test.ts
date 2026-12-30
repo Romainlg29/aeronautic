@@ -1,4 +1,4 @@
-import { AIR_GAMMA } from "@aeronautic/core";
+import { AIR_GAMMA, breakdownFraction, shapeStation } from "@aeronautic/core";
 import { describe, expect, it } from "vitest";
 import {
   defaultVaporAir,
@@ -6,8 +6,7 @@ import {
   defaultVaporFlight,
   defaultVaporLook,
 } from "../src";
-import { breakdownFraction, vaporDeficit, vaporState } from "../src/physics";
-import { shapeStation } from "../src/wingShape";
+import { vaporDeficit, vaporState } from "../src/physics";
 
 // What was measured on AGARD-B, a 60 degree delta. Sources: docs/design/wing-vapor.md
 

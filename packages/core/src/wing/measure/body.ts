@@ -1,5 +1,5 @@
-import type { DepthView } from "@aeronautic/core";
-import type { VaporAirframe } from "../types";
+import type { DepthView } from "../../capture";
+import type { WingAirframe } from "../wingAirframe";
 import { thickestAt } from "./layers";
 
 /**
@@ -14,7 +14,7 @@ export const measureBody = (
   top: DepthView,
   rootSpan: number,
 ): Pick<
-  VaporAirframe,
+  WingAirframe,
   | "noseMeters"
   | "fuselageLengthMeters"
   | "fuselageRadiusMeters"

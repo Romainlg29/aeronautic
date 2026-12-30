@@ -9,6 +9,9 @@ import {
   type CaptureOptions,
   captureViews,
   canonicalFrame,
+  type MeasuredAirframe,
+  measureAirframe,
+  type WingShape,
 } from "@aeronautic/core";
 import {
   type Object3D,
@@ -19,11 +22,7 @@ import {
   type DataTexture,
 } from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
-import {
-  type MeasuredAirframe,
-  measureAirframe,
-  captureAirframeAsync,
-} from "./measure";
+import { captureAirframeAsync } from "./measure";
 import type { SolvedLift } from "./solved/liftSpread";
 import type { SolvedLoading } from "./solved/SolvedLoading";
 import { TrailHistory } from "./trails";
@@ -51,7 +50,6 @@ import {
   createTrailTexture,
 } from "./vaporTextures";
 import { createVaporMaterial } from "./vaporMaterial";
-import { type WingShape } from "./wingShape";
 
 import {
   defaultWingVaporSettings,

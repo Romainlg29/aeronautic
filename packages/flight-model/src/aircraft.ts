@@ -1,10 +1,9 @@
-import { captureViews } from "@aeronautic/core";
 import {
+  captureViews,
   measureAirframe,
-  type VaporAirframe,
-  defaultVaporAirframe,
-} from "@aeronautic/wing-vapor";
-import { shapeStation } from "@aeronautic/wing-vapor/physics";
+  type WingAirframe,
+  shapeStation,
+} from "@aeronautic/core";
 import { type Object3D, Vector3 } from "three";
 import { dragTable, WAVE_DRAG_EFFICIENCY } from "./aerodynamics";
 import type {
@@ -116,7 +115,7 @@ const estimatedInertia = (
 /** Its drag at every Mach number */
 const bodyDrag = (
   body: AircraftShape["body"],
-  wing: VaporAirframe,
+  wing: WingAirframe,
   options: AircraftOptions,
   engines: readonly AircraftEngine[],
 ): Float64Array =>
@@ -156,10 +155,8 @@ const measuredAirframe = (
   middle: Vec3,
 ): Airframe => {
   const massKilograms = Math.max(options.massKilograms, 1);
-  const wing: VaporAirframe = {
-    ...defaultVaporAirframe(),
+  const wing: WingAirframe = {
     ...shape.wing.airframe,
-    massKilograms,
     leadingEdgeSharpness: options.leadingEdgeSharpness ?? 0.5,
   };
   const { body } = shape;

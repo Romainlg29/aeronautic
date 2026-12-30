@@ -11,7 +11,7 @@ import {
   shapeStation,
   stationSpan,
   type WingShape,
-} from "../wingShape";
+} from "@aeronautic/core";
 
 /**
  * The wing outboard of the body

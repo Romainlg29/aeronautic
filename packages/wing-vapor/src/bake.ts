@@ -1,5 +1,8 @@
-import type { MeasuredAirframe } from "../measure";
-import { type SecondarySurface, SHAPE_STATIONS } from "../wingShape";
+import {
+  type MeasuredAirframe,
+  type SecondarySurface,
+  SHAPE_STATIONS,
+} from "@aeronautic/core";
 
 // Bumped whenever the table's layout changes, so an old bake is refused
 // rather than misread

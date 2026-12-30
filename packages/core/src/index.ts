@@ -184,6 +184,31 @@ export { createPuffUniforms, type PuffUniforms } from "./puffs/puffUniforms";
 export { roundWakeSigma } from "./puffs/roundWake";
 export { sendPuffs } from "./puffs/sendPuffs";
 export { errorFunction, henyeyGreenstein } from "./scattering";
+export type { WingAirframe } from "./wing/wingAirframe";
+export { measureAirframe, type MeasuredAirframe } from "./wing/measureAirframe";
+export {
+  breakdownAngles,
+  breakdownFraction,
+  liftCoefficient,
+  liftFrom,
+  liftSlope,
+  planform,
+  polhamus,
+  sweepAt,
+  vortexLiftLeft,
+  type Planform,
+} from "./wing/wingLift";
+export {
+  latticeLoading,
+  SHAPE_STATIONS,
+  shapePlanform,
+  shapeStation,
+  stationSpan,
+  trapezoidShape,
+  type SecondarySurface,
+  type WingShape,
+  type WingStation,
+} from "./wing/wingShape";
 export {
   IDLE_HEAT,
   IDLE_WORK,

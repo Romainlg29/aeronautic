@@ -186,7 +186,11 @@ y up, z out along the left wing). The views are rasterised on the CPU, so no
 renderer is needed and the result is the same everywhere. Each function has a
 `…Steps` variant that yields every few thousand triangles. Pass it to
 `runAsync` to spread a large model's capture over several frames.
-`@aeronautic/wing-vapor` shapes its pressure field from these views.
+
+`measureAirframe(views)` measures the wing and the body from them, and
+`liftCoefficient` works out what that wing lifts slower than sound.
+`@aeronautic/wing-vapor` draws its vapour from this wing and
+`@aeronautic/flight-model` flies on it, so the two agree.
 
 For a model known ahead of time, the repository's `shape-capture` command takes
 the views on a GPU and writes what the effects measure from them to a 2.5 kB

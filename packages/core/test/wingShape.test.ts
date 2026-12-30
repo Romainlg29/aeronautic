@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { defaultVaporAirframe } from "../src/types";
 import {
   latticeLoading,
   SHAPE_STATIONS,
   shapePlanform,
   shapeStation,
   trapezoidShape,
-} from "../src/wingShape";
+} from "@aeronautic/core";
+import { fighterWing } from "./shapes";
 
-const airframe = defaultVaporAirframe();
+const airframe = fighterWing;
 
 describe("trapezoidShape", () => {
   it("is the airframe's planform", () => {

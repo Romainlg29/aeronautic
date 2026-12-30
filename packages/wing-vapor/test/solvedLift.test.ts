@@ -4,7 +4,7 @@ import type { LiftSpread, SolvedLift } from "../src/solved/liftSpread";
 import { SeaWash } from "../src/spray/SeaWash";
 import { defaultVaporAir, defaultVaporAirframe } from "../src/types";
 import { vaporDeficit } from "../src/vaporField";
-import { SHAPE_STATIONS } from "../src/wingShape";
+import { SHAPE_STATIONS } from "@aeronautic/core";
 import { WingVapor } from "../src/WingVapor";
 import type { WingVaporSettings } from "../src/wingVaporOptions";
 

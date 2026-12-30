@@ -1,5 +1,8 @@
-import type { VaporAirframe } from "@aeronautic/wing-vapor";
-import { type WingShape, shapeStation } from "@aeronautic/wing-vapor/physics";
+import {
+  type WingAirframe,
+  type WingShape,
+  shapeStation,
+} from "@aeronautic/core";
 import { stallAngles, liftTables } from "../aerodynamics";
 import type { ControlPanel, FinShape } from "../measure";
 import { type LiftingSurface, type Vec3, STRIP_STRIDE, STRIP } from "../types";
@@ -23,7 +26,7 @@ export const SMALL_STRIPS = 4;
  */
 export const liftingSurface = (
   kind: LiftingSurface["kind"],
-  shape: VaporAirframe,
+  shape: WingAirframe,
   areaSquareMeters: number,
   strips: Float64Array,
 ): LiftingSurface => {
