@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/contrails"
-  library_version: "1.0.0-beta.2"
+  library_version: "1.0.0-beta.3"
 sources:
   - "Romainlg29/aeronautic:packages/contrails/src/missile/MissileSmoke.ts"
   - "Romainlg29/aeronautic:packages/contrails/src/missile/MotorTrail.ts"

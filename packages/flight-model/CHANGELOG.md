@@ -1,5 +1,20 @@
 # @aeronautic/flight-model
 
+## 1.0.0-beta.4
+
+### Minor Changes
+
+- An aircraft's sonic boom can be worked out from its real shape: `readFlightData` gives it as `data.boom` from a `.flight` file captured again with `flight-capture`, and `<EngineSoundBoom shape>`, the `boom` option or `setBoom` take it. Up close each of its shocks is heard, and far off they merge into two. Without a shape, `lengthMeters` and `crossSectionSquareMeters` give much the same boom as before. ([#108](https://github.com/Romainlg29/aeronautic/pull/108))
+- `<Contrails drag>` takes the drag that `flight-capture` worked out, from the new `capturedDrag(data)`, in place of `liftToDrag`: the trail is thicker in a turn and past the speed of sound, as the engines work harder. Left out, the drag is estimated as before. ([#107](https://github.com/Romainlg29/aeronautic/pull/107))
+- The vapor can fly the lift that `flight-capture` worked out: `capturedLift(data)` reads it from a `.flight` file, and `<WingVaporCapture lift>`, the `lift` option or `setLift` take it. Left out, the lift is estimated as before. ([#106](https://github.com/Romainlg29/aeronautic/pull/106))
+- The lift, the drag and the vapor are held to what wind tunnels measured. The leading-edge vortices suck as hard as on a real delta wing and burst where they do there, so their vapor is thicker. An aircraft deep in a stall lifts and drags like an F-16. `leadingEdgeSharpness` is 0.5 by default instead of 1, as thin wings keep half of their suction: a hard pull costs less speed. Set it to 1 to have the old drag. `leadingEdgeCoreRadius` is 0.2 by default instead of 0.02 and says how wide the vortex is, no longer how deep. Capture your aircraft again with `flight-capture`: one with a blunt tail had far too much drag past Mach 0.9, a fin had a third of its hold on the wind, and the stick lost its hold on the nose as soon as the wing stalled. The roll that a sideslip makes now levels off past 10°, as measured. ([#113](https://github.com/Romainlg29/aeronautic/pull/113))
+- The vapor and the sea spray sit where the wing really carries its lift, the elevons' and the flaps' included: `flight-capture` now writes it to the `.flight` file, `capturedLift(data).spread` reads it, and `<WingVapor>` takes `pitch`, `roll` and `flaps`, from the flight if it has one. Older `.flight` files still fly the same, with the spread estimated as before: capture the model again to have it. ([#110](https://github.com/Romainlg29/aeronautic/pull/110))
+
+### Patch Changes
+
+- `flight-capture` handles every layout of wings, tails and fins: ventral fins, three fins or more, winglets, T-tails, V-tails, biplanes, a canard with a tail, and a tail that overlaps the wing from above. Capture your aircraft again to have it. An aircraft with both a canard and a tailplane trails its vapor from the canard, whichever is longer. ([#114](https://github.com/Romainlg29/aeronautic/pull/114))
+- A canard or a tail that overlaps the wing from above is told apart from it in the vapor's shape, and trails its own vapor. A biplane is two wings. It is the same for `captureAirframe` on a page and for `shape-capture`. `DepthView` has a `gap`: the open air between two things one over the other. `flight-capture` lifts each of them by itself faster than sound too. Capture an aircraft with such surfaces again to have it. ([#115](https://github.com/Romainlg29/aeronautic/pull/115))
+
 ## 1.0.0-beta.3
 
 ### Minor Changes

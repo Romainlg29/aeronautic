@@ -1,5 +1,11 @@
 # @aeronautic/contrails
 
+## 1.0.0-beta.3
+
+### Minor Changes
+
+- `<Contrails drag>` takes the drag that `flight-capture` worked out, from the new `capturedDrag(data)`, in place of `liftToDrag`: the trail is thicker in a turn and past the speed of sound, as the engines work harder. Left out, the drag is estimated as before. ([#107](https://github.com/Romainlg29/aeronautic/pull/107))
+
 ## 1.0.0-beta.2
 
 ### Minor Changes

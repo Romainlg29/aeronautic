@@ -9,7 +9,7 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/engine-sound"
-  library_version: "1.0.0-beta.1"
+  library_version: "1.0.0-beta.2"
 sources:
   - "Romainlg29/aeronautic:packages/engine-sound/src/EngineSound.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engine.ts"
