@@ -31,6 +31,9 @@ each package ships in `packages/<package>/skills/` instead. The rules are those 
   entry that fits what it is for.
 - `crates/flight-data` and `crates/flight-capture`: how an aircraft flies, in one file, and the Rust command that works it out
   from a model. Its reader on a page is `readFlightData` in flight-model. See `docs/design/flight-capture.md`.
+- `crates/collision-shape` and `crates/collision-capture`: what of an aircraft touches the ground and what it runs into: its
+  wheels, the points flat ground can reach, and convex hulls. Its reader on a page is `readCollisionShape` in flight-model. See
+  `docs/design/collision-capture.md`.
 - `apps/docs`: the docs site (Next.js and Fumadocs, static export). Live examples are files in `examples/`, shown by
   `<Example name="…" />` with every file they import. The guides are written by hand; the Reference pages are written from
   the packages' doc comments by `scripts/reference.ts` before each build, and not committed.

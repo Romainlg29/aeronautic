@@ -106,6 +106,14 @@ export const RESULT = {
   /** The gust it is in, along the body's axes, metres a second */
   gustRight: 19,
   gustUp: 20,
+  /**
+   * What of its skin is on the ground: how many points now, and over the frame
+   * the hardest load on one, which it is or -1, and the fastest one came in
+   */
+  pointsOnGround: 21,
+  scrapeLoad: 22,
+  scrapePoint: 23,
+  impact: 24,
 } as const;
 
 /**
@@ -113,7 +121,7 @@ export const RESULT = {
  * from where the model has it, metres
  * @internal
  */
-export const WHEEL = { first: 21, stride: 2, load: 0, travel: 1 } as const;
+export const WHEEL = { first: 25, stride: 2, load: 0, travel: 1 } as const;
 
 /**
  * The most propellers and rotors an aircraft has

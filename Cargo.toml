@@ -11,6 +11,8 @@ publish = false
 
 [workspace.dependencies]
 aeronautic-airframe = { path = "crates/airframe" }
+aeronautic-collision-shape = { path = "crates/collision-shape" }
+aeronautic-flight-capture = { path = "crates/flight-capture" }
 aeronautic-flight-data = { path = "crates/flight-data" }
 aeronautic-infrared-signature = { path = "crates/infrared-signature" }
 aeronautic-radar-cross-section = { path = "crates/radar-cross-section" }

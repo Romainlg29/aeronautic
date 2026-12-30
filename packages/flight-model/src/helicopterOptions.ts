@@ -1,5 +1,6 @@
 import type { Object3D } from "three";
 import type { WheelInput } from "./aircraftOptions";
+import type { CollisionShape } from "./collision/readCollisionShape";
 import type { HelicopterLimits, Vec3 } from "./types";
 
 // A helicopter, as given
@@ -78,6 +79,13 @@ export type HelicopterOptions = {
 
   /** What it stands on: a skid is a wheel at each end, with a brake */
   wheels?: readonly WheelInput[];
+
+  /**
+   * What of it touches the ground besides, from `readCollisionShape`: it then
+   * stands on its skids and strikes its tail. Its wheels are
+   * used if `wheels` are left out. Without it, only the wheels touch
+   */
+  collision?: CollisionShape;
 
   /** The centre of mass in the model's frame, metres. Its origin by default */
   centreOfMass?: Vec3;
