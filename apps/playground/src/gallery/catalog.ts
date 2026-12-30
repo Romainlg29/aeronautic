@@ -186,6 +186,12 @@ export const CATALOG: readonly CatalogGroup[] = [
           "Sea level to 15 km: thinner air burns, slows and drops them differently.",
       },
       {
+        name: "signatures",
+        title: "Radar and infrared",
+        description:
+          "How far away the fighter is found, from every side. Orbit to look as the radar and the seeker do.",
+      },
+      {
         name: "gunfire",
         title: "Gun fire",
         description: "Muzzle flash, tracers and smoke, at dusk.",

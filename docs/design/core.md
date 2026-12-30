@@ -249,8 +249,8 @@ number and angle of attack, over `massKilograms`, and the most lift is the
 table's too. It is taken over 2° either side, as the table is straight between
 its angles and its slope would step. Near the stall it falls to nothing and then
 turns over, so a stalled wing hardly feels a gust, and the buffet is what is
-left. The docs' fighter at 20 t is loaded at 274 kg/m² and lifts 3.2 to 4 a
-radian: 0.198 g for the default's 0.142 at 300 m/s and 500 m, 0.078 for 0.062 at
+left. The docs' fighter at 20 t is loaded at 274 kg/m² and lifts 3 to 3.6 a
+radian: 0.187 g for the default's 0.142 at 300 m/s and 500 m, 0.069 for 0.062 at
 130 m/s. The buffet's onset is not in the file: it has where the wing stalls,
 which is well past where it starts to shake.
 

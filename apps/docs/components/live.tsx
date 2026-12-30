@@ -36,6 +36,7 @@ const EXAMPLES = {
   rotor: load(() => import("@/examples/rotor")),
   landing: load(() => import("@/examples/landing")),
   "camera-shake": load(() => import("@/examples/camera-shake")),
+  signatures: load(() => import("@/examples/signatures")),
   "one-flight": load(() => import("@/examples/one-flight")),
   "the-controls": load(() => import("@/examples/the-controls")),
   "thrust-vectoring": load(() => import("@/examples/thrust-vectoring")),

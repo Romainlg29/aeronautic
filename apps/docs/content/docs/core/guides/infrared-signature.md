@@ -8,6 +8,9 @@ and exhaust are from every side of its 3D model, once, and writes it to an
 `.infrared` file of some 20 kB. `readInfraredSignature` reads that file on the
 page, and works out how brightly the aircraft shines as it flies now.
 
+See it on the docs' fighter, from every side, in the
+[live example](../../examples/signatures/).
+
 ## Capture
 
 The command is in the repository, and needs [Rust](https://rustup.rs) but no

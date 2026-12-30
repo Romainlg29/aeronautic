@@ -71,7 +71,8 @@ describe("Damage trails", () => {
 
 describe("Damage points", () => {
   it("lets the smoke of a point put out fade, then forgets it", () => {
-    const damage = new Damage({ smokeSeconds: 1 });
+    // Slow, or the smoke is behind the camera before it has faded
+    const damage = new Damage({ smokeSeconds: 1, airspeedMetersPerSecond: 20 });
     const point = damage.addPoint({ at: [0, 0, 0], fire: 1 });
 
     stage.render(damage, 0);

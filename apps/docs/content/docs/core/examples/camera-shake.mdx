@@ -8,6 +8,11 @@ description: "From the pilot's seat: rough air, a pull into the buffet, a touchd
 The camera sits at the fighter's eye point, in a `<CameraShake>` that reads the
 flight.
 
+- **Wing** is what the gusts push on: the fighter's own, from its
+  [`.flight` file](../../guides/camera-shake/#your-aircrafts-own-lift), or the
+  middling one used without a file.
+- **Airspeed** makes the same gusts harder. At 300 m/s the fighter's own wing
+  takes a third more from them than the middling one, and at 130 m/s a tenth.
 - **Gusts** set how rough the air is: 0.8 m/s is light turbulence, 1.5 moderate
   and 2.3 severe.
 - **Angle of attack** pulls, and the load factor follows. Past 10° the wing's
