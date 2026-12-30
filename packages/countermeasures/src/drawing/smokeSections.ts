@@ -10,7 +10,8 @@ import {
   scratchToward,
   sight,
 } from "../scratch";
-import { henyeyGreenstein, smokeSigma } from "../smoke";
+import { henyeyGreenstein } from "@aeronautic/core";
+import { smokeSigma } from "../smoke";
 
 /**
  * The smoke at one of a trail's points, or at its burning flare

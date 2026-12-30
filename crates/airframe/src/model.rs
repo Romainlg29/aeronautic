@@ -32,6 +32,8 @@ pub struct Material {
     pub name: String,
     /// Whether nothing of it shows, as a box that only catches the pointer
     pub is_invisible: bool,
+    /// Whether the eye sees through it, as glass
+    pub is_see_through: bool,
 }
 
 /// An aircraft as its `.glb` has it. Reads meshopt, quantized and `PORTFOLIO_planes`

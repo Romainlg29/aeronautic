@@ -1,0 +1,16 @@
+{
+  "title": "Signatures",
+  "description": "How visible an aircraft is to radar and infrared",
+  "icon": "Radar",
+  "root": true,
+  "pages": [
+    "---[Rocket]Start here---",
+    "...start",
+    "---[BookOpen]Guides---",
+    "...guides",
+    "---[Play]Examples---",
+    "...examples",
+    "---[Braces]Reference---",
+    "...reference"
+  ]
+}

@@ -12,7 +12,7 @@ import { CONDENSATION_TEXELS } from "./condensation";
 import { SHAPE_ROWS } from "./nodes/fieldShared";
 import { TRAIL_POINTS, type TrailPaths } from "./trails";
 import type { EdgePath } from "./vaporTypes";
-import { SHAPE_STATIONS, type WingShape } from "./wingShape";
+import { SHAPE_STATIONS, type WingShape } from "@aeronautic/core";
 
 /**
  * Make the condensation table's texture, to be filled with `writeVaporTable`.
@@ -145,7 +145,8 @@ export const writeLoading = (
  * @param path The leading-edge vortex's path along it
  * @example
  * ```tsx
- * import { type WingShape, type EdgePath, writeShapeTexture, createShapeTexture } from "@aeronautic/wing-vapor/nodes";
+ * import type { WingShape } from "@aeronautic/core";
+ * import { type EdgePath, writeShapeTexture, createShapeTexture } from "@aeronautic/wing-vapor/nodes";
  *
  * declare const shape: WingShape;
  * declare const path: EdgePath;

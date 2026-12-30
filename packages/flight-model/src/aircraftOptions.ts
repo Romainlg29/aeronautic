@@ -1,5 +1,4 @@
-import type { CaptureOptions } from "@aeronautic/core";
-import type { MeasuredAirframe } from "@aeronautic/wing-vapor";
+import type { CaptureOptions, MeasuredAirframe } from "@aeronautic/core";
 import type { Object3D } from "three";
 import type {
   BodyShape,

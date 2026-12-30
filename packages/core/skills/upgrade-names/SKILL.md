@@ -64,6 +64,12 @@ export const Trails = () => (
 `@aeronautic/afterburner/tsl` and `@aeronautic/wing-vapor/tsl` are `/nodes` now, and the presets have dashes:
 `"rocket-kerolox"`.
 
+What measures a wing and works out its lift (`measureAirframe`, `liftCoefficient`, `trapezoidShape`, `WingShape`) comes from
+`@aeronautic/core`, no longer from `@aeronautic/wing-vapor`. The script renames it but leaves the import: move that by hand.
+
+The radar and infrared readers (`readRadarCrossSection`, `readInfraredSignature`, `infraredHeat`) come from
+`@aeronautic/signatures`, no longer from `@aeronautic/core`, with the same names.
+
 ## Common Mistakes
 
 - **Upgrading one package only.** They share types from `@aeronautic/core`: upgrade them together.

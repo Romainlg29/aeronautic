@@ -1,4 +1,4 @@
-import { AIR_GAMMA } from "@aeronautic/core";
+import { AIR_GAMMA, shapeStation } from "@aeronautic/core";
 import {
   karmanTsien,
   criticalPressure,
@@ -18,7 +18,6 @@ import {
 } from "../vaporConstants";
 import { type VaporGeometry, type VaporField } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
-import { shapeStation } from "../wingShape";
 import { sideLoading } from "./tipVortices";
 
 /** One station of the wing, and how it is loaded */

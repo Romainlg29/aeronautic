@@ -62,7 +62,7 @@ to draw that.
 
 ## The measurements
 
-They are those of `packages/wing-vapor/src/measure`, which [wing-vapor.md](wing-vapor.md) explains, with four differences
+They are those of `packages/core/src/wing/measure`, which [core.md](core.md#from-six-depth-views-to-a-wing-and-a-body) explains, with four differences
 that finer views need. The TypeScript, run at 1024 pixels on the same fighter, puts the wing's root on the centreline.
 
 - **Metres, not pixels.** Clear air between a wing and a tailplane was a gap of 1.5 pixels. At 8 mm a pixel, the gap ahead

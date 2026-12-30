@@ -1,7 +1,7 @@
 // What an aircraft is, once everything about it is worked out
 // See docs/design/flight-model.md
 
-import type { BladeShape } from "@aeronautic/core";
+import type { BladeShape } from "./blades/bladeTypes";
 import type { FlightData } from "./capture/readFlightData";
 
 /** A point or a direction, in metres or without a unit */

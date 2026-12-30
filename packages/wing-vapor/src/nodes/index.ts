@@ -25,4 +25,3 @@ export {
 } from "../vaporUniforms";
 export type { VaporConstants } from "../shaderConstants";
 export type { EdgePath, VaporField } from "../vaporTypes";
-export type { WingShape } from "../wingShape";

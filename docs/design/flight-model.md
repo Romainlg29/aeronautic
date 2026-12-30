@@ -16,7 +16,7 @@ and the page's thread does nothing but copy a few numbers
 
 ## A lifting surface's lift and drag at every Mach number, as tables
 
-Slower than sound it is wing-vapor's own: DATCOM's lift slope and
+Slower than sound it is core's, which the vapour is drawn from too: DATCOM's lift slope and
 Polhamus's suction analogy, so the vapour and the flight agree. Past Mach
 1.2 it is linear supersonic theory. While the leading edge is swept behind
 its Mach line the flow still knows it is coming, and the slope is the
@@ -67,7 +67,7 @@ air came in at the aircraft's speed, whose momentum comes off: ram drag
 
 ## A propeller
 
-The blades are core's `propellerLoads`, whose sources and checks are in
+The blades are `src/blades`' `propellerLoads`, whose sources and checks are in
 [propellers-and-rotors.md](propellers-and-rotors.md). A step cannot afford them, so they are a table made with the aircraft: the
 pull and the torque by the blades' pitch, the angle the air comes in at three quarters of the radius, and the tips' Mach number,
 each over ρ V² R². That angle, not V/nD, so that a stopped propeller in the wind is in the table too. It takes about 100 ms a
@@ -90,7 +90,7 @@ are left out. The first would need to know which stations of the wing it goes ov
 `createHelicopter` measures nothing: a helicopter's body lifts little, and the model's own blades would be taken for wings. The
 moments of inertia are from a UH-60's radii of gyration.
 
-**The disc.** Core's `rotorLoads` run in the step, twice. The disc's tilt from the shaft is two numbers in the state. It goes to
+**The disc.** `src/blades`' `rotorLoads` run in the step, twice. The disc's tilt from the shaft is two numbers in the state. It goes to
 where the stick and the wind have it with a lag of 16/(γΩ), and stays behind as the body turns, which is what damps a
 helicopter. The lift goes along the disc's axis, and the hinges' pull on the hub is a spring. How pitch and roll cross in the
 blades' own flapping is left out.

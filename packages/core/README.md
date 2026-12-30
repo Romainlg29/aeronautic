@@ -186,29 +186,16 @@ y up, z out along the left wing). The views are rasterised on the CPU, so no
 renderer is needed and the result is the same everywhere. Each function has a
 `…Steps` variant that yields every few thousand triangles. Pass it to
 `runAsync` to spread a large model's capture over several frames.
-`@aeronautic/wing-vapor` shapes its pressure field from these views.
+
+`measureAirframe(views)` measures the wing and the body from them, and
+`liftCoefficient` works out what that wing lifts slower than sound.
+`@aeronautic/wing-vapor` draws its vapour from this wing and
+`@aeronautic/flight-model` flies on it, so the two agree.
 
 For a model known ahead of time, the repository's `shape-capture` command takes
 the views on a GPU and writes what the effects measure from them to a 2.5 kB
 file. `readCapture(await response.arrayBuffer())` reads it in place: see
 [Captured shapes](https://romainlg29.github.io/aeronautic/docs/core/guides/captured-shapes/).
-
-## Radar cross-section
-
-`readRadarCrossSection(await response.arrayBuffer())` reads the `.rcs` file that
-the repository's `radar-capture` command writes: how large an aircraft looks to
-a radar, from any side, in each of its states and bands. A lookup allocates
-nothing, and gives the same bits as the Rust reader on a server. See
-[Radar cross-section](https://romainlg29.github.io/aeronautic/docs/core/guides/radar-cross-section/).
-
-## Infrared signature
-
-`readInfraredSignature(await response.arrayBuffer())` reads the `.infrared` file
-that the repository's `infrared-capture` command writes: how brightly an
-aircraft shines in the infrared, from any side, at the throttle, speed and
-altitude it has now. It is in the same units as a decoy flare, for an app that
-has a seeker choose between them. See
-[Infrared signature](https://romainlg29.github.io/aeronautic/docs/core/guides/infrared-signature/).
 
 ## Volumes at half resolution
 
@@ -234,7 +221,7 @@ pipeline's own.
 
 ## Agent skills
 
-The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `read-radar-cross-section`, `read-infrared-signature`, `upgrade-names` for coding agents, in `skills/`.
+The package ships `share-one-flight`, `shake-the-camera`, `draw-volumes`, `upgrade-names` for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License

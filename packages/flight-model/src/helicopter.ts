@@ -1,4 +1,4 @@
-import type { BladeShape } from "@aeronautic/core";
+import type { BladeShape } from "./blades/bladeTypes";
 import { type Object3D, Vector3 } from "three";
 import { placeInModel } from "./build/placeInModel";
 import { capturedWheels, resolveContacts } from "./build/contacts";

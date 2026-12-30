@@ -356,3 +356,50 @@ lit by, and what tears it, is its package's own.
 
 With nothing to draw one quad of nothing still is: a pipeline built as the
 first puff shows would stall that frame.
+
+## A wing's shape and its lift
+
+`src/wing` measures a wing from a model and works out what it lifts slower than
+sound. The vapour is drawn from it and the flight model flies on it, so the two
+agree on one wing, and neither package needs the other.
+
+The lift comes from the planform: DATCOM's lift slope for the attached flow, and
+Polhamus's suction analogy for what a swept leading edge's vortices add. It is
+textbook, not CFD, and good to ten or twenty per cent.
+
+## Vortex breakdown
+
+The angles of attack at which the leading-edge vortex bursts at the trailing
+edge, and at the apex.
+
+A vortex with too little axial flow for its swirl stagnates and bursts into
+a fat, turbulent wake: vortex breakdown. It reaches the trailing edge first,
+then marches up the wing as the angle grows, and a more swept edge holds it
+off longer. The angles are those that Wentz and Kohlman measured on deltas
+swept 50 to 80 degrees ([NASA CR-98737](https://ntrs.nasa.gov/citations/19690005430),
+figure 7), carried on to 40: 13 at the trailing edge and 33 at the apex for a
+60 degree delta, 29 and 48 for a 70. In between it leaps forward and then slows,
+as a square root, which is within an eighth of the chord of AGARD-B's.
+
+## From six depth views to a wing and a body
+
+Looking down on the aircraft, every column of pixels across the span is one
+station of the wing: where its leading and trailing edges are, and from the
+views above and below, its thickness and the height of its mid-plane. Where
+the wing meets the body is where those stop behaving like a wing: the
+leading edge jumps forward to the nose, or the section gets far thicker than
+the wing outboard of it. Inboard of that the wing is carried through as a
+straight fit to the outer wing, the theoretical root
+
+The body is the part inboard of the root. Its cross-section at every
+station along it is the depth between the views above and below, summed
+across it, and its size for the vapour cone is the round body of the same
+largest area
+
+## Smoothing along the span
+
+How far along the span the table is smoothed over, as a share of the
+semispan. The pressure field over a wing cannot jump from one station to
+the next: the flow evens a step in the planform out over a span of the
+order of its chord. A table that kept one, a body's aft end or a fin's root
+ending at one station, would draw a wall of vapour standing on the span

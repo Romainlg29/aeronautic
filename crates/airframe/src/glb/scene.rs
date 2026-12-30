@@ -35,7 +35,7 @@ pub fn read(bytes: &[u8]) -> Result<Model, Error> {
     let mut materials: Vec<Material> = list(json, "materials").iter().map(read_material).collect();
 
     // For what has no material
-    materials.push(Material { name: String::new(), is_invisible: false });
+    materials.push(Material { name: String::new(), is_invisible: false, is_see_through: false });
     let meshes = list(json, "meshes")
         .iter()
         .map(|mesh| read_mesh(&accessors, mesh, materials.len() - 1).map(Rc::new))
@@ -55,9 +55,14 @@ pub fn read(bytes: &[u8]) -> Result<Model, Error> {
 fn read_material(material: &Value) -> Material {
     let alpha =
         numbers::<4>(&material["pbrMetallicRoughness"], "baseColorFactor").map_or(1.0, |color| color[3]);
-    let is_opaque = matches!(material["alphaMode"].as_str(), None | Some("OPAQUE"));
+    let mode = material["alphaMode"].as_str().unwrap_or("OPAQUE");
+    let transmission = &material["extensions"]["KHR_materials_transmission"]["transmissionFactor"];
 
-    Material { name: text(material, "name"), is_invisible: !is_opaque && alpha == 0.0 }
+    Material {
+        name: text(material, "name"),
+        is_invisible: mode != "OPAQUE" && alpha == 0.0,
+        is_see_through: mode == "BLEND" || transmission.as_f64().is_some_and(|part| part > 0.0),
+    }
 }
 
 fn read_mesh(accessors: &Accessors, mesh: &Value, no_material: usize) -> Result<Vec<Primitive>, Error> {

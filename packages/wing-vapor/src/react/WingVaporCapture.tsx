@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mesh, Object3D } from "three";
-import { captureAirframeAsync, type MeasuredAirframe } from "../measure";
+import type { MeasuredAirframe } from "@aeronautic/core";
+import { captureAirframeAsync } from "../measure";
 import type { SolvedLift } from "../solved/liftSpread";
 import { useParentWingVapor } from "./wingVaporStore";
 
