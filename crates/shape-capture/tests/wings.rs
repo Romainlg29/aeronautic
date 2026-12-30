@@ -163,6 +163,52 @@ fn finds_a_tailplane_and_a_canard() {
 }
 
 #[test]
+fn tells_what_overlaps_the_wing_from_it() {
+    let straight = |span: f32| [-1.0 + span * 0.1, 2.0 - span * 0.15];
+    let canard = |span: f32| [-2.5 + span * 0.1, -0.4];
+    let tail = |span: f32| [1.0 + span * 0.1, 2.8];
+    let bare = [wing(6.0, 0.05, 0.0, straight), round_body(-6.0, 13.0, 0.7, 0.0)].concat();
+    let plain = measure(&bare);
+
+    for (second, height, kind) in
+        [(canard as fn(f32) -> [f32; 2], 1.1, SecondaryKind::Canard), (tail, -1.1, SecondaryKind::Tail)]
+    {
+        let measured = measure(&[bare.clone(), wing(2.5, 0.05, height, second)].concat());
+        let secondary = measured.secondary.expect("a second surface");
+        let station = 17;
+        let out = 6.0 * station as f32 / 63.0;
+
+        assert_eq!(secondary.kind, kind);
+        assert_near(secondary.semispan_meters, 2.5, 0.12);
+        assert_near(secondary.tip_leading_meters, second(2.5)[0], 0.05);
+        assert_near(secondary.tip_height_meters, height, 0.02);
+        // And the wing and the body are as they are without it
+        assert_near(measured.wing.leading_meters[station], straight(out)[0], 0.03);
+        assert_near(measured.wing.chord_meters[station], straight(out)[1] - straight(out)[0], 0.05);
+        assert_near(measured.wing.mid_meters[station], 0.0, 0.01);
+        assert_near(measured.wing.thickness[station], 0.05, 4e-3);
+        assert_near(measured.dials.fuselage_radius_meters, plain.dials.fuselage_radius_meters, 0.02);
+    }
+}
+
+#[test]
+fn reads_a_biplane_as_two_wings() {
+    let mut triangles = wing(6.0, 0.05, 0.0, TAPERED);
+
+    triangles.extend(wing(6.0, 0.05, 1.8, TAPERED));
+
+    let measured = measure(&triangles);
+    let secondary = measured.secondary.expect("a second wing");
+
+    // The higher is the wing, and the other lifts as hard as a canard
+    assert_near(measured.dials.wing_height_meters, 1.8, 0.02);
+    assert_near(measured.dials.root_chord_meters, 6.0, 0.06);
+    assert_eq!(secondary.kind, SecondaryKind::Canard);
+    assert_near(secondary.semispan_meters, 6.0, 0.12);
+    assert_near(secondary.tip_height_meters, 0.0, 0.02);
+}
+
+#[test]
 fn takes_an_engine_under_the_wing_for_no_body() {
     let plain = wing(6.0, 0.05, 0.0, TAPERED);
     let mut triangles = plain.clone();

@@ -12,8 +12,9 @@ use crate::loads::{Linear, Load, Motion};
 use crate::planform::{Planform, Trapezoid};
 use crate::polar::{Airframe, Stall};
 use crate::strips::Seen;
+use crate::subsonic;
+use crate::supersonic::{self, Flat};
 use crate::view::{Frame, Side, Triangle, View};
-use crate::{subsonic, supersonic};
 use aeronautic_flight_data::{Channel, FlightData, Lifting, Reference};
 use glam::DVec3;
 
@@ -172,9 +173,7 @@ pub fn capture(
             .map_or(reference.gear_drag_square_meters, |(gear, _)| gear.drag_square_meters[0]),
         ..reference
     };
-    let boom = boom::measure(&aircraft.whole, settings.inlet, |mach| {
-        supersonic::lift(&aircraft.above, &aircraft.panels, mach)
-    });
+    let boom = boom::measure(&aircraft.whole, settings.inlet, |mach| aircraft.flat().lift(mach));
     let drags = additions.iter().map(|(_, drags)| *drags).collect();
     let data = FlightData::new(
         reference,
@@ -281,6 +280,10 @@ impl Aircraft {
         })
     }
 
+    fn flat(&self) -> Flat<'_> {
+        Flat { above: &self.above, parts: &self.panels, planform: &self.planform }
+    }
+
     /// Faster than sound, what stands up or goes with the angle of attack changes as much
     /// as what the flat grid has of it.
     fn supersonic(&self, slow: &Linear, mach: f64) -> Linear {
@@ -288,7 +291,7 @@ impl Aircraft {
         let wing = &self.planform.wing;
         let centre = self.settings.centre_of_mass;
 
-        for felt in supersonic::solve(&self.above, &self.panels, &self.planform, mach, centre) {
+        for felt in self.flat().solve(mach, centre) {
             linear.alone[felt.motion as usize] = felt.load;
 
             if let Some(lifting) = felt.motion.lifting() {

@@ -26,8 +26,8 @@ that. A server or CI without a GPU runs it.
   edges are fitted through its cuts, so each is a trapezoid, by itself or a pair. Six are kept, the largest first. One that leans
   out by more than 60° is read as a tailplane instead.
 - **What is over or under what.** A biplane's wings, or a tail or a canard that overlaps the wing from above, are told apart by the
-  air between them, which is open to a side, ahead or behind. A flap's track or an engine's cowl reaches less than a fifth of the
-  half span along the wing, and is not a wing. The air between is left out of the volume, so a T-tail makes no waves of its height.
+  air between them, which is open to a side, ahead or behind. A flap's track, an engine's cowl or an intake's ramp
+  reaches less than a fifth of the half span out from the body, and is not a wing: the fighter's ramps had lifted 2 % of it. The air between is left out of the volume, so a T-tail makes no waves of its height.
 - **The moving parts.** As `findSurfaces` finds them, by what the rig says and then by their names, each with its own
   outline and throw. A model with none gets elevons, or ailerons and a tail that turns whole, and rudders.
 - **Slower than sound**, to Mach 0.9: a vortex lattice, stretched by Prandtl and Glauert's rule. One half is solved, with its
@@ -35,7 +35,8 @@ that. A server or CI without a GPU runs it.
   that `--sharpness` takes away comes back as the lift of vortices (Polhamus). Half of it by default, as AGARD-B's lost. Past 12°
   a sharp edge is sucked forward no harder: the flow has parted all along it.
 - **Faster**, from Mach 1.2: Carlson and Middleton's grid (NASA TN D-2570) on the planform as it is seen, for the wing, its
-  controls and its pitching. What stands up scales by a fin's slope. Between the two the tables go smoothly from one to
+  controls and its pitching. What is behind something else from above, a biplane's other wing or a tail under the body, is marched on
+  a grid of its own, and turned by its own controls. What stands up scales by a fin's slope. Between the two the tables go smoothly from one to
   the other: neither theory holds there.
 - **Drag.** Raymer's equivalent friction over the wetted area, and the waves of the volume: von Kármán's integral over the
   areas cut along the Mach cones, 12 ways round. `--inlet-area` is the air that goes through the aircraft. Behind a blunt tail the
@@ -107,8 +108,8 @@ And the docs' fighter beside `buildAircraft(measureShape(…))` of the same mode
 
 | number                          | measured on the page | captured |
 | ------------------------------- | -------------------- | -------- |
-| lift a radian, Mach 0.4         | 3.06                 | 3.15     |
-| lift a radian, Mach 0.9         | 3.42                 | 3.73     |
+| lift a radian, Mach 0.4         | 3.06                 | 3.07     |
+| lift a radian, Mach 0.9         | 3.42                 | 3.65     |
 | lift a radian, Mach 2           | 2.35                 | 2.60     |
 | drag with no lift, Mach 0.4     | 0.0099               | 0.0098   |
 | drag with no lift, Mach 1.2     | 0.0510               | 0.0371   |
@@ -185,16 +186,17 @@ at 30°: the readers divide it by `1 + 3.3 sin² β`, fitted to 0° to 15° of a
 wind less than the capture has it, and past 35° both turn away from it.
 
 **Other layouts** are in `tests/layouts.rs`: a T-tail, a V-tail, three fins, ventral fins, winglets, a canard with a tail, and what
-overlaps from above. A biplane a chord apart is held to Prandtl's 0.485 of shared downwash and a vortex each, and lifts within 5 % of it. The
-others are only checked to find each part, and to answer the right way beside a plainer aircraft.
+overlaps from above. A biplane a chord apart is held to Prandtl's 0.485 of shared downwash and a vortex each, and lifts within 5 % of it. At
+Mach 2, a wing over the first adds Ackeret's lift, less its tips', within 8 %. The others are only checked to find each part, and to answer the right way beside a plainer aircraft.
 
 ## What it leaves out
 
 - **The waves' drag is calibrated.** The areas' slopes are taken as 12 harmonics. With more, the steps of a model count as
   waves and the drag grows without end: 48 give two and a half times as much. 12 puts the fighter where the page's model has it.
-- **Faster than sound the aircraft is flat**, seen from above. What overlaps there lifts as one, so a biplane lifts as a single wing.
-- **The vapor's file has one second surface.** With a canard and a tailplane it is the canard, whose vortices show: a tailplane
-  carries a few per cent. What overlaps the wing from above is read as part of it there.
+- **Faster than sound no surface feels one over it.** That is exact while the Mach cone of each passes behind the other, a chord
+  shorter than `√(M² - 1)` times the air between. Closer or slower, a biplane's wings would send each other their shocks.
+- **The vapor's file has one second surface.** With a canard and a tailplane it is the canard: see
+  [shape-capture.md](shape-capture.md).
 - **Between Mach 0.9 and 1.2** it is a curve from one theory to the other.
 - **Stall is an estimate** of where, from the sweep and the sections. Leading-edge flaps move it by theory, not by a test. A strake
   is part of the planform, and holds up no more than that.

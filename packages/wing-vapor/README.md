@@ -140,7 +140,8 @@ From them it measures:
 - **the spanwise loading**, from a Weissinger vortex lattice on the measured
   planform;
 - **a canard or a tailplane**: the second run along the chord, ahead of the
-  wing or behind it. With both, it is the canard. Its own tips shed their own vortices, along their own
+  wing or behind it, and also over it or under it. With both, it is the canard. A
+  biplane's other wing is one too, and lifts as a canard does. Its own tips shed their own vortices, along their own
   trails. A canard carries about 1.2 times its share of the area in lift, which
   comes off the wing, so it trails vapor in a hard pull. A tailplane only trims,
   at about 0.15 times its area's share, and rarely fogs;

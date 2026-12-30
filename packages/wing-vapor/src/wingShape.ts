@@ -59,7 +59,10 @@ export type WingShape = {
  * @internal
  */
 export type SecondarySurface = {
-  /** Ahead of the wing, and lifting hard; or behind it, trimming lightly */
+  /**
+   * Ahead of the wing, or another wing, and lifting hard; or behind it,
+   * trimming lightly
+   */
   kind: "canard" | "tail";
 
   /** Centreline to its tip */

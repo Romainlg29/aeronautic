@@ -196,11 +196,13 @@ fn chain(columns: &[Vec<[f64; 2]>], slot: usize, reach: f64) -> Vec<Chain> {
 }
 
 /// Has each know how far it is from what is over or under it, and what that hides of it.
-fn tell_apart(sections: &mut [Section]) {
+pub fn tell_apart(sections: &mut [Section]) {
     let all = sections.to_vec();
     let longest = all.iter().max_by(|one, two| one.chord().total_cmp(&two.chord())).copied();
 
     for (index, section) in sections.iter_mut().enumerate() {
+        (section.clear_meters, section.hidden_meters) = (f64::INFINITY, 0.0);
+
         for other in all.iter().enumerate().filter(|(at, _)| *at != index).map(|(_, other)| other) {
             if section.shared_with(other) > 0.0 {
                 let apart = (section.middle_height() - other.middle_height()).abs();
@@ -208,6 +210,7 @@ fn tell_apart(sections: &mut [Section]) {
                 section.clear_meters = section.clear_meters.min(apart / 2.0);
             }
         }
+
         if let Some(longest) =
             longest.filter(|longest| longest.leading != section.leading || longest.height != section.height)
         {

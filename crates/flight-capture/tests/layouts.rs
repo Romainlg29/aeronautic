@@ -199,3 +199,40 @@ fn flies_with_a_canard_and_a_tail() {
     // Both answer the stick
     assert!(of(&both, 0.3, Channel::PullNoseUp) > 1.1 * of(&tail, 0.3, Channel::PullNoseUp));
 }
+
+#[test]
+fn lifts_as_two_wings_faster_than_sound() {
+    let mach = 2.0;
+    let slope = |captured: &Captured| f64::from(captured.data.row(mach, 0.0436)[Channel::Up as usize]);
+    let one = with(&[]);
+    // Three metres apart, the shock of a wing passes behind the other
+    let two = with(&[lying([0.0, 5.0], [4.5, 6.5], [4.5, 6.5], 3.0)]);
+    let three = with(&[-3.0, 3.0].map(|height| lying([0.0, 5.0], [4.5, 6.5], [4.5, 6.5], height)));
+    // A wing alone, with nothing through its middle
+    let alone = slope(&two) - slope(&one);
+
+    // Ackeret, less what the tips let round them
+    let beta = (f64::from(mach) * f64::from(mach) - 1.0).sqrt();
+    let theory = 4.0 / beta * (1.0 - 1.0 / (2.0 * beta * 5.0)) * 20.0 * 0.0436;
+
+    assert!((alone / theory - 1.0).abs() < 0.08, "{alone}, not {theory}");
+    assert!(((slope(&three) - slope(&two)) / alone - 1.0).abs() < 0.03, "{}", slope(&three));
+}
+
+#[test]
+fn turns_a_high_tail_and_not_the_body_under_it() {
+    let low = with(&[fin(), low_tail()]);
+    let high = with(&[fin(), lying([0.0, 1.8], [10.8, 11.8], [11.0, 11.8], 2.2)]);
+    let answers = [&high, &low].map(|captured| of(captured, 1.6, Channel::PullNoseUp));
+
+    assert!((answers[0] / answers[1] - 1.0).abs() < 0.15, "{answers:?}");
+}
+
+#[test]
+fn takes_an_intakes_ramp_for_no_wing() {
+    let bare = with(&[]);
+    // Under the wing's root, and twice as far out as the body
+    let ramp = with(&[lying([0.0, 1.2], [4.8, 6.2], [4.8, 6.2], -0.5)]);
+
+    assert!((lift(&ramp) / lift(&bare) - 1.0).abs() < 0.01, "{} {}", lift(&ramp), lift(&bare));
+}
