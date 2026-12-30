@@ -6,7 +6,7 @@
 use crate::controls::{Panels, Turned};
 use crate::fins::Fins;
 use crate::loads::{Load, Motion};
-use crate::planform::{Planform, STRIPS};
+use crate::planform::{Planform, STRIPS, longest};
 use crate::spread::Strips;
 use crate::view::{Side, View};
 use glam::DVec3;
@@ -16,16 +16,18 @@ use std::f64::consts::PI;
 const BOXES: usize = 72;
 
 /// The motions that a flat aircraft feels.
-const FELT: [Motion; 7] = [
+const FELT: [Motion; 8] = [
     Motion::Alpha,
     Motion::PitchRate,
     Motion::Pull,
     Motion::Flaps,
     Motion::Leading,
+    Motion::Built,
     Motion::RollRate,
     Motion::Roll,
 ];
-const ALIKE: usize = 5;
+const ALIKE: usize = 6;
+const BUILT: usize = 5;
 
 type Each = [f64; FELT.len()];
 
@@ -78,7 +80,10 @@ impl Grid {
                     None if layer == 0 => (0.0, f64::INFINITY),
                     None => continue,
                 };
-                let turned = flat.parts.over(Side::Above, &[place + DVec3::Y * height], reach);
+                let turned = Turned {
+                    built: flat.planform.built_at(place.x, place.z, layer),
+                    ..flat.parts.over(Side::Above, &[place + DVec3::Y * height], reach)
+                };
 
                 each.upwash = upwash(place - centre, turned);
                 grid.boxes.push(each);
@@ -201,6 +206,8 @@ impl Influence {
 pub struct Felt {
     pub motion: Motion,
     pub load: Load,
+    /// How far its lift leans forward on how the wing is built, both sides, square metres
+    pub on_built: f64,
     pub strips: Strips,
 }
 
@@ -222,7 +229,12 @@ impl Flat<'_> {
 
     /// What it feels of each motion that it does feel.
     pub fn solve(&self, mach: f64, centre: DVec3) -> Vec<Felt> {
-        let mut felt = FELT.map(|motion| Felt { motion, load: Load::default(), strips: Strips::default() });
+        let mut felt = FELT.map(|motion| Felt {
+            motion,
+            load: Load::default(),
+            on_built: 0.0,
+            strips: Strips::default(),
+        });
 
         for (layer, grid) in self.grids(mach, centre).enumerate() {
             add(&mut felt, &grid, centre, self.planform, layer > 0);
@@ -253,21 +265,63 @@ fn upwash(place: DVec3, turned: Turned) -> Each {
         Motion::Pull => turned.pull,
         Motion::Flaps => turned.flaps,
         Motion::Leading => turned.leading,
+        Motion::Built => turned.built,
         Motion::Roll => turned.roll,
         _ => motion.air(place).y,
     })
 }
 
+/// How much of a flat plate's lift the body has between its wings, and where it starts.
+struct Carried {
+    out: f64,
+    aft: f64,
+    share: f64,
+}
+
+impl Carried {
+    /// Slender theory's: a round body's wings lift `1 - r² + r⁴` of what they would with a
+    /// plate for a body, `r` the body's share of the span. The wings themselves have as much
+    /// either way, and so has the nose.
+    fn of(planform: &Planform) -> Self {
+        let none = Self { out: 0.0, aft: 0.0, share: 1.0 };
+        let wing = planform.sections.iter().find(|section| section.strip == planform.root);
+        let (Some(wing), Some(body)) = (wing, longest(&planform.sections, 0)) else { return none };
+
+        if planform.root == 0 {
+            return none;
+        }
+
+        let out = planform.strips[planform.root].inner;
+        let radius = out / planform.strips[STRIPS - 1].outer;
+        let square = radius * radius;
+        let plate = 2.0 / PI * (radius.asin() + radius * (1.0 - square).sqrt()) - square;
+        // A body that is wider than it is high is that much of a plate
+        let round = (body.thickness_meters / (2.0 * out)).min(1.0);
+
+        Self { out, aft: wing.leading[0], share: 1.0 - round * (square - square * square) / plate }
+    }
+
+    fn share_at(&self, place: DVec3) -> f64 {
+        if place.x < self.out && place.z > self.aft { self.share } else { 1.0 }
+    }
+}
+
 /// Adds what one grid's right half feels. A strip has only its longest stretch, and what
 /// else is over it goes with the rest of the side.
 fn add(felt: &mut [Felt], grid: &Grid, centre: DVec3, planform: &Planform, is_hidden: bool) {
+    let carried = Carried::of(planform);
+
     for (each_box, answer) in grid.boxes.iter().zip(grid.march()) {
         let inner = each_box.row as f64 * grid.width_meters;
         let place = grid.place(each_box);
+        let answer = answer.map(|push| push * carried.share_at(place));
 
         for (each, push) in felt.iter_mut().zip(answer) {
             // The body's height does nothing to a push straight up
-            each.load += Load::at(place - centre, DVec3::Y * push * grid.width_meters * grid.length_meters);
+            let up = push * grid.width_meters * grid.length_meters;
+
+            each.load += Load::at(place - centre, DVec3::Y * up);
+            each.on_built -= 2.0 * up * each_box.upwash[BUILT];
         }
 
         // A box may lie over the edge of a strip

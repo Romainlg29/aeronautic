@@ -57,6 +57,7 @@ List what else can be open or carried in a JSON file, and give it as
   { "name": "bay open", "play": { "ANIM_Bay_Open": 1 } },
   {
     "name": "left bomb",
+    "massKilograms": 230,
     "attach": [
       { "to": "HP_Wing_L_01", "model": "stores.glb", "node": "STORE_Bomb" }
     ]
@@ -66,7 +67,8 @@ List what else can be open or carried in a JSON file, and give it as
 
 Each is measured on its own, as what it adds to the clean aircraft. In flight
 they add up in any combination, so capture each store once on each hardpoint.
-The drag of a piece depends on its name: call wheels and struts what they are.
+`massKilograms` is what it weighs, which the model can't say: leave it out and it
+weighs nothing. The drag of a piece depends on its name: call wheels and struts what they are.
 
 Give it a `.flight` instead of a model, and it prints what the file holds.
 
@@ -101,8 +103,11 @@ to 1:
 
 Without React, or to change it every frame while a bay opens, call
 `flightModel.carry({ "bay open": 0.5 })`. The gear isn't in that list, because
-it follows the `gear` input. Loads add drag and pull from where they hang, but
-no weight.
+it follows the `gear` input. Loads add drag, pull from where they hang, and
+weigh what `states.json` said. So a bomb under one wing rolls the aircraft to its
+side, and it climbs and turns better once it's dropped. `massKilograms` of
+`buildAircraft` is the aircraft without them, and `flightModel.read("mass")` is
+with.
 
 Leading-edge flaps go down by themselves with the angle of attack and the flaps,
 as `leadingEdgeFlaps` in `@aeronautic/controls` moves them.

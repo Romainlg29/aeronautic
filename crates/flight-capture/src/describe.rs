@@ -61,13 +61,14 @@ pub fn data(data: &FlightData) {
 
     for &mach in data.machs() {
         let (still, lifting) = (data.row(mach, 0.0), data.row(mach, small));
-        let up = lifting[Channel::Up as usize];
+        let more = |channel: Channel| lifting[channel as usize] - still[channel as usize];
+        let up = more(Channel::Up);
         let at = |channel: Channel| still[channel as usize];
 
         println!(
             "{mach:5.2}  {:8.2}  {:6.3}  {:.4}  {:7.3}  {:6.3}  {:8.3}",
             up / area / small,
-            -lifting[Channel::NoseUp as usize] / up / chord,
+            -more(Channel::NoseUp) / up / chord,
             at(Channel::Aft) / area,
             at(Channel::PullNoseUp) / area / chord,
             -at(Channel::RollWingUp) / area / span,
@@ -101,7 +102,7 @@ pub fn data(data: &FlightData) {
 
     let wide = additions.iter().map(|addition| addition.name.len()).fold(10, usize::max);
 
-    println!("\n {:wide$}  drag, m²                           pushed left  up, m²", "Added");
+    println!("\n {:wide$}  drag, m²                           pushed left  up, m²  mass, kg", "Added");
     println!(" {:wide$}  slow    Mach 0.9  Mach 1.2  Mach 2   for the sine of the angle", "");
 
     for addition in additions {
@@ -113,14 +114,15 @@ pub fn data(data: &FlightData) {
         };
 
         println!(
-            " {:wide$}  {:6.3}  {:8.3}  {:8.3}  {:6.3}   {:11.2}  {:5.2}",
+            " {:wide$}  {:6.3}  {:8.3}  {:8.3}  {:6.3}   {:11.2}  {:5.2}  {:8.0}",
             addition.name,
             drag(0.0),
             drag(0.9),
             drag(1.2),
             drag(2.0),
             addition.side_square_meters,
-            addition.up_square_meters
+            addition.up_square_meters,
+            addition.mass_kilograms
         );
     }
 }

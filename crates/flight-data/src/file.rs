@@ -15,6 +15,8 @@ const MAGIC: [u8; 4] = *b"AFLT";
 pub const VERSION: u32 = 3;
 /// What the aircraft's sonic boom is worked out from.
 const BOOM: Tag = *b"BOOM";
+/// What each addition weighs and where that is, four numbers each.
+const MASS: Tag = *b"MASS";
 /// How many channels version 1 had. They are the first of today's.
 const FIRST_CHANNELS: usize = 27;
 /// How finely a number is told, over the greatest of its channel.
@@ -270,7 +272,7 @@ impl FlightData {
             }
         }
 
-        let additions = (0..addition_count)
+        let mut additions = (0..addition_count)
             .map(|_| Addition::read(&mut bytes, mach_count))
             .collect::<Result<Vec<_>, _>>()?;
 
@@ -295,6 +297,7 @@ impl FlightData {
 
             match tag {
                 LIFT => data.lift_spread = Some(LiftSpread::read(held, mach_count, alpha_count)?),
+                MASS => read_masses(Bytes::new(held), &mut additions)?,
                 BOOM => data.boom = Some(Boom::read(Bytes::new(held))?),
                 _ => {}
             }
@@ -430,6 +433,21 @@ impl FlightData {
         for addition in self.gear.iter().chain(&self.additions) {
             addition.write(&mut bytes);
         }
+        if self.gear.iter().chain(&self.additions).any(|addition| addition.mass_kilograms > 0.0) {
+            let masses: Vec<u8> = self
+                .gear
+                .iter()
+                .chain(&self.additions)
+                .flat_map(|addition| {
+                    let [right, up, aft] = addition.mass_at_meters;
+
+                    [addition.mass_kilograms, right, up, aft].map(f32::to_le_bytes)
+                })
+                .flatten()
+                .collect();
+
+            write_section(&mut bytes, MASS, &masses);
+        }
         if let Some(spread) = &self.lift_spread {
             write_section(&mut bytes, LIFT, &spread.write());
         }
@@ -486,6 +504,20 @@ impl FlightData {
 
         row
     }
+}
+
+fn read_masses(mut bytes: Bytes<'_>, additions: &mut [Addition]) -> Result<(), ReadError> {
+    for addition in additions {
+        let [mass, right, up, aft] = bytes.numbers()?;
+
+        if mass < 0.0 {
+            return Err(ReadError::Damaged);
+        }
+
+        (addition.mass_kilograms, addition.mass_at_meters) = (mass, [right, up, aft]);
+    }
+
+    if bytes.is_empty() { Ok(()) } else { Err(ReadError::Damaged) }
 }
 
 /// The step of an axis that a value is on, and how far along it.

@@ -52,6 +52,8 @@ pub struct Turned {
     pub yaw: f64,
     pub flaps: f64,
     pub leading: f64,
+    /// And how far it is built turned, with the controls at rest
+    pub built: f64,
 }
 
 impl MovingPart {

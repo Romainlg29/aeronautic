@@ -143,6 +143,7 @@ pub fn capture(
         plate_square_meters,
         plate_at: DVec3::Z * (plate_at - centre.z),
         plate_length_meters,
+        span_meters: wing.span_meters,
         has_tailplane: parts.iter().any(|part| part.kind == Kind::Stabilator),
         drag_rudders: drag_rudders(&parts),
     };
@@ -294,6 +295,12 @@ impl Aircraft {
         for felt in self.flat().solve(mach, centre) {
             linear.alone[felt.motion as usize] = felt.load;
 
+            match felt.motion {
+                Motion::Alpha => linear.built.thrust_for_alpha = felt.on_built,
+                Motion::Built => linear.built.thrust = felt.on_built,
+                _ => {}
+            }
+
             if let Some(lifting) = felt.motion.lifting() {
                 linear.spread[lifting] = felt.strips;
             }
@@ -333,6 +340,7 @@ impl Aircraft {
         linear.flap_drag *= flaps;
         linear.leading.thrust_for_alpha *= lift;
         linear.leading.thrust *= leading;
+        linear.built_on_leading *= leading;
 
         linear
     }

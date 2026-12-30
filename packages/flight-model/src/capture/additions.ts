@@ -22,6 +22,13 @@ export type CapturedAddition = {
   /** How it is pushed up, for the sine of the angle of attack, and where */
   upSquareMeters: number;
   upAtMeters: Vec3;
+
+  /**
+   * What it weighs besides the aircraft, and where: 0 if `--states` did not
+   * say. Write it here to have it weigh something else
+   */
+  massKilograms: number;
+  massAtMeters: Vec3;
 };
 
 /**
@@ -35,7 +42,8 @@ export const GEAR = "gear";
 
 /**
  * Loads added up, by offset. From `drag` on there are `DRAG_STRIDE` numbers for
- * each Mach number: the drag, and that times how far right and up it is
+ * each Mach number: the drag, and that times how far right and up it is.
+ * `massAt` is the mass times where it is, and `inertia` what turning it takes
  * @internal
  */
 export const LOAD = {
@@ -45,20 +53,52 @@ export const LOAD = {
   up: 3,
   upRight: 4,
   upAft: 5,
-  drag: 6,
+  mass: 6,
+  massAt: 7,
+  inertia: 10,
+  drag: 13,
 } as const;
 
 /** @internal */
 export const DRAG_STRIDE = 3;
 
 /**
+ * Add what an addition weighs.
+ * @param loads The sums
+ * @param addition The addition
+ * @param amount How much of it there is
+ * @param centre Where the aircraft's mass is, from where it was captured
+ */
+const addMass = (
+  loads: Float64Array,
+  { massKilograms, massAtMeters }: CapturedAddition,
+  amount: number,
+  centre: Vec3,
+) => {
+  const mass = massKilograms * amount;
+  const at = massAtMeters.map((place, axis) => place - centre[axis]);
+
+  loads[LOAD.mass] += mass;
+
+  for (let axis = 0; axis < 3; axis++) {
+    const one = at[(axis + 1) % 3];
+    const two = at[(axis + 2) % 3];
+
+    loads[LOAD.massAt + axis] += mass * at[axis];
+    loads[LOAD.inertia + axis] += mass * (one * one + two * two);
+  }
+};
+
+/**
  * Add up the loads of what is carried.
  * @param additions Each, and how much of it there is
+ * @param centre Where the aircraft's mass is, from where it was captured
  * @returns The sums, laid out as `LOAD` says
  * @internal
  */
 export const sumLoads = (
   additions: readonly (readonly [CapturedAddition, number])[],
+  centre: Vec3 = [0, 0, 0],
 ): Float64Array => {
   const machs = additions[0]?.[0].dragSquareMeters.length ?? 0;
   const loads = new Float64Array(LOAD.drag + machs * DRAG_STRIDE);
@@ -70,6 +110,7 @@ export const sumLoads = (
     const side = addition.sideSquareMeters * amount;
     const up = addition.upSquareMeters * amount;
 
+    addMass(loads, addition, amount, centre);
     loads[LOAD.side] += side;
     loads[LOAD.sideUp] += side * sideUp;
     loads[LOAD.sideAft] += side * sideAft;

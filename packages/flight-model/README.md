@@ -59,7 +59,7 @@ The model must be in metres, with its origin at its centre of mass, or
 The `flight-capture` command in the repository does the measuring
 [ahead of time](https://romainlg29.github.io/aeronautic/docs/flight-model/guides/captured-aircraft/)
 instead, into a 64 kB file for `readFlightData` and `buildAircraft`. The file also has the
-gear's drag, and that of stores and open bays for `carry`.
+gear's drag, and the drag and weight of stores and open bays for `carry`.
 
 With `wheels` on the aircraft and `groundY` on the model, it also
 [takes off and lands](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/take-off-and-land/).

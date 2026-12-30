@@ -15,6 +15,9 @@ pub struct State {
     /// Nodes to leave out
     pub without: Vec<String>,
     pub attach: Vec<Attachment>,
+    /// What it weighs more than the aircraft without it, which only flight-capture reads
+    #[serde(rename = "massKilograms")]
+    pub mass_kilograms: f32,
 }
 
 /// A part of another model, and the node to hang it from.
@@ -80,6 +83,14 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_what_a_state_weighs() {
+        let states: Vec<State> =
+            serde_json::from_str(r#"[{ "name": "bomb", "massKilograms": 227 }, { "name": "bay" }]"#).unwrap();
+
+        assert_eq!(states.iter().map(|state| state.mass_kilograms).collect::<Vec<_>>(), [227.0, 0.0]);
+    }
 
     #[test]
     fn reads_an_attachment() {
