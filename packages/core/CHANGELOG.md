@@ -2,11 +2,20 @@
 
 ## 1.0.0-beta.4
 
+### Major Changes
+
+- The radar cross-section and infrared signature readers are in the new
+  `@aeronautic/signatures`, with the same names: import them from there instead of
+  `@aeronautic/core`. Core's `@internal` `propellerLoads` and `rotorLoads` are
+  gone into flight-model, their only user. The other packages now share with core
+  what they each had a copy of. ([#122](https://github.com/Romainlg29/aeronautic/pull/122))
+
 ### Minor Changes
 
+- `readFlightData` gives `airflow`: what the wind makes noise on, for `<EngineSoundAirflow>` of `@aeronautic/engine-sound`. It is a list of `AirflowPart`s, a type of `@aeronautic/core`, and `null` for a file captured before. ([#128](https://github.com/Romainlg29/aeronautic/pull/128))
 - `<CameraShake lift massKilograms>` shakes the camera by the lift that `flight-capture` worked out, from `capturedLift` in `@aeronautic/flight-model`: gusts grow with the wing's real slope at that speed and angle. Left out, it shakes as before. The `LiftTable` type is core's now, and wing-vapor still exports it. ([#107](https://github.com/Romainlg29/aeronautic/pull/107))
-- How brightly an aircraft shines in the infrared, from any side and at any throttle, speed and altitude: `readInfraredSignature` reads the `.infrared` file that the repository's new `infrared-capture` command writes from a model, `infraredHeat` says how hot a flight is, and `infraredDetectionRangeMeters` how far a seeker finds it. A lookup allocates nothing. ([#109](https://github.com/Romainlg29/aeronautic/pull/109))
 - A canard or a tail that overlaps the wing from above is told apart from it in the vapor's shape, and trails its own vapor. A biplane is two wings. It is the same for `captureAirframe` on a page and for `shape-capture`. `DepthView` has a `gap`: the open air between two things one over the other. `flight-capture` lifts each of them by itself faster than sound too. Capture an aircraft with such surfaces again to have it. ([#115](https://github.com/Romainlg29/aeronautic/pull/115))
+- `@aeronautic/flight-model` no longer needs `@aeronautic/wing-vapor`: uninstall it if you draw no vapor. The code that measures a wing and works out its lift is in `@aeronautic/core` now, which exports `measureAirframe`, `liftCoefficient`, `trapezoidShape` and the rest. ([#121](https://github.com/Romainlg29/aeronautic/pull/121))
 
 ### Patch Changes
 

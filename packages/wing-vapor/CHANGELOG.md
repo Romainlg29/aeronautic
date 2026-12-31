@@ -2,6 +2,10 @@
 
 ## 1.0.0-beta.2
 
+### Major Changes
+
+- What measures a wing and works out its lift is no longer exported here: import it from `@aeronautic/core`, under the same names. From the main entry, `measureAirframe` and `MeasuredAirframe`. From `/physics`, `planform`, `sweepAt`, `liftSlope`, `polhamus`, `breakdownAngles`, `breakdownFraction`, `liftCoefficient`, `latticeLoading`, `shapePlanform`, `shapeStation`, `stationSpan`, `trapezoidShape`, `SHAPE_STATIONS`, `Planform`, `WingShape` and `WingStation`. From `/nodes`, `WingShape`. ([#121](https://github.com/Romainlg29/aeronautic/pull/121))
+
 ### Minor Changes
 
 - The vapor can fly the lift that `flight-capture` worked out: `capturedLift(data)` reads it from a `.flight` file, and `<WingVaporCapture lift>`, the `lift` option or `setLift` take it. Left out, the lift is estimated as before. ([#106](https://github.com/Romainlg29/aeronautic/pull/106))
@@ -15,6 +19,11 @@
 - `<CameraShake lift massKilograms>` shakes the camera by the lift that `flight-capture` worked out, from `capturedLift` in `@aeronautic/flight-model`: gusts grow with the wing's real slope at that speed and angle. Left out, it shakes as before. The `LiftTable` type is core's now, and wing-vapor still exports it. ([#107](https://github.com/Romainlg29/aeronautic/pull/107))
 - The vapor and the sea spray cost less GPU time. A ray no longer slows down in the clear air round a leading-edge vortex, which is bounded as thin as it is at the apex and only as far past the wing as it fogs. The moisture's patches and the spray are torn with a small noise texture rather than with hashes, so their wisps fall in other places than before. ([#119](https://github.com/Romainlg29/aeronautic/pull/119))
 - `flight-capture` handles every layout of wings, tails and fins: ventral fins, three fins or more, winglets, T-tails, V-tails, biplanes, a canard with a tail, and a tail that overlaps the wing from above. Capture your aircraft again to have it. An aircraft with both a canard and a tailplane trails its vapor from the canard, whichever is longer. ([#114](https://github.com/Romainlg29/aeronautic/pull/114))
+- The radar cross-section and infrared signature readers are in the new
+  `@aeronautic/signatures`, with the same names: import them from there instead of
+  `@aeronautic/core`. Core's `@internal` `propellerLoads` and `rotorLoads` are
+  gone into flight-model, their only user. The other packages now share with core
+  what they each had a copy of. ([#122](https://github.com/Romainlg29/aeronautic/pull/122))
 
 ## 1.0.0-beta.1
 

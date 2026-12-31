@@ -6,6 +6,14 @@
 
 - A lit burner lights the scene: the tail, the ground and the sea, in the colour and at the strength of its own gas, and calm water mirrors it as a streak. Engines side by side share one of three's lights. It is on from the `medium` quality up; `quality={{ lights: 0 }}` turns it off. `plumeGlow`, in `/physics`, gives an engine's light without drawing it. ([#111](https://github.com/Romainlg29/aeronautic/pull/111))
 
+### Patch Changes
+
+- The radar cross-section and infrared signature readers are in the new
+  `@aeronautic/signatures`, with the same names: import them from there instead of
+  `@aeronautic/core`. Core's `@internal` `propellerLoads` and `rotorLoads` are
+  gone into flight-model, their only user. The other packages now share with core
+  what they each had a copy of. ([#122](https://github.com/Romainlg29/aeronautic/pull/122))
+
 ## 1.0.0-beta.1
 
 ### Minor Changes
