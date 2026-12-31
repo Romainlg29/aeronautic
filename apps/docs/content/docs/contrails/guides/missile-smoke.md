@@ -72,6 +72,17 @@ that the oldest goes. For a salvo of small missiles, take more and coarser ones:
 <MissileSmoke quality={{ missiles: 24, puffs: 1024 }}>
 ```
 
+## What it costs
+
+A trail costs the screen it covers, drawn over itself many times. Smoke older
+than 6 s is drawn with fewer, bigger puffs, down to a quarter as many, which is
+hard to tell apart. `quality={{ thinningAfterSeconds: 3 }}` starts sooner, at the cost of
+a beaded look up close, and
+`Infinity`, as `ultra` has, never thins.
+
+For many trails near the camera, draw them at half resolution, a quarter of the
+pixels: put a [`<VolumePass>`](../../../core/guides/volume-pass/) round them.
+
 ## In a headset
 
 It is drawn for both eyes in a WebXR session, with nothing to set. The
