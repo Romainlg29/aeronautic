@@ -1,5 +1,15 @@
 # @aeronautic/countermeasures
 
+## 1.0.0-beta.3
+
+### Patch Changes
+
+- The radar cross-section and infrared signature readers are in the new
+  `@aeronautic/signatures`, with the same names: import them from there instead of
+  `@aeronautic/core`. Core's `@internal` `propellerLoads` and `rotorLoads` are
+  gone into flight-model, their only user. The other packages now share with core
+  what they each had a copy of. ([#122](https://github.com/Romainlg29/aeronautic/pull/122))
+
 ## 1.0.0-beta.2
 
 ### Minor Changes

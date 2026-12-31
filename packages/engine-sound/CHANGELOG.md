@@ -5,6 +5,15 @@
 ### Minor Changes
 
 - An aircraft's sonic boom can be worked out from its real shape: `readFlightData` gives it as `data.boom` from a `.flight` file captured again with `flight-capture`, and `<EngineSoundBoom shape>`, the `boom` option or `setBoom` take it. Up close each of its shocks is heard, and far off they merge into two. Without a shape, `lengthMeters` and `crossSectionSquareMeters` give much the same boom as before. ([#108](https://github.com/Romainlg29/aeronautic/pull/108))
+- Hear the wind on the airframe in a flyby: `<EngineSoundAirflow>`, the `airflow` option or `addAirflow` play the noise of the wing, the flaps, the landing gear and open bays, by the method of NASA's noise program. It takes the shape `flight-capture` measures on your model, or a list, and follows the flight's gear and flaps. Every engine also takes about a seventh less of the audio thread. ([#128](https://github.com/Romainlg29/aeronautic/pull/128))
+
+### Patch Changes
+
+- The radar cross-section and infrared signature readers are in the new
+  `@aeronautic/signatures`, with the same names: import them from there instead of
+  `@aeronautic/core`. Core's `@internal` `propellerLoads` and `rotorLoads` are
+  gone into flight-model, their only user. The other packages now share with core
+  what they each had a copy of. ([#122](https://github.com/Romainlg29/aeronautic/pull/122))
 
 ## 1.0.0-beta.1
 

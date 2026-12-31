@@ -5,6 +5,15 @@
 ### Minor Changes
 
 - `<Contrails drag>` takes the drag that `flight-capture` worked out, from the new `capturedDrag(data)`, in place of `liftToDrag`: the trail is thicker in a turn and past the speed of sound, as the engines work harder. Left out, the drag is estimated as before. ([#107](https://github.com/Romainlg29/aeronautic/pull/107))
+- Missiles' smoke costs less to draw as it ages: smoke older than 6 s is drawn with fewer, bigger puffs, down to a quarter as many, so trails cover the screen over themselves less. `quality={{ thinningAfterSeconds }}` sets when, and `Infinity`, as `ultra` has, keeps every puff. ([#130](https://github.com/Romainlg29/aeronautic/pull/130))
+
+### Patch Changes
+
+- The radar cross-section and infrared signature readers are in the new
+  `@aeronautic/signatures`, with the same names: import them from there instead of
+  `@aeronautic/core`. Core's `@internal` `propellerLoads` and `rotorLoads` are
+  gone into flight-model, their only user. The other packages now share with core
+  what they each had a copy of. ([#122](https://github.com/Romainlg29/aeronautic/pull/122))
 
 ## 1.0.0-beta.2
 

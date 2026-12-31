@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/rotor",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Physically based helicopter and tiltrotor effects for three.js and React Three Fiber: blades blurred by the camera shutter, tip vortices that condense in humid air, and the dust, sand, snow or sea spray the downwash lifts where it spreads along the ground, all from the rotor disc loading, for WebGPU",
   "keywords": [
     "aircraft",
