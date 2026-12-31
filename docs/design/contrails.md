@@ -223,6 +223,16 @@ secondary smoke is in winter at low level; the flame's light on the smoke;
 its rise, from its heat; and a boost and sustain motor's two thrusts, unless
 the app changes the settings as it burns
 
+Smoke older than `thinningAfterSeconds`, 6 by default, is laid as if wider
+than it is, up to four times, so its grids are coarser: each puff is bigger and
+takes the ice of those left out, by the same fade as any change of grid, and its
+size against the plume keeps the plume's wander. Only the drawing changes, not
+the width or the light. With eight default motors it halves the puffs 15 s after
+launch and quarters them at 25 s. The area their squares cover, counted over and
+over, falls by about 40 % at 15 s and 70 % at 25 s; nothing changes before 6 s.
+From 3 s instead, trails 15 s old a few hundred metres away looked beaded. It is
+by age alone, not distance, so that a puff never moves as the camera does
+
 The puffs' grids are fixed for each motor at Mach 2 or so, since a grid that
 followed the speed would move every puff as the missile accelerates. They
 are fitted to the burn, when the most puffs are in the air. Below 20 m/s a

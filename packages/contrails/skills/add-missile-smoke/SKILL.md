@@ -79,6 +79,12 @@ about 9 km each can also trail a contrail. Size the motor with `propellantKilogr
 The trails share one draw call and a fixed number of places, 8 by default, and past it the oldest goes. Take more,
 coarser ones with `quality={{ missiles: 24, puffs: 1024 }}`. Changing it rebuilds the mesh, so not as you play.
 
+### Cost
+
+Smoke older than `thinningAfterSeconds`, 6 by default, is drawn with up to four times fewer puffs; `Infinity`, as `ultra`
+has, never thins. A field left out of `quality` is `high`'s. For many trails near the camera, draw them at half resolution
+in core's `<VolumePass>` (vanilla: `createVolumePass`, with `smoke.mesh` in `pass.scene` and `backdrop: pass.backdrop`).
+
 ### A world that shifts
 
 The smoke stands still in the frame of `<MissileSmoke>`'s own group. Put it in the group a floating origin shifts, or in

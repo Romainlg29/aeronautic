@@ -270,6 +270,7 @@ export class MissileSmoke extends StatefulEffect<MissileSmokeState> {
         this._turbulenceSquareMetersPerCubicSecond,
       smokeSeconds: this._smokeSeconds,
       puffs: this._quality.puffs,
+      thinningAfterSeconds: this._quality.thinningAfterSeconds,
     };
 
     for (const trail of this._trails) trail._isStale = true;

@@ -16,16 +16,22 @@ export type MissileSmokeQuality = {
 
   /** The most puffs along each. Fewer and each is bigger, the trail smoother */
   puffs: number;
+
+  /**
+   * The age from which smoke is drawn with fewer, bigger puffs, seconds: half
+   * as many from twice that age, a quarter from four times. Infinity never
+   */
+  thinningAfterSeconds: number;
 };
 
 /**
  * Qualities, by name. `high` is the default.
  */
 export const MISSILE_SMOKE_QUALITY = {
-  low: { missiles: 4, puffs: 1024 },
-  medium: { missiles: 8, puffs: 2048 },
-  high: { missiles: 8, puffs: 4096 },
-  ultra: { missiles: 8, puffs: 8192 },
+  low: { missiles: 4, puffs: 1024, thinningAfterSeconds: 6 },
+  medium: { missiles: 8, puffs: 2048, thinningAfterSeconds: 6 },
+  high: { missiles: 8, puffs: 4096, thinningAfterSeconds: 6 },
+  ultra: { missiles: 8, puffs: 8192, thinningAfterSeconds: Infinity },
 } as const satisfies Record<string, MissileSmokeQuality>;
 
 /** A missile smoke quality's name */
