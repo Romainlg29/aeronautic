@@ -36,7 +36,7 @@ which engines they are and how hard they run.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```tsx

@@ -32,7 +32,7 @@ fact about a real explosion.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

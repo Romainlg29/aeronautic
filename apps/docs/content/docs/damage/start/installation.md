@@ -6,7 +6,7 @@ description: "Install the package and its peer dependencies."
 ## From npm
 
 ```bash
-pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.188
 ```
 
 For the React components, add React Three Fiber too, if you don't have it yet:

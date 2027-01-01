@@ -29,7 +29,7 @@ in the light and the haze it flies in now.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```ts

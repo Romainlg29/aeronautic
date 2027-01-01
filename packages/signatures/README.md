@@ -9,10 +9,10 @@ and read on the page in plain TypeScript.
 ## Install
 
 ```sh
-pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.188
 ```
 
-Peer dependencies: `@aeronautic/core` and `three` 0.187.x.
+Peer dependencies: `@aeronautic/core` and `three` 0.188.x.
 
 ## Radar cross-section
 

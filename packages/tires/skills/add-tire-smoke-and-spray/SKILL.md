@@ -26,7 +26,7 @@ move the aircraft: the speed and the touchdown are read from how it moves.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/tires@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/tires@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

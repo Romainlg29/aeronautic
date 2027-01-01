@@ -31,7 +31,7 @@ to the look you want, and never present them as data.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/gunfire@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/gunfire@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

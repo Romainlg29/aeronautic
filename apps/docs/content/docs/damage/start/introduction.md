@@ -25,7 +25,7 @@ and the sun's and the sky's light on it.
 
 ## Requirements
 
-- React 19, React Three Fiber 9 (or 10), three 0.187.
+- React 19, React Three Fiber 9 (or 10), three 0.188.
 - A `WebGPURenderer`. It falls back to WebGL 2 by itself where WebGPU is
   missing. The classic `WebGLRenderer` is **not** supported.
 

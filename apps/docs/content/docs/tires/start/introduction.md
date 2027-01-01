@@ -31,7 +31,7 @@ the sources in [how it works](../../how-it-works/the-smoke/).
 
 ## Requirements
 
-- React 19, React Three Fiber 9 (or 10), three 0.187.
+- React 19, React Three Fiber 9 (or 10), three 0.188.
 - A `WebGPURenderer`. It falls back to WebGL 2 by itself where WebGPU is
   missing. The classic `WebGLRenderer` is **not** supported.
 

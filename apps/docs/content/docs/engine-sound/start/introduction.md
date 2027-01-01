@@ -45,7 +45,7 @@ are is read from the scene, in metres.
 
 ## Requirements
 
-- React 19, React Three Fiber 9 (or 10), three 0.187.
+- React 19, React Three Fiber 9 (or 10), three 0.188.
 - A click or a key press on the page: no browser plays sound before one.
 
 It draws nothing, so any of three's renderers will do. Inside a

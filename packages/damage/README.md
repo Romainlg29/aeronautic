@@ -37,10 +37,10 @@ explosive, weapon or fire. Each is a setting.
 ## Install
 
 ```bash
-pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.188
 ```
 
-The peer dependencies are `@aeronautic/core`, `three` 0.187.x, plus `react` 19
+The peer dependencies are `@aeronautic/core`, `three` 0.188.x, plus `react` 19
 and `@react-three/fiber` 9 (or 10) for `@aeronautic/damage/react`. It needs a
 `WebGPURenderer`, which falls back to WebGL 2 by itself: in R3F,
 `gl={webgpuGl()}` from `@aeronautic/core/react`.

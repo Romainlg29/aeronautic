@@ -27,7 +27,7 @@ WebAssembly is needed.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```ts

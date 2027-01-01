@@ -33,7 +33,7 @@ page rather than in the cockpit, use HTML and `useFlight` from `@aeronautic/core
 ## Setup
 
 ```sh
-pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

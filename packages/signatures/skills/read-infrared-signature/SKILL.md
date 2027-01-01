@@ -28,7 +28,7 @@ aircraft shines, for the throttle, the speed and the altitude it has now. The se
 ## Setup
 
 ```sh
-pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```ts

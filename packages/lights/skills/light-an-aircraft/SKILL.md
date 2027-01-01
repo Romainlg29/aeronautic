@@ -27,7 +27,7 @@ say where the lights are and how bright the scene is.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`).

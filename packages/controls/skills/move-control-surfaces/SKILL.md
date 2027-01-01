@@ -25,7 +25,7 @@ stick, the pedals, the flaps, the gear, the throttle.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/controls@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/controls@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```tsx

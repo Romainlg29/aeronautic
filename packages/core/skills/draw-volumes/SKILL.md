@@ -27,7 +27,7 @@ draws them all at a share of the frame and lays them back over the scene, weight
 ## Setup
 
 ```sh
-pnpm add @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/core@beta three@~0.188
 ```
 
 ```tsx

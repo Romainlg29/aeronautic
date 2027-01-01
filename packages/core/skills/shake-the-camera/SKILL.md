@@ -24,7 +24,7 @@ attack and the load factor. It is put on before the frame is drawn and taken off
 ## Setup
 
 ```sh
-pnpm add @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/core@beta three@~0.188
 ```
 
 ```tsx

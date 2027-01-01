@@ -26,7 +26,7 @@ it from a 3D model, and `readRadarCrossSection` reads it on the page. No WebAsse
 ## Setup
 
 ```sh
-pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/signatures@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```ts

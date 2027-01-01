@@ -26,11 +26,11 @@ It is for flying, not aiming: it has no weapon symbols.
 ## Install
 
 ```bash
-pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.188
 ```
 
 The same peer dependencies as the other packages: `@aeronautic/core`, `three`
-0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
+0.188.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/hud/react`. It needs a `WebGPURenderer`, which falls back to
 WebGL 2 by itself.
 

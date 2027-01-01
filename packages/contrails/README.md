@@ -42,11 +42,11 @@ trails form. This README is the short version.
 ## Install
 
 ```bash
-pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.188
 ```
 
 The same peer dependencies as the other packages: `@aeronautic/core`, `three`
-0.187.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
+0.188.x, plus `react` 19 and `@react-three/fiber` 9 (or 10) for
 `@aeronautic/contrails/react`. It needs a `WebGPURenderer`, which falls back to
 WebGL 2 by itself. It doesn't run on the classic `WebGLRenderer`. In R3F,
 `gl={webgpuGl()}` from `@aeronautic/core/react` makes one (`renderer={webgpuGl()}` on

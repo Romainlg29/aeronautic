@@ -28,7 +28,7 @@ rotor, the mass, the height of the ground and what it is made of.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/rotor@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/rotor@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`), metres, and a world whose +Y is up.

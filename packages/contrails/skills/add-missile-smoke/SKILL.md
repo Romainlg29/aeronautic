@@ -29,7 +29,7 @@ its path while it burns, and the trail stays when the missile is gone.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.188
 ```
 
 It needs a `WebGPURenderer` (`gl={webgpuGl()}` from `@aeronautic/core/react`) and a camera whose far plane reaches the
@@ -93,7 +93,7 @@ the world that flows past a cockpit held still.
 ### In a headset
 
 It is drawn for both eyes in a WebXR session, with nothing to set. There it is cut where it meets a surface instead of
-fading into it. Do not give three 0.187 `reversedDepthBuffer` in a WebGL headset unless you reverse each eye's projection:
+fading into it. Do not give three 0.188 `reversedDepthBuffer` in a WebGL headset unless you reverse each eye's projection:
 three does not, and far things are drawn over near ones.
 
 ### Pause and restart

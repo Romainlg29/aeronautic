@@ -28,7 +28,7 @@ the **tracers**, the **smoke** and the **impacts**.
 ## Install
 
 ```bash
-pnpm add @aeronautic/gunfire@beta @aeronautic/core@beta three@~0.187
+pnpm add @aeronautic/gunfire@beta @aeronautic/core@beta three@~0.188
 ```
 
 `react` 19 and `@react-three/fiber` 9 (or 10) are needed for

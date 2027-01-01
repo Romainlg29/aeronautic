@@ -89,7 +89,7 @@ It is drawn for both eyes in a WebXR session, with nothing to set. The
 headset's frame cannot be read while it is drawn, so there the smoke is cut
 where it meets a surface instead of fading into it. On a page it still fades.
 
-With `reversedDepthBuffer`, three 0.187 leaves a WebGL headset's projections
+With `reversedDepthBuffer`, three 0.188 leaves a WebGL headset's projections
 unreversed, and far things are drawn over near ones, the smoke or not. Leave it
 off in a headset, or reverse each eye's projection yourself.
 

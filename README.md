@@ -33,7 +33,7 @@ the day: the look comes out of them.
 > has the way over. Something can still change before 1.0.0.
 
 Each installs on its own, with the same peers: `@aeronautic/core`, `three`
-0.187, plus `react` 19 and `@react-three/fiber` 9 (or 10) for the components
+0.188, plus `react` 19 and `@react-three/fiber` 9 (or 10) for the components
 in each package's `/react` entry. The package roots are plain three.js, with no
 React. Each release supports one three minor, because TSL changes between
 them. The effects need three's `WebGPURenderer`, which falls back to WebGL 2 by
@@ -54,7 +54,7 @@ shock diamonds (Mach diamonds), heat haze, soot and eddies. Every plume in a
 batch is one instanced draw.
 
 ```bash
-pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/afterburner@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 `<Afterburner>` is a group where a nozzle sits. The plume streams out along the
@@ -92,7 +92,7 @@ works out the pressure round the aircraft from its planform, its airspeed and
 its angle of attack, and expands the day's moist air through it.
 
 ```bash
-pnpm add @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 Put `<WingVapor>` at the aircraft's reference point. It can measure the
@@ -142,7 +142,7 @@ it forms is the **Schmidt–Appleman criterion** for the day and the engines;
 whether it lasts is the air's **humidity over ice**.
 
 ```bash
-pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/contrails@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 Put `<Contrails>` at the aircraft's reference point, with an engine for each
@@ -189,7 +189,7 @@ the ground and showing in the air, and the **glare** the eye spreads round
 each, dimmed and reddened by the day's haze.
 
 ```bash
-pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/lights@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 Put `<Lights>` at the aircraft's reference point, with its lights:
@@ -236,7 +236,7 @@ second, sinking at a fifth of a metre a second where it was let go, glittering i
 the sun and flashing at its reflection.
 
 ```bash
-pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/countermeasures@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 Put `<Countermeasures>` at the aircraft's reference point, and fire it:
@@ -273,7 +273,7 @@ Unlike the rest, its numbers are **visual estimates**, chosen by eye, and each
 is a setting.
 
 ```bash
-pnpm add @aeronautic/gunfire@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/gunfire@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 Put `<Gunfire>` at the aircraft's reference point, and hold its trigger with
@@ -322,7 +322,7 @@ condense, and the dust, sand, snow or sea spray the downwash lifts as it runs
 out along the ground.
 
 ```bash
-pnpm add @aeronautic/rotor@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/rotor@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 ```tsx
@@ -350,7 +350,7 @@ made in Web Audio. It arrives **late**, from where the aircraft was when it left
 its pitch falling as it goes by and its highs lost to the air.
 
 ```bash
-pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/engine-sound@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 Put `<EngineSound>` at the aircraft's reference point, with its engines:
@@ -382,7 +382,7 @@ export const Jet = ({ throttle }: { throttle: number }) => (
 here that is stylized: its numbers are chosen by eye, and are all settings.
 
 ```bash
-pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/damage@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 [Damage docs](https://romainlg29.github.io/aeronautic/docs/damage/start/introduction/)
@@ -397,7 +397,7 @@ landing speed. On water each tire throws up what is in its way, as drops and
 mist, and hydroplanes above the speed its pressure sets.
 
 ```sh
-pnpm add @aeronautic/tires@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/tires@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 [Tires docs](https://romainlg29.github.io/aeronautic/docs/tires/start/introduction/)
@@ -412,7 +412,7 @@ altitude, heading and bank round them. The symbols stay on the world as the
 head moves, and show only through the glass.
 
 ```bash
-pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.187 @react-three/fiber
+pnpm add @aeronautic/hud@beta @aeronautic/core@beta three@~0.188 @react-three/fiber
 ```
 
 [Head-up display docs](https://romainlg29.github.io/aeronautic/docs/hud/start/introduction/)
