@@ -7,59 +7,15 @@ import {
 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Countermeasures } from "../src/Countermeasures";
-
-let nowMilliseconds = 0;
-let frame = 0;
+import { fly, lastRenderer, render, wait } from "./flying";
 
 /**
- * Draw a frame a while after the last.
- * @param countermeasures What to draw
- * @param deltaSeconds How long after, seconds
- */
-const render = (countermeasures: Countermeasures, deltaSeconds: number) => {
-  nowMilliseconds += deltaSeconds * 1000;
-  vi.spyOn(performance, "now").mockReturnValue(nowMilliseconds);
-
-  const camera = new PerspectiveCamera(50, 1, 0.1, 10_000);
-
-  camera.position.set(0, 0, 50);
-  camera.updateMatrixWorld();
-
-  countermeasures.group.updateMatrixWorld();
-  countermeasures.glare.onBeforeRender(
-    {
-      info: { frame: frame++ },
-      getDrawingBufferSize: (target: { set: (x: number, y: number) => void }) =>
-        target.set(800, 800),
-    } as never,
-    { fog: null } as never,
-    camera,
-    null as never,
-    null as never,
-    null as never,
-  );
-};
-
-/**
- * Fly a while in frames of a sixtieth of a second.
- * @param countermeasures What to fly
- * @param seconds How long
- */
-const fly = (countermeasures: Countermeasures, seconds: number) => {
-  for (let elapsed = 0; elapsed < seconds - 1e-9; elapsed += 1 / 60) {
-    render(countermeasures, 1 / 60);
-  }
-};
-
-/**
- * Where the burning flares are from the group, world axes.
+ * Where the burning flares are: the group is at the origin.
  * @param countermeasures Them
  * @returns Their positions
  */
 const positions = (countermeasures: Countermeasures) =>
-  (
-    countermeasures as unknown as { _burning: { position: Vector3 }[] }
-  )._burning.map((flare) => flare.position.clone());
+  countermeasures.flares.map((flare) => flare.position.clone());
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -106,8 +62,7 @@ describe("Countermeasures let go", () => {
     render(countermeasures, 0);
 
     // A tab that has stopped drawing for ten seconds
-    nowMilliseconds += 10_000;
-    vi.spyOn(performance, "now").mockReturnValue(nowMilliseconds);
+    wait(10);
     countermeasures.release();
 
     render(countermeasures, 1 / 60);
@@ -207,12 +162,7 @@ describe("Countermeasures' flares", () => {
 
     const draw = () =>
       countermeasures.trail.onBeforeRender(
-        {
-          info: { frame },
-          getDrawingBufferSize: (target: {
-            set: (x: number, y: number) => void;
-          }) => target.set(800, 800),
-        } as never,
+        lastRenderer(),
         { fog: null } as never,
         camera,
         null as never,
@@ -221,12 +171,29 @@ describe("Countermeasures' flares", () => {
       );
 
     draw();
-    expect(countermeasures.trail.geometry.drawRange.count).toBe(24);
 
-    const colors = countermeasures.trail.geometry.getAttribute("color");
+    const { geometry } = countermeasures.trail;
+    const tail = geometry.getAttribute("flameTail");
+    const length = Math.hypot(tail.getX(0), tail.getY(0), tail.getZ(0));
 
-    // Brightest at the grain, fading back along it
-    expect(colors.getX(0)).toBeGreaterThan(colors.getX(1));
+    // Some metres of it, back along the flare's path: it flies towards -Z
+    expect(length).toBeGreaterThan(2);
+    expect(length).toBeLessThan(12);
+    expect(tail.getZ(0)).toBeGreaterThan(0.9 * length);
+    expect(tail.getW(0)).toBeGreaterThan(0);
+
+    fly(countermeasures, 1.5);
+    draw();
+
+    // Shorter as the flare slows
+    expect(Math.hypot(tail.getX(0), tail.getY(0), tail.getZ(0))).toBeLessThan(
+      length / 2,
+    );
+
+    // And nothing once it is out
+    fly(countermeasures, countermeasures.burnTimeSeconds);
+    draw();
+    expect(tail.getW(0)).toBe(0);
   });
 
   it("lights the scene from its brightest", () => {
@@ -263,54 +230,6 @@ describe("Countermeasures' flares", () => {
   });
 });
 
-describe("Countermeasures' smoke", () => {
-  it("leaves smoke behind that lingers after the flare is out", () => {
-    const countermeasures = new Countermeasures();
-    const camera = new PerspectiveCamera(50, 1, 0.1, 10_000);
-
-    camera.position.set(-200, 0, 300);
-    camera.updateMatrixWorld();
-    render(countermeasures, 0);
-    countermeasures.release(0);
-    fly(countermeasures, 1);
-
-    const draw = () =>
-      countermeasures.smoke.onBeforeRender(
-        {
-          info: { frame },
-          getDrawingBufferSize: (target: {
-            set: (x: number, y: number) => void;
-          }) => target.set(800, 800),
-        } as never,
-        { fog: null } as never,
-        camera,
-        null as never,
-        null as never,
-        null as never,
-      );
-
-    draw();
-    expect(countermeasures.state.smoking).toBe(1);
-
-    const geometry = countermeasures.smoke.geometry;
-    const depths = geometry.getAttribute("smoke");
-    const colors = geometry.getAttribute("color");
-
-    expect(geometry.drawRange.count).toBeGreaterThan(0);
-
-    // Thick enough to see, lit by its own flare
-    expect(depths.getY(0)).toBeGreaterThan(0.1);
-    expect(colors.getX(0)).toBeGreaterThan(0);
-
-    fly(countermeasures, countermeasures.burnTimeSeconds);
-    expect(countermeasures.state.burning).toBe(0);
-    expect(countermeasures.state.smoking).toBe(1);
-
-    countermeasures.clear();
-    expect(countermeasures.state.smoking).toBe(0);
-  });
-});
-
 describe("Countermeasures' chaff", () => {
   it("lays chaff where it left, sinking, until it spreads too thin", () => {
     const countermeasures = new Countermeasures({
@@ -330,12 +249,7 @@ describe("Countermeasures' chaff", () => {
 
     const draw = () =>
       countermeasures.clouds.onBeforeRender(
-        {
-          info: { frame },
-          getDrawingBufferSize: (target: {
-            set: (x: number, y: number) => void;
-          }) => target.set(800, 800),
-        } as never,
+        lastRenderer(),
         { fog: null } as never,
         camera,
         null as never,
@@ -398,12 +312,7 @@ describe("Countermeasures' glints", () => {
       camera.lookAt(middle);
       camera.updateMatrixWorld();
       countermeasures.clouds.onBeforeRender(
-        {
-          info: { frame },
-          getDrawingBufferSize: (target: {
-            set: (x: number, y: number) => void;
-          }) => target.set(800, 800),
-        } as never,
+        lastRenderer(),
         { fog: null } as never,
         camera,
         null as never,

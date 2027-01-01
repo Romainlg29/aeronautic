@@ -1,3 +1,4 @@
+import { rushSpectrum } from "../blades/bladeRush";
 import {
   fineEddySpectrum,
   hissSpectrum,
@@ -10,28 +11,31 @@ import { createCrackle, createNoise, createRandom } from "../noise/synthesis";
 // See docs/design/engine-sound.md
 
 /** Where the jet's loops peak at their own speed. */
-export const JET_LOOP_HERTZ = 600;
-/** Where the fan's hiss peaks at its own speed. */
-export const HISS_LOOP_HERTZ = 5000;
+const JET_LOOP_HERTZ = 600;
 
-/** A loop of noise every engine plays, each from its own place in it. */
-export type LoopName = "fine" | "large" | "crackle" | "shock" | "hiss";
+/** A loop of noise every source plays, each from its own place in it. */
+export type LoopName = "fine" | "large" | "crackle" | "shock" | "hiss" | "rush";
 
-const SPECTRA = {
-  large: { spectrum: largeEddySpectrum, seed: 1 },
-  fine: { spectrum: fineEddySpectrum, seed: 2 },
-  shock: { spectrum: shockSpectrum, seed: 3 },
-  hiss: { spectrum: hissSpectrum, seed: 4 },
+/** What each is made of, and where it peaks at its own speed. */
+const LOOPS = {
+  large: { spectrum: largeEddySpectrum, seed: 1, peakHertz: JET_LOOP_HERTZ },
+  fine: { spectrum: fineEddySpectrum, seed: 2, peakHertz: JET_LOOP_HERTZ },
+  shock: { spectrum: shockSpectrum, seed: 3, peakHertz: JET_LOOP_HERTZ },
+  hiss: { spectrum: hissSpectrum, seed: 4, peakHertz: 5000 },
+  rush: { spectrum: rushSpectrum, seed: 5, peakHertz: 300 },
 };
+
+/**
+ * Where a loop peaks at its own speed.
+ * @internal
+ */
+export const loopHertz = (name: LoopName): number =>
+  LOOPS[name === "crackle" ? "large" : name].peakHertz;
 
 const createLoop = (name: LoopName, sampleRate: number): Float32Array => {
   if (name === "crackle") return createCrackle(createLoop("large", sampleRate));
 
-  return createNoise({
-    ...SPECTRA[name],
-    sampleRate,
-    peakHertz: name === "hiss" ? HISS_LOOP_HERTZ : JET_LOOP_HERTZ,
-  });
+  return createNoise({ ...LOOPS[name], sampleRate });
 };
 
 const made = new WeakMap<BaseAudioContext, Map<LoopName, AudioBuffer>>();
@@ -97,6 +101,18 @@ const WHINE = [0, 1, 0.36, 0.25, 0.18, 0.13];
  */
 export const createWhine = (context: BaseAudioContext): PeriodicWave =>
   createWave(context, WHINE);
+
+/** A hole's modes, as harmonics of a quarter of an eddy's crossing of it. */
+const HOWL = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.7, 0, 0, 0, 0.5];
+
+/**
+ * The tones of a hole in the skin, which are no harmonics of one another.
+ * @param context The audio context
+ * @returns The wave, its first harmonic a third of the lowest tone
+ * @internal
+ */
+export const createHowl = (context: BaseAudioContext): PeriodicWave =>
+  createWave(context, HOWL);
 
 /**
  * The buzz-saw: a harmonic of every turn of the fan, each blade's shock a

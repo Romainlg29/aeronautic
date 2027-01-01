@@ -1,4 +1,4 @@
-import type { Flight, SceneBackdrop } from "@aeronautic/core";
+import type { CapturedShape, Flight, SceneBackdrop } from "@aeronautic/core";
 import type { Object3D } from "three";
 import { defaultPuffLook, type PuffLook } from "../look";
 
@@ -18,6 +18,12 @@ export type DamageLevel = {
 export type DamagePoint = DamageLevel & {
   /** Where: in the group's frame, metres, or a node of the model */
   at: readonly [number, number, number] | Object3D;
+
+  /**
+   * Whether it is moved onto the skin of the captured shape, if it is within
+   * a metre of it. true by default: false for a nozzle or a fin
+   */
+  onSkin?: boolean;
 };
 
 /** What `addPoint` gives back. */
@@ -104,7 +110,14 @@ export type DamageOptions = DamageSettings & {
   /** Where it is hit. None by default */
   points?: readonly DamagePoint[];
 
+  /** Which way it faces: by default as `capture` says, or towards -Z */
   frame?: DamageFrame;
+
+  /**
+   * The aircraft's shape, from core's `readCapture`: its smoke and flames
+   * then follow its skin. The group has to sit where the captured model does
+   */
+  capture?: CapturedShape | null;
 
   /** How much is drawn: a preset's name, or the fields over `high` */
   quality?: DamageQualityName | Partial<DamageQuality>;

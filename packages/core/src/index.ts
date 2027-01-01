@@ -1,3 +1,4 @@
+export { type AxisPlace, placeOnAxis } from "./axisPlace";
 export {
   AIR_CP,
   AIR_GAMMA,
@@ -24,13 +25,16 @@ export {
   collectTriangles,
   depthViewSteps,
   depthViews,
+  readCapture,
   run,
   runAsync,
   type AirframeViews,
+  type CapturedShape,
   type CaptureFrame,
   type CaptureOptions,
   type DepthView,
 } from "./capture";
+export type { AirflowPart, AirflowShape } from "./airflowTypes";
 export {
   defaultFlightInput,
   Flight,
@@ -38,11 +42,14 @@ export {
   type FlightTrackOptions,
   type FlightValues,
 } from "./Flight";
+export { placeOn, readLift, type LiftTable } from "./liftTable";
 export { CameraShake } from "./CameraShake";
 export type {
   CameraShakeOptions,
   CameraShakeSettings,
 } from "./shake/cameraShakeOptions";
+export { gustSeconds } from "./shake/shaking";
+export { GustNoise, NormalRandom } from "./shake/ShakeNoise";
 export type { JoltVelocity } from "./shake/ShakeMount";
 export { checkRenderer, devWarn, THREE_REVISION } from "./dev";
 export {
@@ -131,6 +138,16 @@ export { isUnchanged } from "./isUnchanged";
 export { pickSettings, takeSettings } from "./settings";
 export { StatefulEffect } from "./StatefulEffect";
 export { STANDARD_GRAVITY } from "./gravity";
+export {
+  buoyancyFrequency,
+  CRUISE_EDDY_DISSIPATION_SQUARE_METERS_PER_CUBIC_SECOND,
+  linkTime,
+  wake,
+  wakeDescent,
+  type Wake,
+  type WakeAir,
+  type WakeAircraft,
+} from "./wake";
 export { EffectClock, effectClock, EffectTimer } from "./EffectClock";
 export { SteadyVelocity } from "./SteadyVelocity";
 export { DepthSort } from "./DepthSort";
@@ -141,4 +158,63 @@ export {
   sendQuads,
 } from "./instancedQuads";
 export { gaussianPuff, type GaussianPuff } from "./gaussianPuff";
+export { bisect } from "./bisect";
+export { isHeadset, testHeadsetDepth, wallViewZ } from "./headset";
+export { foldDirection } from "./puffs/foldDirection";
+export {
+  createPuffGeometry,
+  createPuffTexture,
+  GLOW_BLOCK,
+  PUFF_BLOCKS,
+  puffLayers,
+  puffTexel,
+} from "./puffs/puffGeometry";
+export {
+  fitPuffLevels,
+  fitPuffsPerWidth,
+  puffLevels,
+  writePuffs,
+  type PuffLevel,
+} from "./puffs/puffGrids";
+export { erf } from "./puffs/puffNodes";
+export {
+  createPuffMaterial,
+  type PuffMaterialOptions,
+} from "./puffs/puffMaterial";
+export { createPuffUniforms, type PuffUniforms } from "./puffs/puffUniforms";
+export { roundWakeSigma } from "./puffs/roundWake";
+export { sendPuffs } from "./puffs/sendPuffs";
 export { errorFunction, henyeyGreenstein } from "./scattering";
+export type { WingAirframe } from "./wing/wingAirframe";
+export { measureAirframe, type MeasuredAirframe } from "./wing/measureAirframe";
+export {
+  breakdownAngles,
+  breakdownFraction,
+  liftCoefficient,
+  liftFrom,
+  liftSlope,
+  planform,
+  polhamus,
+  sweepAt,
+  vortexLiftLeft,
+  type Planform,
+} from "./wing/wingLift";
+export {
+  latticeLoading,
+  SHAPE_STATIONS,
+  shapePlanform,
+  shapeStation,
+  stationSpan,
+  trapezoidShape,
+  type SecondarySurface,
+  type WingShape,
+  type WingStation,
+} from "./wing/wingShape";
+export {
+  IDLE_HEAT,
+  IDLE_WORK,
+  ROCKET_IDLE,
+  UNIVERSAL_GAS_CONSTANT,
+} from "./engineIdle";
+export { MOST_BLADE_LOADING, PITCH_STATION } from "./bladeConstants";
+export { linearRgb, type LinearColor } from "./linearRgb";

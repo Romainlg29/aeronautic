@@ -1,4 +1,9 @@
-import type { FloatNode, Vector2Node } from "@aeronautic/core";
+import {
+  PITCH_STATION,
+  type FloatNode,
+  type Vector2Node,
+  type Vector3Node,
+} from "@aeronautic/core";
 import {
   BufferGeometry,
   Color,
@@ -8,6 +13,8 @@ import {
 import {
   atan,
   clamp,
+  cos,
+  dot,
   float,
   floor,
   fwidth,
@@ -15,12 +22,18 @@ import {
   max,
   min,
   mix,
+  modelViewMatrix,
   positionGeometry,
+  positionView,
+  select,
+  sin,
   uniform,
   varying,
   vec3,
+  vec4,
 } from "three/tsl";
 import { MeshStandardNodeMaterial, type UniformNode } from "three/webgpu";
+import { STEEPEST_LOOK } from "../bladeBlur";
 
 // The disc the blades sweep, each point as opaque as the share of the
 // shutter a blade covered it. See docs/design/rotor.md
@@ -45,6 +58,10 @@ export type BladeUniforms = {
   radius: FloatUniform;
   root: FloatUniform;
   chord: FloatUniform;
+
+  /** At three quarters of the radius, and from the root to the tip */
+  pitch: FloatUniform;
+  twist: FloatUniform;
 
   /** The tangent of the coning angle */
   coning: FloatUniform;
@@ -71,6 +88,8 @@ export const createBladeUniforms = (): BladeUniforms => {
     radius: named("radius", 1),
     root: named("root", 0),
     chord: named("chord", 0.1),
+    pitch: named("pitch", 0),
+    twist: named("twist", 0),
     coning: named("coning", 0),
     turn: named("turn", 1),
     color: uniform(new Color()) as unknown as BladeUniforms["color"],
@@ -123,6 +142,32 @@ const summed = (blades: FloatNode, half: FloatNode): FloatNode => {
     .add(clamp(blades.sub(whole), half.negate(), half));
 };
 
+/** A direction on the rotor, in the camera's axes */
+const inView = (direction: Vector3Node): Vector3Node =>
+  modelViewMatrix.mul(vec4(direction as never, 0))
+    .xyz as unknown as Vector3Node;
+
+/** `seenChord` of bladeBlur.ts, from this pixel's own line of sight */
+const seenChord = (angle: FloatNode, pitch: FloatNode, turn: FloatNode) => {
+  const onward = inView(
+    vec3(sin(angle).negate(), 0, cos(angle).mul(turn).negate()) as never,
+  );
+  const down = dot(positionView, inView(vec3(0, 1, 0) as never)).negate();
+  const least = float(1e-4);
+  const away = select(
+    down.lessThan(0),
+    min(down, least.negate()),
+    max(down, least),
+  );
+  const slope = clamp(
+    dot(positionView, onward).div(away),
+    -STEEPEST_LOOK,
+    STEEPEST_LOOK,
+  );
+
+  return cos(pitch).add(sin(pitch).mul(slope)).abs();
+};
+
 /**
  * What the blades are drawn with: lit by the scene's own lights, and as
  * opaque as the shutter saw them.
@@ -145,7 +190,12 @@ export const createBladeMaterial = (
   // A pixel sees a stretch of the disc: a sweep shorter than that is not seen
   const pixel = length(fwidth(place)).div(distance);
   const swept = max(node("swept"), pixel).mul(perRadian);
-  const half = min(node("chord").div(distance).mul(0.5).mul(perRadian), 0.5);
+  const pitch = node("twist")
+    .mul(node("radius").mul(PITCH_STATION).sub(distance))
+    .div(max(node("radius").sub(node("root")), 1e-3))
+    .add(node("pitch"));
+  const width = node("chord").mul(seenChord(angle, pitch, node("turn")));
+  const half = min(width.div(distance).mul(0.5).mul(perRadian), 0.5);
 
   // From where the shutter opened, the pixel's stretch centred on the point
   const opened = node("azimuth").add(max(pixel.sub(node("swept")), 0).mul(0.5));

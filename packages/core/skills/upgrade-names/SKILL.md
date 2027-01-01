@@ -9,7 +9,7 @@ metadata:
   purpose: "The move to one API: the rename script, flattening the settings, parts as children, setSettings, and how to check the result."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.1"
+  library_version: "1.0.0-beta.4"
 sources:
   - "Romainlg29/aeronautic:scripts/migrate/rename.mjs"
   - "Romainlg29/aeronautic:scripts/migrate/names.json"
@@ -63,6 +63,12 @@ export const Trails = () => (
 
 `@aeronautic/afterburner/tsl` and `@aeronautic/wing-vapor/tsl` are `/nodes` now, and the presets have dashes:
 `"rocket-kerolox"`.
+
+What measures a wing and works out its lift (`measureAirframe`, `liftCoefficient`, `trapezoidShape`, `WingShape`) comes from
+`@aeronautic/core`, no longer from `@aeronautic/wing-vapor`. The script renames it but leaves the import: move that by hand.
+
+The radar and infrared readers (`readRadarCrossSection`, `readInfraredSignature`, `infraredHeat`) come from
+`@aeronautic/signatures`, no longer from `@aeronautic/core`, with the same names.
 
 ## Common Mistakes
 

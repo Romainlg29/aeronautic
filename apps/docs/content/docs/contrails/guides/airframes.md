@@ -29,6 +29,36 @@ of 9: about 1 g of fuel per metre per engine, a quarter of the fuel's heat
 pushing it. The two trails merge into one within a second, drawn together by
 the vortices on either side.
 
+## The drag from a file
+
+`liftToDrag` is one number, for cruise. If you have a
+[`.flight` file](../../../flight-model/guides/captured-aircraft/) of your
+aircraft, give the trails the drag in it:
+
+```tsx
+import { capturedDrag, readFlightData } from "@aeronautic/flight-model";
+
+// Once, outside of any component
+const drag = capturedDrag(readFlightData(flightFile));
+
+<Contrails drag={drag} massKilograms={20_000} />;
+```
+
+The engines then push against the drag of that shape, at that speed and that
+load, and `liftToDrag` is not read. In cruise the default fighter's trail is a
+little thinner. In a turn it is thicker, and past the speed of sound much more so:
+
+| the fighter's thrust at 10 km | `liftToDrag={9}` | from its file |
+| ----------------------------- | ---------------- | ------------- |
+| Mach 0.85, 1 g                | 21.8 kN          | 17.3 kN       |
+| Mach 0.85, 2 g                | 38.1 kN          | 40.0 kN       |
+| Mach 0.85, 3 g                | 59.1 kN          | 59.1 kN       |
+| Mach 1.2, 1 g                 | 21.8 kN          | 78.4 kN       |
+
+At 3 g both ask for more than the engines make dry up there, so
+`dryThrustNewtons` sets the trail. The
+[live example](../../examples/on-the-fighter/) switches between the two.
+
 ## An airliner
 
 ```tsx

@@ -2,19 +2,27 @@
 name: hear-the-engines
 description: >
   Use when an aircraft in three.js or React Three Fiber should be heard: jet, airliner or rocket engine sound that
-  follows the throttle, afterburner roar and crackle, turbine whine, a flyby with its Doppler shift and delay; or when
-  the engine sound is silent, too quiet, too loud, or jumps in pitch.
+  follows the throttle, afterburner roar and crackle, turbine whine, a flyby with its Doppler shift and delay, a sonic
+  boom, the wind on its gear, flaps and open bays, a propeller, a helicopter's rotor; or when the engine sound is silent, too quiet, too loud, or jumps in pitch.
 metadata:
-  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
+  purpose: "Documents @aeronautic/engine-sound: <EngineSound> and its EngineSoundNozzle, EngineSoundPropeller, EngineSoundRotor, EngineSoundAirflow and EngineSoundBoom parts, engine presets, the throttle, loudness, the listener and the first click, resets, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/engine-sound"
-  library_version: "1.0.0-beta.0"
+  library_version: "1.0.0-beta.2"
 sources:
   - "Romainlg29/aeronautic:packages/engine-sound/src/EngineSound.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engine.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/engineSoundOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/airflow/airflowOptions.ts"
+  - "Romainlg29/aeronautic:packages/core/src/airflowTypes.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/blades/bladeOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomOptions.ts"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/boom/boomShape.ts"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSound.tsx"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundAirflow.tsx"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBlades.tsx"
+  - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundBoom.tsx"
   - "Romainlg29/aeronautic:packages/engine-sound/src/react/EngineSoundNozzle.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -68,6 +76,125 @@ export const AirlinerSound = () => (
 Inside a `<FlightProvider>` the throttle, the airspeed and the altitude are the flight's. Inside controls'
 `<AirframeDefaults>` or `<AirframeEngine>`, `<EngineSoundNozzle />` needs no position: it sits on the exhaust and runs at
 that engine's throttle. Elsewhere, `target={nodes.Exhaust_L}`.
+
+### Propellers and helicopters
+
+```tsx
+import {
+  EngineSound,
+  EngineSoundPropeller,
+  EngineSoundRotor,
+} from "@aeronautic/engine-sound/react";
+
+// What the blades do is a number, or a function of the flight
+export const LightAircraftSound = () => (
+  <EngineSound fullScaleDecibels={115}>
+    <EngineSoundPropeller
+      position={[0, 0, -2]}
+      radiusMeters={0.95}
+      blades={2}
+      chordMeters={0.14}
+      rotorSpeedRadiansPerSecond={({ throttle }) => 80 + 180 * throttle}
+      thrustNewtons={({ throttle }) => 1900 * throttle}
+      shaftPowerWatts={({ throttle }) => 119_000 * throttle}
+    />
+  </EngineSound>
+);
+
+// The numbers <Rotor> of @aeronautic/rotor is drawn by. The tail's lifts aside
+export const HelicopterSound = () => (
+  <EngineSound fullScaleDecibels={115}>
+    <EngineSoundRotor
+      position={[0, 3.8, 0]}
+      radiusMeters={8.18}
+      blades={4}
+      chordMeters={0.53}
+      massKilograms={8000}
+      rotorSpeedRadiansPerSecond={27}
+    />
+    <EngineSoundRotor
+      position={[0.35, 3.9, 9.8]}
+      up={[1, 0, 0]}
+      radiusMeters={1.68}
+      blades={4}
+      chordMeters={0.25}
+      massKilograms={400}
+      rotorSpeedRadiansPerSecond={124}
+    />
+  </EngineSound>
+);
+```
+
+They sit at the hub. Only the blades are heard: a turboprop's exhaust is an `<EngineSoundNozzle>` beside them. Without React
+it is `propellers` and `rotors` in the options, or `sound.addPropeller({ at, … })` and `sound.addRotor({ at, … })`.
+
+### The wind: gear, flaps and open bays
+
+```tsx
+import {
+  EngineSound,
+  EngineSoundAirflow,
+  EngineSoundNozzle,
+} from "@aeronautic/engine-sound/react";
+import type { FlightData } from "@aeronautic/flight-model";
+
+export const FlybySound = ({
+  data,
+  isBayOpen,
+}: {
+  data: FlightData;
+  isBayOpen: boolean;
+}) => (
+  <EngineSound>
+    <EngineSoundNozzle position={[0, 0, 7]} />
+    <EngineSoundAirflow
+      shape={data.airflow}
+      open={{ "bay open": isBayOpen ? 1 : 0 }}
+    />
+  </EngineSound>
+);
+```
+
+`data` is what `readFlightData` of `@aeronautic/flight-model` reads from a `.flight` file. The gear and the flaps follow the
+flight (`gear`, `flaps`), or the props of those names, 0 to 1. `open` takes the names the states were captured by. Without
+a `shape` it is a light fighter's; by hand it is a list, such as
+`[{ kind: "wheels", count: 4, diameterMeters: 1.2, with: "gear" }]`. It is one source: never one a wheel. Without React
+it is the `airflow` option, or `sound.addAirflow({ … })`, whose `gear`, `flaps` and `open` can be written.
+
+### The sonic boom
+
+```tsx
+import {
+  EngineSound,
+  EngineSoundBoom,
+  EngineSoundNozzle,
+} from "@aeronautic/engine-sound/react";
+
+export const SupersonicSound = ({
+  shake,
+}: {
+  shake: (pascals: number) => void;
+}) => (
+  <EngineSound>
+    <EngineSoundNozzle position={[-0.75, 0, 7]} />
+    <EngineSoundNozzle position={[0.75, 0, 7]} />
+    <EngineSoundBoom
+      lengthMeters={19}
+      crossSectionSquareMeters={4}
+      massKilograms={20_000}
+      onBoom={({ overpressurePascals }) => shake(overpressurePascals)}
+    />
+  </EngineSound>
+);
+```
+
+It plays by itself as the shock cone of an aircraft faster than sound goes by the camera: never trigger it. `onBoom` is
+for what else it does, such as a camera shake. Without React it is the `boom` option, or `sound.setBoom({ … })`. On a
+globe, where up is not +Y, give `worldUp`.
+
+With a `.flight` file from the `flight-capture` command, pass `shape={data.boom}`, `data` being what `readFlightData` of
+`@aeronautic/flight-model` reads. It replaces `lengthMeters` and `crossSectionSquareMeters`, and the boom then has each of
+the aircraft's own shocks. Still give `massKilograms`. A file older than version 3 has `boom: null`: capture it again.
 
 ### Loudness
 
@@ -144,8 +271,15 @@ export const addEngineSound = (camera: Camera, jet: Object3D) => {
 - **A scene not in metres.** The delay, the pitch and the level all come from the distance.
 - **The airspeed left at 0 on an aircraft the scene holds still.** Then it is parked: give the airspeed, or a flight.
 - **Raising `volume` to hear an engine far off.** Lower `fullScaleDecibels`, or the near ones clip.
+- **A helicopter that sounds faint.** It is some 30 dB under a jet: give its `<EngineSound>` a `fullScaleDecibels` of 115.
+- **Turns a minute given as `rotorSpeedRadiansPerSecond`.** Multiply them by 2π / 60.
 - **Remounting it on a throttle change.** `throttle` can change every frame, as a prop or through the flight.
-- **Expecting a sonic boom.** Faster than sound it is silent until it has gone by, then roars: the boom is not played.
+- **No sonic boom.** Children replace the default parts: add `<EngineSoundBoom />`. There is none for a camera that flies
+  along, nor on the ground under a high aircraft slower than about Mach 1.15, whose shock bends back up.
+
+- **No wind in a flyby.** Children replace the default parts, and the default has none: add `<EngineSoundAirflow />`. At
+  power the engines cover it: take the throttle back.
+- **A bay that opens in silence.** Its name in `open` must be the one it was captured by: read `with` in `data.airflow`.
 
 ## Completion
 

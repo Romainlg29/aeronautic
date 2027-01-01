@@ -5,6 +5,12 @@ import {
   type FlightValues,
 } from "@aeronautic/core";
 import type { AudioListener, Object3D } from "three";
+import type { EngineSoundAirflowOptions } from "./airflow/airflowOptions";
+import type {
+  EngineSoundPropellerOptions,
+  EngineSoundRotorOptions,
+} from "./blades/bladeOptions";
+import type { EngineSoundBoomOptions } from "./boom/boomOptions";
 import type { EngineSoundParams, EngineSoundPresetName } from "./engine";
 
 /**
@@ -96,6 +102,22 @@ export type EngineSoundOptions = EngineSoundSettings & {
   listener?: AudioListener | null;
 
   nozzles?: readonly EngineSoundNozzleOptions[];
+  propellers?: readonly EngineSoundPropellerOptions[];
+
+  /** A helicopter's rotors, the tail's too */
+  rotors?: readonly EngineSoundRotorOptions[];
+
+  /**
+   * The airframe whose wind is heard, as it flies by: `{}` is a light
+   * fighter's. None by default
+   */
+  airflow?: EngineSoundAirflowOptions | null;
+
+  /**
+   * The airframe whose sonic boom is heard, `{}` being a light fighter's. None
+   * by default
+   */
+  boom?: EngineSoundBoomOptions | null;
   frame?: EngineSoundFrame;
 
   /**

@@ -1,6 +1,11 @@
-import { takeSettings, type MoistAir } from "@aeronautic/core";
+import {
+  fitPuffsPerWidth,
+  puffLevels,
+  takeSettings,
+  type MoistAir,
+  type PuffLevel,
+} from "@aeronautic/core";
 import type { Object3D } from "three";
-import { fitPuffsPerWidth, puffLevels, type PuffLevel } from "../puffs";
 import { MotorPath } from "./MotorPath";
 import {
   defaultMissileMotorSettings,
@@ -17,6 +22,9 @@ import { missileSmokeSigma, type SmokeSpread } from "./smokeWidth";
  */
 const TYPICAL_SPEED_METERS_PER_SECOND = 700;
 
+/** The most times fewer puffs old smoke is drawn with */
+const MOST_THINNING = 4;
+
 /**
  * The air a motor's smoke is worked out in.
  * @internal
@@ -28,6 +36,9 @@ export type SmokeDay = {
 
   /** The most puffs a trail */
   puffs: number;
+
+  /** The age from which its puffs thin out */
+  thinningAfterSeconds: number;
 };
 
 /**
@@ -161,8 +172,12 @@ export class MotorTrail {
       turbulenceSquareMetersPerCubicSecond:
         day.turbulenceSquareMetersPerCubicSecond,
     };
-    const sigmaAt = (ageSeconds: number) =>
-      missileSmokeSigma(ageSeconds, spread);
+    const after = Math.max(day.thinningAfterSeconds, 0.1);
+
+    // Old smoke is wide and faint: its grids are laid as if wider still
+    const spacingSigmaAt = (ageSeconds: number) =>
+      missileSmokeSigma(ageSeconds, spread) *
+      Math.min(Math.max(ageSeconds / after, 1), MOST_THINNING);
     const trail = { startSeconds: 0, speedMetersPerSecond: speed };
 
     this._isStale = false;
@@ -170,13 +185,13 @@ export class MotorTrail {
 
     // The most puffs are in the air as it burns out, the trail at its thinnest
     const perWidth = fitPuffsPerWidth(
-      sigmaAt,
+      spacingSigmaAt,
       { ...trail, oldestSeconds: Math.min(burnSeconds, smokeSeconds) },
       day.puffs,
     );
 
     this._levels = puffLevels(
-      sigmaAt,
+      spacingSigmaAt,
       { ...trail, oldestSeconds: smokeSeconds },
       perWidth,
     );

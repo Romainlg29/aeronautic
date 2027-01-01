@@ -6,6 +6,25 @@ import {
   takeSettings,
 } from "@aeronautic/core";
 import { Quaternion, type AudioListener, type Object3D } from "three";
+import type {
+  EngineSoundAirflowOptions,
+  MountedWind,
+} from "./airflow/airflowOptions";
+import { controlAirflow, createAirflow } from "./airflow/mountAirflow";
+import type {
+  EngineSoundPropellerOptions,
+  EngineSoundRotorOptions,
+  MountedPropeller,
+  MountedRotor,
+} from "./blades/bladeOptions";
+import {
+  controlPropeller,
+  controlRotor,
+  createPropeller,
+  createRotor,
+} from "./blades/mountBlades";
+import type { EngineSoundBoomOptions } from "./boom/boomOptions";
+import { MountedBoom } from "./boom/MountedBoom";
 import {
   defaultEngineSoundLook,
   defaultEngineSoundSettings,
@@ -19,8 +38,8 @@ import {
 } from "./engineSoundOptions";
 import { hearEngines, silence } from "./hearEngines";
 import { Movement } from "./Movement";
-import { MountedEngine } from "./MountedEngine";
-import { EngineVoice } from "./voice/EngineVoice";
+import { MountedEngine } from "./sources/MountedEngine";
+import type { MountedSource } from "./sources/MountedSource";
 
 // After this long without a frame it fades, as a hidden tab draws none
 const HOLD_SECONDS = 0.4;
@@ -28,7 +47,8 @@ const FADE_SECONDS = 0.1;
 
 /**
  * One aircraft's engines, heard: the roar and the crackle of the jet, its
- * shocks, the fan's whine and buzz-saw.
+ * shocks, the fan's whine and buzz-saw. Its propellers, or a helicopter's
+ * rotors. And its airframe: the wind on it, and its sonic boom.
  *
  * Give it the aircraft's `object` and three's `AudioListener`, on the camera,
  * and call `update` once a frame. The browser holds all sound until the page
@@ -69,17 +89,22 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
   protected _settings!: EngineSoundSettings;
   protected _state: EngineSoundState = { isPlaying: false };
   protected _listener: AudioListener | null = null;
-  protected _output: GainNode | null = null;
   protected _placed = 0;
 
   // What the settings say of the flight, for when there is none
   protected readonly _ownFlight = new Flight();
 
+  /** What everything is heard through. @internal */
+  _output: GainNode | null = null;
+
   /** @internal */
   _look!: EngineSoundLook;
 
+  /** The engines, the propellers, the rotors and the wind. @internal */
+  readonly _sources: MountedSource[] = [];
+
   /** @internal */
-  readonly _engines: MountedEngine[] = [];
+  _boom: MountedBoom | null = null;
 
   /** @internal */
   readonly _movement = new Movement();
@@ -99,6 +124,15 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
 
     for (const nozzle of options.nozzles ?? []) this.addNozzle(nozzle);
 
+    for (const propeller of options.propellers ?? []) {
+      this.addPropeller(propeller);
+    }
+
+    for (const rotor of options.rotors ?? []) this.addRotor(rotor);
+
+    if (options.airflow) this.addAirflow(options.airflow);
+
+    this.setBoom(options.boom ?? null);
     this.setListener(options.listener ?? null);
   }
 
@@ -180,7 +214,9 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
       this._output.connect(listener.getInput());
       context.addEventListener("statechange", this.readContext);
 
-      for (const engine of this._engines) this.giveVoice(engine);
+      for (const source of this._sources) {
+        source.createVoice(this._output);
+      }
     }
 
     this.readContext();
@@ -193,15 +229,7 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
    */
   addNozzle(nozzle: EngineSoundNozzleOptions): MountedNozzle {
     const engine = new MountedEngine(nozzle, this._placed++);
-
-    this._engines.push(engine);
-    this.giveVoice(engine);
-
-    // It has run as it does now for as long as the aircraft has flown
-    const { slot } = this._movement.path;
-
-    engine.record(Math.max(slot, 0), this.values);
-    engine.fill(engine.throttleAt(Math.max(slot, 0)));
+    const remove = this.mount(engine);
 
     return {
       get on() {
@@ -216,16 +244,52 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
       set throttle(throttle) {
         engine.throttle = throttle;
       },
-      remove: () => {
-        const at = this._engines.indexOf(engine);
-
-        if (at < 0) return;
-
-        this._engines.splice(at, 1);
-        engine.voice?.dispose();
-        engine.voice = null;
-      },
+      remove,
     };
+  }
+
+  /**
+   * Add a propeller. The engine that turns it is not heard.
+   * @param propeller Where its hub is, and what differs from a light
+   *   aircraft's
+   * @returns What it does, to change, and how to take it off
+   */
+  addPropeller(propeller: EngineSoundPropellerOptions): MountedPropeller {
+    const blades = createPropeller(propeller, this._placed++);
+
+    return controlPropeller(blades, this.mount(blades));
+  }
+
+  /**
+   * Add one of a helicopter's rotors.
+   * @param rotor Where its hub is, and what differs from a UH-60's main rotor
+   * @returns What it does, to change, and how to take it off
+   */
+  addRotor(rotor: EngineSoundRotorOptions): MountedRotor {
+    const created = createRotor(rotor, this._placed++);
+
+    return controlRotor(created, this.mount(created.blades));
+  }
+
+  /**
+   * Add the noise the wind makes on the airframe: its wing, its flaps, its gear
+   * and its open bays.
+   * @param airflow What it makes noise on, and how much of that is out:
+   *   `{}` is a light fighter's
+   * @returns How much is out, to change, and how to take it off
+   */
+  addAirflow(airflow: EngineSoundAirflowOptions): MountedWind {
+    const created = createAirflow(airflow, this._placed++);
+
+    return controlAirflow(created, this.mount(created.airflow));
+  }
+
+  /**
+   * Say whose sonic boom is heard, when it flies faster than sound.
+   * @param boom The airframe: `{}` is a light fighter's. null is no boom
+   */
+  setBoom(boom: EngineSoundBoomOptions | null) {
+    this._boom = boom && new MountedBoom(boom, this.values.loadFactor);
   }
 
   /**
@@ -256,8 +320,8 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
 
     if (!listener || !output) return;
 
-    // One part a frame, of one engine: the first of each takes the longest
-    for (const { voice } of this._engines) {
+    // One part a frame, of one source: the first of each takes the longest
+    for (const { voice } of this._sources) {
       if (voice?.addPart() === true) break;
     }
 
@@ -277,7 +341,7 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
   /** Stop, and leave the audio graph. It cannot be used afterwards */
   dispose() {
     this.setListener(null);
-    this._engines.length = 0;
+    this._sources.length = 0;
   }
 
   /** What is flown: the flight's, or the settings'. @internal */
@@ -285,14 +349,25 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
     return (this.flight ?? this._ownFlight).values;
   }
 
-  protected giveVoice(engine: MountedEngine) {
-    if (!this._output) return;
+  /** Add a source, and say how to take it off. */
+  protected mount(source: MountedSource): () => void {
+    this._sources.push(source);
+    if (this._output) source.createVoice(this._output);
 
-    engine.voice = new EngineVoice(
-      this._output,
-      engine.params.fanBlades,
-      engine.place,
-    );
+    // It has run as it does now for as long as the aircraft has flown
+    const slot = Math.max(this._movement.path.slot, 0);
+
+    source.record(slot, this.values);
+    source.fillFrom(slot);
+
+    return () => {
+      const at = this._sources.indexOf(source);
+
+      if (at < 0) return;
+
+      this._sources.splice(at, 1);
+      source.dropVoice();
+    };
   }
 
   protected disconnect() {
@@ -301,10 +376,7 @@ export class EngineSound extends StatefulEffect<EngineSoundState> {
       this.readContext,
     );
 
-    for (const engine of this._engines) {
-      engine.voice?.dispose();
-      engine.voice = null;
-    }
+    for (const source of this._sources) source.dropVoice();
 
     this._output?.disconnect();
     this._output = null;

@@ -3,6 +3,7 @@ import { Euler, Quaternion, type Object3D, Matrix4, Vector3 } from "three";
 import type { AfterburnerBatch } from "./AfterburnerBatch";
 import { scratchMatrix } from "./scratch";
 import { worldElements } from "./batchLayout";
+import { NozzleLight } from "./light/NozzleLight";
 import { clampThrottle, AFTERBURNER_MAX_THROTTLE } from "./plumeProfile";
 import {
   type AfterburnerSettings,
@@ -120,6 +121,9 @@ export class AfterburnerNozzle {
   _reachDrawn = Number.NaN;
   _reachScale = Number.NaN;
   _reachProfile = -1;
+
+  /** @internal The light its plume throws, and what that was worked out for */
+  readonly _light = new NozzleLight();
 
   /** @internal The world matrix turned into the plume's own frame, +X down it */
   readonly _drawnFrame = new Float64Array(16);

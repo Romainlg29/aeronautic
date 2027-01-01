@@ -9,6 +9,9 @@ import {
   type CaptureOptions,
   captureViews,
   canonicalFrame,
+  type MeasuredAirframe,
+  measureAirframe,
+  type WingShape,
 } from "@aeronautic/core";
 import {
   type Object3D,
@@ -19,11 +22,9 @@ import {
   type DataTexture,
 } from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
-import {
-  type MeasuredAirframe,
-  measureAirframe,
-  captureAirframeAsync,
-} from "./measure";
+import { captureAirframeAsync } from "./measure";
+import type { SolvedLift } from "./solved/liftSpread";
+import type { SolvedLoading } from "./solved/SolvedLoading";
 import { TrailHistory } from "./trails";
 import { type VaporTubes } from "./tubes";
 import {
@@ -49,7 +50,6 @@ import {
   createTrailTexture,
 } from "./vaporTextures";
 import { createVaporMaterial } from "./vaporMaterial";
-import { type WingShape } from "./wingShape";
 
 import {
   defaultWingVaporSettings,
@@ -146,6 +146,15 @@ export class WingVapor extends StatefulEffect<VaporState> {
   /** @internal */
   _capture: MeasuredAirframe | null;
 
+  /** @internal */
+  _lift: SolvedLift | null;
+
+  /** Where that lift is along the wing, if it says. @internal */
+  _solved: SolvedLoading | null = null;
+
+  /** Which of its changes the shape's texture has. @internal */
+  _writtenVersion = -1;
+
   // The wing being drawn, as a table
 
   /** @internal */
@@ -176,6 +185,7 @@ export class WingVapor extends StatefulEffect<VaporState> {
   constructor(options: WingVaporOptions = {}) {
     super();
     this._capture = options.capture ?? null;
+    this._lift = options.lift ?? null;
     this.readSettings(options);
     this._effects = takeSettings(defaultVaporEffects(), options);
 
@@ -322,6 +332,19 @@ export class WingVapor extends StatefulEffect<VaporState> {
     this._shape = null;
     this.readSettings(this._settings);
     this._readVersion = -1;
+    this.refresh();
+  }
+
+  /**
+   * Lift what was captured ahead of time, rather than what the fitted wing
+   * would: how strong every vortex is, and the sheet over the wing. A file that
+   * also says where the lift is moves them there, the elevons' lift included.
+   * @param lift From `capturedLift` in `@aeronautic/flight-model`, or null for
+   *   the fitted wing's
+   */
+  setLift(lift: SolvedLift | null) {
+    this._lift = lift;
+    this._shape = null;
     this.refresh();
   }
 

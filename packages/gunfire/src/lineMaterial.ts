@@ -2,6 +2,7 @@ import {
   createPremultipliedMaterial,
   errorFunction,
   sceneViewZ,
+  valueNoise,
   type FloatNode,
   type SceneBackdrop,
   type Vector3Node,
@@ -81,14 +82,32 @@ const lineCorner = () => {
 };
 
 /**
- * The material of lines of light, or of smoke.
- * @param kind Light is added over what is behind; smoke hides it too
+ * How much of a line is left at a point its own eddies have torn, and how much
+ * light reaches there, less in their folds: about 1 on average, both.
+ */
+const torn = (across: FloatNode, along: FloatNode) => {
+  const seed = varying(vector("lineTear").x) as unknown as FloatNode;
+  const place = vec3(across, along, seed.mul(57));
+  const coarse = valueNoise(place.mul(1.3) as unknown as Vector3Node);
+  const fine = valueNoise(place.mul(3.7) as unknown as Vector3Node);
+  const left = coarse.mul(0.65).add(fine.mul(0.35));
+
+  return {
+    left: left.mul(left).mul(left).mul(6),
+    lit: left.mul(1.3).add(0.35),
+  };
+};
+
+/**
+ * The material of lines of light, of smoke, or of dust and water.
+ * @param kind Light is added over what is behind; smoke hides it too, and dust
+ *   is smoke torn to pieces
  * @param backdrop The opaque scene, when drawn in core's volume pass
  * @returns The material
  * @internal
  */
 export const createLineMaterial = (
-  kind: "light" | "smoke",
+  kind: "light" | "smoke" | "dust",
   backdrop?: SceneBackdrop,
 ): MeshBasicNodeMaterial => {
   const material = createPremultipliedMaterial("GunfireMaterial");
@@ -132,9 +151,16 @@ export const createLineMaterial = (
 
     if (kind === "light") return vec4(line.light.rgb.mul(seen), 0);
 
-    const alpha = float(1).sub(exp(seen.negate()));
+    if (kind === "smoke") {
+      const alpha = float(1).sub(exp(seen.negate()));
 
-    return vec4(line.light.rgb.mul(alpha), alpha);
+      return vec4(line.light.rgb.mul(alpha), alpha);
+    }
+
+    const eddies = torn(width as FloatNode, line.along.div(sigma) as FloatNode);
+    const alpha = float(1).sub(exp(seen.mul(eddies.left).negate()));
+
+    return vec4(line.light.rgb.mul(eddies.lit).mul(alpha), alpha);
   })() as unknown as Vector4Node;
 
   return material;

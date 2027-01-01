@@ -1,9 +1,8 @@
-import { Flight } from "@aeronautic/core";
+import { Flight, puffTexel } from "@aeronautic/core";
 import { Group, Matrix4, Object3D, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MissileSmoke } from "../src/missile/MissileSmoke";
 import { missileSmokeSigma } from "../src/missile/smokeWidth";
-import { puffTexel } from "../src/puffGeometry";
 
 const STEP_SECONDS = 1 / 60;
 const SPEED = 600;
@@ -278,6 +277,36 @@ describe("MissileSmoke's motors", () => {
 
     // Down to where it was lit: none were cut off for want of room
     expect(Math.min(...alongPath(drawnPuffs(smoke)))).toBeLessThan(20);
+  });
+});
+
+describe("MissileSmoke's old smoke", () => {
+  /** Puffs, and the light they stop along the trail, so long after burn-out */
+  const drawnAfter = (thinningAfterSeconds: number) => {
+    const { smoke, missile } = launch({ quality: { thinningAfterSeconds } });
+
+    fly(smoke, missile, 14);
+
+    const count = smoke.mesh.geometry.drawRange.count / 6;
+    const data = smoke._puffs.image.data as Float32Array;
+    let stopped = 0;
+
+    for (let puff = 0; puff < count; puff++) {
+      const first = puffTexel(puff, 0, 1);
+      const flown = data[puffTexel(puff, 1, 1) + 1];
+
+      stopped += data[first + 3] * data[first + 1] * flown;
+    }
+
+    return { count, stopped };
+  };
+
+  it("is drawn with fewer puffs that stop as much light", () => {
+    const thinned = drawnAfter(6);
+    const full = drawnAfter(Infinity);
+
+    expect(thinned.count).toBeLessThan(full.count * 0.7);
+    expect(thinned.stopped / full.stopped).toBeCloseTo(1, 1);
   });
 });
 

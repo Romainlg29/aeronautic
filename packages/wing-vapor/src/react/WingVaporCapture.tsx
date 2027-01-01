@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mesh, Object3D } from "three";
-import { captureAirframeAsync, type MeasuredAirframe } from "../measure";
+import type { MeasuredAirframe } from "@aeronautic/core";
+import { captureAirframeAsync } from "../measure";
+import type { SolvedLift } from "../solved/liftSpread";
 import { useParentWingVapor } from "./wingVaporStore";
 
 /** Props for `<WingVaporCapture>`: a model to measure, or a measurement. */
@@ -24,6 +26,13 @@ export type WingVaporCaptureProps = {
    * with `deserializeCapture`
    */
   measured?: MeasuredAirframe | null;
+
+  /**
+   * What it lifts, captured ahead of time by the `flight-capture` command: from
+   * `capturedLift` in `@aeronautic/flight-model`. Left out, the lift of the
+   * straight wing that fits the shape best
+   */
+  lift?: SolvedLift | null;
 
   /** Called with the measurement once `object` is measured */
   onCapture?: (measured: MeasuredAirframe) => void;
@@ -66,7 +75,7 @@ const report = (onError: WingVaporCaptureProps["onError"], error: unknown) => {
  * ```
  */
 export const WingVaporCapture = (props: WingVaporCaptureProps): null => {
-  const { object, measured } = props;
+  const { object, measured, lift = null } = props;
   const vapor = useParentWingVapor("WingVaporCapture");
 
   // A filter or a callback written inline is new every render, and the
@@ -82,6 +91,14 @@ export const WingVaporCapture = (props: WingVaporCaptureProps): null => {
 
     return () => vapor.setCapture(null);
   }, [vapor, measured]);
+
+  useLayoutEffect(() => {
+    if (!lift) return;
+
+    vapor.setLift(lift);
+
+    return () => vapor.setLift(null);
+  }, [vapor, lift]);
 
   useEffect(() => {
     if (!object || measured) return;

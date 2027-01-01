@@ -52,17 +52,22 @@ batch.stats(); // { nozzles: 40, near: 2, mid: 9, far: 25, culled: 4 }
 
 `quality` caps how many march iterations a fragment may take:
 
-| preset   | near steps | mid steps | eddy octaves |
-| -------- | ---------- | --------- | ------------ |
-| `low`    | 32         | 12        | 1            |
-| `medium` | 48         | 16        | 2            |
-| `high`   | 64         | 24        | 2            |
-| `ultra`  | 112        | 40        | 3            |
+| preset   | near steps | mid steps | eddy octaves | lights |
+| -------- | ---------- | --------- | ------------ | ------ |
+| `low`    | 32         | 12        | 1            | 0      |
+| `medium` | 48         | 16        | 2            | 1      |
+| `high`   | 64         | 24        | 2            | 1      |
+| `ultra`  | 112        | 40        | 3            | 2      |
 
 Or pass your own: `quality={{ nearSteps: 80 }}`. Step counts are uniforms and
 change live. Only the octave count is compiled in, so changing it recompiles
 the material. An octave is one fetch from a small baked noise volume, so the
 third costs a texture read, not another round of hashing.
+
+`lights` is how many of three's lights the plumes throw
+[on the scene](../lighting-the-scene/). Each costs every lit material about
+what five point lights do while a burner is lit, 0.4 ms for a 1080p frame full
+of sea on an RTX 3050 Ti Laptop, and next to nothing once it is out. Changing the number recompiles them.
 
 The march skips empty space by a conservative bound and stops once the flame is
 opaque, so the step count is a ceiling, not an average. Steps are also shared
@@ -76,7 +81,9 @@ tier's count. So a frame costs about the same however close the camera comes.
 2. **Quality.** `low` suits phones.
 3. **Haze.** `haze={false}` saves a copy of the frame and some work per pixel.
 4. **`detailDistanceMeters`.** Drop eddies sooner.
-5. **Device pixel ratio.** A raymarch costs per pixel. `dpr={[1, 1.5]}` on the
+5. **The light on the scene.** `quality={{ lights: 0 }}` takes a light off
+   every lit pixel.
+6. **Device pixel ratio.** A raymarch costs per pixel. `dpr={[1, 1.5]}` on the
    canvas caps it.
 
 ## Measuring

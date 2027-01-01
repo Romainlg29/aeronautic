@@ -1,11 +1,14 @@
 import type { Countermeasures } from "./Countermeasures";
 import { layPoint, thinChaff, thinSmoke } from "./airborne";
 import { readFlight } from "./conditions";
+import { carryAll } from "./carried";
 import type { Burning, Renderer } from "./countermeasuresState";
+import { flameStrength } from "./flame";
 import { flareLight, grainAt } from "./flare";
 import { fly, launch } from "./launch";
 import { placeLights } from "./sceneLights";
 import { scratchMatrix } from "./scratch";
+import { leaveWake } from "./wake";
 
 /** How the air flows past the flare being lit */
 const airstream = {
@@ -110,12 +113,39 @@ const burnFlare = (countermeasures: Countermeasures, flare: Burning) => {
   countermeasures._make.target = flare.light;
   flareLight(lit, flare.grain, airstream, countermeasures._make);
 
+  // The smoke is what the grain burns, whatever light it gives
+  flare.strength = flameStrength(lit, litSeconds, countermeasures._burnSeconds);
+  flare.light.intensityCandelas *= flare.strength;
+  flare.light.trailCandelas *= flare.strength;
+
   if (litSeconds < flare.smoke.nextSeconds) return;
 
   const every = countermeasures._smokeEverySeconds;
 
-  layPoint(countermeasures, flare.smoke, flare);
+  layPoint(
+    countermeasures,
+    flare.smoke,
+    flare,
+    Math.min(
+      litSeconds - Math.floor(litSeconds / every) * every,
+      countermeasures._timer.deltaSeconds,
+    ),
+  );
   flare.smoke.nextSeconds = (Math.floor(litSeconds / every) + 1) * every;
+};
+
+/** What an app sees of a flare: where it is drawn, and how it flies. @hot */
+const showFlare = (countermeasures: Countermeasures, flare: Burning) => {
+  const { position, velocity } = flare.seen;
+
+  position
+    .setFromMatrixPosition(countermeasures.group.matrixWorld)
+    .add(flare.position);
+  velocity.copy(flare.velocity);
+  flare.seen.ageSeconds = flare.ageSeconds;
+  flare.seen.radiusMeters =
+    flare.light.radiusMeters * Math.sqrt(flare.strength);
+  flare.seen.lit = flare.light.radiusMeters > 0;
 };
 
 /**
@@ -132,11 +162,13 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
   countermeasures._frameNumber = renderer.info.frame;
   readFlight(countermeasures);
   stepClock(countermeasures);
+  carryAll(countermeasures);
   placeVelocity(countermeasures);
   countermeasures._drift.addScaledVector(
     countermeasures._velocity,
     -countermeasures._timer.deltaSeconds,
   );
+  leaveWake(countermeasures);
 
   for (const flare of countermeasures._burning) {
     fly(countermeasures, flare, countermeasures._timer.deltaSeconds);
@@ -147,6 +179,7 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
 
   for (const flare of countermeasures._burning) {
     burnFlare(countermeasures, flare);
+    showFlare(countermeasures, flare);
   }
 
   thinSmoke(countermeasures);
@@ -158,8 +191,10 @@ export const tick = (countermeasures: Countermeasures, renderer: Renderer) => {
     countermeasures._clouds.length === 0
   ) {
     countermeasures._drift.set(0, 0, 0);
+    countermeasures._wake = null;
   }
 
   placeLights(countermeasures);
+  countermeasures._listFlares();
   countermeasures._count();
 };

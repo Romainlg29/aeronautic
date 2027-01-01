@@ -1,11 +1,10 @@
 import type { PilotInput } from "@aeronautic/flight-model";
 import type { FlightModelHandle } from "@aeronautic/flight-model/react";
 import { type FC, useRef, useState } from "react";
+import { FighterControls } from "./parts/fighter-controls";
 import { FlightReadout } from "./parts/flight-readout";
 import { FlownFighter } from "./parts/flown-fighter";
-import { type StartName, STARTS } from "./parts/starts";
-import { Stick } from "./parts/stick";
-import { Choice, Controls, Range, Toggle } from "./shared/controls";
+import type { StartName } from "./parts/starts";
 import { FlightStage } from "./shared/flight-stage";
 import { useNewFlight } from "./shared/flights";
 
@@ -19,13 +18,8 @@ const FlyTheFighter: FC = () => {
   const pilot = useRef<Partial<PilotInput>>({});
   const model = useRef<FlightModelHandle>(null);
   const [start, setStart] = useState<StartName>("fast");
-  const [throttle, setThrottle] = useState(STARTS.fast.throttle);
   const [isVectoring, setVectoring] = useState(true);
-
-  const throttleTo = (value: number) => {
-    setThrottle(value);
-    pilot.current.throttle = value;
-  };
+  const [gusts, setGusts] = useState(0);
 
   return (
     <FlightStage
@@ -37,30 +31,15 @@ const FlyTheFighter: FC = () => {
       daylight
       overlay={
         <>
-          <Controls>
-            <Choice
-              label="start"
-              table={STARTS}
-              value={start}
-              onChange={(next) => {
-                setStart(next);
-                throttleTo(STARTS[next].throttle);
-              }}
-            />
-            <Range
-              label="throttle"
-              min={0}
-              max={1.1}
-              value={throttle}
-              onChange={throttleTo}
-            />
-            <Toggle
-              label="thrust vectoring"
-              value={isVectoring}
-              onChange={setVectoring}
-            />
-            <Stick pilot={pilot} />
-          </Controls>
+          <FighterControls
+            pilot={pilot}
+            start={start}
+            onStart={setStart}
+            isVectoring={isVectoring}
+            onVectoring={setVectoring}
+            gusts={gusts}
+            onGusts={setGusts}
+          />
           <FlightReadout model={model} />
         </>
       }
@@ -70,6 +49,7 @@ const FlyTheFighter: FC = () => {
         model={model}
         start={start}
         isVectoring={isVectoring}
+        gustMetersPerSecond={gusts}
       />
     </FlightStage>
   );

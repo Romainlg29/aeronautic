@@ -9,17 +9,26 @@ export {
   type WingVaporOptions,
   type WingVaporSettings,
 } from "./wingVaporOptions";
+export type { LiftTable } from "./liftTable";
+export type { LiftSpread, LiftStrips, SolvedLift } from "./solved/liftSpread";
+export { SeaSpray } from "./spray/SeaSpray";
+export type { SeaSurface } from "./spray/lifted";
 export {
-  captureAirframe,
-  captureAirframeAsync,
-  measureAirframe,
-  type MeasuredAirframe,
-} from "./measure";
+  defaultSeaSpraySettings,
+  resolveSeaSprayQuality,
+  SEA_SPRAY_QUALITY,
+  type SeaSprayOptions,
+  type SeaSprayQuality,
+  type SeaSprayQualityName,
+  type SeaSpraySettings,
+  type SeaSprayState,
+} from "./spray/seaSprayOptions";
+export { captureAirframe, captureAirframeAsync } from "./measure";
 export {
   deserializeCapture,
   serializeCapture,
   type BakedAirframe,
-} from "./measure/bake";
+} from "./bake";
 export {
   defaultVaporAir,
   defaultVaporAirframe,

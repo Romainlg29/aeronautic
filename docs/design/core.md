@@ -159,6 +159,41 @@ whole depth buffer once a render, however many others already have. Every
 effect reads this one instead, so a frame copies its depth once, whatever
 is drawn in it
 
+## In a headset
+
+A headset draws both eyes in one render, from an `ArrayCamera`. What reads the
+scene's depth cannot there. The copy is made in the middle of the frame, and
+in a simulated session on three 0.187:
+
+- with WebGL's multiview the copy fails (`glBlitFramebuffer: Attempt to read
+  from a multi-view framebuffer`), and the smoke shows through everything;
+- with WebGPU and `antialias` the copy is invalid, and the whole frame is
+  black.
+
+On a headset's own chip, which draws in tiles, a copy also stops the frame to
+write the tiles out. None of this has been run on a real one.
+
+So in a headset, and only there, `wallViewZ` answers the far plane without
+touching the depth, and `testHeadsetDepth` turns the material's depth test on
+just before the draw. What is lost is the soft edge where a puff meets a
+surface. On a page nothing changes: the same depth, the same fade. Three
+builds a shader for each kind of camera, so `wallViewZ` asks which it is when
+the shader is built and costs nothing. A `backdrop`, whose depth is a pass's
+own, is read everywhere.
+
+The glare is laid on the screen by the CPU, for one camera. In a headset its
+corners go back to rays from the first eye, out to the light's own depth, and
+each eye projects them: it sits on the light in both, and the depth test
+hides it.
+
+The contrails, the missiles' smoke, the flares and the lights' glare do this.
+The other effects still copy the depth.
+
+With `reversedDepthBuffer`, three 0.187 on WebGL uses the headset's own
+projections without reversing them, so far things are drawn over near ones,
+solid ones too. An app has to reverse each eye's projection itself, or leave
+`reversedDepthBuffer` off in a headset.
+
 ## The volume pass
 
 Draw raymarched volumes at a lower resolution than the scene, and composite
@@ -205,7 +240,22 @@ to 1,750 ft, with no blend between. Low down the root mean square is a tenth of
 the wind at 20 ft, given as 15, 30 and 45 knots for light, moderate and severe:
 0.8, 1.5 and 2.3 m/s. The spectrum used is Dryden's first-order one on every
 axis, where the vertical has a second pole. The height is the flight's altitude
-above the sea, all it knows of the ground.
+above the sea, all it knows of the ground. A flight that the flight model writes
+has the gusts that the aircraft is in, and those shake the camera instead.
+
+**The wing.** Without a file, the lift slope of 4 and a loading of 400 kg/m².
+With `lift`, from a `.flight` file, the slope is the table's at the flight's Mach
+number and angle of attack, over `massKilograms`, and the most lift is the
+table's too. It is taken over 2° either side, as the table is straight between
+its angles and its slope would step. Near the stall it falls to nothing and then
+turns over, so a stalled wing hardly feels a gust, and the buffet is what is
+left. The docs' fighter at 20 t is loaded at 274 kg/m² and lifts 3 to 3.6 a
+radian: 0.187 g for the default's 0.142 at 300 m/s and 500 m, 0.069 for 0.062 at
+130 m/s. The buffet's onset is not in the file: it has where the wing stalls,
+which is well past where it starts to shake.
+
+How hard the air shakes is worked out once a frame, and only the noise and the
+spring go at 240 Hz. A frame takes 2 µs, with the file or without.
 
 **Buffet.** From NASA's flights of an F-104
 ([TN D-6943](https://ntrs.nasa.gov/citations/19720022354)): the buffet's root
@@ -289,6 +339,13 @@ two that run through each other, a trail passing in front of an explosion and
 then behind it, are still drawn one over the other. Sorting every puff of every
 effect together would take one material and one draw for all of them.
 
+## Trails of puffs
+
+`src/puffs` is what contrails, missiles' smoke and flares' smoke are drawn
+with: the texture the puffs ride in, their geometry, uniforms and material,
+and the grids they are left on. Why a plume is drawn so is in
+[contrails.md](contrails.md), "The plume, drawn as the eddies it is made of".
+
 ## Puffs and lines
 
 What the soft effects share: a quad an instance with its attributes in fours
@@ -299,3 +356,50 @@ lit by, and what tears it, is its package's own.
 
 With nothing to draw one quad of nothing still is: a pipeline built as the
 first puff shows would stall that frame.
+
+## A wing's shape and its lift
+
+`src/wing` measures a wing from a model and works out what it lifts slower than
+sound. The vapour is drawn from it and the flight model flies on it, so the two
+agree on one wing, and neither package needs the other.
+
+The lift comes from the planform: DATCOM's lift slope for the attached flow, and
+Polhamus's suction analogy for what a swept leading edge's vortices add. It is
+textbook, not CFD, and good to ten or twenty per cent.
+
+## Vortex breakdown
+
+The angles of attack at which the leading-edge vortex bursts at the trailing
+edge, and at the apex.
+
+A vortex with too little axial flow for its swirl stagnates and bursts into
+a fat, turbulent wake: vortex breakdown. It reaches the trailing edge first,
+then marches up the wing as the angle grows, and a more swept edge holds it
+off longer. The angles are those that Wentz and Kohlman measured on deltas
+swept 50 to 80 degrees ([NASA CR-98737](https://ntrs.nasa.gov/citations/19690005430),
+figure 7), carried on to 40: 13 at the trailing edge and 33 at the apex for a
+60 degree delta, 29 and 48 for a 70. In between it leaps forward and then slows,
+as a square root, which is within an eighth of the chord of AGARD-B's.
+
+## From six depth views to a wing and a body
+
+Looking down on the aircraft, every column of pixels across the span is one
+station of the wing: where its leading and trailing edges are, and from the
+views above and below, its thickness and the height of its mid-plane. Where
+the wing meets the body is where those stop behaving like a wing: the
+leading edge jumps forward to the nose, or the section gets far thicker than
+the wing outboard of it. Inboard of that the wing is carried through as a
+straight fit to the outer wing, the theoretical root
+
+The body is the part inboard of the root. Its cross-section at every
+station along it is the depth between the views above and below, summed
+across it, and its size for the vapour cone is the round body of the same
+largest area
+
+## Smoothing along the span
+
+How far along the span the table is smoothed over, as a share of the
+semispan. The pressure field over a wing cannot jump from one station to
+the next: the flow evens a step in the planform out over a span of the
+order of its chord. A table that kept one, a body's aft end or a fin's root
+ending at one station, would draw a wall of vapour standing on the span

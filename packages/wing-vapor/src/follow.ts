@@ -62,6 +62,9 @@ export const readFlight = (vapor: WingVapor) => {
 
   // The flight's sideslip is from the right; the vapour's from +z, the left
   flight.sideslipRadians = 0 - values.sideslipRadians;
+  flight.pitch = values.pitch;
+  flight.roll = values.roll;
+  flight.flaps = values.flaps;
   air.altitudeMeters =
     Math.round(values.altitudeMeters / FLIGHT_ALTITUDE_STEP_METERS) *
     FLIGHT_ALTITUDE_STEP_METERS;

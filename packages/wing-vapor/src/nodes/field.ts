@@ -1,6 +1,6 @@
 import type { FloatNode, Vector3Node } from "@aeronautic/core";
 import type { Texture } from "three";
-import { vec3, abs, select, float, min, If } from "three/tsl";
+import { vec3, abs, select, float, max, min, If } from "three/tsl";
 import type { VaporEffects } from "../types";
 import { edgePart } from "./edgeVortices";
 import { type VaporFieldNodes, type Part, FAR, joined } from "./fieldShared";
@@ -136,12 +136,9 @@ export const vaporFieldParts = (
       float(0),
     ),
     outside: nearest(parts),
+    // Never past a finer part's edge: a thick one's step leaps a thin trail
     step: parts.reduce<FloatNode>(
-      (finest, part) =>
-        min(
-          finest,
-          select(part.outside.lessThanEqual(0), part.step, float(FAR)),
-        ),
+      (finest, part) => min(finest, max(part.outside, part.step)),
       float(FAR),
     ),
     untipped,

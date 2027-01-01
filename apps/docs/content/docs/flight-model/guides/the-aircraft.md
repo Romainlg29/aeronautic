@@ -32,21 +32,35 @@ and a rudder on every fin.
 build again for another mass or other engines. A shape is plain numbers and
 typed arrays.
 
+If you know the model ahead of time, the `flight-capture` command can work out
+how it flies instead: see [captured aircraft](../captured-aircraft/).
+
 ## What you give
 
 | option                        | what it is                                             | by default                    |
 | ----------------------------- | ------------------------------------------------------ | ----------------------------- |
-| `massKilograms`               | The mass                                               | required                      |
+| `massKilograms`               | The mass, fuel and all                                 | required                      |
+| `fuelKilograms`               | How much of the mass is fuel                           | none burns off                |
+| `wheels`                      | See [on the ground](../on-the-ground/)                 | none                          |
 | `centreOfMass`                | Where it is centred, in the model's frame              | the model's origin            |
 | `inertiaKilogramSquareMeters` | Moments of inertia: pitch, yaw, roll                   | a jet fighter's, for its size |
 | `engines`                     | See [engines and thrust](../engines-and-thrust/)       | none: a glider                |
-| `leadingEdgeSharpness`        | 1 for a fighter's edge, 0 for a round one              | 1                             |
+| `leadingEdgeSharpness`        | 1 for a knife's edge, 0 for a round one                | 0.5, a thin fighter's         |
 | `skinFriction`                | 0.0035 for a fighter, 0.0026 for an airliner           | 0.0035                        |
 | `waveDragEfficiency`          | How much worse than ideal its volume is laid out       | 2                             |
 | `limits`                      | The g, the angle of attack, the roll rate and the slip | a fighter's                   |
 
 For an airliner, set `leadingEdgeSharpness: 0`, its skin friction, and limits
 of about 2.5 g and 12 degrees.
+
+## Fuel
+
+With `fuelKilograms` the engines burn it as they push, and the aircraft gets
+lighter: it climbs better, turns more easily and stands higher on its legs. When
+it is gone, the engines stop. Without it nothing gets lighter, and they never do.
+
+`model.read("fuel")` and `model.read("mass")` are in kilograms.
+`place({ fuelKilograms: 2000 })` starts with less than all of it.
 
 ## Check it
 

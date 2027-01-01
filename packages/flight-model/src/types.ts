@@ -1,6 +1,9 @@
 // What an aircraft is, once everything about it is worked out
 // See docs/design/flight-model.md
 
+import type { BladeShape } from "./blades/bladeTypes";
+import type { FlightData } from "./capture/readFlightData";
+
 /** A point or a direction, in metres or without a unit */
 export type Vec3 = readonly [number, number, number];
 
@@ -58,6 +61,94 @@ export type AircraftEngine = {
 };
 
 /**
+ * What a propeller's blades do, worked out ahead: thrust then torque, by
+ * their pitch, the inflow's angle and the tips' Mach number.
+ */
+export type PropellerTable = {
+  finestRadians: number;
+  pitchStep: number;
+  pitches: number;
+  inflowStep: number;
+  inflows: number;
+  machs: Float64Array;
+  loads: Float64Array;
+};
+
+/**
+ * A propeller and the engine that turns it, resolved.
+ */
+export type AircraftPropeller = {
+  /** Its hub, from the centre of mass, in the body's axes */
+  at: Vec3;
+  radiusMeters: number;
+  blades: number;
+
+  /** 1 if its top goes to the right, seen from behind, and -1 to the left */
+  turns: 1 | -1;
+
+  /** Its rated speed, and its engine's torque there at sea level */
+  rotorSpeedRadiansPerSecond: number;
+  torqueNewtonMeters: number;
+
+  /** The engine is blown up to its sea level power as high as here */
+  ratedAltitudeMeters: number;
+  fuelKilogramsPerJoule: number;
+  inertiaKilogramSquareMeters: number;
+
+  /** What its governor pitches the blades between: alike if they are fixed */
+  finestRadians: number;
+  coarsestRadians: number;
+  table: PropellerTable;
+};
+
+/**
+ * One of a helicopter's rotors, resolved.
+ */
+export type HelicopterRotor = {
+  /** Its hub, from the centre of mass, in the body's axes */
+  at: Vec3;
+  shape: BladeShape;
+  rotorSpeedRadiansPerSecond: number;
+  leastCollectiveRadians: number;
+  mostCollectiveRadians: number;
+};
+
+/**
+ * What a helicopter's control holds it within.
+ */
+export type HelicopterLimits = {
+  /** How far the full stick has it pitch and bank, radians */
+  pitchRadians: number;
+  bankRadians: number;
+
+  /** How fast the full pedals turn it, radians a second */
+  yawRateRadiansPerSecond: number;
+};
+
+/**
+ * A helicopter's rotors and the engines that turn them, resolved.
+ */
+export type HelicopterRotors = {
+  main: HelicopterRotor;
+  tail: HelicopterRotor;
+
+  /** 1 if the main one turns counterclockwise from above, or else -1 */
+  turns: 1 | -1;
+  cyclicRadians: number;
+
+  /** How long the disc takes to follow the stick */
+  lagSeconds: number;
+
+  /** What the hub turns the body with for the disc's lean */
+  hubNewtonMetersPerRadian: number;
+  inertiaKilogramSquareMeters: number;
+  maxPowerWatts: number;
+  ratedAltitudeMeters: number;
+  fuelKilogramsPerJoule: number;
+  limits: HelicopterLimits;
+};
+
+/**
  * One lifting surface: a wing, a tailplane, a canard or a fin, in strips.
  */
 export type LiftingSurface = {
@@ -73,6 +164,9 @@ export type LiftingSurface = {
   /** Where a leading-edge vortex starts to burst, and is burst to the apex */
   burstRadians: number;
   burstApexRadians: number;
+
+  /** How far its edge is sharp enough for the flow to part along it, 0 to 1 */
+  edgeParted: number;
 
   /** How much the wing's downwash takes off its angle, per unit of its lift */
   downwash: number;
@@ -131,6 +225,43 @@ export const STRIP = {
 export const STRIP_STRIDE = 17;
 
 /**
+ * A wheel, or a bogie of them, resolved.
+ */
+export type AircraftWheel = {
+  /**
+   * The middle of its axle as the aircraft stands, from the centre of mass, in
+   * the body's axes
+   */
+  at: Vec3;
+  radiusMeters: number;
+
+  /** How far its leg and tire give, and how much of it they have standing */
+  travelMeters: number;
+  standingMeters: number;
+
+  stiffnessNewtonsPerMeter: number;
+  dampingNewtonSecondsPerMeter: number;
+
+  /** How far the full pedals steer it, slow */
+  steerRadians: number;
+  hasBrake: boolean;
+};
+
+/**
+ * What of an aircraft's skin the ground can touch.
+ */
+export type BodyContacts = {
+  /** Three numbers each, from the centre of mass in the body's axes */
+  places: Float64Array;
+
+  /** The model's name for what is at each */
+  parts: readonly string[];
+
+  /** How far the furthest is: higher than that none touches */
+  reachMeters: number;
+};
+
+/**
  * What the control system holds the aircraft within.
  */
 export type FlightLimits = {
@@ -149,10 +280,29 @@ export type FlightLimits = {
 };
 
 /**
+ * How an aircraft captured ahead of time flies, where the stepping reads it.
+ */
+export type CapturedAirframe = {
+  data: FlightData;
+
+  /** Its centre of mass from the one it was captured with, body's axes */
+  fromCaptured: Vec3;
+
+  /** What a radian lifts at each Mach number of the tables, m² */
+  liftSlopes: Float64Array;
+
+  /** What its gear adds all the way down, if that was measured */
+  gearLoads: Float64Array | null;
+};
+
+/**
  * An aircraft, ready to fly.
  */
 export type Aircraft = {
   massKilograms: number;
+
+  /** How much of that is fuel that burns off, or null if none does */
+  fuelKilograms: number | null;
 
   /** About the body's x (pitch), y (yaw) and z (roll), kg m² */
   inertiaKilogramSquareMeters: Vec3;
@@ -166,13 +316,33 @@ export type Aircraft = {
   wingAreaSquareMeters: number;
   spanMeters: number;
 
+  /** None if it was captured: its tables have them all */
   surfaces: LiftingSurface[];
+
+  /** Its tables, if it was captured ahead of time */
+  captured: CapturedAirframe | null;
   engines: AircraftEngine[];
+  propellers: AircraftPropeller[];
+
+  /** A helicopter's, or null */
+  rotors: HelicopterRotors | null;
+
+  /** What it stands on with its gear down */
+  wheels: AircraftWheel[];
+
+  /** What else of it touches the ground, or null if it goes through */
+  contacts: BodyContacts | null;
+
+  /** And of what it may carry, by name */
+  addedContacts: ReadonlyMap<string, BodyContacts>;
 
   /** Parasite drag area by Mach number: skin friction and wave drag, m² */
   dragAreaSquareMeters: Float64Array;
 
-  /** The body's own: volume, side area and where that is, aft of the mass */
+  /**
+   * The body's own, if it was not captured: volume, side area and where that is,
+   * aft of the mass
+   */
   bodyVolumeCubicMeters: number;
   sideAreaSquareMeters: number;
   sideAreaAtMeters: number;

@@ -1,16 +1,19 @@
-import { STANDARD_GRAVITY, AIR_GAMMA, type MoistAir } from "@aeronautic/core";
+import {
+  AIR_GAMMA,
+  breakdownFraction,
+  liftCoefficient,
+  liftFrom,
+  type MoistAir,
+  planform,
+  polhamus,
+  STANDARD_GRAVITY,
+} from "@aeronautic/core";
+import { readLift, type LiftTable } from "./liftTable";
+import type { SolvedLoading } from "./solved/SolvedLoading";
 import type { VaporAirframe, VaporFlight } from "./types";
 
 // What the wing does to the air, in the handful of numbers the vapour needs
 // See docs/design/wing-vapor.md
-
-// Two-dimensional lift slope over 2π: a real section makes about 95 % of
-// thin-airfoil theory's
-const SECTION_EFFICIENCY = 0.95;
-
-// DATCOM's lift slope is for subsonic flow; past here it is held, the
-// compressible correction diverging at one
-const LIFT_SLOPE_MAX_MACH = 0.9;
 
 // How far apart the trailing vortices sit, as a share of the span, once the
 // sheet has rolled up behind an elliptically loaded wing: π/4
@@ -23,251 +26,17 @@ export const VORTEX_SPACING = Math.PI / 4;
 export const LEADING_EDGE_VORTEX_SPAN = 0.7;
 
 /**
- * The derived shape of a trapezoidal wing.
+ * A captured lift, split between the wing and its vortices as the fitted wing
+ * splits its own: a table only has the sum.
  */
-export type Planform = {
-  /** Including the part through the body, as lift is conventionally referred */
-  areaSquareMeters: number;
-  aspectRatio: number;
-  taper: number;
-  meanChordMeters: number;
-};
+const liftAs = (
+  estimated: { potential: number; vortex: number; total: number },
+  total: number,
+) => {
+  const isAlike = estimated.total * total > 0;
+  const vortex = isAlike ? (total * estimated.vortex) / estimated.total : 0;
 
-/**
- * The derived shape of a wing.
- * @param airframe The airframe
- * @returns Its area, aspect ratio, taper and mean chord
- * @example
- * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { planform } from "@aeronautic/wing-vapor/physics";
- *
- * const result = planform(defaultVaporAirframe());
- *
- * console.log(result);
- * ```
- */
-export const planform = (airframe: VaporAirframe): Planform => {
-  const areaSquareMeters =
-    (airframe.spanMeters *
-      (airframe.rootChordMeters + airframe.tipChordMeters)) /
-    2;
-
-  return {
-    areaSquareMeters,
-    aspectRatio:
-      (airframe.spanMeters * airframe.spanMeters) /
-      Math.max(areaSquareMeters, 1e-6),
-    taper: airframe.tipChordMeters / Math.max(airframe.rootChordMeters, 1e-6),
-    meanChordMeters: areaSquareMeters / Math.max(airframe.spanMeters, 1e-6),
-  };
-};
-
-/**
- * How far the line through one fraction of every chord is swept.
- * @param airframe The airframe
- * @param fraction 0 the leading edge, 1 the trailing edge
- * @returns The sweep, in radians
- * @example
- * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { sweepAt } from "@aeronautic/wing-vapor/physics";
- *
- * const result = sweepAt(defaultVaporAirframe(), 0.5);
- *
- * console.log(result);
- * ```
- */
-export const sweepAt = (airframe: VaporAirframe, fraction: number): number => {
-  const { aspectRatio, taper } = planform(airframe);
-
-  return Math.atan(
-    Math.tan(airframe.leadingEdgeSweepRadians) -
-      (4 * fraction * (1 - taper)) / (aspectRatio * (1 + taper)),
-  );
-};
-
-/**
- * The attached flow's lift slope, per radian: DATCOM's (Helmbold's, swept).
- * @param airframe The airframe
- * @param mach The flight Mach number
- * @returns dC_L/dα
- * @example
- * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { liftSlope } from "@aeronautic/wing-vapor/physics";
- *
- * const result = liftSlope(defaultVaporAirframe(), 0.6);
- *
- * console.log(result);
- * ```
- */
-export const liftSlope = (airframe: VaporAirframe, mach: number): number => {
-  const { aspectRatio } = planform(airframe);
-
-  const capped = Math.min(Math.max(mach, 0), LIFT_SLOPE_MAX_MACH);
-  const beta = Math.sqrt(1 - capped * capped);
-  const halfChord = Math.tan(sweepAt(airframe, 0.5));
-
-  return (
-    (2 * Math.PI * aspectRatio) /
-    (2 +
-      Math.sqrt(
-        ((aspectRatio * aspectRatio * beta * beta) /
-          (SECTION_EFFICIENCY * SECTION_EFFICIENCY)) *
-          (1 + (halfChord * halfChord) / (beta * beta)) +
-          4,
-      ))
-  );
-};
-
-/**
- * Polhamus's two constants: the potential flow's lift and the vortices'.
- *
- * The suction a sharp leading edge would carry in attached flow is not lost
- * when the flow separates off it. It turns through ninety degrees and reappears
- * as the lift of the vortex lying over the wing.
- * @param airframe The airframe
- * @param mach The flight Mach number
- * @returns K_p and K_v
- * @example
- * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { polhamus } from "@aeronautic/wing-vapor/physics";
- *
- * const { potential, vortex } = polhamus(defaultVaporAirframe(), 0.6);
- *
- * console.log(potential, vortex);
- * ```
- */
-export const polhamus = (
-  airframe: VaporAirframe,
-  mach: number,
-): { potential: number; vortex: number } => {
-  const { aspectRatio } = planform(airframe);
-
-  const potential = liftSlope(airframe, mach);
-
-  const vortex =
-    (Math.max(
-      potential - (potential * potential) / (Math.PI * aspectRatio),
-      0,
-    ) /
-      Math.max(Math.cos(airframe.leadingEdgeSweepRadians), 0.05)) *
-    Math.min(Math.max(airframe.leadingEdgeSharpness, 0), 1);
-
-  return { potential, vortex };
-};
-
-/**
- * The angles of attack at which the leading-edge vortex bursts at the trailing
- * edge, and at the apex. A fit to the classic delta-wing data, Wentz and
- * Kohlman's among them: about 30° at the trailing edge for a 70° delta, 10°
- * for a 55°, and fifteen more to reach the apex.
- * @param sweepRadians The leading edge's sweep
- * @returns The two angles, in radians
- * @example
- * ```tsx
- * import { breakdownAngles } from "@aeronautic/wing-vapor/physics";
- *
- * const { trailingEdge, apex } = breakdownAngles(0.8);
- *
- * console.log(trailingEdge, apex);
- * ```
- */
-export const breakdownAngles = (
-  sweepRadians: number,
-): { trailingEdge: number; apex: number } => {
-  const sweepDegrees = (sweepRadians * 180) / Math.PI;
-  const trailingEdge = Math.max(1.3 * (sweepDegrees - 47), 3);
-
-  return {
-    trailingEdge: (trailingEdge * Math.PI) / 180,
-    apex: ((trailingEdge + 15) * Math.PI) / 180,
-  };
-};
-
-/**
- * How much of a leading-edge vortex is still whole, from its apex.
- * @param airframe The airframe
- * @param angleOfAttackRadians The angle of attack
- * @returns 1 whole over the wing, 0 burst at the apex
- * @example
- * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { breakdownFraction } from "@aeronautic/wing-vapor/physics";
- *
- * const result = breakdownFraction(defaultVaporAirframe(), 0.4);
- *
- * console.log(result);
- * ```
- */
-export const breakdownFraction = (
-  airframe: VaporAirframe,
-  angleOfAttackRadians: number,
-): number => {
-  const { trailingEdge, apex } = breakdownAngles(
-    airframe.leadingEdgeSweepRadians,
-  );
-
-  return Math.min(
-    Math.max((apex - angleOfAttackRadians) / (apex - trailingEdge), 0),
-    1,
-  );
-};
-
-/**
- * The lift coefficient, attached and vortex parts.
- *
- * Once the vortices burst over the wing they stop lifting, so the vortex part
- * goes with how much of them is whole: the delta's stall.
- * @param airframe The airframe
- * @param angleOfAttackRadians The angle of attack
- * @param mach The flight Mach number
- * @returns The two parts and their sum
- * @example
- * ```tsx
- * import { defaultVaporAirframe } from "@aeronautic/wing-vapor";
- * import { liftCoefficient } from "@aeronautic/wing-vapor/physics";
- *
- * const { total } = liftCoefficient(defaultVaporAirframe(), 0.3, 0.6);
- *
- * console.log(total);
- * ```
- */
-export const liftCoefficient = (
-  airframe: VaporAirframe,
-  angleOfAttackRadians: number,
-  mach: number,
-): { potential: number; vortex: number; total: number } =>
-  liftFrom(airframe, polhamus(airframe, mach), angleOfAttackRadians);
-
-/**
- * `liftCoefficient`, for Polhamus's constants already worked out.
- * @param airframe The airframe
- * @param constants Its `polhamus` at the Mach number
- * @param angleOfAttackRadians The angle of attack
- * @returns The two parts and their sum
- */
-const liftFrom = (
-  airframe: VaporAirframe,
-  constants: { potential: number; vortex: number },
-  angleOfAttackRadians: number,
-): { potential: number; vortex: number; total: number } => {
-  const { potential: kP, vortex: kV } = constants;
-
-  const alpha = angleOfAttackRadians;
-  const sin = Math.sin(alpha);
-  const cos = Math.cos(alpha);
-
-  const potential = kP * sin * cos * cos;
-
-  // Signed, so a negative pull sheds its vortices under the wing, which this
-  // draws no vapour for, but lifts the right way
-  const whole = 0.4 + 0.6 * breakdownFraction(airframe, Math.abs(alpha));
-  const vortex = kV * sin * Math.abs(sin) * cos * whole;
-
-  return { potential, vortex, total: potential + vortex };
+  return { potential: total - vortex, vortex, total };
 };
 
 /**
@@ -304,6 +73,7 @@ export type FlightState = {
  * @param airframe The airframe
  * @param flight Its speed and angle of attack
  * @param air The air it flies through
+ * @param table What it lifts, captured ahead of time, over the fitted wing's
  * @returns The state
  * @example
  * ```tsx
@@ -322,15 +92,81 @@ export const flightState = (
   airframe: VaporAirframe,
   flight: VaporFlight,
   air: MoistAir,
+  table?: LiftTable | null,
+): FlightState => {
+  const mach = machOf(flight, air);
+  const { areaSquareMeters } = planform(airframe);
+  const estimated = liftCoefficient(
+    airframe,
+    flight.angleOfAttackRadians,
+    mach,
+  );
+  const lift = table
+    ? liftAs(
+        estimated,
+        readLift(table, flight.angleOfAttackRadians, mach) /
+          Math.max(areaSquareMeters, 1e-6),
+      )
+    : estimated;
+
+  return stateOf(airframe, flight, air, lift);
+};
+
+/**
+ * The same where the flow round the wing was solved: the lift with what the
+ * controls add, the vortices' own share of it, and the strengths that follow
+ * from where both are.
+ * @param airframe The airframe
+ * @param flight Its speed and angle of attack
+ * @param air The air it flies through
+ * @param solved Its lift along the span, worked out here for this moment
+ * @returns The state
+ * @internal
+ */
+export const solvedFlightState = (
+  airframe: VaporAirframe,
+  flight: VaporFlight,
+  air: MoistAir,
+  solved: SolvedLoading,
+): FlightState => {
+  solved.follow(flight, machOf(flight, air));
+
+  const area = Math.max(planform(airframe).areaSquareMeters, 1e-6);
+  const total = solved.liftSquareMeters / area;
+  const vortex = solved.vortexSquareMeters / area;
+  const half = Math.max(flight.airspeedMetersPerSecond, 0) / 2;
+  const { spanMeters } = solved.path;
+
+  return {
+    ...stateOf(airframe, flight, air, {
+      potential: total - vortex,
+      vortex,
+      total,
+    }),
+
+    // Kutta and Joukowski for one metre of the span: Γ = V (c c_l) / 2, and
+    // the pair has all that is bound where that is the most
+    tipCirculation: half * solved.peakMeters,
+    leadingEdgeCirculation:
+      (half * Math.max(solved.vortexSquareMeters, 0)) /
+      (2 * Math.max(spanMeters.at(-1)!, 1e-3)),
+  };
+};
+
+const machOf = (flight: VaporFlight, air: MoistAir): number =>
+  Math.max(flight.airspeedMetersPerSecond, 0) / air.soundMetersPerSecond;
+
+/** The state that a lift makes */
+const stateOf = (
+  airframe: VaporAirframe,
+  flight: VaporFlight,
+  air: MoistAir,
+  lift: { potential: number; vortex: number; total: number },
 ): FlightState => {
   const speed = Math.max(flight.airspeedMetersPerSecond, 0);
-  const mach = speed / air.soundMetersPerSecond;
   const dynamicPressure =
     0.5 * air.densityKilogramsPerCubicMeter * speed * speed;
-
   const { areaSquareMeters } = planform(airframe);
-
-  const lift = liftCoefficient(airframe, flight.angleOfAttackRadians, mach);
   const liftNewtons = dynamicPressure * areaSquareMeters * lift.total;
 
   const span = Math.max(airframe.spanMeters, 1e-3);
@@ -350,7 +186,7 @@ export const flightState = (
     (2 * LEADING_EDGE_VORTEX_SPAN * span);
 
   return {
-    mach,
+    mach: machOf(flight, air),
     dynamicPressurePascals: dynamicPressure,
     liftCoefficient: lift.total,
     potentialLiftCoefficient: lift.potential,

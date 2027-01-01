@@ -92,6 +92,24 @@ far less of its heat becomes thrust: the same engine's consumption at
 maximum power over military is (1.6 + 0.27 M) / (0.9 + 0.30 M) (ibid.,
 eq. 3.55), 1.8 standing and 1.6 at Mach 0.85
 
+## The drag it flies against, estimated or captured
+
+Dry, the thrust is the drag. Without a file it is the polar of a jet cruising for
+range: the weight over `liftToDrag`, times (3 + n²)/4. That is right at one speed.
+`drag`, from a `.flight` file by flight-model's `capturedDrag`, has the lift and
+the drag at each angle of attack and Mach number, so `readDrag` raises the angle
+from level until the lift carries the load and takes the drag there. It does so at
+the two Mach numbers about the flight's and goes between them. Past the most it can
+lift, the drag stays at the top of the lift. It uses the load factor and not the
+flight's angle, which an app may not write.
+
+On the docs' fighter at 20 t, 10 km and Mach 0.85 the lift over drag is 11 in
+cruise, where the estimate has 9, and 7.6 at 3 g. But at 3 g both ask for more than
+the 59 kN the engines make dry there, so the trail is the same: up to 2.5 g the
+thrust is 19 % less to 12 % more, and the difference shows from Mach 0.95 on, where
+the waves' drag was missing. The look-up is lost in the 80 µs that working
+the plume out again takes.
+
 ## Where each engine's exhaust is, laid in the air the aircraft flew through
 
 The exhaust is left in the air and stays there, sinking with the wake and
@@ -154,7 +172,8 @@ pair rises, the way the lift does not
 It is in this package, not one of its own, because it is the same thing drawn:
 Gaussian puffs left along a path in the air, on grids a power of two seconds
 apart, lit the same way. `src/missile` has its own path, width and optics, and
-shares the puffs, the texture and the material
+shares the puffs, the texture and the material. Those are in core's
+`src/puffs`, as the flares' smoke is drawn with them too
 
 Two things differ from an aircraft's contrails. A missile's trail outlives it,
 so it is laid in the frame of the air (`object`, the world by default), from
@@ -203,6 +222,16 @@ well above a contrail's temperatures and is what a reduced-smoke motor's
 secondary smoke is in winter at low level; the flame's light on the smoke;
 its rise, from its heat; and a boost and sustain motor's two thrusts, unless
 the app changes the settings as it burns
+
+Smoke older than `thinningAfterSeconds`, 6 by default, is laid as if wider
+than it is, up to four times, so its grids are coarser: each puff is bigger and
+takes the ice of those left out, by the same fade as any change of grid, and its
+size against the plume keeps the plume's wander. Only the drawing changes, not
+the width or the light. With eight default motors it halves the puffs 15 s after
+launch and quarters them at 25 s. The area their squares cover, counted over and
+over, falls by about 40 % at 15 s and 70 % at 25 s; nothing changes before 6 s.
+From 3 s instead, trails 15 s old a few hundred metres away looked beaded. It is
+by age alone, not distance, so that a puff never moves as the camera does
 
 The puffs' grids are fixed for each motor at Mach 2 or so, since a grid that
 followed the speed would move every puff as the missile accelerates. They

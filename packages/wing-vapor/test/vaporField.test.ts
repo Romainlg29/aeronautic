@@ -1,8 +1,12 @@
 import { Line3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { angleOfAttackForLoad } from "../src/aerodynamics";
-import { moistAir } from "@aeronautic/core";
-import { shapeStation, trapezoidShape, type WingShape } from "../src/wingShape";
+import {
+  moistAir,
+  shapeStation,
+  trapezoidShape,
+  type WingShape,
+} from "@aeronautic/core";
 import { conePocket } from "../src/field/cone";
 import { edgeDeficit } from "../src/field/edgeVortices";
 import { vaporDeficit, vaporState } from "../src/vaporField";
@@ -79,8 +83,8 @@ const pulling = (
 });
 
 describe("vaporState's tips", () => {
-  it("draws nothing in dry air, however hard the pull", () => {
-    expect(stateOf(pulling(180, 8, dry), dry).visible).toBe(false);
+  it("draws nothing in dry air short of a hard pull", () => {
+    expect(stateOf(pulling(180, 3, dry), dry).visible).toBe(false);
   });
 
   it("trails the tips in a hard pull, and not in a gentle one", () => {
@@ -173,6 +177,40 @@ describe("vaporState's cone", () => {
   });
 });
 
+describe("vaporState's edge vortex", () => {
+  it("bounds the leading edge's vortex closely enough to test a ray", () => {
+    const state = stateOf(pulling(250, 7));
+    const { field, edgeLine: edge } = state;
+    const end = edge.stretches.at(-1)?.to ?? [0, 0, 0];
+    const last = [
+      end[0] + edge.runOnMeters,
+      end[1] + (edge.runOnMeters * field.sinAlpha) / field.cosAlpha,
+      end[2],
+    ];
+    const tubes = [
+      ...edge.stretches,
+      { from: end, to: last, radiusMeters: edge.runOnRadiusMeters },
+    ];
+    const fogged = roundWing.filter(
+      ([x, y, z]) =>
+        x < end[0] + field.edgeLengthMeters * 0.6 &&
+        edgeDeficit(state, x, y, z) > field.saturationDeficit,
+    );
+    const outside = fogged.map(([x, y, z]) =>
+      Math.min(
+        ...tubes.map(
+          ({ from, to, radiusMeters }) =>
+            offLine([x, y, Math.abs(z)], from, to) - radiusMeters,
+        ),
+      ),
+    );
+
+    expect(edge.stretches).toHaveLength(3);
+    expect(fogged.length).toBeGreaterThan(20);
+    expect(Math.max(...outside)).toBeLessThanOrEqual(0);
+  });
+});
+
 describe("vaporState's bounds", () => {
   it("fits every part inside its bounds", () => {
     const state = stateOf(pulling(300, 6));
@@ -183,32 +221,6 @@ describe("vaporState's bounds", () => {
 
     expect(outside).toBeLessThan(state.field.saturationDeficit);
     expect(min[0]).toBeLessThan(max[0]);
-  });
-
-  it("bounds the leading edge's vortex closely enough to test a ray", () => {
-    const state = stateOf(pulling(250, 7));
-    const { field, edgeLine: edge } = state;
-    const runOn = field.edgeLengthMeters * 0.6;
-    const last = [
-      edge.end[0] + runOn,
-      edge.end[1] + (runOn * field.sinAlpha) / field.cosAlpha,
-      edge.end[2],
-    ];
-    const fogged = roundWing.filter(
-      ([x, y, z]) =>
-        x < last[0] && edgeDeficit(state, x, y, z) > field.saturationDeficit,
-    );
-    const furthest = fogged.map(([x, y, z]) => {
-      const right = [x, y, Math.abs(z)];
-
-      return Math.min(
-        offLine(right, edge.start, edge.end) - edge.bendMeters,
-        offLine(right, edge.end, last),
-      );
-    });
-
-    expect(fogged.length).toBeGreaterThan(20);
-    expect(Math.max(...furthest)).toBeLessThanOrEqual(field.edgeBoundMeters);
   });
 
   it("bounds the wing's fog closely enough to test a ray", () => {

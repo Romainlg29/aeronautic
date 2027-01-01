@@ -13,15 +13,14 @@ import {
   STANDARD_GRAVITY,
   standardAtmosphere,
 } from "@aeronautic/core";
+import { capturedDrag } from "@aeronautic/flight-model";
 import { useFrame } from "@react-three/fiber";
-import { type FC, type RefObject, useRef } from "react";
+import { type FC, type RefObject, useMemo, useRef } from "react";
 import type { Group } from "three";
 import { useFlyingFighter } from "../shared/fighter";
+import { useFighterFlightData } from "../shared/fighter-flight-data";
 import { useReadout, written } from "../shared/readout";
 import { type ContrailsChoices, ENGINES, FLIGHTS } from "./contrails-controls";
-
-/** Cruise: Mach 0.85 at the tropopause. */
-const AIRSPEED_METERS_PER_SECOND = 250;
 
 /** What lights the trails. */
 export type ContrailsLight = Pick<
@@ -30,7 +29,7 @@ export type ContrailsLight = Pick<
 >;
 
 /** What the trails are doing, in words. */
-const describe = ({ state }: ContrailsHandle) => {
+const describe = ({ state }: ContrailsHandle, metersPerSecond: number) => {
   const air = written.celsius(state.air.temperatureKelvin);
   const threshold = written.celsius(state.criterion.thresholdKelvin);
 
@@ -39,7 +38,7 @@ const describe = ({ state }: ContrailsHandle) => {
   }
 
   const behindMeters =
-    ageAtDilution(state.formation.dilution) * AIRSPEED_METERS_PER_SECOND;
+    ageAtDilution(state.formation.dilution) * metersPerSecond;
 
   const fate = state.persistent ? "it persists" : "it fades";
 
@@ -51,7 +50,7 @@ const describe = ({ state }: ContrailsHandle) => {
   );
 };
 
-/** The fighter at cruise or in a turn, its contrails from its two nozzles. */
+/** The fighter at cruise, in a turn or supersonic, its contrails from its two nozzles. */
 export const ContrailsFighter: FC<{
   settings: ContrailsChoices;
   light: ContrailsLight;
@@ -61,7 +60,10 @@ export const ContrailsFighter: FC<{
   const heading = useRef<Group>(null);
   const trails = useRef<ContrailsHandle>(null);
   const { altitudeMeters, iceHumidity, fuel } = settings;
-  const bank = degreesToRadians(FLIGHTS[settings.flight].bankDegrees);
+  const { bankDegrees, metersPerSecond } = FLIGHTS[settings.flight];
+  const bank = degreesToRadians(bankDegrees);
+  const data = useFighterFlightData();
+  const drag = useMemo(() => capturedDrag(data), [data]);
 
   // Asked for over ice, which decides a contrail; the air takes it over water
   const relativeHumidity = humidityOverWater(
@@ -74,12 +76,11 @@ export const ContrailsFighter: FC<{
 
     // A level turn: g tan φ / V
     heading.current.rotation.y +=
-      ((STANDARD_GRAVITY * Math.tan(bank)) / AIRSPEED_METERS_PER_SECOND) *
-      deltaSeconds;
+      ((STANDARD_GRAVITY * Math.tan(bank)) / metersPerSecond) * deltaSeconds;
   });
 
   useReadout(line, () =>
-    trails.current ? describe(trails.current) : undefined,
+    trails.current ? describe(trails.current, metersPerSecond) : undefined,
   );
 
   return (
@@ -90,7 +91,8 @@ export const ContrailsFighter: FC<{
         <Contrails
           ref={trails}
           {...light}
-          airspeedMetersPerSecond={AIRSPEED_METERS_PER_SECOND}
+          airspeedMetersPerSecond={metersPerSecond}
+          drag={settings.drag === "captured" ? drag : null}
           loadFactor={1 / Math.cos(bank)}
           throttle={ENGINES[settings.engines].throttle}
           altitudeMeters={altitudeMeters}

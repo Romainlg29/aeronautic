@@ -12,6 +12,11 @@ import { force, found, moment, settings } from "./loads";
 /** A flat plate broadside to the air */
 const PLATE_DRAG = 1.17;
 
+// Squares of sines: past the first, 12 degrees, a sharp edge is sucked forward no
+// harder, on AGARD-B and the F-16. Past the second, 24, nothing is
+const MOST_SUCTION_SQUARE = 0.0432;
+const PAST_STALL_SQUARE = 0.16;
+
 /** How far past its stall a surface goes on separating, radians */
 const STALL_WIDTH = 0.26;
 
@@ -65,7 +70,7 @@ export const atMach = (table: Float64Array, mach: number): number => {
 /**
  * A surface's normal force coefficient at one angle.
  *
- * Attached lift and the vortices' as wing-vapor has them, up to the stall.
+ * Attached lift and the vortices' as core has them, up to the stall.
  * Past it the attached part comes apart as Kirchhoff's flow does, and what is
  * left goes over to a plate's across the wind.
  * @param surface The surface
@@ -94,19 +99,24 @@ export const normalForce = (
   const separated = past * past * (3 - 2 * past);
   const attached = 1 - separated;
   const kirchhoff = ((1 + Math.sqrt(attached)) / 2) ** 2;
-  const unburst = Math.min(
-    Math.max(
-      (surface.burstApexRadians - alpha) /
-        (surface.burstApexRadians - surface.burstRadians),
-      0,
+  // As far forward as core's `breakdownFraction` has it
+  const burst = Math.sqrt(
+    Math.min(
+      Math.max(
+        (alpha - surface.burstRadians) /
+          (surface.burstApexRadians - surface.burstRadians),
+        0,
+      ),
+      1,
     ),
-    1,
   );
-  const whole = 0.4 + 0.6 * unburst;
+  const whole = 1 - 0.6 * burst;
 
   return (
     slopes.potential * sin * cos * kirchhoff +
-    (slopes.vortex * whole * attached + PLATE_DRAG * separated) * sin * steep
+    slopes.vortex * whole * attached * sin * steep +
+    // Kirchhoff's wake with the suction measured behind it (Hoerner)
+    (PLATE_DRAG * separated * sin) / (0.44 + 0.56 * steep)
   );
 };
 
@@ -183,6 +193,24 @@ const turnedBy = (
 };
 
 /**
+ * The square of the sine that a leading edge's suction goes with. Off a sharp
+ * one the flow parts, and past 12 degrees it is sucked no harder.
+ * @param surface The surface
+ * @param sin The angle's sine
+ * @returns The square, none past the stall
+ * @hot
+ */
+const suctionSquare = (surface: LiftingSurface, sin: number): number => {
+  const square = sin * sin;
+
+  if (square > PAST_STALL_SQUARE) return 0;
+
+  const over = Math.max(square - MOST_SUCTION_SQUARE, 0);
+
+  return square - surface.edgeParted * over;
+};
+
+/**
  * What one strip pushes with, into `push`.
  * @param surface The surface
  * @param turned The angle its controls turn it by
@@ -193,7 +221,7 @@ const pushStrip = (surface: LiftingSurface, turned: number) => {
   const base = normalForce(surface, sheet, sin, cos);
 
   push.normal = base * pressure;
-  push.axial = Math.abs(sin) < 0.4 ? -sheet.suction * sin * sin * pressure : 0;
+  push.axial = -sheet.suction * suctionSquare(surface, sin) * pressure;
   push.moved = 0;
 
   if (turned === 0) return;

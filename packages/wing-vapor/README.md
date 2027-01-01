@@ -23,10 +23,12 @@ Four phenomena, from one pressure field:
 - **The vapor cone** (the "Prandtl–Glauert cloud") near Mach one: the
   transonic pocket round the fuselage, ended by the shock behind it.
 
+And low over the sea, the **spray** the wing's wake tears off the water.
+
 None of it is drawn to a shape. The package works out the pressure round the
 aircraft from its planform, its airspeed and its angle of attack, expands the
 day's moist air through that pressure field, and draws cloud wherever the air
-passes its dew point. Dry air stays clear however hard the pull, and in humid
+passes its dew point. Dry air stays clear in all but a hard pull, and in humid
 air a gentle turn trails its tips.
 
 **[Docs](https://romainlg29.github.io/aeronautic/docs/wing-vapor/start/introduction/)** ·
@@ -138,7 +140,8 @@ From them it measures:
 - **the spanwise loading**, from a Weissinger vortex lattice on the measured
   planform;
 - **a canard or a tailplane**: the second run along the chord, ahead of the
-  wing or behind it. Its own tips shed their own vortices, along their own
+  wing or behind it, and also over it or under it. With both, it is the canard. A
+  biplane's other wing is one too, and lifts as a canard does. Its own tips shed their own vortices, along their own
   trails. A canard carries about 1.2 times its share of the area in lift, which
   comes off the wing, so it trails vapor in a hard pull. A tailplane only trims,
   at about 0.15 times its area's share, and rarely fogs;
@@ -166,7 +169,25 @@ Without React, `await vapor.captureAsync(model, { budgetMilliseconds, signal })`
 `captureAirframeAsync` for the measurement alone. `vapor.capture` and
 `captureAirframe` are the same, all at once.
 
-Or measure at build time, and ship the numbers in place of the capture:
+Or measure ahead of time on a GPU, sixteen times as finely, with the repository's
+`shape-capture` command, and give `<WingVaporCapture measured={…}>` what core's
+`readCapture` reads from its file: see
+[Captured shapes](https://romainlg29.github.io/aeronautic/docs/core/guides/captured-shapes/).
+
+The `flight-capture` command goes further and works out how the whole model
+flies. Give its lift too, and every vortex is as strong as that aircraft's,
+rather than as a straight wing's that fits the shape. The sheet sits where the
+wing is loaded, and the elevons move it:
+
+```tsx
+import { capturedLift } from "@aeronautic/flight-model";
+
+const lift = capturedLift(readFlightData(flightFile));
+
+<WingVaporCapture measured={readCapture(shapeFile)} lift={lift} />;
+```
+
+With no Rust at hand, measure in a Node script, as the page would:
 
 ```ts
 // build script, in Node: captureAirframe needs no renderer
@@ -196,6 +217,23 @@ Both fly as you would expect: a sheet over the wing in a hard pull in humid
 air, and no tip trails. A 900 kg aerobatic plane at 7 g sheds a vortex a tenth
 as strong as the fighter's, too weak to fog in 95 % air.
 
+## Spray off the sea
+
+```tsx
+<WingVapor>
+  <WingVaporCapture measured={shape} lift={lift} />
+  <WingVaporDefaults />
+  <WingVaporSeaSpray seaY={0} isOverWater={isOverWater} />
+</WingVapor>
+```
+
+The wake of a wing blows along the water under it, harder the more it lifts and
+the lower it is, and past about 7 m/s it tears drops off. So a level pass at
+9 m lifts nothing, and a hard bank with one tip a metre or two off the water draws a
+wall of spray behind that tip. The wind at the water is worked out; how much
+water it lifts is an estimate. See
+[Spray off the sea](https://romainlg29.github.io/aeronautic/docs/wing-vapor/guides/sea-spray/).
+
 ## The dials
 
 They split four ways, the way the physics does. Every one is a physical
@@ -208,7 +246,8 @@ quantity in SI units, and a prop of its own.
   all of the shape for you.
 - **The flight**: `airspeedMetersPerSecond` and `angleOfAttackRadians`, and if you have
   them `sideslipRadians` and `rollRateRadiansPerSecond`. Without a roll rate, the vapour
-  measures it from how the group it follows turns.
+  measures it from how the group it follows turns. `pitch`, `roll` and `flaps` are where
+  the elevons and the flaps are, for the lift of a captured aircraft.
 - **The day**: `altitudeMeters`, `temperatureOffsetKelvin` and `relativeHumidity`.
   Everything comes down to the humidity. The cooling a wing or a vortex makes
   is tens of kelvin at most, so at 30 % on a warm day nothing fogs.
@@ -257,7 +296,8 @@ docs, goes through each step in more detail.
      aircraft and moister air.
    - Each **leading-edge vortex** is conical, so its core pressure is the same
      all the way along until it bursts. There its core swells and the vapor
-     fades into a ragged puff.
+     fades into a ragged puff. How hard it sucks and where it bursts are what
+     wind tunnels measured on delta wings.
    - The **upper surface** carries thin-airfoil theory's suction, the peak at
      the nose handed to the leading-edge vortex once the flow separates off a
      sharp edge, corrected for compressibility with Kármán–Tsien and simple

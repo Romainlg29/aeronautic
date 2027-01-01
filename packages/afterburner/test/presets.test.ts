@@ -109,6 +109,7 @@ describe("resolveAfterburnerQuality", () => {
       nearSteps: 10,
       midSteps: 10,
       turbulenceOctaves: 3,
+      lights: 1,
     });
   });
 });

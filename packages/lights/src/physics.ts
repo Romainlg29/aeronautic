@@ -69,7 +69,6 @@ export {
   beamHalfAngles,
   beamIntensity,
   beamRange,
-  henyeyGreenstein,
   rayleighPhase,
 } from "./beam";
-export { exposureEv100 } from "@aeronautic/core";
+export { exposureEv100, henyeyGreenstein } from "@aeronautic/core";

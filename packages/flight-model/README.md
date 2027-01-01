@@ -12,6 +12,8 @@ shape and its own engines.
   measured off the 3D model.
 - **Thrust** from the exhaust `@aeronautic/afterburner` draws, mixture
   included, with altitude, speed and ram.
+- **Propellers** and **helicopters**: the pull, the lift and the torque of
+  their blades, a governor, hovering and autorotation.
 - **Thrust vectoring** that turns the aircraft, most of all when it is slow.
 - **Subsonic, transonic and supersonic**, on six axes, fly-by-wire or direct.
 - **On the page or in a worker**, one aircraft or a hundred.
@@ -25,7 +27,7 @@ other packages' effects and control surfaces follow.
 ## Install
 
 ```bash
-pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.188
+pnpm add @aeronautic/flight-model@beta @aeronautic/core@beta three@~0.188
 ```
 
 ## Quick start
@@ -54,6 +56,21 @@ const aircraft = createAircraft(scene, {
 The model must be in metres, with its origin at its centre of mass, or
 `centreOfMass` given.
 
+The `flight-capture` command in the repository does the measuring
+[ahead of time](https://romainlg29.github.io/aeronautic/docs/flight-model/guides/captured-aircraft/)
+instead, into a 64 kB file for `readFlightData` and `buildAircraft`. The file also has the
+gear's drag, and the drag and weight of stores and open bays for `carry`.
+
+With `wheels` on the aircraft and `groundY` on the model, it also
+[takes off and lands](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/take-off-and-land/).
+With a `collision` captured from its model, it also
+[lands on its belly and strikes its tail](https://romainlg29.github.io/aeronautic/docs/flight-model/guides/on-the-ground/).
+
+`propellers` in place of `engines` fly a
+[propeller aircraft](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/fly-a-propeller-aircraft/),
+and `createHelicopter` makes a
+[helicopter](https://romainlg29.github.io/aeronautic/docs/flight-model/examples/fly-a-helicopter/).
+
 ## How far to trust it
 
 It is textbook aerodynamics, not CFD: a believable aircraft for a game or a
@@ -63,7 +80,8 @@ is a first estimate. The docs say
 
 ## Agent skills
 
-The package ships `fly-an-aircraft` for coding agents, in `skills/`.
+The package ships `fly-an-aircraft`, `take-off-and-land`, `add-turbulence-and-fuel` and `fly-propellers-and-helicopters`
+for coding agents, in `skills/`.
 `npx @tanstack/intent@latest install` wires them in.
 
 ## License

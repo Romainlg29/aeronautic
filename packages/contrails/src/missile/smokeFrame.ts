@@ -1,11 +1,13 @@
 import {
   placeRigid,
+  puffTexel,
+  testHeadsetDepth,
   SeenMiddle,
+  sendPuffs,
   writeSceneFog,
   type Flight,
 } from "@aeronautic/core";
 import { Matrix3, Matrix4, Vector3, type Camera, type Object3D } from "three";
-import { puffLayers, puffTexel } from "../puffGeometry";
 import { layMotor } from "./laySmoke";
 import type { MissileSmoke } from "./MissileSmoke";
 import type { MotorTrail } from "./MotorTrail";
@@ -132,23 +134,8 @@ const layAll = (smoke: MissileSmoke) => {
 
   for (const trail of smoke._trails) laid = layMotor(smoke, trail, laid);
 
-  // With no smoke one empty puff is drawn, as WebGPU warns of a draw of nothing
-  if (laid === 0) (texture.image.data as Float32Array).fill(0, 0, 4);
-
-  mesh.geometry.setDrawRange(0, Math.max(laid, 1) * 6);
-
-  const layers = laid > 0 || smoke._hasLaid ? puffLayers(laid) : 0;
-
+  sendPuffs(texture, mesh.geometry, laid, smoke._hasLaid);
   smoke._hasLaid = laid > 0;
-
-  if (layers === 0) return;
-
-  // Only the layers with puffs in them: what is past them is never drawn
-  for (let layer = 0; layer < layers; layer++) {
-    texture.addLayerUpdate(layer);
-  }
-
-  texture.needsUpdate = true;
 };
 
 /**
@@ -200,6 +187,7 @@ export const followMissiles = (
   const { uniforms, mesh, _origin: origin } = smoke;
   const { frame } = renderer.info;
 
+  testHeadsetDepth(mesh.material, camera, smoke._backdrop);
   placeRigid(mesh, smoke.object, identity);
   airInverse.copy(mesh.matrixWorld).invert();
   uniforms.camera.value

@@ -5,7 +5,7 @@
 
 An aircraft's **gun fire** for [React Three Fiber](https://r3f.docs.pmnd.rs)
 and three.js, written in TSL for three's `WebGPURenderer`: the **muzzle flash**,
-the **tracers** and the **smoke**.
+the **tracers**, the **smoke** and the **impacts**.
 
 - **The flash** lights the airframe and flickers as the rate beats against the
   frames. No two are alike.
@@ -13,6 +13,8 @@ the **tracers** and the **smoke**.
   fall, and burn out.
 - **The smoke** stays in the air where the gun fired and spreads as the aircraft
   flies on, lit by the sun and the sky.
+- **The impacts** are sparks from metal, dust from soil and splashes from water,
+  where your app says a round hit.
 - **Glare** round each light is the eye's own scatter (CIE 146), dimmed and
   reddened by the day's haze.
 
@@ -66,6 +68,53 @@ altitude are the shared flight's.
 `<GunfireMuzzle target={node}>` sits on a node of the model, and `direction`
 aims it in its own frame.
 
+## Bullet impacts
+
+Put a `<BulletImpacts>` in the scene. Your app finds the hits, and `stopRound`
+is where to look for them: it is given each round's way through the frame,
+glowing or not, and ends the round when it returns `true`. With `tracerEvery={0}`
+no round glows, and every one still hits.
+
+```tsx
+import {
+  BulletImpacts,
+  Gunfire,
+  type BulletImpactsHandle,
+} from "@aeronautic/gunfire/react";
+import { useCallback, useRef } from "react";
+import { Vector3 } from "three";
+
+const point = new Vector3();
+
+/** A gun over flat ground, at a height of 0. */
+export const Strafing = () => {
+  const impacts = useRef<BulletImpactsHandle>(null);
+
+  const stopRound = useCallback((from: Vector3, to: Vector3) => {
+    if (from.y < 0 || to.y >= 0) return false;
+
+    point.lerpVectors(from, to, from.y / (from.y - to.y));
+    impacts.current?.hit({ surface: "soil", position: point.toArray() });
+
+    return true;
+  }, []);
+
+  return (
+    <>
+      <group position={[0, 300, 0]} rotation-x={-0.3}>
+        <Gunfire stopRound={stopRound} />
+      </group>
+      <BulletImpacts ref={impacts} />
+    </>
+  );
+};
+```
+
+A hit is on `"metal"`, `"soil"` or `"water"`, and can say which way the surface
+faces, which way the round flew, and what moving `object` it hit.
+[The guide](https://romainlg29.github.io/aeronautic/docs/gunfire/guides/bullet-impacts/)
+has every field and setting.
+
 ## The settings
 
 Each is a prop of its own:
@@ -87,8 +136,8 @@ Each is a prop of its own:
 
 ## What it leaves out
 
-- What the rounds hit: there are no impacts, and nothing stops a tracer.
-- Rounds that are not tracers: they are counted, not flown.
+- Finding what the rounds hit: that is your app's ray cast.
+- Marks: an impact leaves no hole or scorch on what it hit.
 - The air's flow round the airframe: the smoke goes straight back from the
   muzzle, through whatever is behind it.
 - The flash's light on the smoke, and the smoke's own shadow.

@@ -1,7 +1,7 @@
 {
   "name": "@aeronautic/flight-model",
-  "version": "1.0.0-beta.1",
-  "description": "A physically based flight model for three.js and React Three Fiber: lift, drag and moments measured from the aircraft's own model, thrust from its engines' settings, thrust vectoring, slower and faster than sound, flown on six axes on the page or in a worker",
+  "version": "1.0.0-beta.4",
+  "description": "A physically based flight model for three.js and React Three Fiber: lift, drag and moments measured from the aircraft's own model, thrust from its engines' settings, propellers and helicopters, thrust vectoring, slower and faster than sound, flown on six axes on the page or in a worker",
   "keywords": [
     "aerodynamics",
     "aircraft",
@@ -77,7 +77,6 @@
     "@aeronautic/afterburner": "workspace:^",
     "@aeronautic/controls": "workspace:^",
     "@aeronautic/core": "workspace:^",
-    "@aeronautic/wing-vapor": "workspace:^",
     "@react-three/fiber": "10.0.0-beta.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -90,7 +89,6 @@
   },
   "peerDependencies": {
     "@aeronautic/core": "workspace:^",
-    "@aeronautic/wing-vapor": "workspace:^",
     "@react-three/fiber": "^9.0.0 || ^10.0.0-alpha.0",
     "react": "^19.0.0",
     "three": ">=0.188.0 <0.189.0"

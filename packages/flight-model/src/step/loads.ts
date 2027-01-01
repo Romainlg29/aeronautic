@@ -42,7 +42,43 @@ export const found = {
 };
 
 /**
+ * What the aircraft being stepped weighs now, with the fuel it has left: its
+ * turning inertia goes down as its mass does.
+ * @internal
+ */
+export const mass = {
+  /** With what it carries */
+  kilograms: 0,
+  fuelKilograms: Infinity,
+
+  /** About the body's x, y and z through the middle of it all, kg m² */
+  inertia: new Float64Array(3),
+
+  /**
+   * That middle, from where the clean aircraft's is: right, up and aft. The
+   * state follows the clean one's, so nothing jumps when a store leaves
+   */
+  offset: new Float64Array(3),
+  isOffset: false,
+};
+
+/**
  * The controls, as far as they have got.
  * @internal
  */
-export const settings = { pitch: 0, roll: 0, yaw: 0, flaps: 0 };
+export const settings = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  flaps: 0,
+  gear: 0,
+
+  /** How far the ground turns the air on to the wing, radians */
+  groundTurn: 0,
+};
+
+/**
+ * What the aircraft being stepped carries, added up by `sumLoads`.
+ * @internal
+ */
+export const carried: { loads: Float64Array | null } = { loads: null };

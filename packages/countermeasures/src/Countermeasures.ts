@@ -9,6 +9,8 @@ import {
 import {
   createGeometries,
   createMeshes,
+  createSmokeMaterial,
+  createSmokePuffs,
   type CountermeasuresMesh,
 } from "./countermeasuresMeshes";
 import {
@@ -22,9 +24,18 @@ import {
   type Extinction,
   extinction,
   createGlareUniforms,
+  createPuffUniforms,
+  type PuffUniforms,
+  type SceneBackdrop,
   canonicalFrame,
 } from "@aeronautic/core";
-import { type PointLight, Group, Matrix4, Vector3 } from "three";
+import {
+  type DataArrayTexture,
+  type PointLight,
+  Group,
+  Matrix4,
+  Vector3,
+} from "three";
 import { type Chaff, CHAFF } from "./chaff";
 import type { Burning, Smoke, Cloud } from "./countermeasuresState";
 import { type FlareMake, type Flare, FLARE } from "./flare";
@@ -35,8 +46,11 @@ import {
   programReleases,
 } from "./program";
 import { buildLights } from "./sceneLights";
-import { TRAIL_COLOR_STEPS } from "./trail";
+import { createTrailUniforms } from "./trail";
+import type { WakeSection } from "./wake";
 import {
+  type BurningFlare,
+  type CountermeasuresAirframe,
   type CountermeasuresFlight,
   type CountermeasuresAir,
   type CountermeasuresLook,
@@ -46,6 +60,7 @@ import {
   type Dispenser,
   resolveFlare,
   resolveChaff,
+  defaultCountermeasuresAirframe,
   defaultCountermeasuresFlight,
   defaultCountermeasuresAir,
   defaultCountermeasuresLook,
@@ -110,6 +125,8 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   _chaff!: Chaff;
   protected _program!: Program;
   /** @internal */
+  _airframe!: CountermeasuresAirframe;
+  /** @internal */
   _flight!: CountermeasuresFlight;
   /** @internal */
   _air!: CountermeasuresAir;
@@ -123,6 +140,21 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   protected _frameOptions: CountermeasuresFrame = {};
   /** @internal */
   readonly _glareUniforms: GlareUniforms;
+  /** @internal */
+  readonly _backdrop: SceneBackdrop | undefined;
+
+  /** @internal */
+  readonly _smokeUniforms: PuffUniforms = createPuffUniforms();
+
+  /** The smoke's puffs, and whether any was laid last. @internal */
+  _puffs: DataArrayTexture;
+  /** @internal */
+  _hasLaid = false;
+
+  /** How many flares have left, ever. @internal */
+  _launched = 0;
+  protected _flares: BurningFlare[] = [];
+
   /** @internal */
   _lights: PointLight[] = [];
   /** @internal */
@@ -142,7 +174,10 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   /** @internal */
   _color: readonly [number, number, number] = [1, 1, 1];
   /** @internal */
-  _trailColors: Float32Array = new Float32Array((TRAIL_COLOR_STEPS + 1) * 3);
+  readonly _trailUniforms = createTrailUniforms();
+
+  /** Whether any flame was laid last. @internal */
+  _hasFlames = false;
 
   // The chaff's, in this air
   /** @internal */
@@ -169,6 +204,8 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   _extinction: Extinction = extinction(23_000);
   /** @internal */
   _scattered = 0;
+  /** @internal */
+  _buoyancyRadiansPerSecond = 0;
 
   /** @internal */
   _burning: Burning[] = [];
@@ -190,6 +227,9 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   readonly _velocity = new Vector3();
   /** @internal */
   readonly _drift = new Vector3();
+
+  /** The wake last left, while it has anything to carry. @internal */
+  _wake: WakeSection | null = null;
 
   /** @internal */
   _frameNumber = -1;
@@ -213,12 +253,10 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
     this.group.userData.countermeasures = this;
 
     this._glareUniforms = createGlareUniforms();
+    this._backdrop = options.backdrop;
+    this._puffs = createSmokePuffs(this._quality);
 
-    const { glare, trail, smoke, clouds } = createMeshes(
-      this,
-      this._glareUniforms,
-      options.backdrop,
-    );
+    const { glare, trail, smoke, clouds } = createMeshes(this);
 
     this.glare = glare;
     this.trail = trail;
@@ -255,6 +293,26 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
   /** The chaff's numbers */
   get chaff(): Readonly<Chaff> {
     return this._chaff;
+  }
+
+  /**
+   * The flares in the air, oldest first, as last drawn: where each is, how it
+   * flies and whether it is lit. The list and what is in it are kept from frame
+   * to frame, so copy what you keep.
+   * @returns The flares
+   * @example
+   * ```tsx
+   * import { Countermeasures } from "@aeronautic/countermeasures";
+   *
+   * const countermeasures = new Countermeasures();
+   *
+   * for (const { position, lit } of countermeasures.flares) {
+   *   if (lit) console.log(position.y);
+   * }
+   * ```
+   */
+  get flares(): readonly BurningFlare[] {
+    return this._flares;
   }
 
   get quality(): Readonly<CountermeasuresQuality> {
@@ -328,6 +386,12 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
       mesh.geometry = geometry;
     }
 
+    this._puffs.dispose();
+    this._puffs = createSmokePuffs(next);
+    this._hasLaid = false;
+    this.smoke.material.dispose();
+    this.smoke.material = createSmokeMaterial(this);
+
     for (const gone of this._smoke.splice(
       0,
       Math.max(this._smoke.length - next.flares, 0),
@@ -337,6 +401,7 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
 
     this._burning = this._burning.filter((flare) => flare.smoke.flare);
     this._clouds.splice(0, Math.max(this._clouds.length - next.chaff, 0));
+    this._listFlares();
     buildLights(this);
   }
 
@@ -429,7 +494,9 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
     this._burning = [];
     this._smoke = [];
     this._clouds = [];
+    this._wake = null;
     this._drift.set(0, 0, 0);
+    this._listFlares();
     this._count();
   }
 
@@ -445,12 +512,25 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
       mesh.material.dispose();
     }
 
+    this._puffs.dispose();
+
     for (const light of this._lights) {
       light.removeFromParent();
       light.dispose();
     }
 
     this._lights = [];
+  }
+
+  /** List the flares an app sees. @internal @hot */
+  _listFlares() {
+    const { _flares: flares, _burning: burning } = this;
+
+    for (let index = 0; index < burning.length; index++) {
+      flares[index] = burning[index].seen;
+    }
+
+    flares.length = burning.length;
   }
 
   /** Say what is in the air, when it is not what was last said. @internal */
@@ -480,6 +560,7 @@ export class Countermeasures extends StatefulEffect<CountermeasuresState> {
     this._flare = resolveFlare(settings.flare, FLARE);
     this._chaff = resolveChaff(settings.chaff, CHAFF);
     this._program = takeSettings(defaultProgram(), settings);
+    this._airframe = takeSettings(defaultCountermeasuresAirframe(), settings);
     this._flight = takeSettings(defaultCountermeasuresFlight(), settings);
     this._air = takeSettings(defaultCountermeasuresAir(), settings);
     this._look = takeSettings(defaultCountermeasuresLook(), settings);

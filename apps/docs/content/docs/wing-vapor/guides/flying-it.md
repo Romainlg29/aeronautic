@@ -101,6 +101,9 @@ the downgoing wing in a rolling pull fogs first and trails longest.
   follows turns, frame by frame. Give it when your flight model knows it.
 - **`sideslipRadians`**: positive blows from the right, as a `Flight`'s does.
   None by default.
+- **`pitch`, `roll`, `flaps`**: where the elevons and the flaps are, as a
+  `Flight` has them. They move the vapor only with the lift of a
+  [captured aircraft](../any-shape/), which knows what they do.
 
 ## The trails follow the flight
 

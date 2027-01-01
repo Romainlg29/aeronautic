@@ -44,5 +44,9 @@ scene.add(explosions.group);
 pass.scene.add(explosions.mesh);
 ```
 
+An aircraft's [captured shape](../../../core/guides/captured-shapes/) goes in as
+`new Damage({ capture })`, or later with `damage.setCapture(capture)`: the smoke
+and the flames then [follow its skin](../trailing-damage/#along-the-skin).
+
 `state` says how many explosions are `active`, or how many `points` and
 `trails` there are; `subscribe` calls you when it changes.

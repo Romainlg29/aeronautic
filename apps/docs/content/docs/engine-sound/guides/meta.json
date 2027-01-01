@@ -1,5 +1,13 @@
 {
   "title": "Guides",
   "icon": "BookOpen",
-  "pages": ["the-engines", "how-loud", "the-listener", "without-react"]
+  "pages": [
+    "the-engines",
+    "propellers-and-rotors",
+    "the-wind",
+    "the-sonic-boom",
+    "how-loud",
+    "the-listener",
+    "without-react"
+  ]
 }

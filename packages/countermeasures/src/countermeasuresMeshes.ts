@@ -1,9 +1,11 @@
 import {
   createGlareGeometry,
   createGlareMaterial,
-  type GlareUniforms,
+  createPuffGeometry,
+  createPuffMaterial,
+  createPuffTexture,
   EFFECT_RENDER_ORDER,
-  type SceneBackdrop,
+  testHeadsetDepth,
 } from "@aeronautic/core";
 import {
   DoubleSide,
@@ -20,7 +22,6 @@ import { drawChaff } from "./drawing/drawChaff";
 import { drawGlare } from "./drawing/drawGlare";
 import { drawSmoke } from "./drawing/drawSmoke";
 import { drawTrail } from "./drawing/drawTrail";
-import { createSmokeGeometry, createSmokeMaterial } from "./smoke";
 import { createTrailGeometry, createTrailMaterial } from "./trail";
 import type { CountermeasuresQuality } from "./types";
 
@@ -34,6 +35,9 @@ type Drawn = {
   name: string;
   /** Whether it is on the eye, over everything, rather than in the scene */
   isGlare?: boolean;
+
+  /** Whether its material reads the depth, rather than being tested by it */
+  readsDepth?: boolean;
   geometry: BufferGeometry;
   material: MeshBasicNodeMaterial;
   draw: (
@@ -59,6 +63,10 @@ const createMesh = (countermeasures: Countermeasures, drawn: Drawn) => {
       mesh.matrixWorld.copy(countermeasures.group.matrixWorld);
     }
 
+    if (drawn.readsDepth === true) {
+      testHeadsetDepth(mesh.material, camera, countermeasures._backdrop);
+    }
+
     drawn.draw(
       countermeasures,
       renderer as unknown as Renderer,
@@ -78,27 +86,53 @@ const createMesh = (countermeasures: Countermeasures, drawn: Drawn) => {
  */
 export const createGeometries = ({
   flares,
+  puffs,
   chaff,
 }: CountermeasuresQuality) => ({
   glare: createGlareGeometry(flares),
   trail: createTrailGeometry(flares),
-  smoke: createSmokeGeometry(flares),
+  smoke: createPuffGeometry(flares * puffs, 1),
   clouds: createChaffGeometry(chaff),
 });
 
 /**
+ * The texture the smoke's puffs ride in, with the flares' light on each.
+ * @param quality How many are drawn
+ * @returns The texture
+ * @internal
+ */
+export const createSmokePuffs = ({ flares, puffs }: CountermeasuresQuality) =>
+  createPuffTexture(flares * puffs, 2);
+
+/**
+ * The smoke's material, compiled for its texture: another needs another.
+ * @param countermeasures Whose it is
+ * @returns The material
+ * @internal
+ */
+export const createSmokeMaterial = (
+  countermeasures: Countermeasures,
+): MeshBasicNodeMaterial => {
+  const material = createPuffMaterial({
+    uniforms: countermeasures._smokeUniforms,
+    puffs: countermeasures._puffs,
+    backdrop: countermeasures._backdrop,
+    isLitNearby: true,
+  });
+
+  material.name = "CountermeasuresSmokeMaterial";
+
+  return material;
+};
+
+/**
  * The four things drawn: the glare, the trails, the smoke and the chaff.
  * @param countermeasures Whose they are
- * @param uniforms The glare's
- * @param backdrop The opaque scene, when drawn in a pass of their own
  * @returns The meshes
  * @internal
  */
-export const createMeshes = (
-  countermeasures: Countermeasures,
-  uniforms: GlareUniforms,
-  backdrop?: SceneBackdrop,
-) => {
+export const createMeshes = (countermeasures: Countermeasures) => {
+  const { _backdrop: backdrop, _glareUniforms: uniforms } = countermeasures;
   const geometries = createGeometries(countermeasures.quality);
 
   // Sorted from one place, so drawn in the order they are made: the light over
@@ -107,7 +141,8 @@ export const createMeshes = (
     smoke: createMesh(countermeasures, {
       name: "CountermeasuresSmoke",
       geometry: geometries.smoke,
-      material: createSmokeMaterial(backdrop),
+      material: createSmokeMaterial(countermeasures),
+      readsDepth: true,
       draw: drawSmoke,
     }),
     clouds: createMesh(countermeasures, {
@@ -119,12 +154,13 @@ export const createMeshes = (
     trail: createMesh(countermeasures, {
       name: "CountermeasuresTrail",
       geometry: geometries.trail,
-      material: createTrailMaterial(backdrop),
+      material: createTrailMaterial(countermeasures._trailUniforms, backdrop),
       draw: drawTrail,
     }),
     glare: createMesh(countermeasures, {
       name: "CountermeasuresGlare",
       isGlare: true,
+      readsDepth: true,
       geometry: geometries.glare,
       material: createGlareMaterial(uniforms, backdrop),
       draw: drawGlare,

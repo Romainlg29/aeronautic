@@ -23,7 +23,7 @@ pressure field:
 None of it is drawn to a shape. The package works out the pressure round the
 aircraft from its planform, its airspeed and its angle of attack, expands the
 day's moist air through that pressure field, and draws cloud wherever the air
-passes its dew point. Dry air stays clear however hard the pull, and in humid
+passes its dew point. Dry air stays clear in all but a hard pull, and in humid
 air a gentle turn trails its tips.
 
 The dials split four ways, the way the physics does. Each is a physical

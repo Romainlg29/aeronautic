@@ -98,7 +98,8 @@ from `@aeronautic/contrails/physics` turn one into the other.
 
 Each is a physical quantity in SI units, and a prop of its own:
 
-- **The airframe**: `massKilograms`, `spanMeters`, `liftToDrag`,
+- **The airframe**: `massKilograms`, `spanMeters`, `liftToDrag` (or `drag`, from
+  a `.flight` file by `capturedDrag` in `@aeronautic/flight-model`),
   `fuelPerThrust`, `maxThrustNewtons`, `dryThrustNewtons`. Dry, thrust is the
   drag, so the mass and the lift-to-drag set the fuel burnt; the consumption
   sets the engines' efficiency; the span sets the wake.

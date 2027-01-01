@@ -9,10 +9,17 @@ metadata:
   type: framework
   framework: "react"
   library: "@aeronautic/flight-model"
-  library_version: "1.0.0-beta.1"
+  library_version: "1.0.0-beta.4"
 sources:
   - "Romainlg29/aeronautic:packages/flight-model/src/FlightModel.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/types.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/readFlightData.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/additions.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedLift.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/spreadLift.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/readAirflow.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/readBoom.ts"
+  - "Romainlg29/aeronautic:packages/flight-model/src/capture/capturedDrag.ts"
   - "Romainlg29/aeronautic:packages/flight-model/src/react/index.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -26,7 +33,7 @@ mass, where the engines are, and what the pilot does.
 ## Setup
 
 ```sh
-pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.188
+pnpm add @aeronautic/flight-model@beta @aeronautic/core@beta three@~0.188
 ```
 
 ```tsx
@@ -116,13 +123,68 @@ one line is `import "@aeronautic/flight-model/worker"`. One aircraft takes about
 0.06 ms a frame and needs none; dozens do. Fly those together, in one `FlightModel` class given an array of aircraft and one
 worker, not in a `<FlightModel>` each.
 
+### From a file, not the model
+
+When the model is known ahead of time, capture it once in the aeronautic repository, with Rust:
+`cargo run --release --bin flight-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'`. It writes `jet.flight`,
+64 kB, which flies with no model on the page:
+
+```ts
+import { buildAircraft, readFlightData } from "@aeronautic/flight-model";
+
+export const loadJet = async () => {
+  const response = await fetch("/jet.flight");
+
+  return buildAircraft(readFlightData(await response.arrayBuffer()), {
+    massKilograms: 20_000,
+  });
+};
+```
+
+A Rust server reads the same file with the crate `aeronautic-flight-data`. For the vapor, `capturedLift(data)` is its lift and where
+along the wing it is: see the skill `add-wing-vapor`.
+
+The same file drives the effects: `capturedDrag(data)`, called once, goes to `<Contrails drag>`, and to `<CameraShake lift>`
+and `<WingVaporCapture lift>`, as it has the lift too. Give the shake and the contrails the aircraft's `massKilograms`.
+
+The gear's drag is measured in the same run. For stores and open bays, add `--states states.json`, a list such as
+`[{ "name": "bay open", "play": { "ANIM_Bay_Open": 1 } }]`, and fly them by those names, in any combination:
+
+```tsx
+import type { Aircraft } from "@aeronautic/flight-model";
+import { FlightModel } from "@aeronautic/flight-model/react";
+
+declare const aircraft: Aircraft;
+
+export const Loaded = () => (
+  <FlightModel aircraft={aircraft} carried={{ "bay open": 1 }} />
+);
+```
+
+Without React it is `flightModel.carry({ "bay open": 1 })`. They add drag, and weight if their
+state has a `massKilograms`: `buildAircraft`'s own is without them. A name that was not captured throws.
+
+### Stand on the ground, take off and land
+
+Give the aircraft `wheels` and the model `groundY`: see the skill `take-off-and-land`.
+
+### Propellers and helicopters
+
+`propellers` on the aircraft, or `createHelicopter`: see the skill `fly-propellers-and-helicopters`.
+
+### Rough air, and fuel that burns off
+
+`gustMetersPerSecond` on the model and `fuelKilograms` on the aircraft: see the skill `add-turbulence-and-fuel`.
+
 ## Common Mistakes
 
 - **It tumbles at once.** The centre of mass is off: the origin is not there, or the model is not in metres.
 - **It sinks.** Too slow for its weight, or the thrust is too low: check `massKilograms` and the engines' settings.
 - **`createAircraft` on every render.** It measures the whole model: memoise it.
 - **A position on the `<FlightModel>`.** It writes its own each frame: use `initialPlacement` and `place()`.
-- **Expecting the ground.** There is none: stop it at the terrain yourself, or `place()` it.
+- **Full pedal turns a tailless aircraft round.** It has no fin: lower `limits.sideslipRadians`.
+- **Expecting the ground.** There is none without `groundY`, and without `collision` only wheels touch it: with the gear up, end the flight at the
+  terrain yourself.
 
 ## Completion
 

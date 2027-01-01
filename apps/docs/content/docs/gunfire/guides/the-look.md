@@ -9,7 +9,8 @@ measurements, so set them by what you see.
 ## The rate
 
 `roundsPerMinute` is each muzzle's. `tracerEvery` is one round in how many that
-is drawn: 1 draws them all, 0 none.
+is drawn: 1 draws them all, 0 none, for a gun
+loaded without tracers. Ordinary rounds do not glow.
 
 ## The tracers
 
@@ -18,15 +19,17 @@ is drawn: 1 draws them all, 0 none.
 | `tracerSpeedMetersPerSecond` | 1000             | How fast they leave, over the aircraft's speed |
 | `tracerHalfSpeedSeconds`     | 2                | How soon the air slows them                    |
 | `tracerSeconds`              | 2                | How long they burn                             |
-| `tracerCandelas`             | 3000             | How bright they are                            |
+| `tracerCandelas`             | 200              | How bright they are                            |
 | `tracerColor`                | `[1, 0.3, 0.08]` | Their colour, linear                           |
-| `tracerRadiusMeters`         | 0.04             | How wide their light is                        |
+| `tracerRadiusMeters`         | 0.012            | How wide their light is                        |
 | `dispersionRadians`          | 0.002            | How far they scatter off the aim               |
-| `shutterSeconds`             | 1/60             | How long their streak is                       |
+| `shutterSeconds`             | 1/250            | How long their streak is                       |
 
-A streak is what a tracer covers past the aircraft while the shutter is open. At
-a sixtieth, streaks join from one frame to the next at 60 frames a second. A
-shorter one gives separate dashes.
+A tracer is a small bright point. A streak is what it covers past the aircraft
+while the shutter is open: 4 m at the default, a short dash. At a sixtieth the
+streaks join from one frame to the next at 60 frames a second, as in video shot
+at night. The shutter keeps real time, so in slow motion the streaks shorten to
+points, as on a high-speed camera.
 
 ## The flash
 

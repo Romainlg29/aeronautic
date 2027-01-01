@@ -1,7 +1,11 @@
 import { EffectGroup, type EffectPartProps } from "@aeronautic/core/react";
 import { useLayoutEffect, useRef, type FC } from "react";
 import type { Group } from "three";
-import type { DamageLevel, DamagePointHandle } from "../trail/damageOptions";
+import type {
+  DamageLevel,
+  DamagePoint as PointOptions,
+  DamagePointHandle,
+} from "../trail/damageOptions";
 import { useParentDamage } from "./damageStore";
 
 const ENGINE = [0, 0.2, 5] as const;
@@ -10,7 +14,9 @@ const ENGINE = [0, 0.2, 5] as const;
  * Props for `<DamagePoint>`: a `<group>`'s, the `target` it is on, and how
  * badly it is hit.
  */
-export type DamagePointProps = EffectPartProps & DamageLevel;
+export type DamagePointProps = EffectPartProps &
+  DamageLevel &
+  Pick<PointOptions, "onSkin">;
 
 /**
  * One place the aircraft of the `<Damage>` it sits in is hit. Its smoke and
@@ -33,6 +39,7 @@ export const DamagePoint: FC<DamagePointProps> = ({
   smoke,
   fire,
   radiusMeters,
+  onSkin = true,
   ...groupProps
 }) => {
   const damage = useParentDamage("DamagePoint");
@@ -40,17 +47,17 @@ export const DamagePoint: FC<DamagePointProps> = ({
   const handle = useRef<DamagePointHandle>(null);
 
   useLayoutEffect(() => {
-    const added = damage.addPoint({ at: group.current! });
+    const added = damage.addPoint({ at: group.current!, onSkin });
 
     handle.current = added;
 
     return () => added.remove();
-  }, [damage, target]);
+  }, [damage, target, onSkin]);
 
   // Apart from the adding, so a new level leaves the trail as it is
   useLayoutEffect(
     () => handle.current?.update({ smoke, fire, radiusMeters }),
-    [damage, target, smoke, fire, radiusMeters],
+    [damage, target, onSkin, smoke, fire, radiusMeters],
   );
 
   return <EffectGroup ref={group} target={target} {...groupProps} />;
@@ -72,5 +79,5 @@ export const DamagePoint: FC<DamagePointProps> = ({
  * ```
  */
 export const DamageDefaults: FC = () => (
-  <DamagePoint position={ENGINE} fire={1} />
+  <DamagePoint position={ENGINE} fire={1} onSkin={false} />
 );

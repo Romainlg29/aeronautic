@@ -77,3 +77,24 @@ jobs:
             run: |
               if [ "$GITHUB_EVENT_NAME" = push ]; then exit 0; fi
               pnpm build:playground
+
+  # The capture tools in crates/, on a Vulkan that runs on the CPU
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pinned, as clippy finds new faults with each version
+      - run: |
+          rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends mesa-vulkan-drivers
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --release
+      # An app reads the files in a page too
+      - run: cargo build --locked --target wasm32-unknown-unknown -p aeronautic-radar-cross-section -p aeronautic-infrared-signature -p aeronautic-blind-spots -p aeronautic-hit-map -p aeronautic-collision-shape -p aeronautic-visual-signature

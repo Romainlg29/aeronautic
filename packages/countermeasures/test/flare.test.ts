@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { flameStrength } from "../src/flame";
 import {
   airstreamShare,
   bandIntensity,
@@ -173,6 +174,25 @@ describe("the MJU-7 in thinner air", () => {
       mju7.burnRateMetersPerSecond,
       12,
     );
+  });
+});
+
+describe("the MJU-7's flame over its burn", () => {
+  const burnSeconds = burnTime(mju7);
+
+  it("catches, burns in full and dies down", () => {
+    expect(flameStrength(mju7, 0, burnSeconds)).toBe(0);
+    expect(flameStrength(mju7, mju7.riseSeconds / 2, burnSeconds)).toBe(0.5);
+    expect(flameStrength(mju7, 1, burnSeconds)).toBe(1);
+    expect(
+      flameStrength(mju7, burnSeconds - mju7.fadeSeconds / 2, burnSeconds),
+    ).toBeCloseTo(0.5);
+    expect(flameStrength(mju7, burnSeconds, burnSeconds)).toBe(0);
+  });
+
+  it("has no light to give outside it", () => {
+    expect(flameStrength(mju7, -1, burnSeconds)).toBe(0);
+    expect(flameStrength(mju7, burnSeconds + 1, burnSeconds)).toBe(0);
   });
 });
 

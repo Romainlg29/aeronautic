@@ -77,6 +77,8 @@ in a few swings. For a camera bolted to the airframe, stiffen it:
 | ------------------------------------ | ------- | ---------------------------------------------------------------- |
 | `gustMetersPerSecond`                | 0.8     | the gusts' root mean square: 0.8 light, 1.5 moderate, 2.3 severe |
 | `wingLoadingKilogramsPerSquareMeter` | 400     | the aircraft's mass over its wing's area                         |
+| `lift`                               | none    | what it lifts, from a `.flight` file, in place of the loading    |
+| `massKilograms`                      | 20,000  | the aircraft's mass, read only with `lift`                       |
 | `buffetOnsetRadians`                 | 10°     | where the buffet starts                                          |
 | `buffetRatio`                        | 0.06    | how hard it shakes, as a share of the lift                       |
 | `buffetHertz`                        | 10      | what it shakes at                                                |
@@ -85,6 +87,31 @@ in a few swings. For a camera bolted to the airframe, stiffen it:
 | `leverMeters`                        | 0.3     | from the lens to the point it turns about                        |
 | `strength`                           | 1       | how much of it is shown                                          |
 | `timeScale`                          | 1       | how fast it shakes, over `<EffectClock>`'s; 0 holds it           |
+
+An aircraft flown by the [flight model](../../../flight-model/guides/flying-it/) in
+rough air tells the flight its gusts, and they shake the camera in place of these.
+
+## Your aircraft's own lift
+
+By default the wing is a middling one, loaded at 400 kg/m². If you have a
+[`.flight` file](../../../flight-model/guides/captured-aircraft/) of your
+aircraft, give the shake the lift in it, and the aircraft's mass:
+
+```tsx
+import { capturedLift, readFlightData } from "@aeronautic/flight-model";
+
+// Once, outside of any component
+const lift = capturedLift(readFlightData(flightFile));
+
+<CameraShake lift={lift} massKilograms={20_000} />;
+```
+
+A gust then shakes it as much as that wing takes from it, at its speed and angle
+of attack: more near the speed of sound, less as it stalls. The docs' fighter
+shakes a tenth harder than the default at 130 m/s, and a third harder at 300. The
+[live example](../../examples/camera-shake/) switches between the two.
+`wingLoadingKilogramsPerSquareMeter` is not read. Where the buffet starts and how
+hard it shakes stay the settings above.
 
 ## For those who ask for less motion
 

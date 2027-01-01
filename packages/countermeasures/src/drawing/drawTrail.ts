@@ -1,159 +1,93 @@
-import type { Object3D, PerspectiveCamera } from "three";
+import { sendQuads } from "@aeronautic/core";
+import type {
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  Object3D,
+  PerspectiveCamera,
+} from "three";
 import type { Countermeasures } from "../Countermeasures";
 import type { Burning, Renderer } from "../countermeasuresState";
+import { flameFlicker } from "../flame";
 import { tick } from "../flightStep";
-import { drawLaid, drawNothing, laySection, startRibbon } from "../ribbon";
 import {
   scratchDirection,
-  scratchLeft,
-  scratchMatrix,
   scratchOrigin,
-  scratchPosition,
-  scratchRight,
-  scratchSide,
   scratchWorld,
-  sectionRgb,
   sight,
 } from "../scratch";
-import {
-  TRAIL_COLOR_STEPS,
-  TRAIL_E_FOLDS,
-  TRAIL_SEGMENTS,
-  TRAIL_VERTICES,
-} from "../trail";
+import { TRAIL_ATTRIBUTES, TRAIL_E_FOLDS } from "../trail";
 
-/** The trail being laid: one at a time, so no flare allocates */
-const streak = {
-  lengthMeters: 0,
-
-  /** How far back its light falls to 1/e */
-  eFoldMeters: 0,
-  radiusMeters: 0,
-
-  /** How much of its length is across the view */
-  across: 0,
-
-  /** Its light a metre at its head, times the exposure and the fog's share */
-  intensityPerMeter: 0,
-};
+/** A flame's σ against its radius: a disc as wide has the same area */
+const SIGMA_SHARE = Math.SQRT1_2;
 
 /**
- * Measure a flare's trail from here, back along its path through the air.
+ * Write one flare's flame, back along its path through the air.
  * @param countermeasures Whose it is
  * @param flare The flare
- * @returns Whether there is one
+ * @param index Which quad
  * @hot
  */
-const measureStreak = (
+const layFlame = (
   countermeasures: Countermeasures,
   flare: Burning,
-): boolean => {
-  const speed = flare.velocity.length();
+  index: number,
+) => {
+  const { _make: make, _look: look, trail } = countermeasures;
+  const { geometry } = trail;
+  const head = geometry.getAttribute("flameHead") as InstancedBufferAttribute;
+  const tail = geometry.getAttribute("flameTail") as InstancedBufferAttribute;
+  const light = geometry.getAttribute("flameLight") as InstancedBufferAttribute;
+  const litSeconds =
+    flare.ageSeconds - countermeasures._lit.ignitionDelaySeconds;
+  const brightest = make.luminousPerBand * make.radiance;
 
-  streak.eFoldMeters = speed * countermeasures._flare.glowTimeSeconds;
-
-  // Only what it has left since it lit, and nothing when still
-  streak.lengthMeters = Math.min(
-    TRAIL_E_FOLDS * streak.eFoldMeters,
-    speed * (flare.ageSeconds - countermeasures._lit.ignitionDelaySeconds),
+  // Only what it has left since it lit
+  const seconds = Math.min(
+    TRAIL_E_FOLDS *
+      countermeasures._flare.glowTimeSeconds *
+      flameFlicker(flare.ageSeconds) *
+      flare.strength,
+    Math.max(litSeconds, 0),
   );
 
-  if (!(flare.light.trailCandelas > 0) || !(streak.lengthMeters > 1e-3)) {
-    return false;
-  }
-
-  // The haze and the scene's fog over the whole trail as at its head
   scratchWorld.copy(flare.position).add(scratchOrigin);
   sight.to(scratchWorld, countermeasures._extinction);
+  scratchWorld.sub(sight.camera);
+  scratchDirection.copy(flare.velocity).multiplyScalar(-seconds);
 
-  // Seen end on, all the trail's light is in one width
-  scratchDirection.copy(flare.velocity).multiplyScalar(-1 / speed);
-  scratchSide.subVectors(scratchWorld, sight.camera).normalize();
-  streak.across = scratchSide.cross(scratchDirection).length();
-  streak.radiusMeters = flare.light.radiusMeters;
-  streak.intensityPerMeter =
-    (flare.light.trailCandelas / streak.eFoldMeters) *
-    sight.kept *
-    countermeasures._look.exposure;
+  // Two pixels wide at least, its light spread over that
+  head.setXYZW(
+    index,
+    scratchWorld.x,
+    scratchWorld.y,
+    scratchWorld.z,
+    Math.max(
+      flare.light.radiusMeters * SIGMA_SHARE * Math.sqrt(flare.strength),
+      sight.pixelRadians * sight.distanceMeters,
+    ),
+  );
+  tail.setXYZW(
+    index,
+    scratchDirection.x,
+    scratchDirection.y,
+    scratchDirection.z,
+    flare.light.trailCandelas / brightest,
+  );
 
-  return true;
+  const seen = brightest * look.exposure * sight.kept;
+
+  light.setXYZW(
+    index,
+    sight.transmission[0] * seen,
+    sight.transmission[1] * seen,
+    sight.transmission[2] * seen,
+    0,
+  );
 };
 
 /**
- * Its light some way back, redder as it cools.
- * @param countermeasures Whose it is
- * @param backMeters How far behind the flare
- * @param widthMeters How wide it is drawn there
- * @hot
- */
-const colorStreak = (
-  countermeasures: Countermeasures,
-  backMeters: number,
-  widthMeters: number,
-) => {
-  const eFolds = backMeters / streak.eFoldMeters;
-  const luminance =
-    (streak.intensityPerMeter * Math.exp(-eFolds)) /
-    (widthMeters * Math.max(streak.across, widthMeters / streak.lengthMeters));
-  const step =
-    3 *
-    Math.min(
-      Math.round((eFolds * TRAIL_COLOR_STEPS) / TRAIL_E_FOLDS),
-      TRAIL_COLOR_STEPS,
-    );
-
-  for (let channel = 0; channel < 3; channel++) {
-    sectionRgb[channel] =
-      countermeasures._trailColors[step + channel] *
-      sight.transmission[channel] *
-      luminance;
-  }
-};
-
-/**
- * Lay the trail just measured.
- * @param countermeasures Whose it is
- * @param camera The camera
- * @param firstVertex Where in the mesh it starts
- * @hot
- */
-const layStreak = (
-  countermeasures: Countermeasures,
-  camera: PerspectiveCamera,
-  firstVertex: number,
-) => {
-  for (let index = 0; index <= TRAIL_SEGMENTS; index++) {
-    const back = (streak.lengthMeters * index) / TRAIL_SEGMENTS;
-    const at = scratchPosition
-      .copy(scratchWorld)
-      .addScaledVector(scratchDirection, back);
-
-    // The flame's width, or two pixels' if that is wider, its light spread
-    // over it
-    const width = Math.max(
-      2 * streak.radiusMeters,
-      2 * sight.pixelRadians * at.distanceTo(sight.camera),
-    );
-
-    colorStreak(countermeasures, back, width);
-
-    // Across the trail, square to it and to the view
-    scratchSide.subVectors(at, sight.camera).cross(scratchDirection);
-
-    if (scratchSide.lengthSq() < 1e-12) {
-      scratchSide.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    }
-
-    scratchSide.setLength(width / 2);
-    scratchLeft.copy(at).add(scratchSide).applyMatrix4(scratchMatrix);
-    scratchRight.copy(at).sub(scratchSide).applyMatrix4(scratchMatrix);
-    laySection(firstVertex + index * 6, index, TRAIL_SEGMENTS);
-  }
-};
-
-/**
- * Lay every flare's trail for this camera, just before it is drawn: a
- * ribbon facing it, back along the flare's path through the air.
+ * Write every flare's flame for this camera, just before it is drawn, from
+ * where it is. The shader turns each to the eye.
  * @param countermeasures Whose it is
  * @param renderer The renderer
  * @param scene The scene, for its fog
@@ -169,28 +103,29 @@ export const drawTrail = (
 ) => {
   tick(countermeasures, renderer);
 
-  const geometry = countermeasures.trail.geometry;
+  const { trail, _burning: burning } = countermeasures;
+  const geometry = trail.geometry as InstancedBufferGeometry;
+  const count = camera.isPerspectiveCamera ? burning.length : 0;
 
-  if (!camera.isPerspectiveCamera || countermeasures._burning.length === 0) {
-    drawNothing(geometry);
+  if (count === 0) {
+    if (countermeasures._hasFlames) {
+      geometry.getAttribute("flameTail").setW(0, 0);
+      sendQuads(geometry, TRAIL_ATTRIBUTES, 0);
+    }
+
+    countermeasures._hasFlames = false;
 
     return;
   }
 
   sight.from(renderer, scene, camera);
-  startRibbon(geometry);
   scratchOrigin.setFromMatrixPosition(countermeasures.group.matrixWorld);
-  scratchMatrix.copy(countermeasures.group.matrixWorld).invert();
+  trail.matrixWorld.makeTranslation(sight.camera);
 
-  let laid = 0;
-
-  for (const flare of countermeasures._burning) {
-    if (!measureStreak(countermeasures, flare)) continue;
-
-    layStreak(countermeasures, camera, laid * TRAIL_VERTICES);
-    laid++;
+  for (let index = 0; index < count; index++) {
+    layFlame(countermeasures, burning[index], index);
   }
 
-  if (laid > 0) drawLaid(geometry, laid * TRAIL_VERTICES);
-  else drawNothing(geometry);
+  sendQuads(geometry, TRAIL_ATTRIBUTES, count);
+  countermeasures._hasFlames = true;
 };

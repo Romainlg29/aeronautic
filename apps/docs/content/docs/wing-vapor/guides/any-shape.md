@@ -39,7 +39,7 @@ once. From them it measures:
 - **The spanwise loading**, from a Weissinger vortex lattice on the measured
   planform.
 - **A canard or a tailplane**: the second run along the chord, ahead of the
-  wing or behind it. Its own tips shed their own vortices. A canard carries
+  wing or behind it. With both, it is the canard. Its own tips shed their own vortices. A canard carries
   about 1.2 times its share of the area in lift, so it trails vapor in a hard
   pull. A tailplane only trims, at about 0.15 times its share, and rarely fogs.
 - **The body**, as the round body of the same largest cross-section, for the
@@ -84,7 +84,43 @@ const measured = await vapor.captureAsync(model, {
 
 ## Ahead of time
 
-Or measure at build time, and ship the numbers in place of the capture:
+When you know the model ahead of time, the `shape-capture` command measures it
+on a GPU, sixteen times as finely, and the page only loads a 2.5 kB file:
+
+```tsx
+<WingVaporCapture measured={readCapture(file)} />
+```
+
+[Captured shapes](../../../core/guides/captured-shapes/) has the command and the
+loading.
+
+Its lift is still an estimate, that of the straight wing that fits the shape
+best. The `flight-capture` command works out how the whole model flies, and the
+vapor can take its lift from there:
+
+```tsx
+import { capturedLift, readFlightData } from "@aeronautic/flight-model";
+
+const lift = capturedLift(readFlightData(flightFile));
+
+<WingVaporCapture measured={readCapture(shapeFile)} lift={lift} />;
+```
+
+[Captured aircraft](../../../flight-model/guides/captured-aircraft/) has that
+command.
+
+The file also says where along the wing the lift is, so the vapor sits where the
+wing is loaded. The elevons and the flaps are in it: with the stick to the side,
+the wing whose elevon is down fogs first. The vapor reads `pitch`, `roll` and
+`flaps` from the flight, as `<FlightModel>` writes them. With no flight, give
+them as props of `<WingVapor>`.
+
+It costs next to nothing on the GPU and a few microseconds a frame on the CPU. A
+file written before version 3 has only the total, and the vapor estimates where
+it is from the shape. Capture the model again to have it solved.
+
+With no Rust at hand, measure in a Node script, as the page would, and ship the
+numbers:
 
 ```ts
 // A build script, in Node: captureAirframe needs no renderer

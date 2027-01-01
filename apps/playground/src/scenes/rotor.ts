@@ -79,3 +79,41 @@ export const rotorSpray: BuildScene = (context) => {
 
   return { seconds: 6 };
 };
+
+/** Two four-bladed propellers from ahead and to a side, one frozen, one not. */
+export const propellers: BuildScene = ({ scene, camera }) => {
+  const paint = new MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.5 });
+
+  scene.background = HAZE;
+
+  for (const [x, shutterSeconds] of [
+    [-2.3, 1 / 2000],
+    [2.3, 1 / 125],
+  ]) {
+    const nacelle = new Mesh(new CylinderGeometry(0.28, 0.6, 3.4, 32), paint);
+    const propeller = new Rotor({
+      frame: { forward: [0, 1, 0], up: [0, 0, -1] },
+      effects: { tipVortices: false, outwash: false },
+      radiusMeters: 2,
+      blades: 4,
+      chordMeters: 0.3,
+      rootMeters: 0.3,
+      coningRadians: 0,
+      twistRadians: 0.5,
+      bladePitchRadians: 0.6,
+      rotorSpeedRadiansPerSecond: 105,
+      sunDirection: [5, 10, 5],
+      shutterSeconds,
+    });
+
+    nacelle.rotation.x = -Math.PI / 2;
+    nacelle.position.set(x, 0, 1.6);
+    propeller.group.position.set(x, 0, -0.05);
+    scene.add(nacelle, propeller.group);
+  }
+
+  camera.position.set(-5, 1.5, -8);
+  camera.lookAt(0, 0, 0);
+
+  return { seconds: 1 };
+};

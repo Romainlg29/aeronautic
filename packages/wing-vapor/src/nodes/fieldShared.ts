@@ -1,9 +1,13 @@
-import type { Vector3Node, Vector4Node, FloatNode } from "@aeronautic/core";
+import {
+  type Vector3Node,
+  type Vector4Node,
+  type FloatNode,
+  SHAPE_STATIONS,
+} from "@aeronautic/core";
 import type { Texture } from "three";
 import { texture, vec2, clamp, float, vec3, max, select, exp } from "three/tsl";
 import type { VaporConstants } from "../shaderConstants";
 import type { VaporField } from "../vaporTypes";
-import { SHAPE_STATIONS } from "../wingShape";
 
 // The pressure field, as TSL
 // See docs/design/wing-vapor.md

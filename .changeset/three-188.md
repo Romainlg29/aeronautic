@@ -1,4 +1,5 @@
 ---
+"@aeronautic/signatures": major
 "@aeronautic/tires": major
 "@aeronautic/rotor": major
 "@aeronautic/hud": major

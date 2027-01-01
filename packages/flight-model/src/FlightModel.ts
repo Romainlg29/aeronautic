@@ -6,16 +6,23 @@ import {
 } from "@aeronautic/core";
 import { type Object3D, Quaternion, Vector3 } from "three";
 import {
+  BLADES,
   CONTROL,
   CONTROL_STRIDE,
+  GROUND,
   RESULT,
   STATE,
   STATE_STRIDE,
+  WHEEL,
   type Air,
 } from "./stateLayout";
-import { Fleet, OUTPUT_STRIDE, type Placement } from "./Fleet";
+import { loadingOf } from "./build/loading";
+import type { Carried } from "./capture/additions";
+import { Fleet, type Loading, OUTPUT_STRIDE, type Placement } from "./Fleet";
 import type { FromWorker, ToWorker } from "./protocol";
-import type { Aircraft, Vec3 } from "./types";
+import { type Placed, startOf } from "./placed";
+import type { Aircraft, BodyContacts, Vec3 } from "./types";
+import type { BladeState, BodyContact, WheelContact } from "./writtenTypes";
 
 // The aircraft from the page: told what to do, flown on, and read
 // See docs/design/flight-model.md
@@ -26,33 +33,22 @@ const RADIANS_PER_DEGREE = Math.PI / 180;
 export type PilotInput = Pick<
   FlightInput,
   "throttle" | "pitch" | "roll" | "yaw" | "flaps" | "airbrake" | "gear"
->;
-
-/**
- * Where an aircraft starts.
- */
-export type Placed = {
-  /** Its model's origin in the world, metres */
-  position?: Vec3;
-
-  /** Along where it points, metres a second */
-  airspeedMetersPerSecond?: number;
-
-  /** Which way it goes: nose right of the world's -z, degrees */
-  headingDegrees?: number;
-
-  /** Nose up and right wing down, degrees */
-  pitchDegrees?: number;
-  bankDegrees?: number;
-
-  throttle?: number;
+> & {
+  /** The wheels' brakes, 0 to 1 */
+  brake: number;
 };
 
 /**
  * The day they fly in. Each one left out is at its default: a standard, still
- * one, with sea level at the world's y = 0.
+ * one, with sea level at the world's y = 0, no ground, and a dry one.
  */
-export type FlightModelSettings = Partial<Air>;
+export type FlightModelSettings = Partial<Air & { groundY: GroundY | null }>;
+
+/**
+ * How high the ground is, world y, metres: a flat runway's, or what your
+ * terrain has at a point, asked three times a frame for each aircraft.
+ */
+export type GroundY = number | ((x: number, z: number) => number);
 
 /**
  * How to fly them.
@@ -73,6 +69,9 @@ export type FlightModelOptions = FlightModelSettings & {
 
 // A frame longer than this is a tab coming back, not a flight
 const LONGEST_FRAME_SECONDS = 0.1;
+
+/** How far apart the terrain is asked for its slope */
+const SLOPE_METERS = 2;
 
 const scratchOffset = new Vector3();
 const scratchAttitude = new Quaternion();
@@ -103,11 +102,15 @@ const numbers = (length: number, shared: boolean): Float64Array =>
  * console.log(defaultFlightModelSettings().seaLevelY); // 0
  * ```
  */
-export const defaultFlightModelSettings = (): Air => ({
-  temperatureOffsetKelvin: 0,
-  windMetersPerSecond: [0, 0, 0],
-  seaLevelY: 0,
-});
+export const defaultFlightModelSettings =
+  (): Required<FlightModelSettings> => ({
+    temperatureOffsetKelvin: 0,
+    windMetersPerSecond: [0, 0, 0],
+    seaLevelY: 0,
+    groundFriction: 0.7,
+    gustMetersPerSecond: 0,
+    groundY: null,
+  });
 
 /**
  * Aircraft in flight.
@@ -131,6 +134,9 @@ export class FlightModel {
   /** The day it flies in, every setting filled in. `setSettings` changes it */
   readonly air: Readonly<Air>;
 
+  /** The ground under it, or null for none. `setSettings` changes it */
+  groundY: GroundY | null;
+
   /** Whether the worker's buffers are shared rather than handed over */
   readonly shared: boolean;
 
@@ -142,6 +148,10 @@ export class FlightModel {
   protected readonly _fleet: Fleet | null;
   protected readonly _worker: Worker | null;
   protected _placements: Placement[] = [];
+  protected _loadings: Loading[] = [];
+
+  /** What of each the ground can touch, with what it carries */
+  protected readonly _contacts: (BodyContacts | null)[];
   protected _waitingSeconds = 0;
 
   // The buffers that go across, or null while the worker has them
@@ -157,8 +167,14 @@ export class FlightModel {
     const stepHertz = Math.max(options.stepHertz ?? 240, 30);
 
     this.aircraft = list;
-    this.air = takeSettings(defaultFlightModelSettings(), options);
-    this._settings = pickSettings(this.air, options);
+    this._contacts = list.map(({ contacts }) => contacts);
+
+    const defaults = defaultFlightModelSettings();
+    const { groundY, ...air } = takeSettings(defaults, options);
+
+    this.air = air;
+    this.groundY = groundY;
+    this._settings = pickSettings(defaults, options);
 
     this._inputs = new Float64Array(count * CONTROL_STRIDE);
     this._output = new Float64Array(count * OUTPUT_STRIDE);
@@ -199,13 +215,14 @@ export class FlightModel {
    * @param settings The settings
    */
   setSettings(settings: FlightModelSettings) {
-    this._settings = pickSettings(this.air, settings);
+    const defaults = defaultFlightModelSettings();
+    const { groundY, ...air } = takeSettings(defaults, settings);
+
+    this._settings = pickSettings(defaults, settings);
+    this.groundY = groundY;
 
     // In place: the fleet flies in this very object
-    Object.assign(
-      this.air,
-      takeSettings(defaultFlightModelSettings(), settings),
-    );
+    Object.assign(this.air, air);
   }
 
   /**
@@ -215,21 +232,25 @@ export class FlightModel {
    */
   place(placed: Placed, index = 0) {
     const {
-      position = [0, 0, 0],
-      airspeedMetersPerSecond = 200,
-      headingDegrees: heading = 0,
-      pitchDegrees: pitch = 0,
-      bankDegrees: bank = 0,
-      throttle = 0.6,
-    } = placed;
-
+      position,
+      isOnGround,
+      airspeedMetersPerSecond,
+      throttle,
+      ...start
+    } = startOf(this.aircraft[index], placed);
     const attitude = scratchAttitude
-      .setFromAxisAngle(AXIS_Y, -heading * RADIANS_PER_DEGREE)
+      .setFromAxisAngle(AXIS_Y, -start.headingDegrees * RADIANS_PER_DEGREE)
       .multiply(
-        scratchTurn.setFromAxisAngle(AXIS_X, pitch * RADIANS_PER_DEGREE),
+        scratchTurn.setFromAxisAngle(
+          AXIS_X,
+          start.pitchDegrees * RADIANS_PER_DEGREE,
+        ),
       )
       .multiply(
-        scratchTurn.setFromAxisAngle(AXIS_Z, -bank * RADIANS_PER_DEGREE),
+        scratchTurn.setFromAxisAngle(
+          AXIS_Z,
+          -start.bankDegrees * RADIANS_PER_DEGREE,
+        ),
       );
 
     const state = Array.from({ length: STATE_STRIDE }, () => 0);
@@ -245,14 +266,22 @@ export class FlightModel {
     scratchOffset.set(0, 0, -airspeedMetersPerSecond).applyQuaternion(attitude);
     scratchOffset.toArray(state, STATE.velocity);
 
-    for (let axis = 0; axis < 3; axis++) {
-      state[STATE.velocity + axis] += this.air.windMetersPerSecond[axis];
+    if (isOnGround) {
+      state[1] =
+        this.groundAt(position[0], position[2]) + this.standingHeight(index);
+      state[STATE.gear] = 1;
+    } else {
+      for (let axis = 0; axis < 3; axis++) {
+        state[STATE.velocity + axis] += this.air.windMetersPerSecond[axis];
+      }
     }
 
     state[STATE.throttle] = throttle;
+    state[STATE.rotorShare] = start.rotorShare;
+    state[STATE.burned] = this.burnedBy(index, placed.fuelKilograms);
 
     this._inputs.fill(0, index * CONTROL_STRIDE, (index + 1) * CONTROL_STRIDE);
-    this.input({ throttle }, index);
+    this.input({ throttle, gear: isOnGround ? 1 : 0 }, index);
 
     if (this._fleet) this._fleet.place({ index, state });
     else this._placements.push({ index, state });
@@ -285,6 +314,22 @@ export class FlightModel {
   }
 
   /**
+   * Say what an aircraft carries or has open, from the next step: what it was
+   * captured with, by name. It replaces what it carried. Their drag is added
+   * where it pulls, and their weight, if `flight-capture` was told it.
+   * @param carried How much of each, 0 to 1: `{ "bay open": 1 }`
+   * @param index Which aircraft
+   */
+  carry(carried: Carried, index = 0) {
+    const loading = loadingOf(this.aircraft[index], carried, index);
+
+    this._contacts[index] = loading.contacts;
+
+    if (this._fleet) this._fleet.carry(loading);
+    else this._loadings.push(loading);
+  }
+
+  /**
    * Fly on by a frame. Call it once a frame, before reading anything.
    * @param deltaSeconds How long the frame is
    */
@@ -293,6 +338,8 @@ export class FlightModel {
       Math.max(deltaSeconds, 0),
       LONGEST_FRAME_SECONDS,
     );
+
+    if (this.groundY !== null) this.layGround(this.groundY);
 
     if (this._fleet) {
       const began = performance.now();
@@ -322,6 +369,7 @@ export class FlightModel {
         deltaSeconds: this._waitingSeconds,
         air: this.air,
         placements: this._placements,
+        loadings: this._loadings,
         controls,
         output,
       },
@@ -330,6 +378,7 @@ export class FlightModel {
 
     this._waitingSeconds = 0;
     this._placements = [];
+    this._loadings = [];
   }
 
   /**
@@ -382,6 +431,8 @@ export class FlightModel {
       airbrake: output[at + STATE.airbrake],
       gear: output[at + STATE.gear],
       altitudeMeters: output[at + 1] - this.air.seaLevelY,
+      gustUpMetersPerSecond: output[from + RESULT.gustUp],
+      gustRightMetersPerSecond: output[from + RESULT.gustRight],
       temperatureOffsetKelvin: this.air.temperatureOffsetKelvin,
     });
   }
@@ -397,6 +448,70 @@ export class FlightModel {
     index = 0,
   ): number {
     return this._output[index * OUTPUT_STRIDE + STATE_STRIDE + RESULT[name]];
+  }
+
+  /**
+   * Write how a wheel stands on the ground: to a `<Tire>`'s ref, whose smoke
+   * then follows it, or to whatever moves the model's legs.
+   * @param target Written
+   * @param wheel Which wheel, in the order of the aircraft's `wheels`
+   * @param index Which aircraft
+   */
+  writeWheel(target: WheelContact, wheel: number, index = 0) {
+    const at =
+      index * OUTPUT_STRIDE + STATE_STRIDE + WHEEL.first + wheel * WHEEL.stride;
+    const load = this._output[at + WHEEL.load];
+
+    target.isOnGround = load > 0;
+    target.travelMeters = this._output[at + WHEEL.travel];
+    if (load > 0) target.loadNewtons = load;
+  }
+
+  /**
+   * Write what of an aircraft's skin hits the ground, wherever that is the
+   * hardest: a belly, a tail, a wing's tip. It needs the aircraft's `collision`.
+   * @param target Written
+   * @param index Which aircraft
+   */
+  writeBody(target: BodyContact, index = 0) {
+    const at = index * OUTPUT_STRIDE + STATE_STRIDE;
+    const point = this._output[at + RESULT.scrapePoint];
+
+    target.isOnGround = this._output[at + RESULT.pointsOnGround] > 0;
+    target.loadNewtons = this._output[at + RESULT.scrapeLoad];
+    target.part = this._contacts[index]?.parts[point] ?? "";
+    target.impactMetersPerSecond = this._output[at + RESULT.impact];
+
+    const places = this._contacts[index]?.places;
+    const { centreOfMass, frame } = this.aircraft[index];
+
+    if (places && point >= 0) {
+      target.position
+        ?.fromArray(places, point * 3)
+        .applyQuaternion(scratchFrame.fromArray(frame))
+        .add(scratchOffset.fromArray(centreOfMass));
+    }
+  }
+
+  /**
+   * Write what a propeller does: how fast it turns, its blades' pitch, what it
+   * pulls with and the power that takes.
+   * @param target Written
+   * @param propeller Which, in the order of the aircraft's `propellers`. A
+   *   helicopter's main rotor is 0, and its tail rotor 1
+   * @param index Which aircraft
+   */
+  writeBlades(target: BladeState, propeller: number, index = 0) {
+    const at =
+      index * OUTPUT_STRIDE +
+      STATE_STRIDE +
+      BLADES.first +
+      propeller * BLADES.stride;
+
+    target.rotorSpeedRadiansPerSecond = this._output[at + BLADES.rotorSpeed];
+    target.bladePitchRadians = this._output[at + BLADES.pitch];
+    target.thrustNewtons = this._output[at + BLADES.thrust];
+    target.shaftPowerWatts = this._output[at + BLADES.power];
   }
 
   /**
@@ -420,6 +535,88 @@ export class FlightModel {
   dispose() {
     this._worker?.removeEventListener("message", this.received);
     this._worker?.terminate();
+  }
+
+  /**
+   * The ground's height somewhere.
+   * @param x In the world
+   * @param z And there
+   * @returns World y
+   */
+  protected groundAt(x: number, z: number): number {
+    const { groundY } = this;
+
+    if (groundY === null) {
+      throw new Error(
+        "@aeronautic/flight-model: `isOnGround` needs a ground to stand on. Set `groundY`, 0 for a runway at y = 0.",
+      );
+    }
+
+    return typeof groundY === "number" ? groundY : groundY(x, z);
+  }
+
+  /**
+   * What an aircraft has burned to have so much fuel left.
+   * @param index Which aircraft
+   * @param left The fuel, or undefined for all of it
+   * @returns Kilograms
+   */
+  protected burnedBy(index: number, left?: number): number {
+    const { fuelKilograms: full } = this.aircraft[index];
+
+    if (left === undefined || full === null) return 0;
+
+    return Math.min(Math.max(full - left, 0), full);
+  }
+
+  /**
+   * How high an aircraft's mass is above the ground, standing.
+   * @param index Which aircraft
+   * @returns Metres
+   */
+  protected standingHeight(index: number): number {
+    const { wheels } = this.aircraft[index];
+
+    if (wheels.length === 0) {
+      throw new Error(
+        "@aeronautic/flight-model: `isOnGround` needs wheels to stand on. Give `wheels` to `createAircraft` or `buildAircraft`.",
+      );
+    }
+
+    return Math.max(
+      ...wheels.map(({ at, radiusMeters }) => radiusMeters - at[1]),
+    );
+  }
+
+  /**
+   * Lay a plane on the ground under each aircraft, for the steps of a frame.
+   * @param groundY The ground
+   * @hot
+   */
+  protected layGround(groundY: GroundY) {
+    for (let index = 0; index < this.aircraft.length; index++) {
+      const to = index * CONTROL_STRIDE;
+      const x = this._output[index * OUTPUT_STRIDE];
+      const z = this._output[index * OUTPUT_STRIDE + 2];
+      let y = 0;
+      let slopeX = 0;
+      let slopeZ = 0;
+
+      if (typeof groundY === "number") {
+        y = groundY;
+      } else {
+        y = groundY(x, z);
+        slopeX = (groundY(x + SLOPE_METERS, z) - y) / SLOPE_METERS;
+        slopeZ = (groundY(x, z + SLOPE_METERS) - y) / SLOPE_METERS;
+      }
+
+      const up = 1 / Math.sqrt(1 + slopeX * slopeX + slopeZ * slopeZ);
+
+      this._inputs[to + GROUND.normal] = -slopeX * up;
+      this._inputs[to + GROUND.normal + 1] = up;
+      this._inputs[to + GROUND.normal + 2] = -slopeZ * up;
+      this._inputs[to + GROUND.constant] = (slopeX * x + slopeZ * z - y) * up;
+    }
   }
 
   /**

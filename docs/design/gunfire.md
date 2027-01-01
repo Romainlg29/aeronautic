@@ -48,6 +48,12 @@ fall is ½ g t², the drag on the fall left out. In closed form, a late or a
 long frame moves none of them, and the streak's far end is the same formula a
 shutter's time earlier.
 
+A tracer is a point: a σ of 12 mm, two pixels at the least, and a 250th of a
+second's streak. The first defaults, 4 cm, 3000 cd and a sixtieth, drew a long
+glowing tube up close, most of all in slow motion, where 16 m of streak hung in
+the air. So the shutter keeps real time whatever `timeScale` is, and a pause
+keeps the last streak.
+
 The streak is the path past the aircraft, not through the air: a camera that
 flies with the aircraft sees the first. One watching from the ground would see
 the second, which at a fighter's speed differs by a fifth.
@@ -79,3 +85,53 @@ comes out behind.
 There is no wind setting. Everything here is laid from the aircraft, and the
 airspeed says how fast the air goes past it, wind and all: smoke at rest in a
 moving air mass is already where it should be.
+
+## What a round hits
+
+The app finds the hits. A ray cast needs the app's own scene, its terrain and its
+physics, and the package would guess wrong about all three. `stopRound` gives
+it each round's stretch of the frame, and a hit is a plain object, so one from a
+server or a replay draws the same.
+
+Its stretch is worked out in the air as it is at the end of the frame, not kept
+from the frame before: a world that moves its origin then makes no kilometre-long
+ray.
+
+Every round is flown while `stopRound` is given, the tracers in one pool and the
+unseen ones in another. Flying only the tracers was tried first: it was a fifth
+of the ray casts, but a gun with no tracers then hit nothing, and a burst left
+a fifth of its dust. Without `stopRound` nobody asks, and the unseen are not
+flown. Their number is not the quality's: what is hit must not depend on it.
+
+Five times the hits fill the pool of jets in a long burst. The oldest 40 % thin
+out as the room goes, so that none vanishes.
+
+`position`, `normal` and `direction` are in the group's frame or in `object`'s, so
+the position found on an aircraft goes to `@aeronautic/damage`'s `addPoint` as it
+is. The two packages share no type and do not depend on each other.
+
+**Everything thrown out is one of the lines above.** A spark is a tracer's streak.
+A jet of dust or water is a length of smoke whose near end leaves slower than its
+far end, so it stretches as it goes. Round puffs, tried by other packages, read
+as balls when there are this few of them.
+
+**One motion for all.** Its speed through the air dies off as exp(-t / T), which
+has an exact path with the wind and the weight in it: a fleck's place is worked
+out from its age, and nothing is stepped. Dust is stopped in 0.22 s and hardly
+falls, so its launch speed is its height over 0.22 s. Water is stopped in 4 s,
+which leaves gravity to bring it down, and leaves at √(2 g h). A drag that grows
+with the square of the speed, as the tracers', has no such path once the weight
+counts.
+
+**Torn by noise**, in the line's own frame and scaled by its width, so the pattern
+grows with the jet. The noise thins it and darkens its folds: without the second,
+twenty hits in one place made a flat patch of one colour.
+
+**Dust is kept its own width over the surface** it came from. Its quad is upright,
+and the ground would cut it in a straight line.
+
+Within the one mesh the jets are not sorted. Those of one hit have one colour, so
+their order hardly shows; dust in front of spray can be drawn behind it.
+
+The dust starts lit by day where the gun's smoke starts dark: a gun is at home at
+dusk, but black dust is only ever a mistake.

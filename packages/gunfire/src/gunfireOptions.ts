@@ -1,5 +1,5 @@
 import type { Flight, SceneBackdrop } from "@aeronautic/core";
-import type { Object3D } from "three";
+import type { Object3D, Vector3 } from "three";
 import type { GunfireSettings } from "./gunfireSettings";
 
 /**
@@ -76,6 +76,13 @@ export const resolveGunfireQuality = (
     : { ...GUNFIRE_QUALITY.high, ...quality };
 
 /**
+ * Says whether a round hit something on its way from one point to another, in
+ * the world, metres. It is called every frame for each round, so make nothing
+ * in it, and copy the points to keep them: they are written again for the next.
+ */
+export type StopRound = (from: Vector3, to: Vector3) => boolean;
+
+/**
  * How one aircraft's guns are set up: the settings, and what they hang on.
  */
 export type GunfireOptions = GunfireSettings & {
@@ -86,6 +93,13 @@ export type GunfireOptions = GunfireSettings & {
 
   /** How much is drawn: a preset's name, or the fields */
   quality?: GunfireQualityName | Partial<GunfireQuality>;
+
+  /**
+   * Whether a round hit something this frame: one that did ends there. Every
+   * round is asked about, not only the tracers. Look for the hit yourself, and
+   * give it to a `BulletImpacts`' `hit()`
+   */
+  stopRound?: StopRound | null;
 
   /** The flight read every frame. What it gives wins over the settings */
   flight?: Flight | null;

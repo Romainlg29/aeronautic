@@ -1,6 +1,6 @@
 {
   "title": "Gun fire",
-  "description": "Muzzle flash, tracers and gun smoke",
+  "description": "Muzzle flash, tracers, gun smoke and impacts",
   "icon": "Crosshair",
   "root": true,
   "pages": [

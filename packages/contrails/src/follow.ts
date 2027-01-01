@@ -1,4 +1,9 @@
-import { placeRigid, writeSceneFog, type FlightValues } from "@aeronautic/core";
+import {
+  placeRigid,
+  testHeadsetDepth,
+  writeSceneFog,
+  type FlightValues,
+} from "@aeronautic/core";
 import type { Camera, Object3D } from "three";
 import type { Contrails } from "./Contrails";
 import {
@@ -115,6 +120,7 @@ export const follow = (
 ) => {
   const { uniforms, mesh } = contrails;
 
+  testHeadsetDepth(mesh.material, camera, contrails._backdrop);
   placeRigid(contrails.mesh, contrails.object, contrails._frame);
   scratchInverse.copy(mesh.matrixWorld).invert();
   uniforms.camera.value

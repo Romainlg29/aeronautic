@@ -8,10 +8,11 @@ metadata:
   purpose: "Documents CameraShake and useCameraShake from @aeronautic/core: what shakes the camera, jolts, the order in the frame, the mount, and turning it off."
   type: core
   library: "@aeronautic/core"
-  library_version: "1.0.0-beta.1"
+  library_version: "1.0.0-beta.4"
 sources:
   - "Romainlg29/aeronautic:packages/core/src/CameraShake.ts"
   - "Romainlg29/aeronautic:packages/core/src/shake/cameraShakeOptions.ts"
+  - "Romainlg29/aeronautic:packages/core/src/shake/ShakenWing.ts"
   - "Romainlg29/aeronautic:packages/core/src/react/CameraShake.tsx"
 ---
 
@@ -36,7 +37,8 @@ export const Cockpit = () => (
 );
 ```
 
-`gustMetersPerSecond` is 0.8 in light turbulence, 1.5 in moderate, 2.3 in severe, 0 in still air.
+`gustMetersPerSecond` is 0.8 in light turbulence, 1.5 in moderate, 2.3 in severe, 0 in still air. With `@aeronautic/flight-model`, set it on
+`<FlightModel>` too: the camera then shakes by the gusts that move the aircraft.
 
 ## Core Patterns
 
@@ -92,6 +94,24 @@ export const View = () => (
 - `wingLoadingKilogramsPerSquareMeter`: 400 is a fighter; a light aircraft at 80 is thrown about more.
 - `buffetOnsetRadians`, `buffetRatio`, `buffetHertz`: where the wing starts to buffet, how hard and how fast.
 - `mountHertz`, `mountDampingRatio`, `leverMeters`: a seated pilot's head by default. A bolted camera is stiffer: 20 Hz.
+
+### The aircraft's own lift, from a `.flight` file
+
+`lift` with `massKilograms` takes the place of the wing loading: the gusts then shake it by what that wing lifts at its speed
+and angle.
+
+```tsx
+import { CameraShake } from "@aeronautic/core/react";
+import { capturedLift, type FlightData } from "@aeronautic/flight-model";
+import { useMemo } from "react";
+
+export const Shaken = ({ data }: { data: FlightData }) => {
+  // Once for a file, not each render
+  const lift = useMemo(() => capturedLift(data), [data]);
+
+  return <CameraShake lift={lift} massKilograms={20_000} />;
+};
+```
 
 ### Less motion
 

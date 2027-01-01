@@ -16,6 +16,15 @@ three's `WebGPURenderer`.
   burning pieces and sparks.
 - **`<Damage>`**: smoke and fire trailing from wherever an aircraft is hit,
   swept back by its flight.
+- **Shaped by the aircraft**, given its
+  [captured shape](https://romainlg29.github.io/aeronautic/docs/core/guides/captured-shapes/):
+  smoke and flames run along its wing or its body, and it blows up at its own
+  size, its pieces coming off its wings.
+
+- **`readHitMap`**: which part a round or a missile's fragments reach, and what
+  is behind it, from a small file
+  [captured from the model](https://romainlg29.github.io/aeronautic/docs/damage/guides/hit-map/),
+  so that damage lands on the right system.
 
 **The numbers are artistic.** Unlike the other `@aeronautic` packages, every
 size, colour, brightness and time was chosen by eye. None describes a real

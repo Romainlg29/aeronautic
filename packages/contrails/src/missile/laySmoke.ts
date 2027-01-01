@@ -1,13 +1,11 @@
+import { foldDirection, puffTexel, writePuffs } from "@aeronautic/core";
 import { Vector3 } from "three";
-import { foldDirection } from "../foldDirection";
-import { puffTexel } from "../puffGeometry";
-import { writePuffs } from "../puffs";
 import { createPathPoint } from "./MotorPath";
 import type { MissileSmoke } from "./MissileSmoke";
 import type { MotorTrail } from "./MotorTrail";
 import { missileSmokeSigma } from "./smokeWidth";
 
-/** Puffs' names come round every so many, as puffs.ts counts them */
+/** Puffs' names come round every so many, as core's puffGrids.ts counts them */
 const NAMES = 2 ** 24;
 
 /** The share of its length a trail thins away over, at its old end */
@@ -65,7 +63,7 @@ const workSmoke = (
 };
 
 /**
- * One puff's texels, as puffNodes.ts reads them.
+ * One puff's texels, as core's puffNodes.ts reads them.
  * @param smoke Whose it is
  * @param trail Its trail
  * @param from Which puff of the trail

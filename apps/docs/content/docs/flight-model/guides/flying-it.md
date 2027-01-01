@@ -12,6 +12,7 @@ description: "The controls, the control system, starting over and reading the nu
 | `throttle`                  | 0 to 1.1 | 1 is military power, 1.1 full reheat |
 | `pitch`, `roll`, `yaw`      | -1 to 1  | nose up, right wing down, nose right |
 | `flaps`, `airbrake`, `gear` | 0 to 1   | out                                  |
+| `brake`                     | 0 to 1   | on, for the wheels                   |
 
 Or call the ref's `input()`, or `useFlightModel((state) => state.input)` in a
 component inside it. Both keep what they were last told.
@@ -38,8 +39,7 @@ model.current?.place({
 });
 ```
 
-There is no ground. Watch the height yourself, and place it again or end the
-flight.
+There is no ground until you give one: see [on the ground](../on-the-ground/).
 
 ## Reading it
 
@@ -53,5 +53,11 @@ model.current.moments().nozzles; // newton metres: nose up, right, right wing do
 ## The day
 
 `temperatureOffsetKelvin`, `windMetersPerSecond` and `seaLevelY` are props.
-Changed while it flies, it flies in the new day: a gust is a
-`windMetersPerSecond` that changes.
+Changed while it flies, it flies in the new day: the wind can
+turn or drop as you like.
+
+`gustMetersPerSecond` makes the air rough: 0.8 for light turbulence, 1.5 for
+moderate and 2.3 for severe, as [`<CameraShake>`](../../../core/guides/camera-shake/)
+has it. The gusts push the aircraft about, more of them sideways near the ground,
+and its control system fights them. They are in the shared flight too, so a
+`<CameraShake>` on the same flight shakes by these gusts instead of its own.

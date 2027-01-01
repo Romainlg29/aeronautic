@@ -53,3 +53,4 @@ export {
   PLUME_LOD_MID,
   PLUME_LOD_NEAR,
 } from "./plumeLevels";
+export { plumeGlow, type PlumeGlow } from "./light/plumeGlow";

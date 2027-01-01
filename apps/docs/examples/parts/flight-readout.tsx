@@ -11,18 +11,25 @@ const kilonewtons = (
   force: "lift" | "drag" | "thrust",
 ) => `${force} ${Math.round(model.read(force) / 1000)} kN`;
 
+/** By the metre near the ground, by ten higher up. */
+const roundedAltitude = (meters: number) =>
+  meters < 100 ? Math.round(meters) : Math.round(meters / 10) * 10;
+
 /** What it is doing, and what is turning it. */
 export const FlightReadout: FC<{
   model: RefObject<FlightModelHandle | null>;
   className?: string;
-}> = ({ model, className = "" }) => {
+
+  /** How high it is, where the ground curves away from the model's frame */
+  altitudeMeters?: () => number;
+}> = ({ model, className = "", altitudeMeters }) => {
   const forces = useRef<HTMLSpanElement>(null);
   const mach = useFlight(
     (flight) => flight.mach.toFixed(2),
     TEN_TIMES_A_SECOND,
   );
   const altitude = useFlight(
-    (flight) => Math.round(flight.altitudeMeters / 10) * 10,
+    (flight) => roundedAltitude(altitudeMeters?.() ?? flight.altitudeMeters),
     TEN_TIMES_A_SECOND,
   );
   const load = useFlight(

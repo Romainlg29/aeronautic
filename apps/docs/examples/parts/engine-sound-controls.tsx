@@ -1,20 +1,27 @@
 import type { FC } from "react";
-import { Choice, Controls, FlightRange, Range } from "../shared/controls";
+import {
+  Choice,
+  Controls,
+  FlightRange,
+  Range,
+  Toggle,
+} from "../shared/controls";
 import { flyAtMach } from "../shared/flights";
+import { VIEWS, type View } from "./pass-by";
 
-/** Where it is heard from. */
-const VIEWS = {
-  past: { label: "Flying past" },
-  alongside: { label: "Alongside" },
-} as const;
+export type EngineSoundChoices = {
+  view: View;
+  volume: number;
+  isBayOpen: boolean;
+};
 
-export type View = keyof typeof VIEWS;
+export const START_SETTINGS: EngineSoundChoices = {
+  view: "past",
+  volume: 1,
+  isBayOpen: false,
+};
 
-export type EngineSoundChoices = { view: View; volume: number };
-
-export const START_SETTINGS: EngineSoundChoices = { view: "past", volume: 1 };
-
-/** Where it is heard from, how loud, and the flight's throttle and speed. */
+/** Where it is heard from, how loud, how it flies and what is out. */
 export const EngineSoundControls: FC<{
   settings: EngineSoundChoices;
   change: (next: Partial<EngineSoundChoices>) => void;
@@ -39,6 +46,18 @@ export const EngineSoundControls: FC<{
       max={1.4}
       start={0.7}
       write={flyAtMach}
+    />
+    <FlightRange
+      label="gear"
+      min={0}
+      max={1}
+      start={0}
+      write={(flight, gear) => flight.set({ gear })}
+    />
+    <Toggle
+      label="weapon bay"
+      value={settings.isBayOpen}
+      onChange={(isBayOpen) => change({ isBayOpen })}
     />
     <Range
       label="volume"

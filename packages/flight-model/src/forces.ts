@@ -1,7 +1,11 @@
 import { STATE } from "./stateLayout";
 import type { Flow } from "./step/flow";
+import { addCaptured } from "./step/captured";
+import { turnFlow } from "./step/groundEffect";
 import { force, found, moment, settings } from "./step/loads";
 import { addNozzles } from "./step/nozzles";
+import { addPropellers } from "./step/propellers";
+import { addRotors } from "./step/rotors";
 import { addSurfaces, atMach } from "./step/strips";
 import type { Aircraft } from "./types";
 
@@ -86,17 +90,30 @@ export const forces = (
   settings.roll = state[at + STATE.roll];
   settings.yaw = state[at + STATE.yaw];
   settings.flaps = state[at + STATE.flaps];
+  settings.gear = state[at + STATE.gear];
   force.fill(0);
   moment.fill(0);
 
-  addSurfaces(aircraft, flow);
-  addBody(
-    aircraft,
-    flow,
-    aircraft.gearDragSquareMeters * state[at + STATE.gear] +
-      aircraft.airbrakeDragSquareMeters * state[at + STATE.airbrake] +
-      aircraft.flapDragSquareMeters * settings.flaps,
-  );
+  const dirtySquareMeters =
+    aircraft.gearDragSquareMeters * settings.gear +
+    aircraft.airbrakeDragSquareMeters * state[at + STATE.airbrake] +
+    aircraft.flapDragSquareMeters * settings.flaps;
+
+  const turned = settings.groundTurn;
+
+  if (turned !== 0) turnFlow(flow, turned);
+
+  if (aircraft.captured) {
+    addCaptured(aircraft.captured, flow, dirtySquareMeters);
+  } else {
+    addSurfaces(aircraft, flow);
+    addBody(aircraft, flow, dirtySquareMeters);
+  }
+
+  if (turned !== 0) turnFlow(flow, -turned);
+
   findLift(flow);
   addNozzles(aircraft, flow);
+  addPropellers(aircraft, flow);
+  addRotors(aircraft);
 };

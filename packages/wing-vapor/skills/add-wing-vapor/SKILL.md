@@ -3,18 +3,26 @@ name: add-wing-vapor
 description: >
   Use when an aircraft in three.js or React Three Fiber should pull vapor off its wings: condensation over the wing in a
   hard turn, wingtip vortex trails, leading-edge vortices, the vapor cone (Prandtl-Glauert, "sonic boom cloud") near Mach
-  1; when it must fit the shape of a loaded model; or when the vapor never shows, or always does.
+  1; the spray a low pass lifts off the sea; when it must fit the shape of a loaded model; or when the vapor never shows, or always does.
 metadata:
   purpose: "Documents @aeronautic/wing-vapor: <WingVapor> and its parts, measuring the airframe from a model, the flight and the day that decide when air fogs, baking a capture, and the vanilla class."
   type: framework
   framework: "react"
   library: "@aeronautic/wing-vapor"
-  library_version: "1.0.0-beta.1"
+  library_version: "1.0.0-beta.2"
 sources:
   - "Romainlg29/aeronautic:packages/wing-vapor/src/WingVapor.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/wingVaporOptions.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/measure.ts"
+  - "Romainlg29/aeronautic:packages/core/src/wing/measureAirframe.ts"
+  - "Romainlg29/aeronautic:packages/core/src/capture/readCapture.ts"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/liftTable.ts"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/solved/liftSpread.ts"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/spray/SeaSpray.ts"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/spray/seaSprayOptions.ts"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVapor.tsx"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVaporCapture.tsx"
+  - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVaporSeaSpray.tsx"
   - "Romainlg29/aeronautic:packages/wing-vapor/src/react/WingVaporParts.tsx"
 requires:
   - "@aeronautic/core#share-one-flight"
@@ -118,7 +126,93 @@ export const LoadFactorLog = () => {
 };
 ```
 
-### Measure once, at build time
+### Load a shape captured ahead of time
+
+Prefer this for a model known ahead of time. In a clone of the aeronautic repository, with Rust and a GPU:
+
+```sh
+cargo run --release --bin shape-capture -- jet.glb --play ANIM_Gear_Retract=1 --without 'PYLON_*'
+```
+
+It writes `jet.shape`, 2.5 kB. Raise the gear with its clip; leaving its doors out would leave holes in the body.
+
+```tsx
+import type { CapturedShape } from "@aeronautic/core";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
+
+// Read once, outside of any component:
+// const capture = readCapture(await (await fetch("/jet.shape")).arrayBuffer())
+export const CapturedVapor = ({ capture }: { capture: CapturedShape }) => (
+  <WingVapor relativeHumidity={0.9}>
+    <WingVaporCapture measured={capture} />
+    <WingVaporDefaults />
+  </WingVapor>
+);
+```
+
+### Lift from a flight capture
+
+The shape alone gives an estimated lift, that of the straight wing that fits it best. If the app also has the `.flight` file that
+`flight-capture` writes, give its lift too, and every vortex is as strong as the captured aircraft's:
+
+```tsx
+import type { CapturedShape } from "@aeronautic/core";
+import { capturedLift, type FlightData } from "@aeronautic/flight-model";
+import {
+  WingVapor,
+  WingVaporCapture,
+  WingVaporDefaults,
+} from "@aeronautic/wing-vapor/react";
+import { useMemo } from "react";
+
+type Props = { shape: CapturedShape; data: FlightData };
+
+export const ExactVapor = ({ shape, data }: Props) => {
+  const lift = useMemo(() => capturedLift(data), [data]);
+
+  return (
+    <WingVapor relativeHumidity={0.9}>
+      <WingVaporCapture measured={shape} lift={lift} />
+      <WingVaporDefaults />
+    </WingVapor>
+  );
+};
+```
+
+Without React: `new WingVapor({ capture, lift })`, or `vapor.setLift(lift)`.
+
+A file of version 3 also says where along the wing the lift is (`lift.spread`), so the vapor sits where the wing is loaded and the
+elevons and flaps move it. They come from the flight's `pitch`, `roll` and `flaps`, or from the props of the same names without
+one. If `lift.spread` is null the file is older: run `flight-capture` on the model again. Until then it is estimated.
+
+### Spray off the sea
+
+`<WingVaporSeaSpray>` lifts the water the wing's wake tears off in a low pass, by the shape and the lift above:
+
+```tsx
+import {
+  WingVapor,
+  WingVaporDefaults,
+  WingVaporSeaSpray,
+} from "@aeronautic/wing-vapor/react";
+
+export const OverTheSea = ({ isOverWater }: { isOverWater: boolean }) => (
+  <WingVapor>
+    <WingVaporDefaults />
+    <WingVaporSeaSpray seaY={0} isOverWater={isOverWater} />
+  </WingVapor>
+);
+```
+
+It does not know land from water: set `isOverWater`. On a globe, give a world-space `sea` plane, changed in place, instead of `seaY`.
+Call `clear()` on its ref after moving the aircraft. Level at 1 g and 9 m a fighter lifts nothing: it takes a hard bank with a
+wingtip a metre or two off the water. Without React, add `new SeaSpray({ vapor, seaY: 0 }).mesh` to the scene, beside `vapor.mesh`.
+
+### Measure once, in a Node script
 
 ```ts
 import {
@@ -157,6 +251,7 @@ export const addVapor = (scene: Scene, jet: Object3D) => {
 
 - **No vapor at all.** Read `ref.current.state`: a dry day or a low angle of attack, most often. It is physics, not a switch.
 - **A capture, and no vapor.** A child takes the defaults off: put `<WingVaporDefaults />` beside it.
+- **No spray.** Too high or too gentle, most often: read `ref.current.state.isLifting`. Or `<WingVaporSeaSpray>` alone inside: it draws no vapor, add `<WingVaporDefaults />`.
 - **Vapor off the wing.** The model flies along another axis: give `forward` and `up`. Or stores and gear were measured: use the capture's `filter`.
 - **Degrees for the angle of attack.** It is radians: 0.35 is 20°.
 - **Changing the humidity every frame.** It rewrites a table: change it when the day or the altitude does.

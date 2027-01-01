@@ -4,7 +4,7 @@ description: "Install the package and its peer dependencies."
 ---
 
 ```bash
-pnpm add @aeronautic/flight-model@beta @aeronautic/wing-vapor@beta @aeronautic/core@beta three@~0.188
+pnpm add @aeronautic/flight-model@beta @aeronautic/core@beta three@~0.188
 ```
 
 For the React component, add React Three Fiber too:
@@ -13,9 +13,9 @@ For the React component, add React Three Fiber too:
 pnpm add @react-three/fiber react react-dom
 ```
 
-`@aeronautic/wing-vapor` measures the wing, and its lift below the speed of
-sound is the flight model's too, so the vapour and the flight agree. You don't
-have to draw any vapour.
+`@aeronautic/core` measures the wing and works out its lift below the speed of
+sound. `@aeronautic/wing-vapor` draws its vapour from the same wing, so if you
+add it, the vapour and the flight agree.
 
 | import                            | what's in it                                                   |
 | --------------------------------- | -------------------------------------------------------------- |

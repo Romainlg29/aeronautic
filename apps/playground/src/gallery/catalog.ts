@@ -90,6 +90,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         description: "Two plumes on nodes of a model, placed with a target.",
       },
       {
+        name: "burner-light",
+        title: "The burners' light",
+        description:
+          "Low over the sea at night, the burners light the tail and the water under them.",
+      },
+      {
         name: "nozzle-shapes",
         title: "Nozzle shapes",
         description:
@@ -180,9 +186,21 @@ export const CATALOG: readonly CatalogGroup[] = [
           "Sea level to 15 km: thinner air burns, slows and drops them differently.",
       },
       {
+        name: "signatures",
+        title: "Radar, infrared and the eye",
+        description:
+          "How far away the fighter is found, from every side. Orbit to look as the radar and the seeker do.",
+      },
+      {
         name: "gunfire",
         title: "Gun fire",
         description: "Muzzle flash, tracers and smoke, at dusk.",
+      },
+      {
+        name: "bullet-impacts",
+        title: "Bullet impacts",
+        description:
+          "Rounds into soil, water and metal: dust, splashes and sparks. Click anywhere to put one in.",
       },
     ],
   },
@@ -195,6 +213,13 @@ export const CATALOG: readonly CatalogGroup[] = [
         hint: "sound on",
         description:
           "The fighter flying past, or alongside. Its sound comes late, from where it was, and falls in pitch as it goes by.",
+      },
+      {
+        name: "helicopter-sound",
+        title: "Helicopter sound",
+        hint: "sound on",
+        description:
+          "Two rotors flying past, or alongside: the beat of the blades and the rush of the air off them.",
       },
     ],
   },
@@ -212,6 +237,12 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Battle damage",
         description:
           "The fighter trailing smoke and fire from an engine, and smoke from a wing.",
+      },
+      {
+        name: "hit-map",
+        title: "What is hit",
+        description:
+          "Click the fighter to shoot it: which part is hit and what is behind it, and what a burst's fragments reach.",
       },
     ],
   },
@@ -248,6 +279,27 @@ export const CATALOG: readonly CatalogGroup[] = [
         hint: "W A S D",
         description:
           "Flown by its own wing and engines, in a worker. Drag the stick, or use the keys.",
+      },
+      {
+        name: "take-off-and-land",
+        title: "Take off and land",
+        hint: "W A S D",
+        description:
+          "On its own wheels: roll, brake, lift off, and leave smoke where it touches down.",
+      },
+      {
+        name: "fly-a-propeller-aircraft",
+        title: "Fly a propeller aircraft",
+        hint: "W A S D",
+        description:
+          "A four-seater pulled by its propeller: open the throttle and take off.",
+      },
+      {
+        name: "fly-a-helicopter",
+        title: "Fly a helicopter",
+        hint: "W A S D",
+        description:
+          "Raise the lever to lift off, turn on the pedals, and tilt it to fly away.",
       },
       {
         name: "cockpit-hud",

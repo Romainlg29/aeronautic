@@ -5,7 +5,7 @@ description: "What the flame burns to, laid along each flare's path, spreading a
 
 The flame burns to a white smoke: magnesium oxide and fluoride, and the
 Teflon's carbon. It is laid along the flare's path through the air, where
-it stays as the aircraft flies on.
+it stays as the aircraft flies on, carried by [the wake](../the-wake/).
 
 ## How much
 
@@ -28,7 +28,9 @@ that is fast leaves it thin, one that has slowed leaves it thick:
 ## How it spreads
 
 Across its path the air's turbulence spreads it, as Richardson's law spreads
-two points apart: σ² = σ₀² + ½ ε t³, from the flame's own width. ε is the
+two points apart: σ² = σ₀² + ½ ε t³, from the flame's own width. In the first
+seconds the flare's own wake widens it faster, as the cube root of its age: to
+0.3 m one second after a release at 250 m/s. ε is the
 air's dissipation rate, `turbulenceSquareMetersPerCubicSecond` on `air`: 10⁻³ m²/s³, the top
 of a mixed layer, by default, an **estimate** of a typical day. It stays a
 few metres wide for half a minute, then grows fast: 10 m at a minute, 30 m
@@ -41,10 +43,11 @@ minute and a half.
 
 ## How it is lit
 
-It scatters what falls on it, once, by Henyey and Greenstein's phase: the
-sun's light and the sky's, given on `look` as the contrails' are, and the
-flares'. Each burning flare lights the smoke near it as I / (d² + σ²),
-brightest by far where it has just passed. A trail shows that light times
+It scatters what falls on it by Henyey and Greenstein's phase: the sun's light
+and the sky's, from the same props as the contrails', and the flares'. The
+sunlight has first crossed the smoke on its way, so a thick trail has a lit
+side and a dark one, and what it scatters is scattered again. Each burning flare lights the smoke near it as I / (d² + σ²),
+brightest by far where it has just passed. Each puff shows its light times
 1 − e^-τ over what is behind it, and hides that much of it.
 
 What a white oxide smoke stops and scatters is not measured for an MTV
@@ -56,7 +59,6 @@ flare's. Its particles are a fraction of a micron; 2 m² a gram
 
 - **The wind**: the smoke drifts with the air the flares are laid in. A
   wind moves that air, the aircraft and its smoke alike.
-- **Its own shadow**: the sunlight reaching a point of it has not crossed
-  the rest of it. A thick young trail is as lit on its far side.
-- **Light scattered more than once**: in a thick trail more of it reaches
-  the eye than once-scattered light gives.
+- **Its stretching**: where the wake pulls a trail longer, it is not thinned.
+- **Its shadow on the flares' light**: a flame lights the smoke behind it as
+  if none of the smoke were in between.

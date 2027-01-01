@@ -1,5 +1,11 @@
 import { LEADING_EDGE_VORTEX_SPAN } from "../aerodynamics";
-import { BURST_LENGTH, BURST_SWELL, EDGE_SURFACE } from "../vaporConstants";
+import {
+  BURST_LENGTH,
+  BURST_LOSS,
+  BURST_SWELL,
+  EDGE_MOST_DEFICIT,
+  EDGE_SURFACE,
+} from "../vaporConstants";
 import { type VaporGeometry, type EdgePath } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
 import {
@@ -7,8 +13,8 @@ import {
   type WingShape,
   stationSpan,
   shapeStation,
-} from "../wingShape";
-import { vortexDeficit, sideLoading } from "./tipVortices";
+} from "@aeronautic/core";
+import { sideLoading } from "./tipVortices";
 
 /**
  * The leading-edge vortex's deficit at one point.
@@ -36,7 +42,7 @@ export const edgeDeficit = (
 ): number => {
   const along = x - field.edgeApexMeters;
 
-  if (along <= 0 || field.edgeGradient <= 0) {
+  if (along <= 0 || field.edgeWell <= 0) {
     return 0;
   }
 
@@ -64,15 +70,21 @@ export const edgeDeficit = (
   // Off the edge it trails away into the tip vortex's sheet
   const leaving = Math.exp(-past / (0.3 * field.edgeLengthMeters));
 
-  return vortexDeficit(
-    field,
-    field.edgeGradient *
-      sideLoading(field, Math.sign(z) * at.spanMeters) *
-      onWing *
-      (1 - 0.3 * burst) *
-      leaving,
-    r2,
-    core * core,
+  const strength =
+    at.growth *
+    sideLoading(field, Math.sign(z) * at.spanMeters) *
+    (1 - BURST_LOSS * burst) *
+    leaving;
+  const core2 = core * core;
+
+  // Its vorticity is spread all through the rolled-up sheet, so the pressure
+  // is back sooner than round a thin core
+  const near = core2 / (r2 + core2);
+
+  return (
+    Math.min(field.edgeWell * strength * strength, EDGE_MOST_DEFICIT) *
+    near *
+    near
   );
 };
 
@@ -80,7 +92,8 @@ export const edgeDeficit = (
  * The leading-edge vortex's path at one point along it.
  * @param path The path
  * @param share How far along it, 0 to 1
- * @returns Where its core is, the surface under it and the local semispan
+ * @returns Where its core is, the surface under it, the local semispan and how
+ *   strong it is there, over one that grows evenly
  * @example
  * ```tsx
  * import { edgeAt } from "@aeronautic/wing-vapor/physics";
@@ -96,7 +109,12 @@ export const edgeDeficit = (
 export const edgeAt = (
   path: EdgePath,
   share: number,
-): { spanMeters: number; surfaceMeters: number; reachMeters: number } => {
+): {
+  spanMeters: number;
+  surfaceMeters: number;
+  reachMeters: number;
+  growth: number;
+} => {
   const position = Math.min(Math.max(share, 0), 1) * (SHAPE_STATIONS - 1);
   const index = Math.min(Math.floor(position), SHAPE_STATIONS - 2);
   const shareValue = position - index;
@@ -108,6 +126,28 @@ export const edgeAt = (
     spanMeters: lerp(path.spanMeters),
     surfaceMeters: lerp(path.surfaceMeters),
     reachMeters: lerp(path.reachMeters),
+    growth: lerp(path.growth),
+  };
+};
+
+/**
+ * Where a wing's leading edge leaves the body, and how far aft it runs to the
+ * tip.
+ * @param shape The wing
+ * @returns Both, metres
+ * @internal
+ */
+export const edgeExtent = (
+  shape: WingShape,
+): { apexMeters: number; lengthMeters: number } => {
+  const apexMeters = shapeStation(shape, shape.rootSpanMeters).leadingMeters;
+
+  return {
+    apexMeters,
+    lengthMeters: Math.max(
+      shape.leadingMeters[SHAPE_STATIONS - 1] - apexMeters,
+      0,
+    ),
   };
 };
 
@@ -180,7 +220,7 @@ const edgeReachAt = (shape: WingShape, x: number): number => {
  * @example
  * ```tsx
  * import { edgePath } from "@aeronautic/wing-vapor/physics";
- * import type { WingShape } from "@aeronautic/wing-vapor/nodes";
+ * import type { WingShape } from "@aeronautic/core";
  *
  * declare const shape: WingShape;
  *
@@ -198,6 +238,7 @@ export const edgePath = (
     spanMeters: new Float32Array(SHAPE_STATIONS),
     surfaceMeters: new Float32Array(SHAPE_STATIONS),
     reachMeters: new Float32Array(SHAPE_STATIONS),
+    growth: new Float32Array(SHAPE_STATIONS).fill(1),
   };
   const out = Math.max(shape.semispanMeters - shape.rootSpanMeters, 1e-3);
 

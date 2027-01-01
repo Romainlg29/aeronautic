@@ -1,5 +1,5 @@
 import { exposureEv100 } from "@aeronautic/core";
-import type { Object3D } from "three";
+import type { Object3D, Vector3 } from "three";
 import type { Chaff, ChaffName } from "./chaff";
 import type { Flare, FlareName } from "./flare";
 
@@ -27,6 +27,38 @@ export type Dispenser = {
 };
 
 /**
+ * One flare in the air, from when it leaves until it has burnt out. The object
+ * is the flare's own for as long, and its numbers change every frame.
+ */
+export type BurningFlare = {
+  /** Where it is in the world, metres */
+  readonly position: Readonly<Vector3>;
+
+  /** Its velocity through the air, world axes, m/s */
+  readonly velocity: Readonly<Vector3>;
+
+  /** How long since it left, seconds */
+  readonly ageSeconds: number;
+
+  /** Its flame's radius at the grain, metres: 0 before it is lit */
+  readonly radiusMeters: number;
+
+  /** Whether its grain burns yet: the igniter takes a moment to light it */
+  readonly lit: boolean;
+};
+
+/**
+ * What of the aircraft its wake is made by, which carries what it lets go.
+ */
+export type CountermeasuresAirframe = {
+  /** In kilograms: with the load factor, the lift its wake carries. 0, none */
+  massKilograms: number;
+
+  /** Tip to tip, metres: the wake's two vortices trail π/4 of it apart */
+  spanMeters: number;
+};
+
+/**
  * How the aircraft moves through the air.
  */
 export type CountermeasuresFlight = {
@@ -41,6 +73,9 @@ export type CountermeasuresFlight = {
 
   /** How far the oncoming air comes from one side, radians, from the right */
   sideslipRadians: number;
+
+  /** Lift over weight, in g: a hard pull leaves a stronger wake */
+  loadFactor: number;
 };
 
 /**
@@ -55,7 +90,7 @@ export type CountermeasuresAir = {
 
   /**
    * The air's turbulence, its dissipation rate ε, m²/s³: how fast it
-   * spreads the smoke
+   * spreads the smoke, and how soon it breaks up the wake
    */
   turbulenceSquareMetersPerCubicSecond: number;
 };
@@ -103,6 +138,16 @@ export const defaultDispensers = (): Dispenser[] => [
 ];
 
 /**
+ * The docs' fighter, as contrails has it: a heavy one with a combat load.
+ * @returns A fresh airframe
+ * @internal
+ */
+export const defaultCountermeasuresAirframe = (): CountermeasuresAirframe => ({
+  massKilograms: 20_000,
+  spanMeters: 14,
+});
+
+/**
  * Cruising at low level.
  * @returns A fresh flight
  * @internal
@@ -111,6 +156,7 @@ export const defaultCountermeasuresFlight = (): CountermeasuresFlight => ({
   airspeedMetersPerSecond: 250,
   angleOfAttackRadians: 0,
   sideslipRadians: 0,
+  loadFactor: 1,
 });
 
 /**
@@ -178,6 +224,9 @@ export type CountermeasuresQuality = {
   /** The most burning at once; past it the oldest goes first */
   flares: number;
 
+  /** The most puffs along each one's smoke. Fewer, and it is smoother */
+  puffs: number;
+
   /** The most chaff clouds in the air at once, as the flares */
   chaff: number;
 
@@ -192,10 +241,10 @@ export type CountermeasuresQuality = {
  * Qualities, by name. `high` is the default.
  */
 export const COUNTERMEASURES_QUALITY = {
-  low: { flares: 16, chaff: 16, lights: 0 },
-  medium: { flares: 32, chaff: 32, lights: 1 },
-  high: { flares: 64, chaff: 64, lights: 2 },
-  ultra: { flares: 128, chaff: 128, lights: 4 },
+  low: { flares: 16, puffs: 192, chaff: 16, lights: 0 },
+  medium: { flares: 32, puffs: 256, chaff: 32, lights: 1 },
+  high: { flares: 64, puffs: 384, chaff: 64, lights: 2 },
+  ultra: { flares: 128, puffs: 512, chaff: 128, lights: 4 },
 } as const satisfies Record<string, CountermeasuresQuality>;
 
 /** A quality preset's name */

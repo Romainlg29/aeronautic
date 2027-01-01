@@ -1,6 +1,6 @@
 {
   "name": "@aeronautic/damage",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.2",
   "description": "Stylized explosions and battle damage for three.js and React Three Fiber: a flash, a fireball and the smoke it leaves, and smoke and fire trailing from a hit aircraft, made to look good rather than to be accurate, for WebGPU",
   "keywords": [
     "aircraft",

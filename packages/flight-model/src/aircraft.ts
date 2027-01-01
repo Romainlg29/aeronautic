@@ -1,18 +1,21 @@
-import { captureViews } from "@aeronautic/core";
 import {
+  captureViews,
   measureAirframe,
-  type VaporAirframe,
-  defaultVaporAirframe,
-} from "@aeronautic/wing-vapor";
-import { shapeStation } from "@aeronautic/wing-vapor/physics";
+  type WingAirframe,
+  shapeStation,
+} from "@aeronautic/core";
 import { type Object3D, Vector3 } from "three";
 import { dragTable, WAVE_DRAG_EFFICIENCY } from "./aerodynamics";
 import type {
   MeasureOptions,
   AircraftShape,
   AircraftOptions,
+  PropellerInput,
 } from "./aircraftOptions";
 import { resolveEngine } from "./build/engines";
+import { resolvePropeller } from "./build/propellers";
+import { capturedWheels, resolveContacts } from "./build/contacts";
+import { resolveWheels } from "./build/wheels";
 import { buildSurfaces, trapezoidArea } from "./build/liftingSurfaces";
 import {
   measureBody,
@@ -20,7 +23,15 @@ import {
   measureControls,
   bodyFrame,
 } from "./measure";
-import type { Aircraft, AircraftEngine, Vec3 } from "./types";
+import { buildCaptured } from "./capture/buildCaptured";
+import type { FlightData } from "./capture/readFlightData";
+import { MOST_BLADED } from "./stateLayout";
+import {
+  MACH_STEPS,
+  type Aircraft,
+  type AircraftEngine,
+  type Vec3,
+} from "./types";
 
 /**
  * Measure a model: about a third of a second for a detailed one, once.
@@ -105,7 +116,7 @@ const estimatedInertia = (
 /** Its drag at every Mach number */
 const bodyDrag = (
   body: AircraftShape["body"],
-  wing: VaporAirframe,
+  wing: WingAirframe,
   options: AircraftOptions,
   engines: readonly AircraftEngine[],
 ): Float64Array =>
@@ -121,9 +132,106 @@ const bodyDrag = (
     wing,
   });
 
+/** What only a measured shape says of the aircraft */
+type Airframe = Omit<
+  Aircraft,
+  | "addedContacts"
+  | "centreOfMass"
+  | "contacts"
+  | "control"
+  | "controlRate"
+  | "engines"
+  | "frame"
+  | "fuelKilograms"
+  | "limits"
+  | "massKilograms"
+  | "propellers"
+  | "rotors"
+  | "spoolSeconds"
+  | "wheels"
+>;
+
+const measuredAirframe = (
+  shape: AircraftShape,
+  options: AircraftOptions,
+  engines: readonly AircraftEngine[],
+  middle: Vec3,
+): Airframe => {
+  const massKilograms = Math.max(options.massKilograms, 1);
+  const wing: WingAirframe = {
+    ...shape.wing.airframe,
+    leadingEdgeSharpness: options.leadingEdgeSharpness ?? 0.5,
+  };
+  const { body } = shape;
+  const wingAreaSquareMeters = trapezoidArea(wing);
+
+  return {
+    inertiaKilogramSquareMeters:
+      options.inertiaKilogramSquareMeters ??
+      estimatedInertia(massKilograms, wing.spanMeters, body.lengthMeters),
+    wingAreaSquareMeters,
+    spanMeters: wing.spanMeters,
+    surfaces: buildSurfaces(shape, wing, middle),
+    captured: null,
+    dragAreaSquareMeters: bodyDrag(body, wing, options, engines),
+    bodyVolumeCubicMeters: body.volumeCubicMeters,
+    sideAreaSquareMeters: body.sideAreaSquareMeters,
+    sideAreaAtMeters: body.sideAreaAtMeters - middle[2],
+    gearDragSquareMeters: 0.02 * wingAreaSquareMeters,
+    airbrakeDragSquareMeters: 0.05 * wingAreaSquareMeters,
+    flapDragSquareMeters: 0.03 * wingAreaSquareMeters,
+  };
+};
+
+const capturedAirframe = (
+  data: FlightData,
+  options: AircraftOptions,
+  middle: Vec3,
+): Airframe => {
+  const [pitch, yaw, roll] = data.inertiaSquareMeters;
+  const massKilograms = Math.max(options.massKilograms, 1);
+
+  return {
+    inertiaKilogramSquareMeters: options.inertiaKilogramSquareMeters ?? [
+      pitch * massKilograms,
+      yaw * massKilograms,
+      roll * massKilograms,
+    ],
+    wingAreaSquareMeters: data.wingAreaSquareMeters,
+    spanMeters: data.spanMeters,
+    captured: buildCaptured(data, middle),
+    // One that was measured is added with where it pulls
+    gearDragSquareMeters: data.gear ? 0 : data.gearDragSquareMeters,
+    airbrakeDragSquareMeters: data.airbrakeDragSquareMeters,
+
+    // All of these are in the tables
+    surfaces: [],
+    dragAreaSquareMeters: new Float64Array(MACH_STEPS),
+    bodyVolumeCubicMeters: 0,
+    sideAreaSquareMeters: 0,
+    sideAreaAtMeters: 0,
+    flapDragSquareMeters: 0,
+  };
+};
+
+const resolvePropellers = (
+  inputs: readonly PropellerInput[],
+  object: Object3D | null,
+  toBody: (point: Vector3) => Vector3,
+) => {
+  if (inputs.length > MOST_BLADED) {
+    throw new Error(
+      `@aeronautic/flight-model: ${inputs.length} propellers, and an aircraft has at most ${MOST_BLADED}. Give one for each side, with the power of them all.`,
+    );
+  }
+
+  return inputs.map((input) => resolvePropeller(input, object, toBody));
+};
+
 /**
  * An aircraft, from its shape and what the shape does not say.
- * @param shape What was measured
+ * @param shape What was measured, or what `readFlightData` read of an
+ *   aircraft captured ahead of time
  * @param options The mass, the engines, and anything to say outright
  * @param object The model, if an engine is given as a node of it
  * @returns The aircraft, ready to fly
@@ -144,48 +252,48 @@ const bodyDrag = (
  * ```
  */
 export const buildAircraft = (
-  shape: AircraftShape,
+  shape: AircraftShape | FlightData,
   options: AircraftOptions,
   object: Object3D | null = null,
 ): Aircraft => {
   const massKilograms = Math.max(options.massKilograms, 1);
   const frame = bodyFrame(options);
   const toBody = frame.clone().invert();
-  const centreOfMass = options.centreOfMass ?? [0, 0, 0];
-  const middle = new Vector3().fromArray(centreOfMass).applyQuaternion(toBody);
-  const airframe: VaporAirframe = {
-    ...defaultVaporAirframe(),
-    ...shape.wing.airframe,
-    massKilograms,
-    leadingEdgeSharpness: options.leadingEdgeSharpness ?? 1,
-  };
+  const origin: Vec3 = "machs" in shape ? shape.centreOfMassMeters : [0, 0, 0];
+  const middle = options.centreOfMass
+    ? new Vector3().fromArray(options.centreOfMass).applyQuaternion(toBody)
+    : new Vector3(...origin);
+  const middleOfBody = middle.toArray();
+  const intoBody = (point: Vector3) =>
+    point.applyQuaternion(toBody).sub(middle);
   const engines = (options.engines ?? []).map((engine) =>
-    resolveEngine(engine, object, (point) =>
-      point.applyQuaternion(toBody).sub(middle),
-    ),
+    resolveEngine(engine, object, intoBody),
   );
-  const { body } = shape;
-  const { spanMeters } = airframe;
-  const wingAreaSquareMeters = trapezoidArea(airframe);
+  const airframe =
+    "machs" in shape
+      ? capturedAirframe(shape, options, middleOfBody)
+      : measuredAirframe(shape, options, engines, middleOfBody);
 
   return {
+    ...airframe,
     massKilograms,
-    inertiaKilogramSquareMeters:
-      options.inertiaKilogramSquareMeters ??
-      estimatedInertia(massKilograms, spanMeters, body.lengthMeters),
-    centreOfMass,
+    fuelKilograms:
+      options.fuelKilograms === undefined
+        ? null
+        : Math.min(Math.max(options.fuelKilograms, 0), massKilograms * 0.95),
+    centreOfMass:
+      options.centreOfMass ?? middle.clone().applyQuaternion(frame).toArray(),
     frame: [frame.x, frame.y, frame.z, frame.w],
-    wingAreaSquareMeters,
-    spanMeters,
-    surfaces: buildSurfaces(shape, airframe, [middle.x, middle.y, middle.z]),
     engines,
-    dragAreaSquareMeters: bodyDrag(body, airframe, options, engines),
-    bodyVolumeCubicMeters: body.volumeCubicMeters,
-    sideAreaSquareMeters: body.sideAreaSquareMeters,
-    sideAreaAtMeters: body.sideAreaAtMeters - middle.z,
-    gearDragSquareMeters: 0.02 * wingAreaSquareMeters,
-    airbrakeDragSquareMeters: 0.05 * wingAreaSquareMeters,
-    flapDragSquareMeters: 0.03 * wingAreaSquareMeters,
+    propellers: resolvePropellers(options.propellers ?? [], object, intoBody),
+    rotors: null,
+    wheels: resolveWheels(
+      options.wheels ?? capturedWheels(options.collision, frame),
+      massKilograms,
+      object,
+      intoBody,
+    ),
+    ...resolveContacts(options.collision, middleOfBody),
     limits: { ...defaultLimits(), ...options.limits },
     control: options.control ?? "fly-by-wire",
     spoolSeconds: options.spoolSeconds ?? 0.8,

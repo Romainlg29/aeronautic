@@ -61,6 +61,49 @@ allocates.
 The smoke spreads less when the aircraft is slow. At rest nothing carries it
 off, and at the full spread it buried the aircraft.
 
+## The skin
+
+With a shape from core's `readCapture`, a hit is moved onto the aircraft's
+surface, and what comes out of it follows that surface to where the air leaves
+it.
+
+- **The surface comes from the file's two tables**, read as two solids. The
+  wing is a plate, thickest in its middle and sharp at both edges. The body's
+  cross-section is a superellipse as wide and as high as the table says, its
+  power chosen to fill the area the table gives: an ellipse for a round body, a
+  box with round corners for a fighter's. No mesh is read, so it costs the same
+  for any model, and one file does for every aircraft of its kind.
+- **Fins and tailplanes are not in it**, as the file does not hold their
+  surfaces. A hit over a metre from the skin stays where it was put, and trails
+  as without a shape. `onSkin: false` does it for a nozzle, whose fire has to
+  come out of the hole and not of the body round it.
+- **The way along it** is found again each frame, for each point: up to 40
+  steps down the air, each put back on the skin, without the part of the air's
+  way that goes into it: a whole step came out on the other side of a thin wing. It ends where the skin falls
+  away by more than 30° from the air, which is a trailing edge, the tail, or a
+  wing's top when the air comes from below. Pushing out only what is inside the
+  aircraft was not enough: smoke over a body that narrows left it at once.
+- **Smoke is laid twice.** At 200 m/s the puffs a trail keeps leave 7.5 m
+  apart, longer than a wing's chord, and cannot bend with it. Six stretches are
+  laid along the skin each frame, and the trail starts where they end.
+- **The smoke is thin over a fire's root**: laid along the skin it hid the
+  flames. The flames no longer reach ahead of the hole, as a tongue half its
+  length ahead came out under the leading edge.
+
+## Which part is hit
+
+`readHitMap` reads which part a round or a fragment reaches from a file captured ahead of time: see
+[hit-map.md](hit-map.md). It is geometry alone. What a hit does to a part is the app's to decide, and none
+of the package's numbers says.
+
+## An aircraft that blows up
+
+`explode({ aircraft })` takes the reach from the aircraft's longest side, 0.7 of
+it: 11.8 m on the docs' fighter, by eye the default's 12 m. The pieces and the
+sparks start from 32 places drawn over the wings and the body, two in three on
+the wings, and are thrown away from the middle, so none crosses the fireball.
+The places are laid once, as it goes off; the rest stays a function of its age.
+
 ## Lights
 
 A fixed pool, always visible and dark when unused, as the countermeasures'.

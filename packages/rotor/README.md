@@ -69,7 +69,8 @@ shared flight's.
 Each is a physical quantity in SI units, and a prop of its own:
 
 - **The rotor**: `radiusMeters`, `blades`, `chordMeters`, `rootMeters`,
-  `coningRadians`, `twistRadians`, `clockwise`, `massKilograms`.
+  `coningRadians`, `twistRadians`, `bladePitchRadians`, `clockwise`,
+  `massKilograms`.
 - **The flight**: `rotorSpeedRadiansPerSecond`, `thrustNewtons`,
   `airspeedMetersPerSecond`, `loadFactor` and the angles.
 - **The air**: `altitudeMeters`, `temperatureOffsetKelvin`, `relativeHumidity`.
@@ -80,7 +81,7 @@ Each is a physical quantity in SI units, and a prop of its own:
 ### What it leaves out
 
 - Two rotors' outwashes meeting, and any ground but a flat one.
-- The blades' thickness, pitch, flapping and shadow.
+- The blades' thickness, flapping and shadow.
 - Dust past 14 seconds: it fades, where real dust drifts on.
 
 ## Agent skills

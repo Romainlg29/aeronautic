@@ -3,6 +3,27 @@
 // in `@aeronautic/engine-sound/physics`
 
 export { EngineSound } from "./EngineSound";
+export type {
+  EngineSoundAirflowOptions,
+  EngineSoundAirflowWork,
+  MountedWind,
+} from "./airflow/airflowOptions";
+export type { BoomShape } from "./boom/boomShape";
+export type {
+  EngineSoundAirframe,
+  EngineSoundBoomOptions,
+  HeardBoom,
+} from "./boom/boomOptions";
+export type {
+  EngineSoundBlades,
+  EngineSoundPropellerOptions,
+  EngineSoundPropellerWork,
+  EngineSoundRotorOptions,
+  EngineSoundRotorWork,
+  MountedPropeller,
+  MountedRotor,
+} from "./blades/bladeOptions";
+export type { FlownNumber } from "./sources/FlownValue";
 export {
   ENGINE_SOUND_PRESETS,
   resolveEngineSound,

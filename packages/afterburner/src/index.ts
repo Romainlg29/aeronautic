@@ -21,6 +21,7 @@ export {
   type AfterburnerOutline,
   type AfterburnerPixel,
 } from "./afterburnerHooks";
+export { type PlumeLight } from "./light/PlumeLight";
 export { type Fuel, type Propellant } from "./propellant";
 export { AFTERBURNER_MAX_THROTTLE, clampThrottle } from "./plumeProfile";
 export {

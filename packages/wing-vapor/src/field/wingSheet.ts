@@ -1,4 +1,4 @@
-import { AIR_GAMMA } from "@aeronautic/core";
+import { AIR_GAMMA, shapeStation } from "@aeronautic/core";
 import {
   karmanTsien,
   criticalPressure,
@@ -18,7 +18,6 @@ import {
 } from "../vaporConstants";
 import { type VaporGeometry, type VaporField } from "../vaporTypes";
 import { clamped, smoothstep } from "../math";
-import { shapeStation } from "../wingShape";
 import { sideLoading } from "./tipVortices";
 
 /** One station of the wing, and how it is loaded */
@@ -132,9 +131,10 @@ export const wingDeficit = (
   if (height < 0) return 0;
 
   // The vortex lift is the leading-edge vortex's, not the section's
+  const loading =
+    station.loading * sideLoading(field, z) + station.asymmetry * Math.sign(z);
   const section =
-    (field.sectionLiftMeters * station.loading * sideLoading(field, z)) /
-    chordMeters;
+    (field.sectionLiftMeters * Math.max(loading, 0)) / chordMeters;
   const mach = field.normalMach;
   const coefficient = surfacePressure(
     field,
@@ -188,16 +188,26 @@ export const cappedDeficit = (deficit: number, mach: number): number => {
  * @returns The deficit
  * @internal
  */
-export const mostDeficit = oncePerMach((mach: number): number => {
-  const gamma = AIR_GAMMA;
-  const half = (gamma - 1) / 2;
+export const mostDeficit = oncePerMach((mach: number): number =>
+  expansionDeficit(mach, MAX_LOCAL_MACH),
+);
+
+/**
+ * The deficit an isentropic expansion from one Mach number to another makes.
+ * @param mach The Mach number it expands from
+ * @param local The Mach number it reaches
+ * @returns The deficit
+ * @internal
+ */
+export const expansionDeficit = (mach: number, local: number): number => {
+  const half = (AIR_GAMMA - 1) / 2;
 
   return (
     1 -
-    ((1 + half * mach * mach) / (1 + half * MAX_LOCAL_MACH * MAX_LOCAL_MACH)) **
-      (gamma / (gamma - 1))
+    ((1 + half * mach * mach) / (1 + half * local * local)) **
+      (AIR_GAMMA / (AIR_GAMMA - 1))
   );
-});
+};
 
 /**
  * How a section's lift is spread along its upper surface, over c_l / π.

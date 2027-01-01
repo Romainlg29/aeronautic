@@ -10,24 +10,6 @@ import { SIDE_LOADING, TIP_START_SHARE } from "../vaporConstants";
 import type { VaporField, VaporGeometry } from "../vaporTypes";
 
 /**
- * The pressure deficit of a Scully vortex.
- * @param field The field
- * @param circulation Its circulation
- * @param radius2 How far from its axis, squared
- * @param core2 Its core radius, squared
- * @returns The deficit, as a share of the free stream's pressure
- * @internal
- */
-export const vortexDeficit = (
-  field: VaporField,
-  circulation: number,
-  radius2: number,
-  core2: number,
-): number =>
-  (field.vortexKelvin * circulation * circulation) /
-  Math.max(radius2 + core2, 1e-6);
-
-/**
  * The tip vortex's deficit at one point.
  * @param field The field
  * @param x Aft

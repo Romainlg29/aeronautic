@@ -1,7 +1,6 @@
-import type { MoistAir } from "@aeronautic/core";
+import type { MoistAir, WingShape } from "@aeronautic/core";
 import type { FlightState } from "./aerodynamics";
 import type { TrailPaths } from "./trails";
-import type { WingShape } from "./wingShape";
 
 /**
  * Every number the shader needs to rebuild the field, worked out on the CPU.
@@ -121,12 +120,12 @@ export type VaporField = {
   secondSpacingMeters: number;
 
   /**
-   * The leading-edge vortex: where it starts, its circulation per metre aft
-   * of there, the edge's length, its core and height per metre of local
+   * The leading-edge vortex: where it starts, how deep its well is before it
+   * bursts, the edge's length, its core and height per metre of local
    * semispan, where it bursts, and how wide it can fog
    */
   edgeApexMeters: number;
-  edgeGradient: number;
+  edgeWell: number;
   edgeLengthMeters: number;
   edgeCore: number;
   edgeHeight: number;
@@ -176,6 +175,22 @@ export type EdgePath = {
    * vortex scales with
    */
   reachMeters: Float32Array;
+
+  /**
+   * How strong the vortex is there, over one that grows evenly all along the
+   * edge: 1 but where the flow was solved
+   */
+  growth: Float32Array;
+};
+
+/**
+ * What a solved wing carries into its wake at each station of its table: its
+ * lift for each metre out over the dynamic pressure, on the +z wing and on the
+ * other.
+ */
+export type CarriedLift = {
+  positive: Float32Array;
+  negative: Float32Array;
 };
 
 /**
@@ -204,23 +219,43 @@ export type VaporBox = {
 };
 
 /**
+ * How many straight stretches the edge vortex is bounded by: it is thin at the
+ * apex and wide at the tip
+ * @internal
+ */
+export const EDGE_STRETCHES = 3;
+
+/**
+ * One straight stretch of the edge vortex, and how far from it that fogs.
+ * @internal
+ */
+export type EdgeStretch = {
+  from: [number, number, number];
+  to: [number, number, number];
+  radiusMeters: number;
+};
+
+/**
  * Everything the vapour is drawn from, at one moment.
  */
 export type VaporState = VaporGeometry & {
   air: MoistAir;
   flight: FlightState;
 
+  /** What each station carries, or null where the lift's spread is estimated */
+  carried: CarriedLift | null;
+
   /** The box the field fits in, in the canonical frame */
   bounds: VaporBox;
 
   /**
-   * Where the edge vortex runs over the +z wing: the straight line from its
-   * start to the edge's end, and how far it bends off it
+   * Where the edge vortex runs over the +z wing, and then how far past the
+   * edge's end it fogs, and how wide it is there
    */
   edgeLine: {
-    start: [number, number, number];
-    end: [number, number, number];
-    bendMeters: number;
+    stretches: EdgeStretch[];
+    runOnMeters: number;
+    runOnRadiusMeters: number;
   };
 
   /**

@@ -2,9 +2,42 @@ import type { Vector3 } from "three";
 import type { Countermeasures } from "./Countermeasures";
 import { chaffBloom } from "./chaff";
 import type { Smoke, Burning, Cloud } from "./countermeasuresState";
-import { massRate } from "./flare";
+import { dragPerSpeed2, massRate, terminalSpeed } from "./flare";
 import { scratchAcross, scratchAlong } from "./scratch";
-import { SMOKE_POINTS, smokeSigma, SMOKE_FAINTEST } from "./smoke";
+import {
+  SMOKE_FAINTEST,
+  SMOKE_POINTS,
+  SMOKE_PUFFS_PER_WIDTH,
+  smokeSigma,
+} from "./smoke";
+
+/**
+ * How many puffs to leave from a point to the next: as its width asks, or its
+ * share of what is left. It will soon fall no faster than its drag lets it, so
+ * the stretches to come are that long.
+ */
+const allotPuffs = (countermeasures: Countermeasures, smoke: Smoke) => {
+  const at = smoke.count - 1;
+  const speed = smoke.speedMetersPerSecond[at];
+  const settled = Math.min(
+    speed,
+    terminalSpeed(
+      countermeasures._lit,
+      countermeasures._densityKilogramsPerCubicMeter,
+    ),
+  );
+  const stretches = Math.max(SMOKE_POINTS - 1 - smoke.count, 0);
+  const left = Math.max(countermeasures._quality.puffs - smoke.puffCount, 0);
+  const share = (left * speed) / (speed + stretches * settled);
+  const asked =
+    (SMOKE_PUFFS_PER_WIDTH * speed * countermeasures._smokeEverySeconds) /
+    Math.max(smoke.sigma0Meters[at], 0.01);
+  const puffs = Math.ceil(Math.min(asked, share, left));
+
+  smoke.spanSeconds[at] = countermeasures._smokeEverySeconds;
+  smoke.puffs[at] = puffs;
+  smoke.puffCount += puffs;
+};
 
 /**
  * Leave a point of smoke where a flare is: what it burns to a metre of
@@ -12,23 +45,30 @@ import { SMOKE_POINTS, smokeSigma, SMOKE_FAINTEST } from "./smoke";
  * @param countermeasures Whose it is
  * @param smoke The smoke
  * @param flare Its flare
+ * @param lateSeconds How long since it was there
  * @internal
  */
 export const layPoint = (
   countermeasures: Countermeasures,
   smoke: Smoke,
   flare: Burning,
+  lateSeconds = 0,
 ) => {
   if (smoke.count >= SMOKE_POINTS - 1) return;
 
   const at = smoke.count++;
 
-  smoke.points[at * 3] = flare.position.x - countermeasures._drift.x;
-  smoke.points[at * 3 + 1] = flare.position.y - countermeasures._drift.y;
-  smoke.points[at * 3 + 2] = flare.position.z - countermeasures._drift.z;
-  smoke.bornSeconds[at] = countermeasures._timer.timeSeconds;
+  scratchAlong
+    .subVectors(flare.position, countermeasures._drift)
+    .addScaledVector(flare.velocity, -lateSeconds)
+    .toArray(smoke.points, at * 3);
+  smoke.bornSeconds[at] = countermeasures._timer.timeSeconds - lateSeconds;
+  smoke.speedMetersPerSecond[at] = smokeSpeed(flare);
+  smoke.pushCubicMetersPerSecond[at] = smokePush(countermeasures, flare);
   smoke.lineKilogramsPerMeter[at] = smokeLine(countermeasures, flare);
   smoke.sigma0Meters[at] = flare.light.radiusMeters;
+  smoke.sections[at] = flare.section;
+  allotPuffs(countermeasures, smoke);
 };
 
 /**
@@ -44,11 +84,27 @@ export const smokeLine = (
 ): number => {
   const lit = countermeasures._lit;
 
-  // Near still it piles up where it is: spread no thinner than over the
-  // flame's own width each second
+  return (massRate(lit, flare.grain) * lit.smokeYield) / smokeSpeed(flare);
+};
+
+/**
+ * How fast a flare leaves its smoke behind. Near still it piles up where it
+ * is: spread no thinner than over the flame's own width each second.
+ * @param flare The flare
+ * @returns Metres per second
+ * @internal
+ */
+export const smokeSpeed = (flare: Burning): number =>
+  Math.max(flare.velocity.length(), 2 * flare.light.radiusMeters, 1e-3);
+
+/** The push a flare's drag gives each metre of air, over its density, m³/s */
+const smokePush = (countermeasures: Countermeasures, flare: Burning) => {
+  const density = countermeasures._densityKilogramsPerCubicMeter;
+  const drag = dragPerSpeed2(countermeasures._lit, flare.grain, density);
+
   return (
-    (massRate(lit, flare.grain) * lit.smokeYield) /
-    Math.max(flare.velocity.length(), 2 * flare.light.radiusMeters, 1e-3)
+    (flare.grain.massKilograms * drag * flare.velocity.length()) /
+    Math.max(density, 1e-6)
   );
 };
 
@@ -71,6 +127,7 @@ export const thinSmoke = (countermeasures: Countermeasures) => {
         trail.sigma0Meters[index],
         countermeasures._air.turbulenceSquareMetersPerCubicSecond,
         countermeasures._timer.timeSeconds - trail.bornSeconds[index],
+        trail.pushCubicMetersPerSecond[index],
       );
       const tau =
         (lit.smokeExtinctionSquareMetersPerKilogram *
@@ -122,7 +179,7 @@ export const chaffSigmas = (
 /**
  * Where a cloud's middle is now, from the group's origin in world axes:
  * half its length on from where it was let go, as far as it has bloomed,
- * and sunk since.
+ * carried by the wake and sunk since.
  * @param countermeasures Whose it is
  * @param cloud The cloud
  * @param ageSeconds How long since it left

@@ -1,83 +1,23 @@
+import type { WingAirframe } from "@aeronautic/core";
 import type { ColorRepresentation } from "three";
+
 // The dials split four ways, the way the physics does
 // See docs/design/wing-vapor.md
 
 /**
- * The aircraft, in metres and radians.
+ * The aircraft, in metres and radians: core's `WingAirframe`, its wing and its
+ * body, with what the vapour alone needs.
  *
  * In the airframe's own frame: it flies along `forward` (by default -Z, as
  * three's cameras look) with `up` up, and every station is measured from the
  * component's origin, usually the model's.
  */
-export type VaporAirframe = {
-  /** Tip to tip */
-  spanMeters: number;
-
-  /**
-   * The wing's chord where its leading and trailing edges, carried inboard,
-   * meet the centreline: the theoretical root of a trapezoidal planform
-   */
-  rootChordMeters: number;
-
-  /** And at the tip */
-  tipChordMeters: number;
-
-  /**
-   * How far the leading edge is swept back
-   *
-   * Past about 45 degrees the flow separates off it at any useful angle of
-   * attack and rolls into a vortex lying over the wing: the vapour tubes over
-   * a delta or a strake. And the more swept, the later that vortex bursts
-   */
-  leadingEdgeSweepRadians: number;
-
-  /**
-   * Where the leading edge meets the centreline, how far aft of the origin
-   * Negative is ahead of it
-   */
-  apexMeters: number;
-
-  /** How high the wing's mid-plane is above the origin, at the centreline */
-  wingHeightMeters: number;
-
-  /** The wing's dihedral; negative is anhedral */
-  dihedralRadians: number;
-
-  /** Thickness over chord: a fighter's is 4 to 6 per cent, an airliner's 10 */
-  thickness: number;
-
-  /**
-   * How far out the wing leaves the body, from the centreline
-   * The leading-edge vortex starts here, and there is no wing inboard of it
-   */
-  rootSpanMeters: number;
-
-  /**
-   * The fuselage, as a body of revolution of the same volume, for the vapour
-   * cone. How far ahead of the origin the nose is, how long and how fat
-   */
-  noseMeters: number;
-  fuselageLengthMeters: number;
-  fuselageRadiusMeters: number;
-
-  /** How high the fuselage's axis is above the origin */
-  fuselageHeightMeters: number;
-
+export type VaporAirframe = WingAirframe & {
   /**
    * The mass, in kilograms. Only for the load factor the state reports and
    * for `angleOfAttackForLoad`: the vapour follows lift, not weight
    */
   massKilograms: number;
-
-  /**
-   * How sharp the leading edge is, 0 to 1
-   *
-   * A sharp edge sheds all of its suction as a vortex, which the Polhamus
-   * analogy turns into lift and the vortex's strength. A round one holds the
-   * flow attached far longer and sheds little. 1 for a chined fighter or a
-   * delta, about 0.5 for a round-nosed wing at high angle of attack
-   */
-  leadingEdgeSharpness: number;
 
   /**
    * The tip vortex's core just behind the wing, as a share of the span
@@ -94,7 +34,8 @@ export type VaporAirframe = {
   /**
    * The leading-edge vortex's core, as a share of the local semispan
    * The flow over a delta is conical, so the core grows with the distance
-   * from the apex and its pressure stays the same all the way along
+   * from the apex and its pressure stays the same all the way along. It says
+   * how wide the vortex is and not how deep: its lift does
    */
   leadingEdgeCoreRadius: number;
 };
@@ -121,6 +62,15 @@ export type VaporFlight = {
    * what it follows, frame by frame
    */
   rollRateRadiansPerSecond?: number;
+
+  /**
+   * Where the elevons and the flaps are, as `Flight` has them: stick aft and
+   * stick right from -1 to 1, flaps from 0 to 1. They move the lift along the
+   * wing of an aircraft whose flow was solved, and no other's
+   */
+  pitch?: number;
+  roll?: number;
+  flaps?: number;
 };
 
 /**
@@ -264,11 +214,11 @@ export const defaultVaporAirframe = (): VaporAirframe => ({
   massKilograms: 20_000,
 
   // A chined, sharp edge
-  leadingEdgeSharpness: 1,
+  leadingEdgeSharpness: 0.5,
 
   tipCoreRadius: 0.02,
   tipCoreShare: 0.35,
-  leadingEdgeCoreRadius: 0.02,
+  leadingEdgeCoreRadius: 0.2,
 });
 
 /**
@@ -284,6 +234,9 @@ export const defaultVaporAirframe = (): VaporAirframe => ({
 export const defaultVaporFlight = (): VaporFlight => ({
   airspeedMetersPerSecond: 300,
   angleOfAttackRadians: (8 * Math.PI) / 180,
+  pitch: 0,
+  roll: 0,
+  flaps: 0,
 });
 
 /**

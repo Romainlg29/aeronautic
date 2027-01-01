@@ -1,4 +1,4 @@
-import type { Flight, MoistAir, SceneBackdrop } from "@aeronautic/core";
+import type { Flight, MoistAir, SceneBackdrop, Wake } from "@aeronautic/core";
 import type { Object3D } from "three";
 import type { ContrailFormation, PlumeFormation } from "./plume";
 import {
@@ -16,7 +16,6 @@ import {
   type ContrailQuality,
   type ContrailQualityName,
 } from "./types";
-import type { Wake } from "./wake";
 
 /**
  * Where the airframe's frame sits on the object it follows.

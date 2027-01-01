@@ -12,6 +12,9 @@ const engines = [{ settings, at: nodes.Exhaust }];
 ```
 
 Give `<Afterburner>` the same settings and the plume and the push are one engine.
+For an engine that turns blades, see
+[Propellers and helicopters](../propellers-and-helicopters/).
+
 A bigger nozzle, a higher exit pressure or a faster exhaust all push harder.
 
 ## Meeting a rating

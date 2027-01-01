@@ -19,7 +19,6 @@ export {
   MTV_DENSITIES,
   MTV_FRACTIONS,
   SEA_LEVEL_DENSITY,
-  SEA_LEVEL_PASCALS,
   terminalSpeed,
   trailColors,
   type Flare,
@@ -52,7 +51,8 @@ export {
   PHOTOPIC,
   planck,
 } from "./graybody";
-export { henyeyGreenstein, smokeSigma } from "./smoke";
+export { smokeSigma } from "./smoke";
+export { henyeyGreenstein, SEA_LEVEL_PASCALS } from "@aeronautic/core";
 export {
   defaultProgram,
   programReleases,
@@ -60,3 +60,4 @@ export {
   type Program,
   type Release,
 } from "./program";
+export { flameStrength } from "./flame";

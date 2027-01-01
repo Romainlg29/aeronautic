@@ -20,8 +20,8 @@ half a radar's wavelength: 7.5 to 75 mm over 2 to 20 GHz, 25.4 µm thick.
 The cartridge throws them into the airstream, which tears the packet
 apart layer by layer: a cloud forms in a fifth of a second, about 1.75 m
 wide and 11 m long at 244 m/s (US patent 4,653,403). A fibre that thin
-is stopped by the air within a metre, so the cloud stays where it formed
-as the aircraft flies on, sinking slowly, and the air's turbulence
+is stopped by the air within a metre, so the cloud stays in the air it formed
+in as the aircraft flies on, sinking slowly, and the air's turbulence
 spreads it as it does the smoke
 
 To the eye it is a faint grey puff: all those fibres stop light with
@@ -173,15 +173,32 @@ fluoride, and the Teflon's carbon, a white smoke laid along the flare's
 path through the air, where it stays as the aircraft flies on. Along its
 path it holds the mass the grain burnt there, ṁ / v a metre; across it the
 air's turbulence spreads it, as Richardson's law spreads two points apart:
-σ² = σ₀² + ½ ε t³, from the flame's own width. Its optical depth through
-its middle is κ λ / (√(2π) σ), the cross-section a Gaussian's
+σ² = σ₀² + ½ ε t³, from the flame's own width. Before that the wake of the
+flare itself stirs it: its drag over its speed and the air's density is the
+push of a round wake, which widens as t^1/3, as a missile's smoke does. That
+is 0.3 m a second after a release at 250 m/s. Its optical depth through its
+middle is κ λ / (√(2π) σ), the cross-section a Gaussian's
 
-It scatters the light that falls on it: the sun's, the sky's, and the
-flares' own, each burning one the brightest source by far near it. Lit
-once, by Henyey and Greenstein's phase, it shows that light times
-1 − e^-τ over what is behind it, which it hides as much. Each trail is a
-ribbon facing the camera, laid on the CPU from points the flare left
-every tenth of a second or so, the depth worked out at each
+It is drawn with the puffs of a missile's smoke, from core's `src/puffs`:
+the same texture, material, shadow and light scattered again. It was a ribbon
+facing the camera until then, which looked like a grey rope by day. Three
+things differ:
+
+- **Where the puffs are.** The flare leaves a point every tenth of a second or
+  so, which the wake carries, and how many puffs follow it is settled then. A
+  puff keeps its name and its instant, so it stays where it is in the air as
+  the flare flies on. Between two points the flare is taken to slow evenly.
+- **How many.** A trail has a budget, 384 at `high`. A flare leaves fast and
+  soon falls at its terminal speed, so each stretch takes the share its length
+  is of what is still to come. Shared by need alone, the first half second
+  took them all and the rest was a string of beads.
+- **The flares' own light.** Each burning one is the brightest source by far
+  near it. The CPU sums them at each point, and writes the light a puff
+  scatters in a row more of the texture. The haze is a uniform, as the puffs
+  are laid from the camera.
+
+Laying 64 trails, the most at `high`, takes about 3 ms a frame, and the eight flares
+of one program well under half a ms
 
 ## The flame's trail
 
@@ -191,9 +208,84 @@ so the trail lies along the flare's path through the air, behind it, as
 long as its speed times how long they glow. Its light falls off along it
 as they cool, an e-fold each speed × glow time, and so does their colour:
 where the light has fallen by e^-f, the products are as hot as a graybody
-whose luminance has, and redder. Each trail is a ribbon
-facing the camera, its luminance the light per metre over its width, laid
-on the CPU a few cross-sections at a time
+whose luminance has, and redder.
+
+It was a flat ribbon three e-folds long, 37 m at 250 m/s with a glow time of
+0.05 s, with hard sides and a blunt end. Beside the puffs of its smoke it looked
+like a strip of paper. No film gives the length, so the glow time is still an
+estimate, now by eye: 0.0175 s, a flame some 9 m long at release. The same light
+is in a quarter of the length, so it is four times as bright.
+
+It is now a line of Gaussian balls of hot products, each dimmer than the one
+before as (1 - x/L)², summed along the line in closed form with error functions.
+(1 - x/L)² starts as an e-fold each L/2 does and ends at nothing. A sum of balls
+has soft sides and ends, and from right behind it is a ball. It gives the same
+light from every side. Its σ is the flame's radius over √2, which has the disc's
+area. Where it would come out brighter than a flame at its temperature it
+levels off, as the products hide each other: 1 - e^-τ of the graybody's luminance.
+
+The shader turns the quad in each eye's own view, so a headset's two eyes see
+it from their own places, and the depth test hides it there.
+
+**It is unsteady.** Its length flickers by three sines of the flare's age, a
+quarter either way, so a replay flickers alike. Its light does not.
+
+**It catches and dies down**, `flameStrength`: over 0.08 s as the fire spreads over
+the grain, and over the last 0.5 s, when a tumbling grain that burns unevenly
+goes through in patches. The grain's surface alone would end the light at a
+quarter of its peak, and the glare went out in one frame. Both times are
+estimates. Only the light is scaled, and the glare, the scene's lights and the
+light on the smoke with it. The smoke is what the grain burns, and stays
+
+## Carried by the wake
+
+What is let go is let go in the wing's wake. The pair of vortices is the one
+contrails sink with, `wake` in core: π/4 of the span apart, each with
+Γ = n m g / (ρ V b₀). It takes the mass and the span and not the wing loading,
+because the area cancels: only the span spreads the lift. A captured shape gives the
+span, nothing but the app the mass.
+
+**Sections.** The aircraft leaves a section of the wake every 0.05 s, with the way
+it flew, its lift's way and its wake then. They are a linked list, and what is
+carried holds on to its own: a section nothing holds is collected, so there is no
+length of history to choose. Leaving one allocates, twenty times a second and
+only with something in the air. A section is not interpolated with the next: at
+9 g and 250 m/s they are 12 m apart on a 700 m radius, which puts the pair
+0.1 m off, against its 11 m.
+
+A flare flies on along the wake, so it walks up the list as it passes each
+section's plane. Chaff and smoke stay in the one they were left in.
+
+**The flow** round each is a Lamb–Oseen vortex. Its core, the radius of the fastest
+flow, is 1 % of the span: Delisi et al. (AIAA 2003-3811) found that behind
+a 727, a 757, a 767, a C-130 and airliners landing at JFK, and say that simulations'
+usual 5 to 12 % is too large. Such a vortex's vorticity is a Gaussian, so its flow
+averaged over a Gaussian cloud is its own with the variances added:
+v = Γ / 2πr (1 − e^(−r² / (r₀² + 2σ²))). So a cloud wider than the core is not
+spun by a flow it only touches.
+
+**The step** turns the point round each vortex by the angle the air turns there, both
+from where it started, and adds the two. A plain Euler step flings out whatever
+circles a core: at 7 g half a metre out it turns nearly five radians a frame. Turning
+one after the other drifts sideways, as two turns do not commute.
+
+**The end** follows contrails' `wakeDescent`: the strength falls as the descent does,
+cos(N t), or the pair would leave what it carries behind. Once linked, contrails
+stop the sinking at once; here that would show, a cloud halting mid-swing, so it dies
+as e^(−t w₀ / b₀), an estimate.
+
+**The lift is bounded** by the air there is to throw down: the circle the span draws, at
+the airspeed, turned straight down, ρ V² π b² / 4. Γ goes as 1/V, and without the
+bound a hovering aircraft would have an endless one.
+
+A flare feels the wind of the wake through its drag. It falls at 28 m/s, out of a 1 g
+wake within a second.
+
+Left out: the winding and stretching of a cloud, its spreading by the wake's own
+turbulence, the sheet before it rolls up (it goes down at Γ / b all along the span,
+and the middle of the pair at 8 Γ / π² b, 0.81 of that: close enough), the
+bound vortex, and the jets. Carrying 2048 points of smoke, the most at `high`, costs 0.25 ms
+a frame.
 
 ## The dials split the way the physics does
 

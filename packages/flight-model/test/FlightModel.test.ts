@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
 import { Flight } from "@aeronautic/core";
 import { Object3D, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { fighter, fighterShape } from "./fixtures/fighterSetup";
+import { buildAircraft } from "../src/aircraft";
+import { readFlightData } from "../src/capture/readFlightData";
 import type { FromWorker, ToWorker } from "../src/protocol";
-import { FlightModel, type PilotInput, type Placed } from "../src/FlightModel";
+import { FlightModel, type PilotInput } from "../src/FlightModel";
+import type { Placed } from "../src/placed";
 
 const RADIANS_PER_DEGREE = Math.PI / 180;
 const HIGH = [0, 3000, 0] as const;
@@ -315,6 +319,25 @@ describe("FlightModel in a worker", () => {
     vi.unstubAllGlobals();
   });
 
+  it("tells the worker what an aircraft carries", async () => {
+    const { worker, answer } = await pair();
+    const file = new URL("fixtures/fighter.flight", import.meta.url);
+    const aircraft = buildAircraft(readFlightData(readFileSync(file)), {
+      massKilograms: 20_000,
+    });
+    const away = new FlightModel({ aircraft, worker });
+    const clean = new FlightModel({ aircraft });
+    const here = new FlightModel({ aircraft });
+
+    for (const simulation of [away, here]) simulation.carry({ "bay open": 1 });
+    for (const simulation of [away, here, clean]) simulation.update(1 / 60);
+    answer();
+
+    expect(away.read("drag")).toBe(here.read("drag"));
+    expect(away.read("drag")).toBeGreaterThan(clean.read("drag"));
+    vi.unstubAllGlobals();
+  });
+
   it("makes up the time a slow worker missed", async () => {
     const { worker, answer } = await pair();
     const away = new FlightModel({ aircraft: fighter(), worker });
@@ -334,6 +357,37 @@ describe("FlightModel in a worker", () => {
 
     expect(gone).toBeGreaterThan(4 / 60 - 1 / 200);
     expect(gone).toBeLessThan(4 / 60 + 1 / 200);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("FlightModel in a worker, on the ground", () => {
+  it("tells the worker where the ground is", async () => {
+    const { worker, answer } = await pair();
+    const aircraft = fighter({
+      wheels: [
+        { at: [-1.4, -2, 1] },
+        { at: [1.4, -2, 1] },
+        { at: [0, -2, -6] },
+      ],
+    });
+    const away = new FlightModel({ aircraft, worker, groundY: () => 40 });
+
+    away.place({ isOnGround: true });
+    away.input({ brake: 1 });
+
+    for (let frame = 0; frame < 60; frame++) {
+      away.update(1 / 60);
+      answer();
+    }
+
+    const tire = { isOnGround: false, loadNewtons: 0 };
+
+    away.writeWheel(tire, 0);
+
+    expect(pose(away).position.y).toBeCloseTo(42.38, 1);
+    expect(tire.isOnGround).toBe(true);
+    expect(tire.loadNewtons).toBeGreaterThan(50_000);
     vi.unstubAllGlobals();
   });
 });
